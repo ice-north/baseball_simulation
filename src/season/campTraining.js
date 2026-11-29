@@ -583,7 +583,7 @@ export const SUB_TRAINING_MENUS = {
   newpitch: {
     name: '新球種習得',
     icon: '✨',
-    description: '新球種習得に挑戦（成功率22%・器用さとフォーム適性で上昇。球種は狙いを選べる・選ばなければおまかせ）',
+    description: '新球種習得に挑戦（成功率32%・器用さとフォーム適性で上昇。覚えたときの出来は覚醒・大成功・成功・習得の4段。球種は狙いを選べる・選ばなければおまかせ）',
     targets: ['newpitch'],
   },
   spin_analysis: {
@@ -653,6 +653,30 @@ function applyTechStatDecay(currentValue, growth, curve = TECH_SUB_DAMP) {
 /** サブ練習の技術系の天井（メイン練習の技術系と同じ値） */
 const TECH_SUB_DAMP = { from: 50, rate: 0.03, floor: 0.15 };
 // 変化球レベルの天井は `growthSystem.dampBreakingGain`（キャンプ・大学で共有する物差し）
+
+/**
+ * サブ練習「新球種習得」（オンラインで新球種を覚える唯一の道。一人用のサブ練習も同じ）。
+ * ⚠ いしだ 2026-11-29「全体的に、あと10％程増やしましょう。ただし、そのあと抽選で覚醒、大成功、成功、
+ *    取得と分けて、初期レベルを決めましょう」。成功率は基本と上限を10ポイントずつ上げ、
+ *    覚えたら出来を4段で引く（前は Lv20〜39 の一様。平均レベルは 29.5 → 約26.5）。
+ *    一人用のメイン練習の新球種（`executeCampTraining`）は別の式で、こちらとは関係ない。
+ */
+const NEW_PITCH_SUB_RATE = 0.32;
+const NEW_PITCH_SUB_CAP = 0.50;
+export const NEW_PITCH_SUB_TIERS = [
+  { key: 'awakening', label: '(覚醒!!)', share: 0.05, min: 61, max: 80 },
+  { key: 'great', label: '(大成功!)', share: 0.15, min: 41, max: 60 },
+  { key: 'success', label: '(成功)', share: 0.35, min: 21, max: 40 },
+  { key: 'learned', label: '(習得)', share: 0.45, min: 1, max: 20 },
+];
+function pickNewPitchTier(roll) {
+  let acc = 0;
+  for (const tier of NEW_PITCH_SUB_TIERS) {
+    acc += tier.share;
+    if (roll < acc) return tier;
+  }
+  return NEW_PITCH_SUB_TIERS[NEW_PITCH_SUB_TIERS.length - 1];
+}
 
 /**
  * サブ練習を実行（メイン練習の半分程度の効果）
@@ -1024,18 +1048,22 @@ export function executeSubTraining(player, rawSubType, options = {}, staffBonus 
           //     （`CAMP_MENUS` に newpitch は無い）なので、ここが遅いと一生覚えない。
           //    実測（初期セットの投手137人・器用さ平均53）: 1クール 24.3%→**29.9%**、
           //    4クール続けて1つ以上 66.9%→**75.7%**、平均 0.95→1.21球種
-          const baseRate = 0.22;
+          // ⚠ 2026-11-29 に基本 0.22→**0.32**・上限 0.40→**0.50**（いしだ「全体的に、あと10％程増やしましょう」。
+          //    どの帯も10ポイント上がる。器用さ50・適性なしで 22%→32%、適性球で 32%→42%）
+          const baseRate = NEW_PITCH_SUB_RATE;
           // ⚠ フォーム適性を足した**後**に器用さを掛ける。先に掛けると
-          //    上限 0.32 のクランプで器用さが消える
+          //    上限のクランプで器用さが消える
           // スリークォーターは適性球が無い代わりに、どの球種も少し覚えやすい（`newPitchLearnBonus`）
-          const successRate = Math.min(0.40, baseRate + newPitchLearnBonus(playerForm, newType))
+          const successRate = Math.min(NEW_PITCH_SUB_CAP, baseRate + newPitchLearnBonus(playerForm, newType))
             * dexterityMult(player, 0.8);
           if (Math.random() < successRate) {
-            const level = 20 + Math.floor(Math.random() * 20);
+            // 覚えたときの出来（`NEW_PITCH_SUB_TIERS`）。前は Lv20〜39 の一様だった
+            const tier = pickNewPitchTier(Math.random());
+            const level = tier.min + Math.floor(Math.random() * (tier.max - tier.min + 1));
             if (!player.pitching.arsenal) player.pitching.arsenal = [{ type: 'straight', level: 50 }];
             player.pitching.arsenal.push({ type: newType, level });
             const affinityTag = formAff ? ' [適性]' : '';
-            growthReport.push({ statName: '新球種', before: '-', after: `${getPitchTypeName(newType)}Lv${level}${affinityTag}`, growth: 0, isAwakening: true });
+            growthReport.push({ statName: '新球種', before: '-', after: `${getPitchTypeName(newType)}Lv${level}${tier.label}${affinityTag}`, growth: 0, isAwakening: true });
           } else {
             growthReport.push({ statName: '新球種', before: '-', after: '習得失敗', growth: 0 });
           }
