@@ -1560,6 +1560,14 @@ small.online-gain:not(:where(.online-sp *)) {
 .online-identity-fields input {
   min-width: 190px;
 }
+/* 地方・地域名・チーム名（`TeamNameFields.jsx`。先方要望 #13）。出来上がりの1行とぶつかりの知らせは1行を占める */
+.online-identity-fields > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.online-identity-fields input[list] {
+  min-width: 120px;
+}
 
 /* ⚠ 見出しの検証用ボタン。**本番では出ない**（管理者＋検証モードのときだけ）。
    見出しは本来「どこに居るか」を出す場所なので、押せるものを増やしすぎない。 */

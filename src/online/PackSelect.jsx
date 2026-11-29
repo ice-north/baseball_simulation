@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { POS } from './api.js';
 import { AbilityGrade, PlayerStatsButton } from './PlayerPerformance.jsx';
 import { useMobile } from './useMobile.js';
+import { TeamNameFields, useTeamNameDraft } from './TeamNameFields.jsx';
 
 // ============================================================
 // 初期メンバーの選択。20セットから1つ選ぶ。
@@ -30,38 +31,36 @@ import { useMobile } from './useMobile.js';
  */
 export function TeamIdentity({ view, busy, run, command }) {
   const me = view.members?.find((m) => m.teamName === view.teamName);
-  const savedTeam = me?.displayName || view.teamName || '';
   const savedPlayer = me?.label || '';
-  const [team, setTeam] = useState(savedTeam);
+  // ⚠ 球団名は**地方・地域名・チーム名に分けて**決める（あとから開く「名前を変える」の小窓と同じ欄。
+  //    先方要望 #13。`TeamNameFields.jsx`）。略称は地域名がそのまま使われる
+  const names = useTeamNameDraft(view);
   const [player, setPlayer] = useState(savedPlayer);
   const [touched, setTouched] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
+  const savedKey = JSON.stringify([names.labels.city, names.labels.nickname, names.labels.region, names.labels.label, savedPlayer]);
   useEffect(() => {
     if (touched) return;
-    setTeam(savedTeam);
+    names.reset();
     setPlayer(savedPlayer);
-  }, [touched, savedTeam, savedPlayer]);
-  const changed = team.trim() !== savedTeam || player.trim() !== savedPlayer;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 保存済みの値が変わったときだけ取り込み直す
+  }, [touched, savedKey]);
+  const edit = () => {
+    setTouched(true);
+    setDone(false);
+    setError('');
+  };
+  const changed = names.changed || player.trim() !== savedPlayer;
+  const savedTeam = names.labels.label || me?.displayName || view.teamName || '';
   return (
     <section className="online-identity">
       <h3>球団名とプレイヤー名</h3>
       <p className="online-muted">
-        順位表や試合結果に出る名前です。あとから「名前を変える」（PCは左メニュー、スマホは下の「☰」）で変えられます。
+        順位表や試合結果に出る名前です。あとから「名前を変える」（PCは左メニュー、スマホは下の「☰」）で同じ欄から変えられます。
       </p>
       <div className="online-identity-fields">
-        <label>
-          球団名
-          <input
-            value={team}
-            maxLength={24}
-            disabled={busy}
-            onChange={(e) => {
-              setTouched(true);
-              setDone(false);
-              setTeam(e.target.value);
-            }}
-          />
-        </label>
+        <TeamNameFields names={names} busy={busy} onEdit={edit} />
         <label>
           プレイヤー名
           <input
@@ -69,29 +68,36 @@ export function TeamIdentity({ view, busy, run, command }) {
             maxLength={24}
             disabled={busy}
             onChange={(e) => {
-              setTouched(true);
-              setDone(false);
+              edit();
               setPlayer(e.target.value);
             }}
           />
         </label>
         <button
           className="online-primary"
-          disabled={busy || !changed || !team.trim()}
-          onClick={() =>
-            run(async () => {
+          disabled={busy || !changed || !names.teamName || !!names.shortClash}
+          onClick={async () => {
+            const result = await run(async () => {
               await command('profile', {
-                teamName: team.trim(),
+                cityName: names.city.trim(),
+                nickname: names.nickname.trim(),
+                region: names.region,
                 playerName: player.trim(),
               });
               setTouched(false);
               setDone(true);
-            })
-          }
+            });
+            if (result && result.ok === false) setError(result.error || '保存できませんでした');
+          }}
         >
           この名前にする
         </button>
       </div>
+      {error && (
+        <p role="alert" className="online-error-text">
+          保存できませんでした：{error}
+        </p>
+      )}
       {done && !changed && (
         <p className="online-muted" role="status">
           「{savedTeam}」（{savedPlayer || '名前なし'}）で登録しました。

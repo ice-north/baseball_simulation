@@ -855,6 +855,8 @@ try {
       members: [
         { teamName: '宮崎アトラス', displayName: '湘南サンズ', label: '管理者' },
       ],
+      // 地域名とチーム名は分けて載る（先方要望 #13。名前を変える小窓と同じ欄）
+      teamLabels: { 宮崎アトラス: { label: '湘南サンズ', short: '湘南', city: '湘南', nickname: 'サンズ' } },
     };
     const html = render(
       h(PackSelect, {
@@ -884,7 +886,9 @@ try {
     assert.match(html, /球団名とプレイヤー名/, '名前を決める欄が出ていない');
     assert.match(html, /この名前にする/, '名前を保存するボタンが無い');
     // ⚠ 保存済みの名前が入っていること（空欄だと毎回打ち直しになる）
-    assert.match(html, /value="湘南サンズ"/, '保存済みの球団名が入っていない');
+    assert.match(html, /value="湘南"/, '保存済みの地域名が入っていない');
+    assert.match(html, /value="サンズ"/, '保存済みのチーム名が入っていない');
+    assert.match(html, /地域名/, '球団名が地域名とチーム名に分かれていない');
     assert.match(html, /value="管理者"/, '保存済みのプレイヤー名が入っていない');
     // ⚠ **名前はセットの下**。手順が「セットを選ぶ → 名前 → 決定」なので、
     //    上に置くと名前から始まることになる

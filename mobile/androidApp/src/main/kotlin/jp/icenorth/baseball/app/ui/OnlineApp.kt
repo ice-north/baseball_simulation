@@ -281,7 +281,13 @@ fun OnlineApp(model: AppViewModel) {
 fun RenameDialog(model: AppViewModel, close: () -> Unit) {
     val view = model.view ?: return
     val me = model.raw?.at("members").list().firstOrNull { it.at("teamName").str() == view.teamName }
-    var teamName by remember { mutableStateOf(me?.at("displayName").str() ?: view.teamLabel(view.teamName.orEmpty())) }
+    // ⚠ 球団名は地域名とチーム名に分けて決める（Web と同じ欄。先方要望 #13）。略称は地域名がそのまま使われる。
+    //    分けた名前が載っていない古いサーバーでは、いまの球団名をまるごとチーム名の欄に入れる
+    val labels = view.teamLabels[view.teamName.orEmpty()]
+    val shownNow = me?.at("displayName").str() ?: view.teamLabel(view.teamName.orEmpty())
+    var city by remember { mutableStateOf(labels?.city.orEmpty()) }
+    var nickname by remember { mutableStateOf(labels?.nickname ?: if (labels?.city.isNullOrEmpty()) shownNow else "") }
+    val teamName = "$city$nickname".trim()
     var playerName by remember { mutableStateOf(me?.at("label").str().orEmpty()) }
     var comment by remember { mutableStateOf(me?.at("comment").str().orEmpty()) }
     AlertDialog(
@@ -290,7 +296,9 @@ fun RenameDialog(model: AppViewModel, close: () -> Unit) {
         text = {
             Column {
                 Muted("順位表には「球団名（あなたの名前）」と出ます。ひとことは全国紙とオーナーの一覧に出ます。いつでも変えられます。")
-                OutlinedTextField(teamName, { teamName = it.take(24) }, label = { Text("球団名") }, singleLine = true)
+                OutlinedTextField(city, { city = it.take(8) }, label = { Text("地域名（略称になります）") }, singleLine = true)
+                OutlinedTextField(nickname, { nickname = it.take(16) }, label = { Text("チーム名") }, singleLine = true)
+                Muted("球団名は「${teamName.ifEmpty { "（未入力）" }}」と出ます。地方はWebの「名前を変える」で選べます。")
                 OutlinedTextField(playerName, { playerName = it.take(24) }, label = { Text("あなたの名前") }, singleLine = true)
                 OutlinedTextField(
                     comment,
@@ -307,7 +315,7 @@ fun RenameDialog(model: AppViewModel, close: () -> Unit) {
                 onClick = {
                     model.command(
                         "profile",
-                        Commands.profile(teamName, playerName, comment),
+                        Commands.profileSplit(city, nickname, playerName, comment),
                         done = "保存しました",
                     ) { close() }
                 },
