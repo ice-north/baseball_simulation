@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { POS, POS_FULL } from './api.js';
 import { turnLabel, CONVERT_POSITIONS } from './shared.js';
 import { useActions } from './ActionContext.jsx';
@@ -590,6 +590,13 @@ export function ProWatchBadge({ watch }) {
   );
 }
 
+/**
+ * 一人用の画面に持ち込んだオンラインの部品（チーム分析の守備分析・スタメン）で、選手名を押したときに
+ * 一人用の選手詳細を開く（#14）。⚠ オンラインの小窓はサーバーから読む項目があるので一人用では使えない。
+ * `onOpen` を直に渡せない深い所（`TeamLineupBody` の中など）のために、包む側がこれで渡す
+ */
+export const PlayerOpenContext = createContext(null);
+
 export function PlayerStatsButton({
   player,
   category = 'batting',
@@ -602,14 +609,16 @@ export function PlayerStatsButton({
   lookTeam,
 }) {
   const [open, setOpen] = useState(false);
+  const soloOpen = useContext(PlayerOpenContext);
   if (!player) return null;
+  const openWith = onOpen || soloOpen;
   // `onOpen`: 押したときに自分の小窓を開く（一人用のチーム情報。⚠ オンラインの小窓は
   //   サーバーから読む項目があるので、一人用では一人用の選手詳細を開く）
   return (
     <>
       <button
         className={`online-player-name ${className}`}
-        onClick={() => (onOpen ? onOpen(player) : setOpen(true))}
+        onClick={() => (openWith ? openWith(player) : setOpen(true))}
         aria-label={`${player.name}の選手情報を見る`}
       >
         {children || player.name}

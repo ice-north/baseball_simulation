@@ -5,7 +5,12 @@ import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 //    自体は試合前モーダルと選手詳細が使っているので消さないこと
 import { ensureTeamJerseyNumbers } from '../utils/jerseyNumbers.js';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
-import { CompactRoster } from '../online/PlayerPerformance.jsx';
+import { CompactRoster, PlayerOpenContext } from '../online/PlayerPerformance.jsx';
+import { Overview, Defense } from '../online/TeamAnalysis.jsx';
+import { TeamLineupBody } from '../online/TeamLineup.jsx';
+import { teamRatings } from '../online/teamRatings.js';
+import { pitchingFromTeam } from './lineup/soloPitchingEdit.js';
+import { SegmentBar, Segments } from './SoloSegments.jsx';
 // ⚠ 成績の率（打率・防御率など）と「アベレージヒッター」などの札は、オンラインの名簿と
 //    **同じ式**で出す（サーバーの `performanceLabels.mjs`。今季成績を読むだけで書き換えない）
 import { performanceFor, comparisonFromPlayers } from '../../server/performanceLabels.mjs';
@@ -30,24 +35,81 @@ const RECRUIT_TYPE_LABEL = {
   general: '一般',
 };
 
-/** 球団からオンラインの名簿の表が読む形（`view`）を作る */
-function viewOfTeam(teamName, team, comparison) {
-  const rotation = team.pitchingRotation || {};
+// チーム分析（オンライン PC の左メニュー「チーム分析」）と同じ切り替え（#14 の2段目）。
+// ⚠ 年齢構成と通算成績は入れていない（年齢構成の3年後の見込みはサーバーが作る。一人用の通算は資料室）
+const TABS = [
+  { id: 'overview', label: 'チーム能力・成績' },
+  { id: 'lineup', label: 'スタメン・投手陣' },
+  { id: 'defense', label: '守備分析' },
+  { id: 'players', label: '選手成績' },
+];
+
+/** 球団の起用をオンラインのビューの形に（サーバーの `projectLineup` と同じ形。投手の役割は投手起用の表と同じ読み方） */
+function lineupOfTeam(team) {
+  const { starters, roles } = pitchingFromTeam(team);
   return {
-    teamName,
-    roster: team.players.map((p) => ({ ...p, performance: performanceFor(p, comparison) })),
-    lineup: {
-      battingOrder: team.lineupSettings?.battingOrder || [],
-      starters: rotation.starters || [],
-      pitcherRoles: rotation.pitcherRoles || {},
-    },
+    battingOrder: (team.lineupSettings?.battingOrder || []).filter((e) => e.position !== 'pitcher'),
+    starters,
+    pitcherRoles: roles,
   };
 }
 
-const TeamInfoScreen = ({ gameMode }) => {
+/** 球団の今季のチーム成績（サーバーの `teamSeasonStats` の、試合の記録が無いときと同じ足し方） */
+function teamStatsOf(players) {
+  let hits = 0, atBats = 0, earnedRuns = 0, outs = 0, onBase = 0, onBaseDenom = 0, bases = 0;
+  for (const p of players) {
+    const b = p.seasonStats?.batting || {};
+    const pi = p.seasonStats?.pitching || {};
+    hits += b.hits || 0;
+    atBats += b.atBats || 0;
+    earnedRuns += pi.earnedRuns || 0;
+    outs += pi.inningsPitched || 0;
+    const free = (b.walks || 0) + (b.hitByPitch || 0);
+    onBase += (b.hits || 0) + free;
+    onBaseDenom += (b.atBats || 0) + free + (b.sacrificeFlies || 0);
+    bases += (b.hits || 0) + (b.doubles || 0) + 2 * (b.triples || 0) + 3 * (b.homeruns || 0);
+  }
+  return {
+    average: atBats > 0 ? hits / atBats : null,
+    era: outs > 0 ? (earnedRuns * 27) / outs : null,
+    obp: onBaseDenom > 0 ? onBase / onBaseDenom : null,
+    slg: atBats > 0 ? bases / atBats : null,
+  };
+}
+
+/** 球団からオンラインの表が読む形（`shown`）を作る */
+function shownOfTeam(teamName, team, comparison) {
+  return {
+    teamName,
+    roster: team.players.map((p) => ({ ...p, performance: performanceFor(p, comparison) })),
+    lineup: lineupOfTeam(team),
+    nextStarterId: team.pitchingRotation?.starters?.[0] ?? null,
+  };
+}
+
+/**
+ * 一人用のリーグをオンラインのビューの形に（チーム能力値・チーム成績を部の中で比べる）。
+ * 部は自分のリーグ（`settings.teamNames`。資料室の年のまとめと同じ）
+ */
+function leagueViewOf(userTeamName, leagueNames) {
+  const teamStats = {};
+  const ratings = {};
+  for (const name of leagueNames) {
+    const t = TEAMS_DATA[name];
+    if (!t?.players) continue;
+    teamStats[name] = teamStatsOf(t.players);
+    ratings[name] = teamRatings(t.players, lineupOfTeam(t));
+  }
+  return { teamName: userTeamName, teamNames: leagueNames, teamStats, teamRatings: ratings };
+}
+
+const TeamInfoScreen = ({ gameMode, seasonData }) => {
   const isUniversity = gameMode === 'university';
   const teamNames = Object.keys(TEAMS_DATA || {});
-  const [selectedTeam, setSelectedTeam] = useState(teamNames[0] || 'チームA');
+  const userTeamName = seasonData?.userTeamName && TEAMS_DATA[seasonData.userTeamName] ? seasonData.userTeamName : teamNames[0];
+  const leagueNames = (seasonData?.settings?.teamNames?.length ? seasonData.settings.teamNames : teamNames).filter((n) => TEAMS_DATA[n]);
+  const [selectedTeam, setSelectedTeam] = useState(userTeamName || 'チームA');
+  const [tab, setTab] = useState('overview');
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
   const team = TEAMS_DATA[selectedTeam];
@@ -58,7 +120,11 @@ const TeamInfoScreen = ({ gameMode }) => {
 
   // 札（アベレージヒッターなど）は全球団の今季の平均と比べる（オンラインはリーグの平均）
   const comparison = comparisonFromPlayers(teamNames.flatMap((name) => TEAMS_DATA[name]?.players || []));
-  const view = viewOfTeam(selectedTeam, team, comparison);
+  const shown = shownOfTeam(selectedTeam, team, comparison);
+  // 部の中で比べる（選んだ球団が部の外なら、その球団も足して比べる）
+  const league = leagueViewOf(userTeamName, leagueNames.includes(selectedTeam) ? leagueNames : [...leagueNames, selectedTeam]);
+  // ⚠ 表の行は `performance` を足した写しなので、元の選手で開く（詳細で書き換える項目がある）
+  const openPlayer = (p) => setSelectedPlayer(team.players.find((x) => x.id === p.id) || p);
   // 大学は学年と入部の種類を名前の横に（以前の表の「出身校・入部」の列。出身校は印の説明に）
   const extraMark = isUniversity
     ? (player) => {
@@ -123,19 +189,35 @@ const TeamInfoScreen = ({ gameMode }) => {
         })() : null}
       />
 
-        <div className="online online-desktop online-embed">
-          <section className="online-card" data-testid="solo-team-roster">
-            <CompactRoster
-              key={selectedTeam}
-              view={view}
-              desktop
-              teamSelector={selector}
-              // ⚠ 表の行は `performance` を足した写しなので、元の選手で開く（詳細で書き換える項目がある）
-              onOpen={(p) => setSelectedPlayer(team.players.find((x) => x.id === p.id) || p)}
-              extraMark={extraMark}
-            />
-          </section>
+      {/* ⚠ 切り替えはオンラインのチーム分析と同じ並び（#14）。球団の選び直しは切り替えをまたいで保つ */}
+      <SegmentBar className="mb-3">
+        <Segments label="チームの切り替え" items={TABS} value={tab} onChange={setTab} />
+        {tab !== 'players' && <div className="online-team-selector">{selector}</div>}
+      </SegmentBar>
+
+      <PlayerOpenContext.Provider value={openPlayer}>
+        <div className="online online-desktop online-embed solo-team-analysis">
+          {tab === 'overview' && <Overview view={league} shown={shown} setTab={() => {}} />}
+          {tab === 'lineup' && (
+            <section className="online-card online-team-lineup-card">
+              <TeamLineupBody team={shown} own={selectedTeam === userTeamName} view={league} />
+            </section>
+          )}
+          {tab === 'defense' && <Defense shown={{ ...shown, own: true }} />}
+          {tab === 'players' && (
+            <section className="online-card" data-testid="solo-team-roster">
+              <CompactRoster
+                key={selectedTeam}
+                view={shown}
+                desktop
+                teamSelector={selector}
+                onOpen={openPlayer}
+                extraMark={extraMark}
+              />
+            </section>
+          )}
         </div>
+      </PlayerOpenContext.Provider>
 
       {selectedPlayer && <PlayerDetailModal player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}
     </ScreenShell>

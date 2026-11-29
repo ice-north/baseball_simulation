@@ -221,7 +221,7 @@ export function TeamPolicy({ policy }) {
   );
 }
 
-function Overview({ view, shown, setTab }) {
+export function Overview({ view, shown, setTab }) {
   const own = shown.teamName === view.teamName;
   const rivals = rivalsOf(view, shown.teamName);
   const ratings = ratingsOf(view, shown);
@@ -292,7 +292,7 @@ function Overview({ view, shown, setTab }) {
 }
 
 /** 守備分析: いまのスタメンの守備図と、位置ごとの守備範囲・適性・失策 */
-function Defense({ shown }) {
+export function Defense({ shown }) {
   const lineup = shown.lineup;
   const byId = new Map((shown.roster || []).map((p) => [p.id, p]));
   if (!lineup?.battingOrder?.length)
