@@ -6062,6 +6062,10 @@ small.online-gain:not(:where(.online-sp *)) {
 .online-mobile .online-tryout .online-tryout-targets {
   white-space: nowrap;
 }
+/* 短いまとまりを1行に保つ（スマホのトレードの帯「提案が2件あります」。先方要望 #10-1） */
+.online-keep {
+  white-space: nowrap;
+}
 .online-mobile .online-tryout h3 small {
   word-break: keep-all;
 }
@@ -8375,6 +8379,17 @@ table.paper-table {
   border-top: 1px solid #536b85;
   display: grid;
   gap: 0;
+}
+/* ⚠ **左メニューの下に貼り付ける**（要望 #10）。管理者の検証モードでは「1日程進める」などが
+   足されて 1280×800 でも左メニューが画面より高くなり、見た目の切り替え・ログアウトが
+   メニューを送らないと見えなかった。メニューの項目は後ろで送れるまま、下の操作はいつも見える。
+   `online-edit-ui-check` が 1280×800 で全部押せるかを見ている */
+.online-desktop .online-page-nav .online-nav-account {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-bottom: 4px;
+  background: var(--surface-1);
 }
 /* 検証モードの注記（ローカルだけ）。左メニューの高さを使わないよう、画面の右下に浮かせる */
 .online-desktop .online-dev-badge {

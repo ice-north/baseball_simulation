@@ -10,22 +10,18 @@ import {
   RELIEF_ROLES,
   TACTIC_FIELDS,
   TACTIC_DEFAULTS,
+  TACTIC_GROUPS,
   roleFor,
 } from './tactics.js';
+// ⚠ 自動采配のまとまり（名前と項目）は PC と同じ表（`tactics.js` の `TACTIC_GROUPS`。先方要望 #10-7）
 const GROUPS = {
   basic: '基本方針',
-  bunt: 'バント',
-  subs: '代打・守備固め・休養',
-  pitcher: '先発の交代',
+  ...Object.fromEntries(TACTIC_GROUPS.map((g) => [g.id, g.title])),
   roles: '投手の役割（確認）',
   // 見るだけ（B2）。基本方針の下に置くと 320px で長いスクロールになるので分ける
   stats: '作戦別成績（見るだけ）',
 };
-const FIELDS = {
-  bunt: ['sacrificeBunt', 'squeeze', 'safetyBunt'],
-  subs: ['pinchHit', 'pinchHitFrom', 'defensiveSub', 'defenseFrom', 'restLine'],
-  pitcher: ['hook', 'starterLimit'],
-};
+const FIELDS = Object.fromEntries(TACTIC_GROUPS.map((g) => [g.id, g.keys]));
 export default function MobileTactics({
   view,
   plan,
@@ -186,7 +182,7 @@ export default function MobileTactics({
         </>
       ) : (
         <p className="online-mobile-tactic-note">
-          {group === 'pitcher'
+          {group === 'pitching'
             ? '球数による交代は打席の区切りで判断します。'
             : '次の試合から反映。状況判断はAIが行います。'}
         </p>

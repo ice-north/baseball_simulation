@@ -163,7 +163,7 @@ try {
     await page.getByRole('button', { name: '方針・采配', exact: true }).click();
     let panel = page.getByRole('dialog', { name: '方針・采配', exact: true });
     await panel.waitFor();
-    for (const group of ['basic', 'bunt', 'subs', 'pitcher', 'roles']) {
+    for (const group of ['basic', 'bunt', 'bench', 'pitching', 'roles']) {
       await panel.getByLabel('見る設定').selectOption(group);
       await noScroll(panel, `${width}px 采配パネルが画面に収まる`);
       await noScroll(
@@ -191,7 +191,7 @@ try {
     await panel.getByLabel('走塁方針', { exact: true }).selectOption('never');
     await panel.getByLabel('見る設定').selectOption('bunt');
     await panel.getByLabel('送りバント', { exact: true }).selectOption('never');
-    await panel.getByLabel('見る設定').selectOption('pitcher');
+    await panel.getByLabel('見る設定').selectOption('pitching');
     await panel
       .getByLabel('先発の球数上限', { exact: true })
       .selectOption('80');

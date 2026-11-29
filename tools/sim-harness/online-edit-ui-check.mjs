@@ -950,6 +950,60 @@ try {
     await stopped.context.close();
   }
 
+  // --- 1280×800 で左メニューの下の操作が全部見えて押せること（要望 #10） ----
+  // ⚠ 管理者の検証モードでは「1日程進める」「全データリセット」が足されて、左メニューが
+  //    一番高くなる。リセットの二度押し（本当に消す・やめる）でさらに1つ増える。
+  //    どの形でも、最後の項目まで**画面の中に入り、上に何も重なっていない**こと
+  {
+    const tall = await scene();
+    tall.view.testMode = true;
+    tall.view.status = 'running';
+    tall.view.phase = null;
+    tall.view.revision++;
+    await click(tall.page, '更新');
+    await tall.page.setViewportSize({ width: 1280, height: 800 });
+    // 下の操作（見た目の切り替え・一人用・ログアウト・検証用）は**送らずに**見えて押せる。
+    // メニューの項目は、左メニューを一番下まで送れば最後の項目まで下の操作に隠れず押せる
+    const reach = () =>
+      tall.page.evaluate(() => {
+        const out = [];
+        const nav = document.querySelector('.online-page-nav');
+        const hitOk = (n) => {
+          const r = n.getBoundingClientRect();
+          const name = n.innerText.trim();
+          if (r.top < 0 || r.bottom > innerHeight + 0.5 || r.left < 0 || r.right > innerWidth + 0.5) {
+            out.push(`画面の外 ${name} ${Math.round(r.bottom)}`);
+            return;
+          }
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!hit || !(hit === n || n.contains(hit))) out.push(`押せない ${name}`);
+        };
+        nav.scrollTop = 0;
+        const account = [...document.querySelectorAll('.online-nav-account button, .online-nav-account a')].filter(
+          (n) => n.offsetParent,
+        );
+        account.forEach(hitOk);
+        nav.scrollTop = nav.scrollHeight;
+        const items = [...nav.querySelectorAll('button')].filter(
+          (n) => n.offsetParent && !n.closest('.online-nav-account'),
+        );
+        hitOk(items[items.length - 1]);
+        account.forEach(hitOk);
+        nav.scrollTop = 0;
+        return { out, account: account.length };
+      });
+    await tall.page.getByRole('button', { name: '1日程進める', exact: true }).waitFor();
+    let res = await reach();
+    assert.ok(res.account >= 5, `左メニューの下の操作が足りない: ${res.account}`);
+    assert.deepEqual(res.out, [], `1280×800 で左メニューの下が届かない: ${res.out.join(' / ')}`);
+    await tall.page.getByRole('button', { name: '全データリセット', exact: true }).click();
+    await tall.page.getByRole('button', { name: '本当に消す', exact: true }).waitFor();
+    res = await reach();
+    assert.deepEqual(res.out, [], `1280×800 でリセットの確認中に左メニューの下が届かない: ${res.out.join(' / ')}`);
+    await tall.page.getByRole('button', { name: 'やめる', exact: true }).click();
+    await tall.context.close();
+  }
+
   const mobile = await scene({ mobile: true });
   // 締め切りを出す（見出しの横に並び、360px で見出しを押し縮めていた）
   mobile.view.phase.deadline = '2026-11-02T15:00:00.000Z';
