@@ -590,23 +590,100 @@ try {
       'CPU球団が受けたのに選手が入れ替わっていない',
     );
   }
-  // --- 補強から探す: 持ち場の順位 → 候補 → 「考える」で提案の欄へ（いしだ 2026-11-13） ----
+  // --- 補強から探す: 持ち場のボタン → 候補 → 絞り込み → 「考える」で提案の欄へ（いしだ 2026-11-13・要望 #11） ----
+  // ⚠ 探す欄は**トレード画面の一番上**。持ち場はボタンの列（捕手〜右翼・先発・中継ぎ・抑え）で、
+  //    小さい字に自球団の一番手のリーグ順位。候補には「立場」と「相手が欲しい持ち場」の列があり、
+  //    CPU球団の候補には出し渋り（CPUが値段に掛ける倍率そのもの）が出る
   {
+    await p.setViewportSize({ width: 1280, height: 900 });
     const panel = p.locator('.online-trade-search');
-    const pointRows = panel.locator('.online-trade-points tbody tr');
-    await pointRows.first().waitFor();
-    assert.equal(await pointRows.count(), 11, '補強ポイントの持ち場が11個ない');
+    const above = await panel.evaluate((el) =>
+      [...document.querySelectorAll('h2')]
+        .filter((h) => /返事が必要な提案|相手の返事待ち|新しく提案する/.test(h.innerText))
+        .map((h) => !!(el.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    );
+    assert.ok(above.length && above.every(Boolean), `補強から探すがトレード画面の一番上にない: ${above}`);
+    const slots = panel.getByRole('group', { name: '欲しい持ち場' }).locator('button[data-slot]');
+    await slots.first().waitFor();
+    assert.equal(await slots.count(), 11, '欲しい持ち場のボタンが11個ない');
     // 全球団を読み終わると「読んでいます」が消え、順位は 1〜12 の中
     await panel.locator('p', { hasText: '各球団の名簿を読んでいます' }).waitFor({ state: 'detached' });
     const ranks = await panel.locator('.online-trade-rank b').allInnerTexts();
     assert.ok(
-      ranks.every((r) => Number(r) >= 1 && Number(r) <= 12),
+      ranks.length === 11 && ranks.every((r) => Number(r) >= 1 && Number(r) <= 12),
       `順位がおかしい: ${ranks.join(',')}`,
     );
     await panel.locator('button[data-slot="sp"]').click();
     const cand = panel.locator('.online-trade-candidates tbody tr');
     await cand.first().waitFor();
-    assert.ok((await cand.count()) > 5, '先発の候補が少なすぎる');
+    const before = await cand.count();
+    assert.ok(before > 5, '先発の候補が少なすぎる');
+    const matched = async () => Number(await panel.locator('.online-trade-matched b').innerText());
+    const matchedBefore = await matched();
+    const roles = await panel.locator('.online-trade-role > b').allInnerTexts();
+    assert.ok(roles.includes('主力'), `先発の候補に主力が居ない: ${roles.join(',')}`);
+    assert.ok(roles.every((r) => ['主力', '控え', '余り'].includes(r)), `立場がおかしい: ${roles.join(',')}`);
+    // 欲しい持ち場の列（全球団を読んだので「読んでいます」ではない）
+    const wants = await panel.locator('.online-trade-want-cell').allInnerTexts();
+    assert.ok(
+      wants.length === before && wants.every((w) => !w.includes('読んでいます')),
+      `相手が欲しい持ち場の列がおかしい: ${wants.slice(0, 3).join(' / ')}`,
+    );
+    // CPU球団の候補には出し渋り、人の球団の候補には出さない
+    const roleCells = await panel.locator('tbody .online-trade-role').evaluateAll((cells) =>
+      cells.map((c) => ({
+        human: !!c.closest('tr').querySelector('.online-trade-human'),
+        text: c.innerText,
+      })),
+    );
+    assert.ok(
+      roleCells.every((c) => c.human !== /出しやすい|出し渋る/.test(c.text)),
+      `出し渋りの出し方がおかしい: ${JSON.stringify(roleCells.slice(0, 4))}`,
+    );
+    // 絞り込み: 主力を除く・25歳以下で行が減り、残った行は条件どおり
+    await panel.getByRole('group', { name: '立場' }).getByRole('button', { name: '主力を除く' }).click();
+    await panel.getByRole('group', { name: '年齢' }).getByRole('button', { name: '25歳以下' }).click();
+    const after = await matched();
+    const left = await cand.evaluateAll((rows) =>
+      rows
+        .filter((r) => r.querySelector('.online-trade-role'))
+        .map((r) => ({
+          role: r.querySelector('.online-trade-role > b').innerText,
+          age: Number([...r.children][7]?.innerText),
+        })),
+    );
+    assert.ok(after < matchedBefore, `絞り込んでも候補が減らない: ${matchedBefore} → ${after}`);
+    assert.ok((await cand.count()) <= Math.min(after, 30), '絞り込んだ後の行が条件に合う人数より多い');
+    assert.ok(
+      left.every((r) => r.role !== '主力' && r.age <= 25),
+      `絞り込みが効いていない: ${JSON.stringify(left.slice(0, 4))}`,
+    );
+    await panel.getByRole('group', { name: '立場' }).getByRole('button', { name: 'すべて' }).click();
+    await panel.getByRole('group', { name: '年齢' }).getByRole('button', { name: 'すべて' }).click();
+    // ⚠ 狭い幅（1024px）でも候補の表は横に送れて、列が潰れない
+    await p.setViewportSize({ width: 1024, height: 900 });
+    const squeeze = await panel.locator('.online-trade-candidates .online-lineup-scroll').evaluate((box) => {
+      const heads = [...box.querySelectorAll('thead th')];
+      const lineHeight = parseFloat(getComputedStyle(box.querySelector('tbody td')).lineHeight) || 18;
+      return {
+        scrolls: box.scrollWidth > box.clientWidth,
+        thin: heads.filter((th) => th.innerText.trim() && th.getBoundingClientRect().width < 20).map((th) => th.innerText),
+        wrapped: [...box.querySelectorAll('tbody .online-trade-role, tbody .online-trade-want-cell')]
+          .filter((td) => td.firstElementChild && td.firstElementChild.getBoundingClientRect().height > lineHeight * 1.8)
+          .map((td) => td.innerText),
+      };
+    });
+    assert.ok(squeeze.scrolls, '1024px で候補の表が横に送れない（列が潰れている）');
+    assert.deepEqual([...squeeze.thin, ...squeeze.wrapped], [], `1024px で候補の表の列が潰れる: ${JSON.stringify(squeeze)}`);
+    await p.setViewportSize({ width: 1440, height: 1100 });
+    // 相手球団を選ぶ所にも欲しい持ち場の札
+    const partnerWants = await p
+      .locator('.online-trade-partner[data-team] .online-trade-partner-wants')
+      .allInnerTexts();
+    assert.ok(
+      partnerWants.length >= 11 && partnerWants.every((w) => !w.includes('読んでいます')),
+      `相手球団の札に欲しい持ち場が出ない: ${partnerWants.slice(0, 3).join(' / ')}`,
+    );
     if (process.env.TRADE_SHOTS) {
       await p.setViewportSize({ width: 1440, height: 1300 });
       await panel.screenshot({ path: `${process.env.TRADE_SHOTS}/pc-trade-search.png` });

@@ -40,9 +40,18 @@ import { ROSTER_LIMIT } from '../../src/online/shared.js';
 import { PACK_SIZE } from '../../src/online/rosterPack.js';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import { rosterGroup } from '../../src/utils/constants.js';
-import { teamThoughts, thoughtsText } from '../../src/online/tradeThoughts.js';
+import {
+  teamThoughts,
+  thoughtsText,
+  searchCandidates,
+  leagueWeakSlots,
+  rosterRoles,
+} from '../../src/online/tradeThoughts.js';
 import {
   bestSlot,
+  teamUsage,
+  fielderAssignment,
+  pitchingStaff,
   rosterTops,
   setTradeValues,
   squadStrength,
@@ -1131,6 +1140,64 @@ try {
     }
     // ⚠ 名簿が無ければ出さない（読み込み中に空の枠を出さない）
     assert.equal(teamThoughts([], {}), null, '空の名簿で事情を出している');
+
+    // 補強から探すの候補の行（要望 #11）: CPU球団の「出しやすい／出し渋る」と上乗せは、
+    // CPUが値段に掛けている出し渋りそのもの。人の球団には出さない
+    const mine = names[0];
+    const others = Object.fromEntries(Object.entries(teams).filter(([n]) => n !== mine));
+    const humans = new Set([names[1]]);
+    const weak = leagueWeakSlots(teams, names.length);
+    assert.ok(weak && Object.keys(weak).length === names.length, '全球団の弱い持ち場が出ない');
+    assert.equal(leagueWeakSlots(others, names.length), null, '読み終えていないのに弱い持ち場を出している');
+    for (const name of names.slice(0, 4)) {
+      const t = teamThoughts(teams[name], Object.fromEntries(Object.entries(teams).filter(([n]) => n !== name)));
+      assert.deepEqual(
+        weak[name].map((w) => w.slot.key),
+        t.weak.map((w) => w.slot.key),
+        `${name}の欲しい持ち場が「相手の考えていること」と違う`,
+      );
+    }
+    let checked = 0;
+    for (const slot of ['sp', 'center', 'catcher']) {
+      const { rows, total } = searchCandidates(slot, teams[mine], teamUsage(null), others, { humans, weak, limit: 60 });
+      assert.ok(rows.length && total >= rows.length, `${slot}の候補が無い`);
+      for (const c of rows) {
+        if (c.human) {
+          assert.equal(c.drop, null, `人の球団の候補に出し渋りを出している: ${c.team}`);
+          continue;
+        }
+        const need = judge.needOf(c.team, c.player);
+        assert.ok(
+          Math.abs(c.drop.factor - need) < 1e-9 && c.drop.spare === (need === 1),
+          `${c.team}の${c.player.name}: 画面の出し渋り ${c.drop.factor}・CPUの上乗せ ${need}`,
+        );
+        checked++;
+      }
+      // 主力（名簿からの推定）は CPU の値段の見方と同じ: 守備位置の一番手・ローテ・抑え
+      const main = rows.filter((c) => c.role === 'main');
+      for (const c of main) {
+        const roster = others[c.team];
+        const top = Object.values(fielderAssignment(roster)).some((e) => e.holder?.id === c.player.id);
+        const { rotation, pen } = pitchingStaff(roster);
+        assert.ok(
+          top || rotation.some((p) => p.id === c.player.id) || pen[0]?.id === c.player.id,
+          `${c.team}の${c.player.name}を主力と出しているが、起用の推定に入っていない`,
+        );
+      }
+      // 絞り込み: 主力を除く・25歳以下・CPU球団だけ
+      const narrowed = searchCandidates(slot, teams[mine], teamUsage(null), others, {
+        humans, weak, role: 'notMain', age: '25', owner: 'cpu', limit: 999,
+      });
+      assert.ok(narrowed.total <= total, '絞り込んだのに候補が増えた');
+      assert.ok(
+        narrowed.rows.every((c) => c.role !== 'main' && c.player.age <= 25 && !c.human),
+        `${slot}の絞り込みが効いていない`,
+      );
+    }
+    assert.ok(checked > 20, `出し渋りを確かめた候補が少ない: ${checked}`);
+    // 立場は名簿の全員に付く（登録を外れた選手も「余り」）
+    const roles = rosterRoles(teams[mine]);
+    assert.equal(roles.size, new Set(teams[mine].map((p) => p.id)).size, '立場の付かない選手が居る');
   }
 
   // ③' まとめて出すときは、まとめて空く穴で値段を付ける（監査 2026-11-13）。

@@ -477,25 +477,111 @@
 .online-trade-value.is-low {
   color: #94a3b8;
 }
-/* 補強から探す（PC）。持ち場の順位の表・候補の表・余りの表 */
-.online-trade-points th[scope='row'] {
-  text-align: left;
-  white-space: nowrap;
+/* 補強から探す（PC）。欲しい持ち場のボタンの列・候補の表・余りの表（要望 #11 でボタンの列にした） */
+.online-trade-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
 }
-.online-trade-points .online-lineup-row.is-weak th[scope='row'] {
+.online .online-trade-slots button:not(:where(.online-sp *)) {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  height: auto;
+  min-height: 48px;
+  padding: 6px 10px;
+  text-align: left;
+  font-weight: 400;
+}
+.online-trade-slots button > b {
+  font-size: 14px;
+}
+.online-trade-slots button.is-weak > b {
   color: #fca5a5;
 }
-.online-trade-points small,
+.online-trade-slots small {
+  color: #94a3b8;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.online-trade-slots button[aria-pressed='true'] {
+  border-color: #38bdf8;
+  background: #0ea5e91f;
+}
+.online-trade-slots button[aria-pressed='true'] > b {
+  color: #7dd3fc;
+}
 .online-trade-team small {
   margin-left: 4px;
   color: #94a3b8;
   font-size: 11px;
 }
 .online-trade-rank b {
-  font-size: 15px;
+  font-size: 13px;
+  color: #e2e8f0;
 }
 .online-trade-nobackup {
   color: #fca5a5;
+}
+.online-trade-filter-label {
+  min-width: 5em;
+  align-self: center;
+  color: #94a3b8;
+  font-size: 12px;
+}
+/* 候補の立場（主力・控え・余り）と、CPU球団の出し渋り */
+.online-trade-role {
+  white-space: nowrap;
+  text-align: left !important;
+}
+.online-trade-role b.is-main {
+  color: #fbbf24;
+}
+.online-trade-role b.is-backup {
+  color: #e2e8f0;
+}
+.online-trade-role b.is-spare {
+  color: #86efac;
+}
+.online-trade-role small {
+  margin-left: 6px;
+  font-size: 11px;
+}
+.online-trade-role small.is-easy {
+  color: #86efac;
+}
+.online-trade-role small.is-hold {
+  color: #fca5a5;
+}
+/* 相手が欲しい持ち場の札（候補の表・相手球団を選ぶ所）。★はこちらの余りを出せる持ち場 */
+.online-trade-want-cell {
+  white-space: nowrap;
+  text-align: left !important;
+}
+.online-trade-wants {
+  display: inline-flex;
+  gap: 4px;
+}
+.online-trade-want {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef444426;
+  color: #fecaca;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.online-trade-want.is-offer {
+  background: #22c55e33;
+  color: #bbf7d0;
+}
+.online-trade-partner-text small.online-trade-partner-wants {
+  gap: 4px;
+}
+.online-trade-partner-wants .online-trade-want {
+  line-height: 16px;
+  font-size: 10px;
 }
 .online-trade-candidates {
   margin-top: 12px;
@@ -510,18 +596,13 @@
   gap: 6px;
   margin-bottom: 8px;
 }
-.online-trade-filters button[aria-pressed='true'],
-.online-trade-points button[aria-pressed='true'],
-.online-trade-search .online-actions button[aria-pressed='true'] {
+.online-trade-filters button[aria-pressed='true'] {
   border-color: #38bdf8;
   color: #7dd3fc;
 }
 .online-trade-team {
   text-align: left !important;
   white-space: nowrap;
-}
-.online-trade-team .online-trade-starter {
-  color: #fbbf24;
 }
 .online-trade-diff.is-up {
   color: #86efac;
