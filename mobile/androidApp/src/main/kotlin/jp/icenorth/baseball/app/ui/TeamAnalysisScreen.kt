@@ -98,7 +98,7 @@ fun rememberTeamData(model: AppViewModel, view: LeagueView, raw: JsonObject, tea
             failure = model.describe(e)
         }
     }
-    val ownPolicy = remember(raw) { if (own) policyOf(raw.at("staff").obj()) else null }
+    val ownPolicy = remember(raw, own) { if (own) policyOf(raw.at("staff").obj()) else null }
     return if (own) TeamData(raw.at("roster").list().mapNotNull { it.obj() }, view.lineup, null, ownPolicy) {}
     else TeamData(roster, lineup, failure, policy) { failure = null; attempt += 1 }
 }
