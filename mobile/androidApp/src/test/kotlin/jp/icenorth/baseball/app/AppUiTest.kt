@@ -487,15 +487,16 @@ class AppUiTest {
         rule.onNodeWithText("解雇する選手（0人）").assertExists()
         // ⚠ 以前は行の右に「解雇」「投C」「野C」の小さな札が並んでいた。行を押すと、下に操作が言葉で開く
         rule.onNodeWithTag("contract-actions").assertDoesNotExist()
-        rule.onNodeWithTag("contract-row-1").performScrollTo().performClick()
+        // ⚠ 行の右端の札は、テストの小さい画面では座標の performClick が当たらない（#85 から落ちていた）。押す動作で押す
+        rule.onNodeWithTag("contract-row-1").performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText("投手コーチに打診").assertExists()
         rule.onNodeWithText("野手コーチに打診").assertExists()
-        rule.onNodeWithText("解雇する").performScrollTo().performClick()
+        rule.onNodeWithText("解雇する").performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText("解雇する選手（1人）").assertExists()
         rule.onNodeWithText("解雇予定").assertExists()
         rule.onNodeWithText("解雇を取り消す").assertExists()
         // もう一度行を押すと閉じる
-        rule.onNodeWithTag("contract-row-1").performScrollTo().performClick()
+        rule.onNodeWithTag("contract-row-1").performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithTag("contract-actions").assertDoesNotExist()
     }
 
