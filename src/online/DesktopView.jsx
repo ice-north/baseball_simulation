@@ -62,7 +62,6 @@ import {
 import { rosterGroup } from '../utils/constants.js';
 import { InvitesAdmin } from './Invites.jsx';
 import { TeamMark } from './look/Art.jsx';
-import { useLook } from './look/LookContext.jsx';
 import { LogoEditor } from './look/LogoEditor.jsx';
 import { NavIcon } from './look/NavIcon.jsx';
 import { SeasonProgress } from './look/Parts.jsx';
@@ -210,7 +209,7 @@ function NavStatus({ view, busy, run, reload, showTimes, onRename, onLogo }) {
       <button className="online-nav-link" onClick={onRename}>
         名前を変える
       </button>
-      {/* 球団ロゴを作る（新しい見た目（試作）を入にしているときだけ。切の人にはマークが出ない） */}
+      {/* 球団ロゴを作る（新しい見た目を入にしているときだけ。切の人にはマークが出ない） */}
       {onLogo && (
         <button className="online-nav-link" onClick={onLogo}>
           ロゴを作る
@@ -230,7 +229,7 @@ function NavStatus({ view, busy, run, reload, showTimes, onRename, onLogo }) {
           </b>
           <span className="online-status">{STATUS[view.status]}</span>
         </p>
-        {/* 新しい見た目（試作）: シーズンの進み具合の棒（試合のある間だけ） */}
+        {/* 新しい見た目: シーズンの進み具合の棒（試合のある間だけ） */}
         {(!view.stage || ['season', 'pack_select'].includes(view.stage.key)) && (
           <SeasonProgress turn={turnOfDate(view.currentDate, view.seasonTurns)} turns={view.seasonTurns} />
         )}
@@ -454,7 +453,6 @@ export default function DesktopView(props) {
   const [renaming, setRenaming] = useState(false);
   // 球団ロゴを作る小窓（`look/LogoEditor.jsx`）
   const [logoEditing, setLogoEditing] = useState(false);
-  const lookOn = useLook().on;
   // 選手の詳細から始めたトレード（相手・欲しい選手）。トレードの画面へ渡す
   const [tradeSeed, setTradeSeed] = useState(null);
   const startTrade = useCallback(
@@ -580,7 +578,7 @@ export default function DesktopView(props) {
           reload={reload}
           showTimes={showTimes}
           onRename={() => setRenaming(true)}
-          onLogo={lookOn ? () => setLogoEditing(true) : null}
+          onLogo={() => setLogoEditing(true)}
         />
         <button
           className="online-nav-home"
@@ -746,9 +744,9 @@ export default function DesktopView(props) {
                   キャンプの画面と手続きの画面には残してある（年が替わった直後に見る場所） */}
               {/* キャンプが終わった直後の結果（閉じるまで。先方指摘「キャンプ直後に」） */}
               <CompletedCamp key={view.lastCamp?.year} view={view} onHome />
-              {/* 新しい見た目（試作）段3: 今日の一戦の札（切のときは出さない） */}
+              {/* 新しい見た目段3: 今日の一戦の札 */}
               <TodayGame view={view} onLineup={() => setTab('lineup')} />
-              {/* 段4: 番記者のメモと、優勝・昇格などが決まったときの場面（どちらも切のときは出さない） */}
+              {/* 段4: 番記者のメモと、優勝・昇格などが決まったときの場面 */}
               <ReporterMemo view={view} />
               <EventScene view={view} />
               <LeagueBoard view={view} />

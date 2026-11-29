@@ -202,7 +202,7 @@ function Category({ value, setValue }) {
 //    以前はオンラインの一覧が矢印、成績の表が「普通／不調」の文字、移植した
 //    スタメン設定が顔で、同じ調子が画面ごとに3通りの見た目だった。
 //    文字はマウスを乗せると出る（`title`）。
-// ⚠ 新しい見た目（試作）では絵文字の代わりに自前の5色の顔（`look/Art.jsx`）。
+// ⚠ 新しい見た目では絵文字の代わりに自前の5色の顔（`look/Art.jsx`）。
 export function ConditionMark({ player }) {
   const { on } = useLook();
   const level = conditionValue(player);
@@ -449,7 +449,7 @@ function Detail({ player, close, lookTeam }) {
       }}
     >
       <header>
-        {/* 新しい見た目（試作）: 顔（切のときは何も出ない） */}
+        {/* 新しい見た目: 顔（切のときは何も出ない） */}
         <PlayerFace player={player} team={lookTeam} size={64} className="online-detail-face" />
         <div>
           <h2 id="online-player-title">
@@ -598,7 +598,7 @@ export function PlayerStatsButton({
   children,
   className = '',
   onOpen,
-  // 新しい見た目（試作）: 小窓の顔の帽子の球団（名簿の行の顔と合わせる）。省くと選手に付いた所属か自球団
+  // 新しい見た目: 小窓の顔の帽子の球団（名簿の行の顔と合わせる）。省くと選手に付いた所属か自球団
   lookTeam,
 }) {
   const [open, setOpen] = useState(false);
@@ -763,14 +763,14 @@ export function RoleMark({ player, lineup }) {
 }
 
 /**
- * 新しい見た目（試作）: 主要成績の列のまとまり。見出しの上に小さく出す（まとまりの最初の列に付ける）。
+ * 新しい見た目: 主要成績の列のまとまり。見出しの上に小さく出す（まとまりの最初の列に付ける）。
  * ⚠ 列の並びは `overviewGroup`。列を足したらここも見る
  */
 const LOOK_SECTIONS = {
   batting: { games: '出場', avg: '打撃', obp: '指標', strikeouts: '選球' },
   pitching: { games: '出場', era: '成績', outs: '投球', k9: '指標' },
 };
-/** 新しい見た目（試作）: 並べ替えた列に添える棒の長さ（0〜100）。小さいほど良い列は向きを逆に */
+/** 新しい見た目: 並べ替えた列に添える棒の長さ（0〜100）。小さいほど良い列は向きを逆に */
 function barScale(column, players) {
   if (!column || column === 'name' || column.format === 'condition') return null;
   const values = players.map((p) => column.get(p)).filter((v) => typeof v === 'number' && Number.isFinite(v));
@@ -896,7 +896,7 @@ export function CompactRoster({
   const shown = order;
   const sortedBy =
     active && (active.column === 'name' ? '選手名' : active.column.label);
-  // 新しい見た目（試作）: 成績の札（リーグ平均比。⚠ 通算・過去の年は平均が違うので今季だけ）・
+  // 新しい見た目: 成績の札（リーグ平均比。⚠ 通算・過去の年は平均が違うので今季だけ）・
   // 並べ替えた列の棒・列のまとまり
   const baseline = look.on && periodLabel === '今季' ? leagueBaseline(league || view, view.teamName) : null;
   const bar = look.on && desktop && active ? barScale(active.column, order) : null;
@@ -1013,7 +1013,7 @@ export function CompactRoster({
                   const rank = statRank(column, value);
                   const grade = baseline && statGrade(column, value, player, baseline);
                   const length = bar && sameColumn(active.column, column) ? bar(value) : null;
-                  // 新しい見た目（試作）: 札は PC の能力の列（数字）と、成績の札の付く列
+                  // 新しい見た目: 札は PC の能力の列（数字）と、成績の札の付く列
                   const chip = look.on && desktop ? rank || grade : null;
                   return (
                     <span

@@ -616,6 +616,8 @@ try {
         .innerText(),
       '70',
     );
+    // ⚠ 小窓はふわっと出る（新しい見た目の `look-pop`。少し縮んだ形から開く）ので、動きが終わってから測る
+    await d.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const detailBounds = await d.boundingBox();
     assert.ok(
       Math.abs(detailBounds.width - width) <= 1,
