@@ -235,6 +235,7 @@ import {
   waitsFor,
   staffOf,
 } from './coachEngine.mjs';
+import { aimShapeOk } from '../src/online/coaches.js';
 import { tradeEagerness } from '../src/online/teamPolicy.js';
 
 export const ENGINE_VERSION = ONLINE_ENGINE_VERSION;
@@ -631,10 +632,25 @@ export function cpuDecisionFor(league, fromTeam, to, offerIds, wantIds, judge = 
   return decision;
 }
 
+/**
+ * 案B（要望 #12）で足してもらう候補: 提案した側の、名簿から推定した主力でない選手（`rosterRoles`）。
+ * ⚠ 人の球団は自分で打順・ローテ・抑えを組む。推定の一番手と実際の起用が違うと、いま先発させている
+ *    選手が「控え」に見えて足す候補に入るので、実際の起用（打順・先発ローテ・抑え）に居る選手も除く
+ *    （2026-11-29 監査）
+ */
+export function counterAddPool(team) {
+  const roles = rosterRoles(team.players);
+  const inUse = new Set([
+    ...(team.lineupSettings?.battingOrder || []).map((e) => e.playerId),
+    ...(team.pitchingRotation?.starters || []),
+    team.pitchingRotation?.closer,
+  ]);
+  return team.players.filter((p) => p.isActive !== false && roles.get(p.id) !== 'main' && !inUse.has(p.id));
+}
+
 function cpuDecisionCore(league, fromTeam, to, offerIds, wantIds, judge, theirs, factor, addCounter) {
-  // 案B（要望 #12）で足してもらう候補: 提案した側の、名簿から推定した主力でない選手（`rosterRoles`。
-  // CPUの値段と同じ推定）。⚠ 人の提案への最初の返事だけ（逆提案は1回だけ）
-  const roles = addCounter ? rosterRoles(fromTeam.players) : null;
+  // 案B（要望 #12）で足してもらう候補（`counterAddPool`）。⚠ 人の提案への最初の返事だけ（逆提案は1回だけ）
+  const addPool = addCounter ? counterAddPool(fromTeam) : null;
   // ⚠ 値段は**画面に出すものと同じ関数**（`tradeJudge`。素質・いまの力・成績・
   //    その球団の事情）。ここだけ変えると、見込みメーターが「受けるはず」と
   //    出したのに断られる
@@ -667,9 +683,7 @@ function cpuDecisionCore(league, fromTeam, to, offerIds, wantIds, judge, theirs,
       judge
         .setValuesOf(players, to, fromTeam.players.filter((p) => inIds.includes(p.id)))
         .map((v, i) => v * factor(players[i])),
-    addPool: roles
-      ? fromTeam.players.filter((p) => p.isActive !== false && roles.get(p.id) !== 'main')
-      : null,
+    addPool,
     fromPlayers: fromTeam.players,
     toPlayers: theirs.players,
     offerIds,
@@ -1668,9 +1682,8 @@ function validatePhasePlan(league, teamName, plan) {
       const aims = {};
       for (const [id, aim] of Object.entries(plan.aims || {})) {
         const playerId = Number(id);
-        if (!own.has(playerId) || !aim || typeof aim.stat !== 'string' || typeof aim.mode !== 'string')
-          continue;
-        if (!Number.isFinite(aim.since)) continue;
+        // ⚠ 的の種類と能力の名前も見る（`aimShapeOk`。読む側 `aimStillGood` と同じ線。監査 2026-11-29）
+        if (!own.has(playerId) || !aimShapeOk(own.get(playerId), aim)) continue;
         aims[playerId] = { stat: aim.stat, mode: aim.mode, since: aim.since };
       }
       return {
