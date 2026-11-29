@@ -93,6 +93,18 @@ const INTENSIVE_COST = 0.4;
 const VELOCITY_DAMP_WINDOW = 10;
 // 球速の1クールの伸びの上限（km）。追いつき倍率×集中の倍率の掛け算を止める
 const VELOCITY_PER_ROUND_MAX = 4;
+// 球速集中の天井の形と倍率（球速だけ別。km の物差しなので 1〜99 の能力の形を使わない）。
+// ⚠ いしだ 2026-11-29「キャンプで球速集中練習をしても1kmも伸びなくなりました」。
+//    集中の効き目を平らにした変更（`INTENSIVE_FOCUS` 3.7→2.4、減り始めをゼロ点の16手前）が
+//    球速にもそのまま掛かり、**肩の上限の13.5km手前から鈍っていた**。初期の世界では投手の
+//    3/4 が上限まで10km以内にいるので、ほとんどの投手で1クール0.1〜0.3kmしか伸びなかった。
+//    平らにしたのは制球（低い帯で効きすぎ）のためで、球速は予算の外（`penaltyPool` の注）。
+//    ゼロ点（上限の2.5km先）はそのままに、減り始めを6km手前にし、倍率を前の3.7に戻した。
+//    実測（初期の世界の投手600人・1クール。上限までの距離ごと）:
+//      距離0〜4km 0.10→**0.37** / 5〜9km 0.29→**0.77** / 10〜14km 0.74→**1.21**（平らにする前と同じ）
+//    1クールの上限（`VELOCITY_PER_ROUND_MAX`）と上限の先のゼロ点は変えていない
+const VELOCITY_INTENSIVE_WINDOW = 6;
+const VELOCITY_INTENSIVE_FOCUS = 3.7;
 // 集中練習の天井の形。
 // ⚠ **ゼロになる点で決める**（「始まりを+20ずらす」では駄目だった）。ずらしだけだと
 //    元の曲線の `from` が高い能力（守備は `EFFORT_DAMP` で70から）では ずらした先が90になり、
@@ -111,7 +123,7 @@ const INTENSIVE_DAMP_WINDOW = 16;
 //    ⚠ 球速（km の物差し）には掛けない（`highStatDamp` の `zeroMax`）
 const INTENSIVE_ZERO_MAX = 95;
 /** 高能力値の減衰。`intensive` なら集中用の形（平らな帯のあとゼロへ）で返す */
-function highStatDamp(currentValue, curve, intensive, zeroMax = INTENSIVE_ZERO_MAX) {
+function highStatDamp(currentValue, curve, intensive, zeroMax = INTENSIVE_ZERO_MAX, window = INTENSIVE_DAMP_WINDOW) {
   if (!intensive) {
     if (currentValue < curve.from) return 1.0;
     return Math.max(curve.floor, 1.0 - (currentValue - curve.from) * curve.rate);
@@ -119,9 +131,9 @@ function highStatDamp(currentValue, curve, intensive, zeroMax = INTENSIVE_ZERO_M
   // 元の曲線が下限に着く点 → そこから `INTENSIVE_ZERO_SHIFT` うしろがゼロ点
   const baseFloorAt = curve.from + (1 - curve.floor) / curve.rate;
   const zero = Math.min(zeroMax, baseFloorAt + INTENSIVE_ZERO_SHIFT);
-  const from = zero - INTENSIVE_DAMP_WINDOW;
+  const from = zero - window;
   if (currentValue < from) return 1.0;
-  return Math.max(0, (zero - currentValue) / INTENSIVE_DAMP_WINDOW);
+  return Math.max(0, (zero - currentValue) / window);
 }
 
 // 練習カテゴリ → スタッフ指導能力のマッピング
@@ -1571,7 +1583,7 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
       //    才能の抑え（`talentMult`）だけは残す。
       const rawBase = (Math.floor(Math.random() * 3) + 1) * ageMultiplier * expBonus;
       const rawFocus = (Math.floor(Math.random() * 4) + 1) * ageMultiplier * expBonus;
-      rawGrowth = ((rawBase + rawFocus) * 0.14 * INTENSIVE_FOCUS
+      rawGrowth = ((rawBase + rawFocus) * 0.14 * (targetStat === 'velocity' ? VELOCITY_INTENSIVE_FOCUS : INTENSIVE_FOCUS)
         * talentMult * aptitudeFactor * physiqueMult * disciplineMult
         * campPotMult * coachingMult * moodMult * (isPhysical ? fitnessMult : 1.0) * stopAgeGate);
       isAwakening = false;
@@ -1673,7 +1685,8 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
       const effort = EFFORT_DAMP[targetStat];
       if (effort) dampCurve = effort;
       const dampFactor = highStatDamp(currentValue, dampCurve, isIntensive,
-        targetStat === 'velocity' ? Infinity : INTENSIVE_ZERO_MAX);
+        targetStat === 'velocity' ? Infinity : INTENSIVE_ZERO_MAX,
+        targetStat === 'velocity' ? VELOCITY_INTENSIVE_WINDOW : INTENSIVE_DAMP_WINDOW);
       const adjustedBaseGrowth = Math.max(0, stochasticRound(rawGrowth * growthMult * dampFactor));
 
       let totalGrowth = Math.max(0, adjustedBaseGrowth + awakeningGrowth);
