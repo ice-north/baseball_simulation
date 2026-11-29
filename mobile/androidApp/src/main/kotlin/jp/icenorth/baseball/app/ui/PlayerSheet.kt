@@ -126,7 +126,7 @@ private fun PlayerDetail(model: AppViewModel, p: JsonObject) {
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // 新しい見た目（試作）: 帽子はその選手の球団（他球団の選手なら他球団の帽子）
+                // 新しい見た目: 帽子はその選手の球団（他球団の選手なら他球団の帽子）
                 PlayerFace(
                     p.idKey(), p.at("age").int(), p.at("condition").int(), size = 64.dp,
                     // 自球団の選手は自球団、読み込んだ他球団の選手はその球団、候補（トライアウト・ドラフト）は所属なし。
