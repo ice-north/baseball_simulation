@@ -9,7 +9,7 @@ import { CompactRoster, PlayerOpenContext } from '../online/PlayerPerformance.js
 import { Overview, Defense } from '../online/TeamAnalysis.jsx';
 import { TeamLineupBody } from '../online/TeamLineup.jsx';
 import { teamRatings } from '../online/teamRatings.js';
-import { pitchingFromTeam } from './lineup/soloPitchingEdit.js';
+import { pitchingFromTeam, nextStarterIdOf } from './lineup/soloPitchingEdit.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 // ⚠ 成績の率（打率・防御率など）と「アベレージヒッター」などの札は、オンラインの名簿と
 //    **同じ式**で出す（サーバーの `performanceLabels.mjs`。今季成績を読むだけで書き換えない）
@@ -83,7 +83,9 @@ function shownOfTeam(teamName, team, comparison) {
     teamName,
     roster: team.players.map((p) => ({ ...p, performance: performanceFor(p, comparison) })),
     lineup: lineupOfTeam(team),
-    nextStarterId: team.pitchingRotation?.starters?.[0] ?? null,
+    // ⚠ 次の先発はローテの今の番（`currentStarterIndex`。サーバーの `projection.mjs` と同じ読み方）。
+    //    1番手を出すと、2巡目以降の守備図に次に投げない投手が出た（2026-11-29 監査）
+    nextStarterId: nextStarterIdOf(team),
   };
 }
 
@@ -192,7 +194,7 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
       {/* ⚠ 切り替えはオンラインのチーム分析と同じ並び（#14）。球団の選び直しは切り替えをまたいで保つ */}
       <SegmentBar className="mb-3">
         <Segments label="チームの切り替え" items={TABS} value={tab} onChange={setTab} />
-        {tab !== 'players' && <div className="online-team-selector">{selector}</div>}
+        {tab !== 'players' && selector}
       </SegmentBar>
 
       <PlayerOpenContext.Provider value={openPlayer}>
