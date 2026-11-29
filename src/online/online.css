@@ -8648,3 +8648,18 @@ table.paper-table {
   color: var(--ink-sub);
   font-size: 13px;
 }
+
+/* --- 一人用のホームの順位表・個人成績ランキング（`home/SoloHomeBoards.jsx`。#14） ---------- */
+.online-desktop .online-card.solo-home-card {
+  margin: 0;
+}
+.solo-home-card h2 .solo-home-note {
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #cbd5e1;
+}
+.solo-home-card > .online-segments.solo-segments {
+  margin: 0 0 8px;
+  width: fit-content;
+}
