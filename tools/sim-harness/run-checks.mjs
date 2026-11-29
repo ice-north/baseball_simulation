@@ -92,6 +92,7 @@ const CHECKS = [
   { name: 'online-join-check', group: 'check', online: true, slow: 9 },
   { name: 'online-deadline-check', group: 'check', online: true, slow: 85 },
   { name: 'online-testmode-check', group: 'check', online: true, slow: 60 },
+  { name: 'online-tick-health-check', group: 'quick', online: true, slow: 5 },
   { name: 'online-lineup-port-check', group: 'check', online: true, slow: 16 },
   { name: 'online-tryout-plan-check', group: 'check', online: true, slow: 30 },
   { name: 'online-pack-check', group: 'check', online: true, slow: 45 },

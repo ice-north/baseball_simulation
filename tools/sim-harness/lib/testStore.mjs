@@ -32,6 +32,13 @@ export class MemoryStore {
     this.path = path;
     this.queue = Promise.resolve();
   }
+  // 定期処理が届いた時刻（本番は管理行の `last_tick_at`。`SupabaseStore.noteTick`）
+  async noteTick(at) {
+    this.lastTickAt = at;
+  }
+  async readTickStatus() {
+    return { lastTickAt: this.lastTickAt || null };
+  }
   // 本番の保存（SupabaseStore）と同じく、芯と部分に分けて持つ。
   // ⚠ 命令は**まず軽く読む**（世界の部分は番人）。世界に触れたら全体でやり直す。
   //    検査のほぼ全部がここを通るので、軽い読みの取りこぼしはここで見つかる

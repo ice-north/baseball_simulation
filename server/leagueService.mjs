@@ -1,3 +1,4 @@
+import { tickHealth } from '../src/online/tickHealth.js';
 import { isLiveSession, withLogin, withLogout } from './sessions.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { applyJoin, applyProfile } from '../src/online/membership.js';
@@ -348,6 +349,31 @@ export class LeagueService {
       : await this.store.read();
     this.assertAdminSession(bundle, userId, sessionId);
     return { invites: inviteList(bundle, this.clock()) };
+  }
+  /**
+   * 自動進行の点検（管理者だけ）。定期処理が最後に届いた時刻と、リーグの予定の時刻。
+   * 判定（届いているか・予定を過ぎていないか）は画面と同じ `tickHealth` で行う。
+   * ⚠ リーグの版は上げない（読むだけ）
+   */
+  async tickStatus(userId, sessionId) {
+    const bundle = this.store.readLight
+      ? (await this.store.readLight()).bundle
+      : await this.store.read();
+    requireOnline(userId === this.adminId, '自動進行の点検は管理者だけが見られます', 403);
+    assertLiveSession(bundle, userId, sessionId);
+    const l = bundle.league;
+    const seen = (await this.store.readTickStatus?.()) || { lastTickAt: null, unsupported: true };
+    const state = {
+      now: this.clock(),
+      lastTickAt: seen.lastTickAt || null,
+      unsupported: !!seen.unsupported,
+      local: !!this.local,
+      status: l?.status ?? null,
+      nextAdvanceAt: l?.nextAdvanceAt ?? null,
+      phaseDeadline: l?.phase?.deadline ?? null,
+      error: l?.error ?? null,
+    };
+    return { ...state, health: tickHealth(state) };
   }
   async inviteCommand(userId, sessionId, body) {
     return this.store.transaction((bundle) => {
@@ -930,6 +956,10 @@ export class LeagueService {
     }));
   }
   async tick() {
+    // ⚠ **届いたことを先に残す**（進む時刻でなくても）。リーグ管理の「自動進行の点検」が
+    //    「cron の呼び出しが届いているか」をこれで見る（`src/online/tickHealth.js`）。
+    //    開幕の夜に cron が存在しない関数を叩き続け、8時間だれも気づかなかった（2026-11-30）
+    await this.store.noteTick?.(this.clock());
     if (this.store.isDue && !(await this.store.isDue(this.clock())))
       return { advanced: false };
     return this.store.transaction(async (bundle, control) => {

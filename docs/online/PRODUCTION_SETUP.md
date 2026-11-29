@@ -172,6 +172,13 @@ select jobname, schedule, active from cron.job;
 HTTP が通ったか、ゲームが実際に進んだかは `net._http_response` と
 ゲーム画面の日付・revision で確かめる。
 
+⚠ **2026-11-30 の開幕の夜に、ジョブの `command` が Vault の URL ではなく存在しない Supabase の関数
+（`…supabase.co/functions/v1/…`）を直に叩いていて、8時間止まった**（`cron.job_run_details` は succeeded、
+`net._http_response` は全部 404「Requested function was not found」、画面は「開幕待ち・進行中」のまま）。
+登録したら **`command` に `vault.decrypted_secrets` が入っていること**と、`net._http_response` が 200 で
+返っていることまで見る。いまはリーグ管理の「**自動進行の点検**」が、呼び出しが届いた時刻と直し方を出す
+（下の「定期処理が届いた時刻」の SQL を流しておくこと）。
+
 ## ⚠ 構築で実際に詰まった点（ここが本題）
 
 ### 1. 環境変数は「保存しただけ」では反映されない
@@ -258,6 +265,18 @@ select
 - 止まったら、管理者が「再開」を押す。止めたときに回数は消えているので、次の定期処理から数え直す
 - 確かめ: `select attempt_key, attempt_count from public.online_control where id = 'pennant';`
   （ふだんは `null` / `0`。打ち切られた試行があると数が残る）
+
+### 定期処理が届いた時刻（2026-11-30 に追加。未適用なら適用する）
+
+リーグ管理の「自動進行の点検」（`src/online/TickHealth.jsx`・`tickHealth.js`）が、cron の呼び出しが
+最後に届いた時刻を出し、15分届いていない・届いているのに予定を10分過ぎた、を赤で知らせて直し方を出す。
+サーバーは定期処理が届くたびに（合言葉が通った後に）制御行の `last_tick_at` を書く。
+
+- 適用: Supabase の SQL Editor で `supabase/migrations/202611300001_online_tick_seen.sql` をそのまま流す
+  （再実行しても同じ結果）。管理画面の点検の欄にも同じ SQL が出る
+- 適用前でも動く（書けなければ何もしない）。点検の欄が「点検の準備がまだです」のままになる
+- 確かめ: `select last_tick_at from public.online_control where id = 'pennant';`（5分以内の時刻なら届いている）
+- ⚠ 合言葉の食い違い（401）や呼び出し先の誤り（404）は、サーバーまで来ないので「届いていない」に入る
 
 ## 停止・再開・バックアップ・復元
 

@@ -568,6 +568,8 @@ export default function OnlineApp() {
   const invitesApi = useMemo(
     () => ({
       list: () => fetchDetail('invites'),
+      // 自動進行の点検（リーグ管理。`TickHealth.jsx`）
+      tickStatus: () => fetchDetail('tickStatus'),
       send: async (body) => {
         const current = authRef.current;
         const credentials =

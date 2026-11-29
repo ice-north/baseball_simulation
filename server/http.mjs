@@ -202,6 +202,9 @@ export function routeSignedIn(service, { action, method, url, body, userId, sess
     return service.invites(userId, sessionId);
   if (action === 'invites' && method === 'POST')
     return service.inviteCommand(userId, sessionId, body);
+  // 自動進行の点検（管理者だけ。リーグ管理）
+  if (action === 'tickStatus' && method === 'GET')
+    return service.tickStatus(userId, sessionId);
   if (action === 'command' && method === 'POST')
     return service.command(userId, sessionId, body);
   throw new OnlineError('操作先が見つかりません', 404);

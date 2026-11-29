@@ -25,6 +25,13 @@ export class FileStore {
       throw error;
     }
   }
+  // 定期処理が届いた時刻（リーグ管理の「自動進行の点検」）。ローカルは覚えておくだけ（保存しない）
+  async noteTick(at) {
+    this.lastTickAt = at;
+  }
+  async readTickStatus() {
+    return { lastTickAt: this.lastTickAt || null };
+  }
   transaction(fn) {
     const result = this.queue.then(async () => {
       const value = await this.read();

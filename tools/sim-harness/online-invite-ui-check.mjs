@@ -94,6 +94,11 @@ try {
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(`${base}/online`);
   await p.getByRole('button', { name: 'リーグ管理', exact: true }).first().click();
+  // ⚠ 自動進行の点検（`TickHealth.jsx`）。定期処理が一度も来ていないので「届いていません」と直し方が出る
+  //    （2026-11-30 開幕の夜に cron が止まっていたのに画面のどこにも出なかった）
+  const tickPanel = p.getByRole('region', { name: '自動進行の点検' });
+  await tickPanel.getByText('自動進行の呼び出しが届いていません').waitFor();
+  await tickPanel.getByText('正しいジョブで上書きする').waitFor();
   await p.getByRole('heading', { name: '参加者を招待' }).waitFor();
   await p.getByText('ありません。').waitFor();
   await p.getByRole('button', { name: '招待リンクを作る', exact: true }).click();

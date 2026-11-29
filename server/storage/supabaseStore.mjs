@@ -271,6 +271,39 @@ export class SupabaseStore {
     const row = await this.selectControl(['invites:views->_invites']);
     return Array.isArray(row?.invites) ? row.invites : null;
   }
+  /**
+   * 定期処理が届いた時刻を残す（リーグ管理の「自動進行の点検」。`src/online/tickHealth.js`）。
+   * ⚠ 管理行の1列だけを書く（`online_control.last_tick_at`。`202611300001_online_tick_seen.sql`）。
+   *    リーグの保存一式とは別の列なので、同時に走る公開（`online_publish*`）とぶつからない。
+   * ⚠ **失敗しても定期処理を止めない**（点検のための記録で、進行より大事ではない）。
+   *    列がまだ無い環境（SQL を流す前）は 400 が返るので、印を立てて以後は書かない。
+   */
+  async noteTick(at) {
+    if (this.tickColumnMissing) return;
+    try {
+      await this.request('/rest/v1/online_control?id=eq.pennant', {
+        method: 'PATCH',
+        body: { last_tick_at: at },
+      });
+    } catch (error) {
+      if (error.storageStatus === 400) this.tickColumnMissing = true;
+      else console.error('online tick note failed:', error.message);
+    }
+  }
+  /** 定期処理が最後に届いた時刻。列がまだ無ければ `{ unsupported: true }` */
+  async readTickStatus() {
+    try {
+      const row = (
+        await this.request('/rest/v1/online_control?id=eq.pennant&select=last_tick_at')
+      )?.[0];
+      return { lastTickAt: row?.last_tick_at ? new Date(row.last_tick_at).toISOString() : null };
+    } catch (error) {
+      // ⚠ `selectControl` の印（`narrowSelectUnsupported`）は立てない。列が無いだけで
+      //    ほかの読み出しまで全列の読み直しに落ちる
+      if (error.storageStatus === 400) return { lastTickAt: null, unsupported: true };
+      throw error;
+    }
+  }
   async isDue(now) {
     // ⚠ リーグ全体の進行情報（`views._meta`）で判定する。以前は管理者のビューを
     //    見ていたので、管理者がリーグに参加していないと締め切りも進行時刻も
