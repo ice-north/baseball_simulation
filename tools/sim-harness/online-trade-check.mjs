@@ -18,7 +18,10 @@ import {
   cpuTradeDecision,
   CPU_ACCEPT_MARGIN,
   MAX_OPEN_TRADES,
+  tradeShortfall,
+  shortfallText,
 } from '../../src/online/trades.js';
+import { winWinTrades } from './trade-winwin-probe.mjs';
 import {
   createLeague,
   defaultPhasePlan,
@@ -1468,6 +1471,35 @@ try {
   }
 }
 
+// --- 両方の戦力が上がる交換は、持ち場が違っても受ける（要望 #12 案A・C） ----------
+// ⚠ 以前は CPU が出す選手の穴を「抜けた穴」だけで満額（+20%）取り、もらう選手が別の穴を埋める分は
+//    出番の上乗せでしか数えなかったので、持ち場の違う交換（遊撃手を出して投手をもらう）は正味で
+//    戦力が上がっても値段で断っていた（両方上がる1対1で 61.8%）。穴は交換の後の名簿で測る
+{
+  const r = winWinTrades();
+  const rate = r.winwinAccepted / r.winwin;
+  assert.ok(r.winwin > 100, `前提: 両方の戦力が上がる1対1が少ない（${r.winwin}件）`);
+  assert.ok(rate >= 0.7, `両方の戦力が上がる1対1をCPUが受ける割合が ${(rate * 100).toFixed(1)}%（70%以上のはず）`);
+  // CPUの戦力が下がる交換まで広く受けるようにはしない（戦力の開きの線・受ける線は変えていない）
+  // 案B: あと少しの交換は、もらう選手はそのままで控えを1人足してもらう逆提案。足せば受ける
+  assert.ok(r.added > 0, '控えを1人足してもらう逆提案が1件も出ない');
+  assert.deepEqual(r.addedBroken, [], '足してもらう逆提案が、足した形で受けない／もらう選手が変わっている');
+  assert.ok(r.cpuLosesAccepted / r.cpuLoses < 0.1, `CPUの戦力が下がる交換を ${r.cpuLosesAccepted}/${r.cpuLoses} 受ける`);
+  // 入ってくる選手が無ければ、穴の測り方は前と同じ
+  const roster = Object.values(TEAMS_DATA)[0].players;
+  const two = roster.slice(0, 2);
+  assert.deepEqual([...needFactors(roster, two, [])], [...needFactors(roster, two)], '入ってくる選手が無いのに穴が変わる');
+  // 内訳（案C）: 足りないときだけ文が出て、足りる分は0以下
+  const enough = tradeShortfall({ gain: 110, loss: 100, gainBase: 100, lossBase: 100 });
+  assert.ok(enough.short < 0 && shortfallText(enough) === '', '足りているのに内訳の文が出る');
+  const lacking = tradeShortfall({ gain: 100 * 1.1, loss: 100 * 1.2, gainBase: 100, lossBase: 100 });
+  assert.equal(
+    shortfallText(lacking),
+    '値段があと15%足りません（相手に空く穴 +20%、そちらの選手が相手で出番を得る分 +10%）',
+    '内訳の文が違う',
+  );
+}
+
 console.log(
-  '■ トレード: OK（提案→受ける／逆提案は1回だけ→受ける／断ると消える・手番を持つ側だけ返事できる・両球団の名簿を守る・打順を組み直す・CPU球団はその場で受ける/逆提案/断る・逆提案は同じ持ち場から・弱い選手で強い選手は取れない・成績と球団の事情が値段に効く・相手でレギュラーになれる選手は値段が上がる・提案した側ばかり強くなる交換は断る）',
+  '■ トレード: OK（提案→受ける／逆提案は1回だけ→受ける／断ると消える・手番を持つ側だけ返事できる・両球団の名簿を守る・打順を組み直す・CPU球団はその場で受ける/逆提案/断る・逆提案は同じ持ち場から・弱い選手で強い選手は取れない・成績と球団の事情が値段に効く・相手でレギュラーになれる選手は値段が上がる・提案した側ばかり強くなる交換は断る・両方の戦力が上がる交換は持ち場が違っても7割以上受ける・足りない値段の内訳）',
 );

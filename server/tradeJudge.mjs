@@ -172,10 +172,11 @@ export function createTradeJudge(teams) {
    * 1人なら `valueOf(player, teamName)` と同じ。画面の見込みメーターは同じ式
    * （`tradeSearch.js` の `setTradeValues`）を `tradeBase` で引く。
    */
-  const setValuesOf = (players, teamName) => {
+  // ⚠ `incoming` は交換で入ってくる選手。穴は交換の後の名簿で測る（要望 #12 案A。`needFactors`）
+  const setValuesOf = (players, teamName, incoming = []) => {
     if (!teamName || !teams[teamName])
       return players.map((p) => valueOf(p));
-    const factors = needFactors(teams[teamName], players);
+    const factors = needFactors(teams[teamName], players, incoming);
     return players.map((p) => Math.max(1, valueOf(p) * (factors.get(p.id) ?? 1)));
   };
   return { valueOf, setValuesOf, needOf, baseline };
