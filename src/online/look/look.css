@@ -172,8 +172,11 @@
 /* ⚠ 縦は詰めてある（先方要望 #8）。上から 見出し・球団（横並び）・先発 の3段で、絶対位置は使わない */
 .online.online-look .online-today-game {
   position: relative;
+  /* 中の字を札の幅で縮める（`cqi`。球団名） */
+  container-type: inline-size;
   display: grid;
-  gap: 6px;
+  /* 段の間 6 → 4px（2026-11-29 に球団を大きくしたぶん縦が伸びるので詰める。先方要望 #8 の縦の上限 230px） */
+  gap: 4px;
   /* 下の余白は前の「ほかの試合」の箱が持っていた 16px（ひとつの札にまとめた。2026-11-28） */
   margin: 0 0 16px;
   padding: 0 0 12px;
@@ -238,13 +241,20 @@
   display: grid;
   min-width: 0;
 }
+/* ⚠ 名前は広い札で 26px（前は 19px）・マークは 72（`TodayGame.jsx`）。いしだ 2026-11-29「チーム名と球団ロゴを大きく」。
+   ⚠ **札の幅で縮める**（`cqi`＝札の幅の1%。札に `container-type` を付けてある）。26px 固定だと、
+   幅の狭い PC（札が約690px）で「安芸オライオンズ」が「安芸オライオン…」と切れた。
+   最後の手当てとして1行で切る（はみ出さない） */
 .online.online-look .online-today-side strong {
-  font: 19px/1.2 LookHead, var(--look-body-font);
+  font: clamp(18px, 3.4cqi, 26px)/1.2 LookHead, var(--look-body-font);
   letter-spacing: 0.02em;
   text-shadow: 0 2px 6px #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .online.online-look .online-today-side small {
-  font-size: 12px;
+  font-size: 13px;
   color: #e2e8f0;
   text-shadow: 0 1px 4px #000;
 }
@@ -292,21 +302,39 @@
   gap: 12px;
   padding: 0 14px;
 }
+/* ⚠ **先発の札も中央に寄せる**（いしだ 2026-11-29「先発予定も中心に寄せて」）。
+   前は半分の幅いっぱいに伸ばしていて、名前が左右の端にあった。いまは札を中身の幅にして
+   中央の側へ置き（左の札は右寄せ・右の札は左寄せ）、球団の段と同じく顔は外側・名前は中央側にそろえる。
+   色の帯は外側の端に付ける。左右で幅がそろうよう最小の幅を持たせる */
 .online.online-look .online-today-starter {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 0;
+  justify-self: end;
+  width: fit-content;
+  min-width: min(100%, 220px);
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 5px 12px;
   border-left: 5px solid var(--side-c, #94a3b8);
   border-radius: 10px;
   background: rgb(11 18 32 / 0.86);
+  text-align: right;
+}
+.online.online-look .online-today-starter > div {
+  /* 顔は外側（左）、名前は中央側（右）に寄せる */
+  margin-left: auto;
 }
 .online.online-look .online-today-starter.is-right {
   flex-direction: row-reverse;
-  text-align: right;
+  justify-self: start;
+  text-align: left;
   border-left: 0;
   border-right: 5px solid var(--side-c, #94a3b8);
+}
+.online.online-look .online-today-starter.is-right > div {
+  margin-left: 0;
+  margin-right: auto;
 }
 .online.online-look .online-today-starter .online-face {
   margin: 0;

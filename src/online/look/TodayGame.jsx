@@ -33,7 +33,8 @@ export const OTHER_GAMES_MS = 4000;
 function Side({ side, right }) {
   return (
     <div className={`online-today-side${right ? ' is-right' : ''}`}>
-      <TeamMark team={side.team} size={56} className="online-today-mark" />
+      {/* ⚠ マークは 72（前は 56。いしだ 2026-11-29「チーム名と球団ロゴを大きく」） */}
+      <TeamMark team={side.team} size={72} className="online-today-mark" />
       <div>
         <strong>{teamLabel(side.team)}</strong>
         <small>{side.record}</small>
