@@ -1776,7 +1776,7 @@ function ReinforcePanel({ view, league, humans, busy, onStart }) {
   const [roleKey, setRoleKey] = useState('');
   const [ageKey, setAgeKey] = useState('');
   const [ownerKey, setOwnerKey] = useState('');
-  const mine = view.roster || [];
+  const mine = useMemo(() => view.roster || [], [view.roster]);
   const usage = useMemo(() => teamUsage(view.lineup), [view.lineup]);
   const others = useMemo(
     () =>
