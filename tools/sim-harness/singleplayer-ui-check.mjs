@@ -187,6 +187,39 @@ try {
   await ui.click('選手成績');
   assert.equal(await scrollY(), 0, '選手成績が前の画面（日程画面）のスクロール位置のまま開いた');
   await ui.click('選手検索');
+  // ⚠ **xl 未満でも表の見出しが隠れない**（要望 #10）。以前は絞り込みの枠を窓に固定していて、
+  //    横送りの入れ物の中にある見出しが枠の下に隠れ、390px で「能力で絞る」を開くと表が
+  //    ほとんど残らなかった。いまは xl 未満で枠を固定せず、表の枠を縦にも送る
+  for (const [width, height] of [[1024, 720], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    if (width === 390) await page.getByRole('button', { name: /能力で絞る/ }).click();
+    const table = page.getByTestId('search-table');
+    await table.evaluate((el) => {
+      el.scrollIntoView({ block: 'start' });
+      el.scrollTop = 600;
+    });
+    await page.waitForTimeout(150);
+    const got = await table.evaluate((el) => {
+      const head = el.querySelector('thead').getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const filters = document.querySelector('[data-testid="search-filters"]').getBoundingClientRect();
+      const hit = document.elementFromPoint(head.left + 20, head.top + head.height / 2);
+      return {
+        scrolled: el.scrollTop,
+        headTop: Math.round(head.top - box.top),
+        covered: !hit || !el.querySelector('thead').contains(hit),
+        filtersOver: filters.bottom > head.top + 1 && filters.top < head.bottom,
+        tableShare: Math.round(box.height / innerHeight * 100),
+      };
+    });
+    assert.ok(got.scrolled > 0, `${width}px: 選手検索の表が枠の中で縦に送れない`);
+    assert.ok(Math.abs(got.headTop) <= 1 && !got.covered && !got.filtersOver,
+      `${width}px: 選手検索の表の見出しが上に残らない ${JSON.stringify(got)}`);
+    assert.ok(got.tableShare >= 70, `${width}px: 選手検索の表が画面の${got.tableShare}%しかない`);
+    if (width === 390) await page.getByRole('button', { name: /能力で絞る/ }).click();
+  }
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await toBottom('選手検索');
   // 左メニューの「編成」（以前の名前は「ロスター管理」。アプリにそろえた）。
   // 「編成」は画面の中のボタンにも含まれうるので、左メニューの中で探す

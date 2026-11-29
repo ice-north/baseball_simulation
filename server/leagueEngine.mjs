@@ -111,10 +111,13 @@ import {
   canCounter,
   cpuTradeDecision,
   rosterShortfall,
+  tradeShortfall,
+  shortfallText,
   MAX_OPEN_TRADES,
 } from '../src/online/trades.js';
 import { tradeValueOf } from './tradeValue.mjs';
 import { tradeJudgeForLeague } from './tradeJudge.mjs';
+import { rosterRoles } from '../src/online/tradeThoughts.js';
 import { tradeStrengthGap, givingTradeValues,
 } from '../src/online/tradeSearch.js';
 import {
@@ -608,10 +611,30 @@ export { tradeValueOf };
 /**
  * CPU球団 `to` の返事（`cpuTradeDecision`）。提案のときと、CPUの逆提案を受けるときに使う。
  */
-export function cpuDecisionFor(league, fromTeam, to, offerIds, wantIds, judge = tradeJudgeForLeague(league)) {
+export function cpuDecisionFor(league, fromTeam, to, offerIds, wantIds, judge = tradeJudgeForLeague(league), { addCounter = false } = {}) {
   const theirs = TEAMS_DATA[to];
   // ⚠ CPU球団の監督の見る目（育成なら若手を高く、勝負なら主力の年齢を高く）
   const factor = tradeFactorFor(league, to);
+  const decision = cpuDecisionCore(league, fromTeam, to, offerIds, wantIds, judge, theirs, factor, addCounter);
+  // 受けなかったときの値段の内訳（要望 #12 案C）。事情を抜いた値段は監督の見る目こみ（判断と同じ物差し）
+  const base = (players, ids) =>
+    players
+      .filter((p) => ids.includes(p.id))
+      .reduce((a, p) => a + Math.max(1, judge.valueOf(p) * factor(p)), 0);
+  // ⚠ 片側が空の提案には出さない（「あと100%」のような意味のない数字になる）
+  if (offerIds.length && wantIds.length) decision.shortfall = tradeShortfall({
+    gain: decision.gain,
+    loss: decision.loss,
+    gainBase: base(fromTeam.players, offerIds),
+    lossBase: base(theirs.players, wantIds),
+  });
+  return decision;
+}
+
+function cpuDecisionCore(league, fromTeam, to, offerIds, wantIds, judge, theirs, factor, addCounter) {
+  // 案B（要望 #12）で足してもらう候補: 提案した側の、名簿から推定した主力でない選手（`rosterRoles`。
+  // CPUの値段と同じ推定）。⚠ 人の提案への最初の返事だけ（逆提案は1回だけ）
+  const roles = addCounter ? rosterRoles(fromTeam.players) : null;
   // ⚠ 値段は**画面に出すものと同じ関数**（`tradeJudge`。素質・いまの力・成績・
   //    その球団の事情）。ここだけ変えると、見込みメーターが「受けるはず」と
   //    出したのに断られる
@@ -637,9 +660,16 @@ export function cpuDecisionFor(league, fromTeam, to, offerIds, wantIds, judge = 
       ),
     // 自分が出す選手は、その球団の事情こみ（抜けると穴が空く選手ほど高い）
     valueOfOwn: (player) => judge.valueOf(player, to) * factor(player),
-    // まとめて出すときは、まとめて抜けた穴で値段を付ける（`needFactors`）
-    lossOf: (players) =>
-      judge.setValuesOf(players, to).map((v, i) => v * factor(players[i])),
+    // まとめて出すときは、まとめて抜けた穴で値段を付ける（`needFactors`）。
+    // ⚠ 穴は**交換の後の名簿**（もらう選手が入った後）で測る（要望 #12 案A）。画面の見込みメーターと
+    //    アプリも同じ（`setTradeValues` に出す選手を渡す）
+    lossOf: (players, inIds = offerIds) =>
+      judge
+        .setValuesOf(players, to, fromTeam.players.filter((p) => inIds.includes(p.id)))
+        .map((v, i) => v * factor(players[i])),
+    addPool: roles
+      ? fromTeam.players.filter((p) => p.isActive !== false && roles.get(p.id) !== 'main')
+      : null,
     fromPlayers: fromTeam.players,
     toPlayers: theirs.players,
     offerIds,
@@ -713,7 +743,7 @@ export function openTrade(league, userId, { to, offer, want, note }, now) {
     return { id, status: 'offered' };
   }
   // --- CPU球団はその場で答える
-  const decision = cpuDecisionFor(league, mine.team, to, offerIds, wantIds);
+  const decision = cpuDecisionFor(league, mine.team, to, offerIds, wantIds, undefined, { addCounter: true });
   if (decision.action === 'accept') {
     applyTrade(league, trade, now);
     return { id, status: 'accepted' };
@@ -721,6 +751,11 @@ export function openTrade(league, userId, { to, offer, want, note }, now) {
   if (decision.action === 'counter') {
     // ⚠ 逆提案も**提案した側から見た形**で持つ（`offer` は `fromTeam` が出す）
     trade.want = decision.want;
+    // 案B: もらう選手はそのままで、出す選手を1人足してもらう形（`decision.offer`）
+    if (decision.offer) trade.offer = decision.offer;
+    // 元の形で何が足りなかったか（要望 #12 案C）。逆提案のひとことの欄に出す
+    const why = shortfallText(decision.shortfall);
+    if (why) trade.replyNote = `元の形では${why}`;
     assertTradeAllowed(mine.team, theirs, trade.offer, trade.want);
     trade.countered = true;
     trade.turn = 'from';
@@ -735,9 +770,10 @@ export function openTrade(league, userId, { to, offer, want, note }, now) {
     409,
     'trade',
   );
+  const why = shortfallText(decision.shortfall);
   requireOnline(
     false,
-    `${teamLabelIn(league, to)} はこの内容では応じませんでした。出す選手を足すか、もらう選手を見直してください`,
+    `${teamLabelIn(league, to)} はこの内容では応じませんでした。${why ? `${why}。` : ''}出す選手を足すか、もらう選手を見直してください`,
     409,
     'trade',
   );
@@ -970,7 +1006,10 @@ function runCpuTrades(league, now) {
         fair: (partner, give, get) => {
           const pick = (team, ids) => TEAMS_DATA[team].players.filter((p) => ids.includes(p.id));
           const offered = pick(cpu, give).reduce((a, p) => a + judge.valueOf(p), 0);
-          const lost = judge.setValuesOf(pick(partner, get), partner).reduce((a, v) => a + v, 0);
+          // ⚠ 人の側の穴も交換の後の名簿で測る（CPUの返事と同じ。要望 #12 案A）
+          const lost = judge
+            .setValuesOf(pick(partner, get), partner, pick(cpu, give))
+            .reduce((a, v) => a + v, 0);
           return offered >= lost * CPU_OFFER_VALUE_FLOOR;
         },
         // 人がこの内容で出したら、CPUが受けるか（受けたときも同じ判断を通す。`respondTrade`）

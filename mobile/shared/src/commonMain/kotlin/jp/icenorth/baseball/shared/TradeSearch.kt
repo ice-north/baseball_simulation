@@ -318,7 +318,7 @@ fun squadStrength(roster: List<Player>): Double {
     val (rotation, pen) = pitchingStaff(roster)
     total += rotation.sumOf { slotStrength(it, "sp") ?: 0.0 }
     // ⚠ Web 版と同じ順で足す（1人ずつ重みを掛けて足す）。4人を足してから掛けると浮動小数の最後の桁が違い、
-    //    開きの線（5点）ちょうどでサーバーと判断が分かれ得る（監査16）
+    //    開きの線（3点）ちょうどでサーバーと判断が分かれ得る（監査16）
     total += pen.take(BULLPEN_SIZE).sumOf { (slotStrength(it, "rp") ?: 0.0) * SQUAD_PEN_WEIGHT }
     return total
 }
@@ -384,7 +384,7 @@ fun givingTradeValues(rosterAfter: List<Player>?, give: List<Player>): List<Doub
  * 提案した側の伸びがCPUの伸びをこれより上回る交換は、値段が釣り合っても断る。
  * 画面はサーバーが渡す決まり（[CpuTradeRule.gapLimit]）を使う。
  */
-const val STRENGTH_GAP_LIMIT = 5.0
+const val STRENGTH_GAP_LIMIT = 3.0
 
 /**
  * 交換で開く戦力の差＝提案した側の [squadStrength] の伸び − 受ける側の伸び（Web 版 `tradeStrengthGap` と同じ）。
@@ -402,15 +402,17 @@ private fun needOfDrop(drop: Double): Double = 1 + NEED_LIMIT * minOf(1.0, maxOf
  * その球団が [players] を**まとめて**手放すときの1人ずつの倍率（Web 版 `needFactors` と同じ）。
  * まとめて抜けた落差が1人ずつの落差の合計より大きいときは、その差を1人ずつの落差の割合で配る。
  */
-fun needFactors(roster: List<Player>, players: List<Player>): Map<Long, Double> {
+fun needFactors(roster: List<Player>, players: List<Player>, incoming: List<Player> = emptyList()): Map<Long, Double> {
     val ids = roster.map { it.id }.toSet()
     val leaving = players.filter { it.id in ids }
     val out = players.associate { it.id to 1.0 }.toMutableMap()
     if (leaving.isEmpty()) return out
     val full = squadStrength(roster)
-    val drops = leaving.map { p -> maxOf(0.0, full - squadStrength(roster.filter { it.id != p.id })) }
+    // ⚠ 交換の後の名簿（もらう選手 [incoming] が入った後）で測る（Web 版と同じ。要望 #12 案A）。空なら前と同じ
+    val arriving = incoming.filter { it.id !in ids }
+    val drops = leaving.map { p -> maxOf(0.0, full - squadStrength(roster.filter { it.id != p.id } + arriving)) }
     val leavingIds = leaving.map { it.id }.toSet()
-    val together = maxOf(0.0, full - squadStrength(roster.filter { it.id !in leavingIds }))
+    val together = maxOf(0.0, full - squadStrength(roster.filter { it.id !in leavingIds } + arriving))
     val sum = drops.sum()
     leaving.forEachIndexed { i, p ->
         var drop = drops[i]
@@ -421,13 +423,14 @@ fun needFactors(roster: List<Player>, players: List<Player>): Map<Long, Double> 
 }
 
 /**
- * CPU球団の選手を何人かもらうときの値段（並びは [getting] と同じ。Web 版の見込みメーターと同じ）。
- * 2人以上で、名簿と事情を抜いた値段（[Player.tradeBase]）がそろっていれば、まとめて抜けた穴で引く。
- * それ以外は1人ずつの値段（[Player.tradeValue]）。
+ * CPU球団の選手をもらうときの値段（並びは [getting] と同じ。Web 版の見込みメーターと同じ）。
+ * 名簿と事情を抜いた値段（[Player.tradeBase]）がそろっていれば、抜けた穴で引く。穴は**交換の後の名簿**
+ * （こちらが出す [giving] が入った後）で測る（要望 #12 案A）。それ以外は1人ずつの値段（[Player.tradeValue]）。
  */
-fun gettingTradeValues(roster: List<Player>?, getting: List<Player>): List<Double?> {
-    if (getting.size < 2 || roster == null || getting.any { it.tradeBase == null }) return getting.map { it.tradeValue }
-    val factors = needFactors(roster, getting)
+fun gettingTradeValues(roster: List<Player>?, getting: List<Player>, giving: List<Player> = emptyList()): List<Double?> {
+    if (roster == null || getting.any { it.tradeBase == null }) return getting.map { it.tradeValue }
+    if (getting.size < 2 && giving.isEmpty()) return getting.map { it.tradeValue }
+    val factors = needFactors(roster, getting, giving)
     return getting.map { max(1.0, it.tradeBase!! * (factors[it.id] ?: 1.0)) }
 }
 

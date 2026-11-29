@@ -755,7 +755,7 @@ private fun PlayersStep(
                     val givingValues = remember(theirs, theirPlayers, myPlayers, draft.give, draft.get) {
                         givingTradeValues(theirs?.let { theirPlayers.filter { it.id !in draft.get } }, myPlayers.filter { it.id in draft.give })
                     }
-                    OddsMeter(givingValues, gettingTradeValues(theirPlayers, theirPlayers.filter { it.id in draft.get }), rule, compact = true, gap = strengthGapOf(rule, myPlayers, theirs?.let { theirPlayers }, draft.give, draft.get))
+                    OddsMeter(givingValues, gettingTradeValues(theirPlayers, theirPlayers.filter { it.id in draft.get }, myPlayers.filter { it.id in draft.give }), rule, compact = true, gap = strengthGapOf(rule, myPlayers, theirs?.let { theirPlayers }, draft.give, draft.get))
                 }
                 problems.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -857,7 +857,7 @@ private fun ConfirmStep(
             ConfirmSide("もらう（${view.teamLabel(partner)}）", draft.get, if (theirs == null) null else getting, model, partner, league.tier)
             theirError?.let { LoadFailed(it, retryTheirs, title = "相手の名簿を読めませんでした") }
             if (rule != null && counter == null) Section("${view.teamLabel(partner)}の見込み") {
-                OddsMeter(givingValues, gettingTradeValues(if (theirs == null) null else theirPlayers, getting), rule, gap = strengthGapOf(rule, myPlayers, theirs?.let { theirPlayers }, draft.give, draft.get))
+                OddsMeter(givingValues, gettingTradeValues(if (theirs == null) null else theirPlayers, getting, giving), rule, gap = strengthGapOf(rule, myPlayers, theirs?.let { theirPlayers }, draft.give, draft.get))
             }
             if (theirs != null) Section("${view.teamShort(partner)}へのメリット") {
                 // 弱い持ち場の順位は相手以外の球団（自球団を含む。PC版と同じ）の中で
@@ -868,7 +868,7 @@ private fun ConfirmStep(
                     tradeMerits(theirPlayers, giving, draft.get, if (othersReady) league.teams - partner else emptyMap())
                 }
                 val odds = if (rule != null && counter == null) cpuOddsOf(
-                    givingValues, gettingTradeValues(theirPlayers, getting), rule,
+                    givingValues, gettingTradeValues(theirPlayers, getting, giving), rule,
                     strengthGapOf(rule, myPlayers, theirPlayers, draft.give, draft.get),
                 ) else null
                 MeritBody(merits, odds)

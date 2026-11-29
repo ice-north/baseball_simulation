@@ -102,7 +102,11 @@ export default function MobileView(props) {
           role="status"
         >
           <div>
-            <strong>返事が必要なトレードの提案が{counts.trades}件あります</strong>
+            {/* ⚠ 件数のまわりはひとかたまりで折る（先方要望 #10-1。字の幅がわずかに違う環境の 320px で
+                「提案が」の最後の1字だけ次の行に落ちた。文が件数の前後の3つに分かれていて、どこでも割れた） */}
+            <strong>
+              返事が必要なトレードの<span className="online-keep">提案が{counts.trades}件あります</span>
+            </strong>
             <span>受けるか断るかを選びます</span>
           </div>
           <button className="online-primary" onClick={() => setTab('transfer')}>

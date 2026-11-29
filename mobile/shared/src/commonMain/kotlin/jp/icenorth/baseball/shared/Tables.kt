@@ -99,7 +99,7 @@ val CAMP_POLICY_GUIDE: Map<String, Pair<String, String>> = mapOf(
     "balanced:skill" to ("選球眼+2 ミート+2 パワー+1 回復+1" to "スタミナ+5 制球+1 回復+1 肩力+1 球速+1"),
     "balanced:physique" to ("体力+12 体幹+2 盗塁+2 バント+1" to "体力+12 スタミナ+10 体幹+2 球速+2"),
     "sharpen:skill" to ("ミート+2 選球眼+1 守備+1（いちばん高い能力に集中）" to "制球+2 守備+2"),
-    "sharpen:physique" to ("体幹+12 パワー+2 肩力+2 盗塁+2" to "体幹+12 肩力+2 球速+2 守備+2 スタミナ+1"),
+    "sharpen:physique" to ("体幹+11 パワー+2 肩力+2 盗塁+2" to "体幹+10 肩力+2 球速+2 守備+2 スタミナ+1"),
     "patch:skill" to ("守備+2 盗塁+1 選球眼+1 ミート+1・守備位置の適性（いちばん低い能力を底上げ）" to "守備+3 スタミナ+2"),
     "patch:physique" to ("体力+12 盗塁+2 体幹+2 バント+1" to "体力+12 スタミナ+9 体幹+2 球速+1"),
 )

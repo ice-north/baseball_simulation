@@ -18,7 +18,10 @@ import {
   cpuTradeDecision,
   CPU_ACCEPT_MARGIN,
   MAX_OPEN_TRADES,
+  tradeShortfall,
+  shortfallText,
 } from '../../src/online/trades.js';
+import { winWinTrades } from './trade-winwin-probe.mjs';
 import {
   createLeague,
   defaultPhasePlan,
@@ -40,9 +43,18 @@ import { ROSTER_LIMIT } from '../../src/online/shared.js';
 import { PACK_SIZE } from '../../src/online/rosterPack.js';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import { rosterGroup } from '../../src/utils/constants.js';
-import { teamThoughts, thoughtsText } from '../../src/online/tradeThoughts.js';
+import {
+  teamThoughts,
+  thoughtsText,
+  searchCandidates,
+  leagueWeakSlots,
+  rosterRoles,
+} from '../../src/online/tradeThoughts.js';
 import {
   bestSlot,
+  teamUsage,
+  fielderAssignment,
+  pitchingStaff,
   rosterTops,
   setTradeValues,
   squadStrength,
@@ -1131,6 +1143,64 @@ try {
     }
     // ⚠ 名簿が無ければ出さない（読み込み中に空の枠を出さない）
     assert.equal(teamThoughts([], {}), null, '空の名簿で事情を出している');
+
+    // 補強から探すの候補の行（要望 #11）: CPU球団の「出しやすい／出し渋る」と上乗せは、
+    // CPUが値段に掛けている出し渋りそのもの。人の球団には出さない
+    const mine = names[0];
+    const others = Object.fromEntries(Object.entries(teams).filter(([n]) => n !== mine));
+    const humans = new Set([names[1]]);
+    const weak = leagueWeakSlots(teams, names.length);
+    assert.ok(weak && Object.keys(weak).length === names.length, '全球団の弱い持ち場が出ない');
+    assert.equal(leagueWeakSlots(others, names.length), null, '読み終えていないのに弱い持ち場を出している');
+    for (const name of names.slice(0, 4)) {
+      const t = teamThoughts(teams[name], Object.fromEntries(Object.entries(teams).filter(([n]) => n !== name)));
+      assert.deepEqual(
+        weak[name].map((w) => w.slot.key),
+        t.weak.map((w) => w.slot.key),
+        `${name}の欲しい持ち場が「相手の考えていること」と違う`,
+      );
+    }
+    let checked = 0;
+    for (const slot of ['sp', 'center', 'catcher']) {
+      const { rows, total } = searchCandidates(slot, teams[mine], teamUsage(null), others, { humans, weak, limit: 60 });
+      assert.ok(rows.length && total >= rows.length, `${slot}の候補が無い`);
+      for (const c of rows) {
+        if (c.human) {
+          assert.equal(c.drop, null, `人の球団の候補に出し渋りを出している: ${c.team}`);
+          continue;
+        }
+        const need = judge.needOf(c.team, c.player);
+        assert.ok(
+          Math.abs(c.drop.factor - need) < 1e-9 && c.drop.spare === (need === 1),
+          `${c.team}の${c.player.name}: 画面の出し渋り ${c.drop.factor}・CPUの上乗せ ${need}`,
+        );
+        checked++;
+      }
+      // 主力（名簿からの推定）は CPU の値段の見方と同じ: 守備位置の一番手・ローテ・抑え
+      const main = rows.filter((c) => c.role === 'main');
+      for (const c of main) {
+        const roster = others[c.team];
+        const top = Object.values(fielderAssignment(roster)).some((e) => e.holder?.id === c.player.id);
+        const { rotation, pen } = pitchingStaff(roster);
+        assert.ok(
+          top || rotation.some((p) => p.id === c.player.id) || pen[0]?.id === c.player.id,
+          `${c.team}の${c.player.name}を主力と出しているが、起用の推定に入っていない`,
+        );
+      }
+      // 絞り込み: 主力を除く・25歳以下・CPU球団だけ
+      const narrowed = searchCandidates(slot, teams[mine], teamUsage(null), others, {
+        humans, weak, role: 'notMain', age: '25', owner: 'cpu', limit: 999,
+      });
+      assert.ok(narrowed.total <= total, '絞り込んだのに候補が増えた');
+      assert.ok(
+        narrowed.rows.every((c) => c.role !== 'main' && c.player.age <= 25 && !c.human),
+        `${slot}の絞り込みが効いていない`,
+      );
+    }
+    assert.ok(checked > 20, `出し渋りを確かめた候補が少ない: ${checked}`);
+    // 立場は名簿の全員に付く（登録を外れた選手も「余り」）
+    const roles = rosterRoles(teams[mine]);
+    assert.equal(roles.size, new Set(teams[mine].map((p) => p.id)).size, '立場の付かない選手が居る');
   }
 
   // ③' まとめて出すときは、まとめて空く穴で値段を付ける（監査 2026-11-13）。
@@ -1401,6 +1471,35 @@ try {
   }
 }
 
+// --- 両方の戦力が上がる交換は、持ち場が違っても受ける（要望 #12 案A・C） ----------
+// ⚠ 以前は CPU が出す選手の穴を「抜けた穴」だけで満額（+20%）取り、もらう選手が別の穴を埋める分は
+//    出番の上乗せでしか数えなかったので、持ち場の違う交換（遊撃手を出して投手をもらう）は正味で
+//    戦力が上がっても値段で断っていた（両方上がる1対1で 61.8%）。穴は交換の後の名簿で測る
+{
+  const r = winWinTrades();
+  const rate = r.winwinAccepted / r.winwin;
+  assert.ok(r.winwin > 100, `前提: 両方の戦力が上がる1対1が少ない（${r.winwin}件）`);
+  assert.ok(rate >= 0.7, `両方の戦力が上がる1対1をCPUが受ける割合が ${(rate * 100).toFixed(1)}%（70%以上のはず）`);
+  // CPUの戦力が下がる交換まで広く受けるようにはしない（戦力の開きの線・受ける線は変えていない）
+  // 案B: あと少しの交換は、もらう選手はそのままで控えを1人足してもらう逆提案。足せば受ける
+  assert.ok(r.added > 0, '控えを1人足してもらう逆提案が1件も出ない');
+  assert.deepEqual(r.addedBroken, [], '足してもらう逆提案が、足した形で受けない／もらう選手が変わっている');
+  assert.ok(r.cpuLosesAccepted / r.cpuLoses < 0.1, `CPUの戦力が下がる交換を ${r.cpuLosesAccepted}/${r.cpuLoses} 受ける`);
+  // 入ってくる選手が無ければ、穴の測り方は前と同じ
+  const roster = Object.values(TEAMS_DATA)[0].players;
+  const two = roster.slice(0, 2);
+  assert.deepEqual([...needFactors(roster, two, [])], [...needFactors(roster, two)], '入ってくる選手が無いのに穴が変わる');
+  // 内訳（案C）: 足りないときだけ文が出て、足りる分は0以下
+  const enough = tradeShortfall({ gain: 110, loss: 100, gainBase: 100, lossBase: 100 });
+  assert.ok(enough.short < 0 && shortfallText(enough) === '', '足りているのに内訳の文が出る');
+  const lacking = tradeShortfall({ gain: 100 * 1.1, loss: 100 * 1.2, gainBase: 100, lossBase: 100 });
+  assert.equal(
+    shortfallText(lacking),
+    '値段があと15%足りません（相手に空く穴 +20%、そちらの選手が相手で出番を得る分 +10%）',
+    '内訳の文が違う',
+  );
+}
+
 console.log(
-  '■ トレード: OK（提案→受ける／逆提案は1回だけ→受ける／断ると消える・手番を持つ側だけ返事できる・両球団の名簿を守る・打順を組み直す・CPU球団はその場で受ける/逆提案/断る・逆提案は同じ持ち場から・弱い選手で強い選手は取れない・成績と球団の事情が値段に効く・相手でレギュラーになれる選手は値段が上がる・提案した側ばかり強くなる交換は断る）',
+  '■ トレード: OK（提案→受ける／逆提案は1回だけ→受ける／断ると消える・手番を持つ側だけ返事できる・両球団の名簿を守る・打順を組み直す・CPU球団はその場で受ける/逆提案/断る・逆提案は同じ持ち場から・弱い選手で強い選手は取れない・成績と球団の事情が値段に効く・相手でレギュラーになれる選手は値段が上がる・提案した側ばかり強くなる交換は断る・両方の戦力が上がる交換は持ち場が違っても7割以上受ける・足りない値段の内訳）',
 );

@@ -60,8 +60,11 @@ try {
   assert.match(readyText, /\d+\/\d+\([日月火水木金土]\) \d+:\d\d の開幕から/, `自分の球団になる日時が出ない: ${readyText}`);
   assert.equal(await cards.count(), 0, '選び終えたのにセットの一覧が出たまま');
   // 名前も同じ画面で決められる
-  await page.locator('.online-identity input').nth(0).fill('テスト球団');
-  await page.locator('.online-identity input').nth(1).fill('テスト');
+  // ⚠ 球団名は地域名とチーム名に分けて決める（名前を変える小窓と同じ欄。先方要望 #13）
+  const identity = page.locator('.online-identity');
+  await identity.getByLabel('地域名', { exact: true }).fill('テスト');
+  await identity.getByLabel('チーム名', { exact: true }).fill('球団');
+  await identity.getByLabel('プレイヤー名', { exact: true }).fill('テスト');
   await page.getByRole('button', { name: 'この名前にする', exact: true }).click();
   await page.getByText('「テスト球団」（テスト）で登録しました。').waitFor();
   await ready.waitFor();

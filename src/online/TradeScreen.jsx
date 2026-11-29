@@ -30,8 +30,18 @@ import {
 } from './playerColumns.js';
 import { playablePositions } from './lineupEdit.js';
 import { overallScore } from './tryoutPlan.js';
-import { rosterShortfall, rostersAfterTrade } from './trades.js';
-import { teamThoughts, thoughtsText, factorText } from './tradeThoughts.js';
+import { rosterShortfall, rostersAfterTrade, tradeShortfall, shortfallText } from './trades.js';
+import {
+  teamThoughts,
+  thoughtsText,
+  factorText,
+  searchCandidates,
+  leagueWeakSlots,
+  ROLE_LABELS,
+  ROLE_FILTERS,
+  AGE_FILTERS,
+  OWNER_FILTERS,
+} from './tradeThoughts.js';
 import { rosterGroup, rosterCounts } from '../utils/constants.js';
 import { AbilityValue } from '../components/AbilityValue.jsx';
 import {
@@ -40,8 +50,8 @@ import {
   cpuTradeRule,
   reinforcePoints,
   surplusPlayers,
+  TRADE_SLOTS,
   teamUsage,
-  tradeCandidates,
   tradeOdds,
   tradeOddsBounds,
   tradeStrengthGap,
@@ -188,6 +198,23 @@ function useLeagueRosters(view) {
 }
 
 /**
+ * リーグ全球団の弱い持ち場（`leagueWeakSlots`）。全球団を読み終えるまでは null。
+ * ⚠ 補強から探すの「相手が欲しい持ち場」と、相手球団を選ぶ所の札で同じものを使う
+ */
+function useLeagueWeak(league) {
+  return useMemo(
+    () =>
+      leagueWeakSlots(
+        Object.fromEntries(
+          Object.entries(league.teams).map(([name, data]) => [name, data.roster || []]),
+        ),
+        league.total,
+      ),
+    [league.teams, league.total],
+  );
+}
+
+/**
  * 値段の段（高・中・低）。⚠ 段の境目は**リーグ全員**の値段で引く（表に出ている人だけで
  * 引くと、相手を変えるたびに同じ選手の段が変わる）。自球団の選手はビューに値段が無いので、
  * 球団の読み込みから id で引く。
@@ -329,11 +356,12 @@ function cpuOutlook({ rule, give, get, valueOf, roster, myRoster }) {
         )
       : give.map(valueOf)
   ).filter(Number.isFinite);
-  // ⚠ 何人かまとめてもらうときは、まとめて抜けた穴の上乗せで引く（サーバーの
-  //    `setValuesOf` と同じ式）。事情を抜いた値段（`tradeBase`）が無ければ1人ずつの値段
+  // ⚠ もらう選手は、相手の名簿から抜けた穴の上乗せで引く（サーバーの `setValuesOf` と同じ式）。
+  //    穴は**交換の後の名簿**（こちらの出す選手が入った後）で測る（要望 #12 案A）。
+  //    事情を抜いた値段（`tradeBase`）が無ければ1人ずつの値段
   const getValues = (
-    get.length > 1 && roster && get.every((p) => Number.isFinite(p.tradeBase))
-      ? setTradeValues(roster, get, (p) => p.tradeBase)
+    roster && get.every((p) => Number.isFinite(p.tradeBase))
+      ? setTradeValues(roster, get, (p) => p.tradeBase, give)
       : get.map(valueOf)
   ).filter(Number.isFinite);
   if (giveValues.length < give.length || getValues.length < get.length)
@@ -352,7 +380,17 @@ function cpuOutlook({ rule, give, get, valueOf, roster, myRoster }) {
   const odds = lopsided ? 'lopsided' : tradeOdds(giveValues, getValues, rule);
   const ratio = tradeRatio(giveValues, getValues);
   const [low, high] = tradeOddsBounds(rule);
-  return { odds, ratio, gap, lopsided, low, high };
+  // 値段の内訳（要望 #12 案C。サーバーが断る・逆提案のときに出す文と同じ式 `tradeShortfall`）。
+  // 事情を抜いた値段: 出す選手は素の値段、もらう選手は `tradeBase`（無ければ事情こみの値段のまま）
+  const sum = (list) => list.reduce((a, v) => a + Math.max(1, v), 0);
+  const shortfall = tradeShortfall({
+    gain: sum(giveValues),
+    loss: sum(getValues),
+    gainBase: sum(give.map(valueOf).filter(Number.isFinite)),
+    lossBase: sum(get.map((p) => (Number.isFinite(p.tradeBase) ? p.tradeBase : valueOf(p))).filter(Number.isFinite)),
+    margin: rule.margin,
+  });
+  return { odds, ratio, gap, lopsided, low, high, shortfall };
 }
 
 function OddsMeter({ rule, give, get, valueOf, roster, myRoster }) {
@@ -374,7 +412,8 @@ function OddsMeter({ rule, give, get, valueOf, roster, myRoster }) {
       </div>
     );
   }
-  const { odds, ratio, gap, lopsided, low, high } = outlook;
+  const { odds, ratio, gap, lopsided, low, high, shortfall } = outlook;
+  const why = odds !== 'likely' && !lopsided ? shortfallText(shortfall) : '';
   // 横軸は 0 〜 境目の上の1.5倍。はみ出したら端に止める
   const max = high * 1.5;
   const at = (v) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
@@ -401,6 +440,12 @@ function OddsMeter({ rule, give, get, valueOf, roster, myRoster }) {
         釣り合い {Math.round(ratio * 100)}%（受けるには {Math.round(low * 100)}
         〜{Math.round(high * 100)}% が境目）
       </p>
+      {why && (
+        <p className="online-trade-odds-note is-short" data-shortfall>
+          {why}
+          {rule.eyeLimit > 0 && `（目安。監督の見る目で ±${Math.round(rule.eyeLimit * 100)}% 動きます）`}
+        </p>
+      )}
       {lopsided && (
         <p className="online-trade-odds-note is-lopsided">
           この交換でそちらの戦力が相手より {gap.toFixed(1)} 点多く上がるので、値段が釣り合ってもこの形では受けません（{rule.gapLimit} 点まで）。値段が足りないときは、別の選手での逆提案が来ることがあります。
@@ -436,6 +481,10 @@ function offerResultText({ to, give, get, before, after }) {
     (t) => !known.has(t.id) && t.mine && t.toTeam === to,
   );
   const label = teamLabel(to);
+  // ⚠ CPUの逆提案は2つの形がある（要望 #12 案B）。あと少しなら、もらう選手はそのままで出す選手を1人足してほしい形
+  const added = (fresh?.offer || []).filter((p) => !give.some((g) => g.id === p.id));
+  if (fresh?.countered && added.length)
+    return `${label}から逆提案が届きました。もらう選手はそのままで、出す選手に「${nameList(added)}」を足してくれれば受けるそうです。上の「返事が必要な提案」で、受けるか断るかを選んでください。`;
   if (fresh?.countered)
     return `${label}から逆提案が届きました。もらう選手を「${nameList(fresh.want || []) || 'なし'}」に変えてほしいそうです。上の「返事が必要な提案」で、受けるか断るかを選んでください。`;
   if (fresh)
@@ -845,9 +894,12 @@ function leagueGroups(view) {
  * ⚠ 自球団も同じ格子に置く（押せない）。6球団ずつの段がそろい、自分がどの部か分かる
  * ⚠ ボタン列には `role="group"` と「相手の球団」の名前を付ける（`Choice` と同じ決まり）
  */
-function PartnerPicker({ view, partners, humans, value, disabled, onChange }) {
+function PartnerPicker({ view, partners, humans, league, value, disabled, onChange }) {
   const groups = leagueGroups(view);
   const owners = view.teamOwners || {};
+  // 各球団の弱い持ち場（要望 #11。補強から探すの「相手が欲しい持ち場」と同じ）
+  const weak = useLeagueWeak(league || { teams: {}, total: 0 });
+  const loadedTeams = Object.keys(league?.teams || {}).length;
   return (
     <div className="online-trade-partners" role="group" aria-label="相手の球団">
       <span className="online-choice-label">相手の球団</span>
@@ -871,6 +923,15 @@ function PartnerPicker({ view, partners, humans, value, disabled, onChange }) {
                       {r.place ? `${r.place}位 · ` : ''}
                       {record}
                     </small>
+                    {!own && league && (
+                      <small className="online-trade-partner-wants" aria-label="欲しい持ち場">
+                        <WantChips
+                          wants={weak ? weak[r.team] || [] : null}
+                          loading={`読んでいます（${loadedTeams}/${league.total}）`}
+                          limit={2}
+                        />
+                      </small>
+                    )}
                   </span>
                 </>
               );
@@ -1091,6 +1152,7 @@ function TradeComposer({
           view={view}
           partners={partners}
           humans={humans}
+          league={league}
           value={partner}
           disabled={busy}
           onChange={(name) => {
@@ -1617,20 +1679,94 @@ const CANDIDATE_LEAD = (
   <>
     <th>球団</th>
     <th title="今の自球団の一番手と比べた、その持ち場での力の差（目安）">差</th>
+    <th title="名簿から推定した、その球団での立場（主力＝守備位置の一番手・先発ローテ・抑え／控え＝二番手・主な中継ぎ／余り＝それ以外）。CPU球団は、その選手を出すときに値段へ乗せる上乗せも出します">
+      立場
+    </th>
+    <th title="その球団で、一番手がリーグの下から3分の1に入る持ち場（弱い順）。★はこちらの余りの選手が、その球団の一番手を上回る持ち場">
+      相手が欲しい持ち場
+    </th>
   </>
 );
+const CANDIDATE_LEAD_COLUMNS = 4;
+
+/** 立場（とCPU球団の出し渋り）。⚠ 出し渋りはCPUが値段に掛けている倍率そのもの（`dropOfPlayer`） */
+function RoleCell({ candidate }) {
+  const { role, drop } = candidate;
+  return (
+    <td className="online-trade-role">
+      <b className={`is-${role}`}>{ROLE_LABELS[role]}</b>
+      {drop && (
+        <small
+          className={drop.spare ? 'is-easy' : 'is-hold'}
+          title={
+            drop.spare
+              ? '抜けても球団の持ち場の力がほとんど落ちないので、CPUは値段に上乗せを乗せません'
+              : `抜けると穴が空くので、CPUはこの選手の値段に${factorText(drop.factor)}を乗せます`
+          }
+        >
+          {drop.spare ? '出しやすい' : `出し渋る ${factorText(drop.factor)}`}
+        </small>
+      )}
+    </td>
+  );
+}
+
+/** 相手が欲しい持ち場の札。⚠ 全球団を読み終えるまでは「読んでいます」（読めていない球団を混ぜた順位で出さない） */
+function WantChips({ wants, loading, limit = 3 }) {
+  if (!wants) return <span className="online-muted">{loading}</span>;
+  if (!wants.length) return <span className="online-muted">なし</span>;
+  return (
+    <span className="online-trade-wants">
+      {wants.slice(0, limit).map((w) => (
+        <span
+          key={w.slot.key}
+          className={`online-trade-want${w.offer ? ' is-offer' : ''}`}
+          title={`${w.slot.label}の一番手は${w.teams}球団中${w.rank}位${w.offer ? '。こちらの余りの選手が、この球団の一番手を上回ります' : ''}`}
+        >
+          {w.offer && '★'}
+          {w.slot.label}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** 絞り込みのボタンの列（1つ選ぶ） */
+function FilterRow({ label, options, value, onChange }) {
+  return (
+    <div className="online-trade-filters" role="group" aria-label={label}>
+      <span className="online-trade-filter-label">{label}</span>
+      {options.map((f) => (
+        <button
+          key={f.key || 'all'}
+          type="button"
+          aria-pressed={value === f.key}
+          onClick={() => onChange(f.key)}
+        >
+          {f.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
  * 補強から探す（PC）。⚠ トレードは「自球団のどこを強くしたいか」から始まる（いしだ 2026-11-13）。
  * 相手球団を先に選ぶ形だと、欲しい選手を探すのに11球団を1つずつ開くしかなかった。
- *   - 補強ポイント … 持ち場ごとに、自球団の一番手がリーグで何位か・控えがいるか（弱い順）
- *   - 候補 … 押した持ち場を他球団の誰が担えるか。型で絞れる。「この選手で考える」で下の提案へ
+ *   - 欲しい持ち場 … 捕手〜右翼・先発・中継ぎ・抑えのボタン。小さい字で自球団の一番手のリーグ順位
+ *   - 候補 … 押した持ち場を他球団の誰が担えるか。立場・相手が欲しい持ち場の列つき。型・立場・年齢・球団で絞れる。
+ *     「考える」で下の提案へ
  *   - 余りを出す … 起用していない選手のうち、他球団なら一番手になれる人と、その球団
+ * ⚠ **トレード画面の一番上に置く**（要望 #11。以前は届いた提案の下にあり、弱さの表の奥で見つけにくかった）。
  * ⚠ 力は画面の目安（`tradeSearch.js`。アプリと同じ式）。試合の強さはサーバーの演算で決まる。
+ *    立場・欲しい持ち場・出し渋りの式は `tradeThoughts.js`（画面では数えない）。
  */
-function ReinforcePanel({ view, league, busy, onStart }) {
+function ReinforcePanel({ view, league, humans, busy, onStart }) {
   const [mode, setMode] = useState(null);
   const [filterKey, setFilterKey] = useState('');
+  const [roleKey, setRoleKey] = useState('');
+  const [ageKey, setAgeKey] = useState('');
+  const [ownerKey, setOwnerKey] = useState('');
   const mine = view.roster || [];
   const usage = useMemo(() => teamUsage(view.lineup), [view.lineup]);
   const others = useMemo(
@@ -1644,21 +1780,34 @@ function ReinforcePanel({ view, league, busy, onStart }) {
   );
   const loaded = Object.keys(others).length;
   const expected = Math.max(0, league.total - 1);
+  const loading = `読んでいます（${loaded}/${expected}）`;
   const points = useMemo(
     () => reinforcePoints(mine, usage, others),
     [mine, usage, others],
   );
+  const pointOf = useMemo(
+    () => new Map(points.map((p) => [p.slot.key, p])),
+    [points],
+  );
+  const weak = useLeagueWeak(league);
   const slot = mode && mode !== 'surplus' ? tradeSlot(mode) : null;
   const filters = TRADE_FILTERS.filter(
     (f) => !slot || f.pitcher == null || f.pitcher === slot.pitcher,
   );
   const filter = filters.find((f) => f.key === filterKey) || null;
-  const candidates = useMemo(
+  const { rows: candidates, total: matched } = useMemo(
     () =>
       slot
-        ? tradeCandidates(slot.key, mine, usage, others, filter).slice(0, 30)
-        : [],
-    [slot, mine, usage, others, filter],
+        ? searchCandidates(slot.key, mine, usage, others, {
+            filter,
+            role: roleKey,
+            age: ageKey,
+            owner: ownerKey,
+            humans,
+            weak,
+          })
+        : { rows: [], total: 0 },
+    [slot, mine, usage, others, filter, roleKey, ageKey, ownerKey, humans, weak],
   );
   const surplus = useMemo(
     () => (mode === 'surplus' ? surplusPlayers(mine, usage, others) : []),
@@ -1672,89 +1821,52 @@ function ReinforcePanel({ view, league, busy, onStart }) {
     >
       <h2>補強から探す</h2>
       <p className="online-muted">
-        持ち場ごとに、自球団の一番手がリーグで何位かを弱い順に並べています。
-        押すと、その持ち場を担える他球団の選手が出ます（力は能力と適性から出した目安です）。
+        欲しい持ち場を押すと、そこを担える他球団の選手が出ます（力は能力と適性から出した目安です）。
+        ボタンの小さい字は、自球団の一番手のリーグ順位です（赤いのが下半分）。
         {loaded < expected &&
           ` 各球団の名簿を読んでいます（${loaded}/${expected}）。順位は読めた球団の中での順位です。`}
         {league.failed > 0 && ` 読めなかった球団が${league.failed}つあります。`}
       </p>
-      <div className="online-lineup-scroll">
-        <table className="online-lineup-table online-trade-points">
-          <thead>
-            <tr>
-              <th>持ち場</th>
-              <th>今の一番手</th>
-              <th title="自球団を含む、読めた球団の中での順位（1位がいちばん強い）">
-                リーグ順位
-              </th>
-              <th title="打順の外に、その位置を守れる（適性60以上）野手がいるか">
-                控え
-              </th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((point) => (
-              <tr
-                key={point.slot.key}
-                className={[
-                  'online-lineup-row',
-                  mode === point.slot.key ? 'is-picked' : '',
-                  point.rank > point.teams / 2 ? 'is-weak' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                <th scope="row">{point.slot.label}</th>
-                <td>
-                  {point.holder ? (
-                    <PlayerStatsButton
-                      player={point.holder}
-                      category={point.slot.pitcher ? 'pitching' : 'batting'}
-                    />
-                  ) : (
-                    <span className="online-muted">居ない</span>
-                  )}
-                  {point.slot.key === 'sp' && point.holder && (
-                    <small>（ローテの5番手）</small>
-                  )}
-                </td>
-                <td className="online-trade-rank">
-                  <b>{point.rank}</b>位<small> / {point.teams}</small>
-                </td>
-                <td>
-                  {point.slot.pitcher ? (
-                    '—'
-                  ) : point.noBackup ? (
-                    <b className="online-trade-nobackup">なし</b>
-                  ) : (
-                    'あり'
-                  )}
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    data-slot={point.slot.key}
-                    aria-pressed={mode === point.slot.key}
-                    onClick={() =>
-                      setMode(mode === point.slot.key ? null : point.slot.key)
-                    }
-                  >
-                    候補を見る
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="online-actions">
+      <div className="online-trade-slots" role="group" aria-label="欲しい持ち場">
+        {TRADE_SLOTS.map((s) => {
+          const point = pointOf.get(s.key);
+          const low = point && point.rank > point.teams / 2;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              data-slot={s.key}
+              className={low ? 'is-weak' : undefined}
+              aria-pressed={mode === s.key}
+              title={
+                point?.holder
+                  ? `今の一番手: ${point.holder.name}${s.key === 'sp' ? '（ローテの5番手）' : ''}`
+                  : '今の一番手: 居ない'
+              }
+              onClick={() => setMode(mode === s.key ? null : s.key)}
+            >
+              <b>{s.label}</b>
+              <small className="online-trade-rank">
+                {loaded < expected ? (
+                  loading
+                ) : (
+                  <>
+                    {point.teams}球団中<b>{point.rank}</b>位
+                  </>
+                )}
+                {point?.noBackup && <span className="online-trade-nobackup">・控えなし</span>}
+              </small>
+            </button>
+          );
+        })}
         <button
           type="button"
+          className="online-trade-surplus-button"
           aria-pressed={mode === 'surplus'}
           onClick={() => setMode(mode === 'surplus' ? null : 'surplus')}
         >
-          余りを出す（起用していない選手の行き先）
+          <b>余りを出す</b>
+          <small>起用していない選手の行き先</small>
         </button>
       </div>
       {slot && (
@@ -1763,25 +1875,22 @@ function ReinforcePanel({ view, league, busy, onStart }) {
           aria-label={`${slot.label}の候補`}
         >
           <h3>{slot.label}の候補</h3>
-          <div
-            className="online-trade-filters"
-            role="group"
-            aria-label="型で絞る"
-          >
-            {[{ key: '', label: 'すべて' }, ...filters].map((f) => (
-              <button
-                key={f.key || 'all'}
-                type="button"
-                aria-pressed={(filter?.key || '') === f.key}
-                onClick={() => setFilterKey(f.key)}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <FilterRow
+            label="型で絞る"
+            options={[{ key: '', label: 'すべて' }, ...filters]}
+            value={filter?.key || ''}
+            onChange={setFilterKey}
+          />
+          <FilterRow label="立場" options={ROLE_FILTERS} value={roleKey} onChange={setRoleKey} />
+          <FilterRow label="年齢" options={AGE_FILTERS} value={ageKey} onChange={setAgeKey} />
+          <FilterRow label="球団" options={OWNER_FILTERS} value={ownerKey} onChange={setOwnerKey} />
+          <p className="online-muted online-trade-matched" role="status">
+            条件に合う候補 <b>{matched}</b>人
+            {matched > candidates.length && `（力の高い${candidates.length}人を表示）`}
+          </p>
           <div className="online-lineup-scroll">
             <table
-              className="online-lineup-table online-trade-table"
+              className="online-lineup-table online-trade-table online-trade-candidate-table"
               data-kind={kind}
             >
               <thead>
@@ -1811,14 +1920,7 @@ function ReinforcePanel({ view, league, busy, onStart }) {
                     </td>
                     <td className="online-trade-team">
                       {teamShort(c.team)}
-                      {c.theirStarter && (
-                        <small
-                          className="online-trade-starter"
-                          title="相手球団でもこの持ち場の一番手（抜けると相手に穴が空く）"
-                        >
-                          相手の一番手
-                        </small>
-                      )}
+                      {c.human && <small className="online-trade-human">参加者</small>}
                     </td>
                     <td
                       className={
@@ -1830,13 +1932,17 @@ function ReinforcePanel({ view, league, busy, onStart }) {
                       {c.diff > 0 ? '+' : ''}
                       {Math.round(c.diff)}
                     </td>
+                    <RoleCell candidate={c} />
+                    <td className="online-trade-want-cell">
+                      <WantChips wants={c.wants} loading={loading} />
+                    </td>
                     <PlayerCells player={c.player} kind={kind} team={c.team} />
                   </tr>
                 ))}
                 {!candidates.length && (
                   <tr>
                     <td
-                      colSpan={columnCount(kind) + 2}
+                      colSpan={columnCount(kind) + CANDIDATE_LEAD_COLUMNS}
                       className="online-muted online-trade-empty"
                     >
                       {loaded
@@ -1936,7 +2042,11 @@ export default function TradeScreen({
   //    なり、CPU球団は押した瞬間に答えが返る。
   // ⚠ **人の球団を先に並べる**。交渉の相手として考えるのはまず人で、
   //    CPU11球団に埋もれると探すことになる
-  const humans = new Set((view.members || []).map((m) => m.teamName));
+  // ⚠ 名簿が同じ間は同じ Set にする（補強から探すの候補を数え直さないため）
+  const humans = useMemo(
+    () => new Set((view.members || []).map((m) => m.teamName)),
+    [view.members],
+  );
   const others = (view.teamNames || []).filter(
     (name) => name !== view.teamName,
   );
@@ -2009,6 +2119,15 @@ export default function TradeScreen({
         }
       >
         <TradeResult result={answered} />
+        {partners.length > 0 && (
+          <ReinforcePanel
+            view={view}
+            league={league}
+            humans={humans}
+            busy={busy}
+            onStart={start}
+          />
+        )}
         {waiting.length > 0 && (
           <>
             <h2 className="online-trade-heading">返事が必要な提案</h2>
@@ -2020,14 +2139,6 @@ export default function TradeScreen({
             <h2 className="online-trade-heading">相手の返事待ち</h2>
             {sent.map(card)}
           </>
-        )}
-        {partners.length > 0 && (
-          <ReinforcePanel
-            view={view}
-            league={league}
-            busy={busy}
-            onStart={start}
-          />
         )}
         <section className="online-card" ref={composer}>
           <h2>新しく提案する</h2>
