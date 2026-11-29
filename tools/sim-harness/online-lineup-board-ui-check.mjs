@@ -1074,9 +1074,15 @@ try {
       '直近・今後で字が切れている',
     );
     // ⚠ **縦に詰める**。1画面（1000px）に収まること
-    const height = await p
-      .locator('.online-page:visible')
-      .evaluate((el) => el.scrollHeight);
+    // ⚠ 上の今日の一戦の札と番記者メモ（新しい見た目。いしだ 2026-11-28「そのまま採用」）は
+    //    目安の外に置く。それより下の表の並びで 1画面に収める
+    const height = await p.locator('.online-page:visible').evaluate((el) => {
+      const extra = [...el.querySelectorAll('.online-today-game, .online-reporter-memo')].reduce(
+        (sum, n) => sum + n.getBoundingClientRect().height + parseFloat(getComputedStyle(n).marginBottom || 0),
+        0,
+      );
+      return Math.round(el.scrollHeight - extra);
+    });
     // ⚠ 目安は**1画面（1000px）**。字の形（選手名）で行が1pxずつ動くので、
   //    数pxの端数は許す（選手の作り方を変えるたびに落ちていた。実測1001px）。
   //    ここが大きく超えるときは、ホームに何かを足しすぎている

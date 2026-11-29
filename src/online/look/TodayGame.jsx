@@ -21,7 +21,6 @@
 // ⚠ 球団（マーク・名前）は**中央の VS に寄せる**（2026-11-28「中心のVSから離れて見ずらい」。`look.css`）。
 // ============================================================
 import React, { useEffect, useMemo, useState } from 'react';
-import { useLook } from './LookContext.jsx';
 import { PlayerFace, StadiumBackdrop, TeamMark } from './Art.jsx';
 import { homeCrowd, otherGameCards, todayGameCard } from './todayGame.js';
 import { teamLook } from './teamLook.js';
@@ -86,8 +85,7 @@ function otherSlide(view, card, g) {
 }
 
 export default function TodayGame({ view, onLineup }) {
-  const { on } = useLook();
-  const card = useMemo(() => (on ? todayGameCard(view) : null), [on, view]);
+  const card = useMemo(() => todayGameCard(view), [view]);
   // 1枚目は自分の試合、続けて同じ日のほかの試合
   const slides = useMemo(() => {
     if (!card) return [];

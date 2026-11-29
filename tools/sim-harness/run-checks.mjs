@@ -82,7 +82,7 @@ const CHECKS = [
   { name: 'online-owner-five-check', group: 'quick', online: true, slow: 2 },
   { name: 'online-owner-extra-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-history-analysis-check', group: 'quick', online: true, slow: 1 },
-  // 新しい見た目（試作）: 土地・愛称の表、12球団で色と字が重ならない、年齢で顔が変わらない
+  // 新しい見た目: 土地・愛称の表、12球団で色と字が重ならない、年齢で顔が変わらない
   { name: 'online-look-check', group: 'quick', online: true, slow: 1 },
   // 球団ロゴ（絵の表と絵の形の突き合わせ・型どおりのロゴが保存できる・保存の確かめ・ビュー）
   { name: 'online-logo-check', group: 'quick', online: true, slow: 15 },
