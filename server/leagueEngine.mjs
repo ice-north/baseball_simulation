@@ -123,6 +123,7 @@ import {
   liveOfferMemo,
   rememberOffer,
   partnerOrder,
+  pickTradeMover,
   dayRoll,
   offerExpiry,
   dateKey as cpuDateKey,
@@ -229,7 +230,9 @@ import {
   effectiveStaffModes,
   phaseDelegated,
   waitsFor,
+  staffOf,
 } from './coachEngine.mjs';
+import { tradeEagerness } from '../src/online/teamPolicy.js';
 
 export const ENGINE_VERSION = ONLINE_ENGINE_VERSION;
 export { CAMP_MENUS, CAMP_SUB_MENUS, CAMP_DIRECTIONS, CAMP_PHASES, CAMP_ROUNDS };
@@ -912,7 +915,8 @@ function runCpuTrades(league, now) {
   };
   // --- CPU同士
   if (cpus.length >= 2 && dayRoll(league, 'cpu-trade') < 1 / CPU_TRADE_EVERY) {
-    const from = [...cpus].sort((a, b) => dayRoll(league, `cpu-from:${a}`) - dayRoll(league, `cpu-from:${b}`))[0];
+    // 言い出す球団は監督の編成の方針で選ばれやすさが違う（積極補強ほど言い出す。先方要望 #9）
+    const from = pickTradeMover(league, cpus, (name) => tradeEagerness(staffOf(league, name).manager));
     fresh();
     const plan = planCpuTrade({
       from,
@@ -1618,10 +1622,23 @@ function validatePhasePlan(league, teamName, plan) {
         );
         subAssignments[playerId] = key;
       }
+      // ⚠ **育成の的も通す**（`coaches.js` の `campAim`。指導者の案 `campPlanFor` に入る）。
+      //    「意見を聞く」で提出しなかった人は締め切りで指導者の案がここを通って回るので、
+      //    落とすとメイン練習は的の練習なのに選手が的を覚えず、毎年選び直しになっていた
+      //    （「任せる」は `campFallbackPlan` で的を覚える。監査18）。自分の名簿の選手・形の合うものだけ
+      const aims = {};
+      for (const [id, aim] of Object.entries(plan.aims || {})) {
+        const playerId = Number(id);
+        if (!own.has(playerId) || !aim || typeof aim.stat !== 'string' || typeof aim.mode !== 'string')
+          continue;
+        if (!Number.isFinite(aim.since)) continue;
+        aims[playerId] = { stat: aim.stat, mode: aim.mode, since: aim.since };
+      }
       return {
         menu: plan.menu,
         assignments,
         subAssignments,
+        ...(Object.keys(aims).length ? { aims } : {}),
         // ⚠ 方針は**やる気**に効く（噛み合うと伸びやすい）。無ければ標準
         policy: normalizeCampPolicy(plan.policy),
         players: campPlayerPolicies(team.players, plan.players),
