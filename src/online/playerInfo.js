@@ -7,7 +7,7 @@ import { getBatterType, BATTER_TYPE_LABEL } from '../game/batterType.js';
 const n = (value) =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 /** 選手の詳細の「球種」で使う短い名前（項目名の欄に収まらない球種だけ） */
-const ARSENAL_SHORT_NAMES = { changeup: 'Cアップ' };
+const ARSENAL_SHORT_NAMES = { changeup: 'Cアップ', splitter: 'スプリット' };
 const handed = (value) =>
   ({ left: '左', right: '右', switch: '両' })[value] || '—';
 // ============================================================
@@ -187,7 +187,7 @@ export function abilityRows(player, group) {
       // ⚠ 前所属は内部名。いまの球団名に引き直す（名前を変えた球団が前の名前で出ていた。2026-11-24 監査）
       ['前所属', player.origin?.previousTeam ? teamLabel(player.origin.previousTeam) : null],
     ],
-    // ⚠ チェンジアップは「Cアップ」と畳む（いしだ 2026-11-29。7文字だと項目名の欄（`online.css` の
+    // ⚠ チェンジアップは「Cアップ」、スプリッターは「スプリット」と畳む（いしだ 2026-11-29。6〜7文字だと項目名の欄（`online.css` の
     //    `min-width: 4.8em`）からはみ出し、その行だけバーと段位の札が右へずれていた）
     arsenal: (p.arsenal || []).map((pitch) => [
       ARSENAL_SHORT_NAMES[pitch.type] || BALL_EFFECTS[pitch.type]?.name || pitch.type,

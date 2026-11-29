@@ -317,7 +317,10 @@
 }
 .online-detail-block dl > div:has(> .online-ability-bar) > dt {
   flex: 0 0 auto;
-  min-width: 4.8em;
+  /* ⚠ 5.4em＝全角5文字が余裕で入る幅（4.8em だと5文字の行だけ欄が広がり、4文字の行とバーの位置が
+     ずれた。いしだ 2026-11-29。端末の字ではカナ1字が 1em より少し広いので 5em でもまだずれる）。
+     球種名は5文字以内に畳んである（`playerInfo.js` の `ARSENAL_SHORT_NAMES`） */
+  min-width: 5.4em;
 }
 .online-detail-block dl > div:has(> .online-ability-bar) > dd {
   flex: 0 0 2.6em;
