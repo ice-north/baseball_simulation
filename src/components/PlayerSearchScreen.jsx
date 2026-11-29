@@ -203,9 +203,11 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
         <ScreenHeader title="選手検索"
           right={onBack && <button onClick={onBack} className="btn-secondary px-3 py-1.5 rounded text-sm">戻る</button>} />
 
-        {/* 絞り込みの枠（所属・守備位置・名前・能力の条件）。⚠ 上に固定する（S7）。地色の上に
-            固定するので、下を流れる表が透けないように地は不透明（bg-surface-0） */}
-        <div ref={filterBox} className="sticky top-0 z-20 bg-surface-0 pt-1" data-testid="search-filters">
+        {/* 絞り込みの枠（所属・守備位置・名前・能力の条件）。⚠ 上に固定するのは xl 以上だけ（S7）。地色の上に
+            固定するので、下を流れる表が透けないように地は不透明（bg-surface-0）。
+            ⚠ xl 未満は固定しない（要望 #10）。固定すると、横送りの入れ物の中にある表の見出しが枠の下に
+            隠れ、狭いスマホで「能力で絞る」を開くと表がほとんど見えなくなっていた */}
+        <div ref={filterBox} className="xl:sticky xl:top-0 z-20 bg-surface-0 pt-1" data-testid="search-filters">
         {/* Source toggles */}
         <div className="flex flex-wrap gap-2 mb-3">
           {SOURCES.map(s => (
@@ -291,8 +293,10 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
           {scoutAddMsg && <span className="ml-3 font-bold text-ink-accent" role="status">{scoutAddMsg}</span>}
         </div>
         </div>
-        {/* ⚠ 見出しを窓のスクロールに付けるので、横に送らない幅（xl 以上）では overflow を付けない */}
-        <div className="bg-surface-2 rounded-lg overflow-x-auto xl:overflow-visible">
+        {/* ⚠ 見出しを窓のスクロールに付けるので、横に送らない幅（xl 以上）では overflow を付けない。
+            ⚠ xl 未満は表の枠を**縦にも送る入れ物**にする（高さは画面まで）。横送りの入れ物の中では
+            見出しの sticky が窓に付かないので、枠の中で送れば見出しが上に残る（要望 #10） */}
+        <div className="bg-surface-2 rounded-lg overflow-auto max-h-[calc(100dvh-1rem)] xl:max-h-none xl:overflow-visible" data-testid="search-table">
           <table className="w-full text-xs">
             {/* ⚠ 見出しの地は不透明に（下を流れる行が透けないように） */}
             {/* ⚠ 絞り込みの枠の下に付けるのは xl 以上だけ。xl 未満は上の div が横送りの入れ物になり、

@@ -93,6 +93,39 @@ export const TACTIC_FIELDS = {
     { standard: '標準（疲労80から）', early: '早め（疲労60から）', late: '遅め（疲労100から）' },
   ],
 };
+
+/**
+ * 自動采配のまとまり（名前・説明・入る項目）。PC（`DesktopTactics.jsx`）とスマホ（`MobileTactics.jsx`）が
+ * どちらもこれを読む（先方要望 #10-7。以前は PC が「代打・守備固め」「継投」、スマホが「代打・守備固め・休養」
+ * 「先発の交代」と、同じ設定が端末で別の名前だった）。
+ * ⚠ `TACTIC_FIELDS` に項目を足したら、どれかに入れる（入れ忘れた項目は最後のまとまりに足して出す）
+ */
+const TACTIC_GROUP_LIST = [
+  {
+    id: 'bunt',
+    title: 'バント',
+    note: 'AIが状況を見てバントを選ぶ範囲です。',
+    keys: ['sacrificeBunt', 'squeeze', 'safetyBunt'],
+  },
+  {
+    id: 'bench',
+    title: '代打・守備固め・休養',
+    note: '控えの野手を使う範囲と、疲れた野手を休ませる目安です。',
+    keys: ['pinchHit', 'pinchHitFrom', 'defensiveSub', 'defenseFrom', 'restLine'],
+  },
+  {
+    id: 'pitching',
+    title: '継投',
+    note: '球数上限は役割の上限より低い場合に打席の区切りで判断し、疲労限界による交代は維持します。',
+    keys: ['hook', 'starterLimit'],
+  },
+];
+const TACTIC_GROUPED = new Set(TACTIC_GROUP_LIST.flatMap((g) => g.keys));
+export const TACTIC_GROUPS = TACTIC_GROUP_LIST.map((g, i, all) =>
+  i === all.length - 1
+    ? { ...g, keys: [...g.keys, ...Object.keys(TACTIC_FIELDS).filter((k) => !TACTIC_GROUPED.has(k))] }
+    : g,
+);
 /**
  * 方針が能力の数字に足す分（自動試合 `autoSimulation.js` が読む。画面の説明 `strategyEffectText` も同じ表から作る）。
  * ⚠ 足すなら必ず引く分も置く（得だけの方針は作らない。いしだ 2026-11-13）。

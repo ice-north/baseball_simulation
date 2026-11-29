@@ -761,7 +761,8 @@ export default function TryoutPlanner({
               書かないと「なぜ取られたのか」が画面から読めない） */}
         <ul className="online-tryout-rules">
           <li>
-            1位から順に取りにいきます。<strong>獲得するのは上で決めた人数まで</strong>で、
+            {/* ⚠ この強調も語の途中で割らない（先方要望 #10-1。390px で1字だけ次の行に落ちた。15字なので 320px でも1行） */}
+            1位から順に取りにいきます。<strong className="online-tryout-targets">獲得するのは上で決めた人数まで</strong>で、
             {/* ⚠ 短い強調は語の途中で割らない（`online-tryout-targets`。字の幅がわずかに違う
                 環境（CI）で「…取りませ／ん」と1字だけ次の行に落ちた。13字なので 320px でも1行） */}
             <strong className="online-tryout-targets">交渉した選手しか取りません</strong>。
