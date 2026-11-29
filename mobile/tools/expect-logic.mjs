@@ -12,7 +12,7 @@ import {
 import { pitchingFromLineup, reliefGroups, moveRelief, reliefOrderOf } from '../../src/online/pitchingEdit.js';
 import { planRest } from '../../src/online/restPlan.js';
 import { tradeMerits, meritSummaryText } from '../../src/online/tradeMerit.js';
-import { playingTimeShares, givingTradeValues } from '../../src/online/tradeSearch.js';
+import { playingTimeShares, givingTradeValues, needFactors, tradeStrengthGap } from '../../src/online/tradeSearch.js';
 
 const view = JSON.parse(fs.readFileSync(new URL('../shared/src/jvmTest/resources/view-running.json', import.meta.url)));
 const roster = view.roster;
@@ -151,5 +151,20 @@ for (const give of givingGives)
       values: givingTradeValues(after, give, priceOf),
     });
   }
-const text = JSON.stringify({ restPlans, restPlansTwoWay, camp, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving });
+// CPU球団が出す選手の穴の倍率（`needFactors`。⚠ 交換の後の名簿＝こちらが出す選手が入った後で測る。要望 #12 案A）と、
+// 交換で開く戦力の差（`tradeStrengthGap`）。組み合わせは上と同じ（2026-11-29 監査。アプリの見込みメーターが
+// サーバーと食い違わないように）
+const needs = [];
+for (const give of givingGives)
+  for (const get of meritGets) {
+    const getting = meritTheirs.filter((p) => get.includes(p.id));
+    const f = needFactors(meritTheirs, getting, give);
+    needs.push({
+      give: give.map((p) => p.id),
+      get,
+      factors: getting.map((p) => f.get(p.id)),
+      gap: tradeStrengthGap(meritMine, meritTheirs, give.map((p) => p.id), get),
+    });
+  }
+const text = JSON.stringify({ restPlans, restPlansTwoWay, camp, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving, needs });
 emitExpected(text, { script: 'expect-logic.mjs', file: 'logic-expected.json', also: 'アプリの共通部も揃えること' });
