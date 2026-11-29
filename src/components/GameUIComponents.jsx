@@ -442,7 +442,10 @@ const isNavBlocked = (managementView, seasonData) => {
 //    画面を開き直したつもりで、間の試合も取り消せない。日を進めるのはカレンダーの見出しの
 //    「1日進める」だけにする
 // `dim`: 押せるが、いまは見るだけの項目（レギュレーションのシーズン中）。薄く出し、理由は `title` と開いた画面の帯で見せる
-const SidebarButton = ({ view, icon, label, screenMode, managementView, seasonData, setScreenMode, setManagementView, dim = false, title }) => {
+// ⚠ **見た目はオンライン（PC）の左メニューにそろえる**（要望 #14）。字だけの詰まった行（13px・高さ32px）、
+//    選んだ項目は左の色の線と濃い地。以前は絵文字つきの大きい行で、オンラインと別のゲームに見えた。
+//    `icon` は受け取るが出さない（呼ぶ側の並びを変えないため）
+const SidebarButton = ({ view, label, screenMode, managementView, seasonData, setScreenMode, setManagementView, dim = false, title, home = false }) => {
   const isActive = screenMode === 'management' && managementView === view;
   const isBlocked = screenMode === 'management' && isNavBlocked(managementView, seasonData) && !isActive;
   return (
@@ -451,23 +454,32 @@ const SidebarButton = ({ view, icon, label, screenMode, managementView, seasonDa
         if (isBlocked) return;
         setScreenMode('management'); setManagementView(view);
       }}
-      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2.5 ${
+      className={`w-full text-left min-h-[32px] py-1 pr-2 rounded-[7px] text-[13px] transition-colors border-l-[3px] ${
+        home ? 'pl-[15px] font-bold' : 'pl-[18px]'
+      } ${
         isBlocked
-          ? 'text-gray-400 border-l-[3px] border-transparent cursor-not-allowed'
+          ? 'text-gray-400 border-transparent cursor-not-allowed'
           : isActive
-          ? 'seg-on border-l-[3px] border-l-[var(--accent)] shadow-sm'
+          ? 'border-l-[var(--accent)] bg-[#103d49] text-white font-semibold'
           : dim
-          ? 'text-gray-400 opacity-60 hover:opacity-100 hover:bg-gray-700/60 border-l-[3px] border-transparent'
-          : 'text-gray-300 hover:bg-gray-700/60 hover:text-white border-l-[3px] border-transparent'
+          ? 'text-gray-400 border-transparent hover:bg-white/5'
+          : 'text-gray-200 border-transparent hover:bg-white/5 hover:text-white'
       }`}
       title={title}
       aria-current={isActive ? 'page' : undefined}
     >
-      <span className="text-base w-5 text-center shrink-0">{icon}</span>
-      <span>{label}</span>
+      {label}
     </button>
   );
 };
+
+/** 左メニューのまとまりの見出し（オンラインの `.online-nav-group > p` と同じ字） */
+const SidebarGroup = ({ label, children }) => (
+  <div className="flex flex-col mb-3.5">
+    <p className="m-0 mb-1 px-1.5 text-[11px] tracking-[0.08em] text-[#9fb0c4]">{label}</p>
+    {children}
+  </div>
+);
 
 // --- Sidebar コンポーネント ---
 // ⚠ 幅が md（768px）未満では畳んで、左上の「メニュー」で開く。以前は幅224pxのまま固定で、
@@ -496,47 +508,52 @@ export const Sidebar = ({
   {open && <div className="md:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} aria-hidden="true" />}
   {/* ⚠ 高さは h-screen ではなく top-0 bottom-0 で決めること。自動倍率（#root の zoom）が掛かると
       100vh も一緒に縮み、サイドバーが画面の下まで届かず灰色の帯が出ていた（1280×720 で約90px） */}
-  <div className={`w-56 bg-gray-900/95 backdrop-blur text-white fixed left-0 top-0 bottom-0 flex-col border-r border-gray-700/50 z-50 md:z-auto md:flex ${open ? 'flex' : 'hidden'}`}>
-    <div className="px-4 py-4 border-b border-gray-700/50 bg-gray-800/30">
-      <h2 className={`text-lg font-black tracking-tight ${gameMode === 'sandbox' ? 'text-orange-400' : 'text-green-400'}`}>⚾ {userTeamName}</h2>
-      <div className="text-xs text-gray-300 mt-1 flex items-center gap-1.5">
-        {gameMode === 'sandbox' && <span className="text-orange-400/80 bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-bold">箱庭</span>}
-        {gameMode === 'university' && <span className="text-amber-400/80 bg-amber-400/10 px-1.5 py-0.5 rounded text-xs font-bold">大学</span>}
+  {/* ⚠ 地と幅はオンラインの左メニューと同じ（`--surface-1`・224px・右の線 #536b85） */}
+  <div className={`w-56 bg-[var(--surface-1)] text-white fixed left-0 top-0 bottom-0 flex-col border-r border-[#536b85] z-50 md:z-auto md:flex ${open ? 'flex' : 'hidden'}`}>
+    {/* 球団名と日付（オンラインの `.online-nav-context` と同じ形: 色の付いた球団名・小さい字の補足・下の線） */}
+    <div className="mx-3 mt-5 mb-4 px-1.5 pb-4 border-b border-[#536b85]">
+      <h2 className={`m-0 text-base font-bold leading-snug ${gameMode === 'sandbox' ? 'text-orange-400' : 'text-[var(--accent)]'}`}>{userTeamName}</h2>
+      <div className="text-[11px] text-gray-300 mt-1 flex items-center gap-1.5 flex-wrap">
+        {gameMode === 'sandbox' && <span className="text-orange-300 bg-orange-400/10 px-1.5 rounded font-bold">箱庭</span>}
+        {gameMode === 'university' && <span className="text-amber-300 bg-amber-400/10 px-1.5 rounded font-bold">大学</span>}
+        {/* ⚠ 「1年目 | 2024/5/1」の形を崩さない（検査の `driver().date()` がこの字で日付を読む） */}
         <span>{seasonData?.year || 1}年目</span>
         <span className="text-gray-400">|</span>
         <span>{seasonData?.currentDate ? formatDate(seasonData.currentDate) : ''}</span>
       </div>
     </div>
 
-    {/* ⚠ まとまりは「進行」＝日程進行だけ、「チーム」＝自分の球団を動かす画面、「データ」＝見るだけの成績・記録。
+    {/* ⚠ まとまりは「チーム」＝自分の球団を動かす画面、「データ」＝見るだけの成績・記録、「システム」。
+        日程進行はオンラインの「ホーム」と同じく、まとまりの外の一番上に太字で置く。
         以前は「進行」の下にロスター管理・成績・ランキングが入っていた（UI点検 S13）。
         呼び名はアプリにそろえる（編成・チーム。X3）。検査（tools/sim-harness/lib/singleplayer.mjs）もこの名前で探す */}
-    <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-3 space-y-0.5">
-      <div className="text-xs uppercase tracking-widest text-gray-400 font-bold px-3 pt-1 pb-2">進行</div>
-      <SidebarButton view="dateprogress" icon="📅" label="日程進行" {...nav} />
+    <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-3">
+      <div className="mb-3.5">
+        <SidebarButton view="dateprogress" label="日程進行" home {...nav} />
+      </div>
 
-      <div className="border-t border-gray-700/40 my-2"></div>
-      <div className="text-xs uppercase tracking-widest text-gray-400 font-bold px-3 pt-1 pb-2">チーム</div>
-      <SidebarButton view="roster" icon="📋" label="編成" {...nav} />
-      <SidebarButton view="teaminfo" icon="👥" label="チーム" {...nav} />
-      {gameMode === 'corporate' && !seasonData?.settings?.clubMode && <SidebarButton view="corporate_management" icon="🏢" label="チーム運営" {...nav} />}
-      {gameMode === 'university' && <SidebarButton view="university_scout" icon="🔍" label="スカウト" {...nav} />}
-      {gameMode !== 'corporate' && gameMode !== 'university' && <SidebarButton view="trade" icon="🔄" label="トレード" {...nav} />}
+      <SidebarGroup label="チーム">
+        <SidebarButton view="roster" label="編成" {...nav} />
+        <SidebarButton view="teaminfo" label="チーム" {...nav} />
+        {gameMode === 'corporate' && !seasonData?.settings?.clubMode && <SidebarButton view="corporate_management" label="チーム運営" {...nav} />}
+        {gameMode === 'university' && <SidebarButton view="university_scout" label="スカウト" {...nav} />}
+        {gameMode !== 'corporate' && gameMode !== 'university' && <SidebarButton view="trade" label="トレード" {...nav} />}
+      </SidebarGroup>
 
-      <div className="border-t border-gray-700/40 my-2"></div>
-      <div className="text-xs uppercase tracking-widest text-gray-400 font-bold px-3 pt-1 pb-2">データ</div>
-      <SidebarButton view="stats" icon="📊" label="選手成績" {...nav} />
-      <SidebarButton view="ranking" icon="📰" label="能力ランキング" {...nav} />
-      <SidebarButton view="team_ranking" icon="🏅" label="チームランキング" {...nav} />
-      <SidebarButton view="halloffame" icon="🏆" label="資料室" {...nav} />
-      <SidebarButton view="player_search" icon="🔎" label="選手検索" {...nav} />
+      <SidebarGroup label="データ">
+        <SidebarButton view="stats" label="選手成績" {...nav} />
+        <SidebarButton view="ranking" label="能力ランキング" {...nav} />
+        <SidebarButton view="team_ranking" label="チームランキング" {...nav} />
+        <SidebarButton view="halloffame" label="資料室" {...nav} />
+        <SidebarButton view="player_search" label="選手検索" {...nav} />
+      </SidebarGroup>
 
-      <div className="border-t border-gray-700/40 my-2"></div>
-      <div className="text-xs uppercase tracking-widest text-gray-400 font-bold px-3 pt-1 pb-2">システム</div>
-      <SidebarButton view="save" icon="💾" label="セーブ＆ロード" {...nav} />
-      {/* シーズン中は変えられない（見るだけ）。押せば開いた画面の帯に理由が出る */}
-      <SidebarButton view="regulations" icon="⚙️" label="レギュレーション" {...nav}
-        dim={!regulationsEditable} title={regulationsEditable ? undefined : 'オフシーズンだけ変えられます（いまは見るだけ）'} />
+      <SidebarGroup label="システム">
+        <SidebarButton view="save" label="セーブ＆ロード" {...nav} />
+        {/* シーズン中は変えられない（見るだけ）。押せば開いた画面の帯に理由が出る */}
+        <SidebarButton view="regulations" label="レギュレーション" {...nav}
+          dim={!regulationsEditable} title={regulationsEditable ? undefined : 'オフシーズンだけ変えられます（いまは見るだけ）'} />
+      </SidebarGroup>
     </nav>
     <button type="button" onClick={() => setOpen(false)} className="md:hidden m-2 btn-secondary px-3 py-2 rounded-lg text-sm">✕ 閉じる</button>
   </div>
