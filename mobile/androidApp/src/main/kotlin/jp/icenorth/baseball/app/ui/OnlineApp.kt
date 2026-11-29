@@ -282,7 +282,7 @@ fun RenameDialog(model: AppViewModel, close: () -> Unit) {
     val view = model.view ?: return
     val me = model.raw?.at("members").list().firstOrNull { it.at("teamName").str() == view.teamName }
     // ⚠ 球団名は地域名とチーム名に分けて決める（Web と同じ欄。先方要望 #13）。略称は地域名がそのまま使われる。
-    //    分けた名前が載っていない古いサーバーでは、いまの球団名をまるごとチーム名の欄に入れる
+    //    分けた名前が無い球団（要望 #13 より前に名付けた球団）は、いまの球団名をまるごとチーム名の欄に入れる
     val labels = view.teamLabels[view.teamName.orEmpty()]
     val shownNow = me?.at("displayName").str() ?: view.teamLabel(view.teamName.orEmpty())
     var city by remember { mutableStateOf(labels?.city.orEmpty()) }
