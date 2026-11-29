@@ -536,7 +536,8 @@ try {
       // ⚠ 画面はサーバーが渡した値段（`tradeValue`）で引く。出す側は素の値段、
       //    もらう側はその球団の事情こみ（`projection.mjs` と同じ）
       const giveV = Math.max(1, judge.valueOf(best));
-      const getV = Math.max(1, judge.valueOf(worst, cpuTeam));
+      // ⚠ もらう側の穴は交換の後の名簿で測る（出す選手が入った後。要望 #12 案A）
+      const getV = Math.max(1, judge.setValuesOf([worst], cpuTeam, [best])[0]);
       // 画面と同じ式で期待を出す。見る目の幅はサーバーが渡す `eyeLimit`
       // （監督の居ない球団は 0。`projection.mjs` と同じ決まり）
       const eye = staffOf(l, cpuTeam).manager ? TRADE_FACTOR_LIMIT : 0;
@@ -549,6 +550,12 @@ try {
       assert.equal(shown, expected, `CPUの見込みが式と違う: ${shown}`);
       assert.notEqual(shown, 'short', '受ける組み合わせなのに「足りない」と出る');
       assert.match(await odds.innerText(), /釣り合い \d+%/, '釣り合いの割合が出ていない');
+      // 値段の内訳（要望 #12 案C）は、受けるはずのときは出さない
+      assert.equal(
+        await odds.locator('[data-shortfall]').count(),
+        shown === 'likely' ? 0 : 1,
+        '値段の内訳の出し方が見込みと合わない',
+      );
       if (process.env.TRADE_SHOTS)
         await deal.screenshot({ path: `${process.env.TRADE_SHOTS}/pc-trade-odds.png` });
     }

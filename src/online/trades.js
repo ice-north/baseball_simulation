@@ -124,6 +124,39 @@ export const CPU_ACCEPT_MARGIN = 1.05;
 const tradeKind = (p) => (p?.position ? rosterGroup(p.position) : undefined);
 
 /**
+ * 逆提案で「控えを1人足してもらう」形にする線（要望 #12 案B）。受け取る値段が受ける線の
+ * この割合以上（あと1割以内）なら、もらう選手を差し替えずに、提案した側の選手を1人足してもらう。
+ * ⚠ 以前の逆提案は、もらいたい選手を同じ括りの安い選手に差し替えるだけだった。投手が欲しくて
+ *    出したのに別の投手が返ってくると、狙い（その選手で穴を埋めたい）が崩れる。
+ */
+export const COUNTER_ADD_NEAR = 0.9;
+
+/**
+ * 足してもらう1人を選ぶ（値段の安い順に、足せば受ける最初の人）。足せる人が居なければ null。
+ * ⚠ 足した後も**受けるときと同じ判断**（値段・戦力の開き・名簿が成り立つか）を通す。
+ * ⚠ `addPool` は提案した側の、起用の中心でない選手（`cpuDecisionFor` が名簿から推定して渡す）。
+ * @returns 足した後の `offer`（id の配列）
+ */
+function addOneCounter({ addPool, incoming, outgoing, offerIds, wantIds, fromPlayers, toPlayers, value, giveValuesOf, lossOf, strengthGap }) {
+  const sum = (list) => list.reduce((a, v) => a + Math.max(1, v || 0), 0);
+  const pool = addPool
+    .filter((p) => !offerIds.includes(p.id) && tradeKind(p) !== undefined)
+    .sort((a, b) => value(a) - value(b) || a.id - b.id);
+  for (const p of pool) {
+    const ids = [...offerIds, p.id];
+    const more = [...incoming, p];
+    const gain = giveValuesOf ? sum(giveValuesOf(more, wantIds)) : sum(more.map(value));
+    const loss = lossOf ? sum(lossOf(outgoing, ids)) : sum(outgoing.map(value));
+    if (gain < loss * CPU_ACCEPT_MARGIN) continue;
+    if (strengthGap && strengthGap(ids, wantIds) > STRENGTH_GAP_LIMIT) continue;
+    const after = rostersAfterTrade(fromPlayers, toPlayers, ids, wantIds);
+    if (rosterShortfall(after.from).length || rosterShortfall(after.to).length) continue;
+    return ids;
+  }
+  return null;
+}
+
+/**
  * CPU球団の返事を決める。`{ action: 'accept' | 'counter' | 'reject' }`。
  *
  * - 受ける … 受け取る価値が、出す価値の `CPU_ACCEPT_MARGIN` 倍以上
@@ -163,6 +196,7 @@ export function cpuTradeDecision({
   offerIds,
   wantIds,
   strengthGap = null,
+  addPool = null,
 }) {
   const lopsided = (ids) =>
     !!strengthGap && strengthGap(offerIds, ids) > STRENGTH_GAP_LIMIT;
@@ -187,6 +221,11 @@ export function cpuTradeDecision({
     if (lopsided(wantIds)) return { action: 'reject', gain, loss, reason: 'lopsided' };
     return { action: 'accept', gain, loss };
   }
+  // 案B（要望 #12）: **あと少し**なら、もらう選手はそのままで「控えを1人足してくれれば受ける」と返す
+  const added = addPool && !lopsided(wantIds) && gain >= loss * CPU_ACCEPT_MARGIN * COUNTER_ADD_NEAR
+    ? addOneCounter({ addPool, incoming, outgoing, offerIds, wantIds, fromPlayers, toPlayers, value, giveValuesOf, lossOf, strengthGap })
+    : null;
+  if (added) return { action: 'counter', offer: added, want: wantIds, gain, loss };
   // 逆提案を組む。⚠ 並べ方を決定的にすること（同値はidで分ける）
   const budget = gain / CPU_ACCEPT_MARGIN;
   const pool = [...toPlayers]
@@ -220,6 +259,29 @@ export function cpuTradeDecision({
       picked.every((p, i) => p.id === outgoing[i].id))
     return { action: 'reject', gain, loss };
   return { action: 'counter', want: picked.map((p) => p.id), gain, loss };
+}
+
+/**
+ * CPUが受けなかったときの値段の内訳（要望 #12 案C）。何%足りないか・相手に空く穴の上乗せ・
+ * こちらの選手が相手で出番を得る上乗せ。
+ * ⚠ 数字は判断に使った値段そのもの（`gain`・`loss`）と、事情を抜いた値段（`gainBase`・`lossBase`）から出す
+ *    （画面の見込みメーターも同じ値段の式。別の式を作らない）。
+ * @returns `{ short, hole, fill }`（割合。`short` が0以下なら足りている）
+ */
+export function tradeShortfall({ gain, loss, gainBase, lossBase, margin = CPU_ACCEPT_MARGIN }) {
+  return {
+    short: gain > 0 ? (loss * margin) / gain - 1 : 1,
+    hole: lossBase > 0 ? loss / lossBase - 1 : 0,
+    fill: gainBase > 0 ? gain / gainBase - 1 : 0,
+  };
+}
+
+/** 内訳の文（「値段があと6%足りません（相手に空く穴 +20%、…）」）。足りていれば '' */
+export function shortfallText(shortfall) {
+  const { short, hole, fill } = shortfall || {};
+  if (!(short > 0)) return '';
+  const pct = (v) => Math.max(0, Math.round(v * 100));
+  return `値段があと${Math.max(1, pct(short))}%足りません（相手に空く穴 +${pct(hole)}%、そちらの選手が相手で出番を得る分 +${pct(fill)}%）`;
 }
 
 /**

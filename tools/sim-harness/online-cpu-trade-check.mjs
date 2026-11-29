@@ -144,7 +144,8 @@ try {
     const judge = createTradeJudge(snap.teams);
     const pick = (team, ids) => snap.teams[team].filter((p) => ids.includes(p.id));
     const offered = pick(trade.fromTeam, trade.offer).reduce((a, p) => a + judge.valueOf(p), 0);
-    const lost = judge.setValuesOf(pick(own, trade.want), own).reduce((a, v) => a + v, 0);
+    // ⚠ 人の側の穴は交換の後の名簿で測る（サーバーの `fair` と同じ。要望 #12 案A）
+    const lost = judge.setValuesOf(pick(own, trade.want), own, pick(trade.fromTeam, trade.offer)).reduce((a, v) => a + v, 0);
     // ⚠ ここで測るのは**進行の後の名簿**（提案は日が変わったところで作り、同じ進行の中でその日の
     //    試合も進む）。成績で値段が少し動くので、境目の 0.85 倍ちょうどの提案はここで割ることがある
     //    （作った時点 0.854 → 進行の後 0.839 を実測。2026-11-27）。その動きのぶんだけ幅を見る。

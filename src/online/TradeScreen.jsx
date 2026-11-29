@@ -30,7 +30,7 @@ import {
 } from './playerColumns.js';
 import { playablePositions } from './lineupEdit.js';
 import { overallScore } from './tryoutPlan.js';
-import { rosterShortfall, rostersAfterTrade } from './trades.js';
+import { rosterShortfall, rostersAfterTrade, tradeShortfall, shortfallText } from './trades.js';
 import {
   teamThoughts,
   thoughtsText,
@@ -356,11 +356,12 @@ function cpuOutlook({ rule, give, get, valueOf, roster, myRoster }) {
         )
       : give.map(valueOf)
   ).filter(Number.isFinite);
-  // ⚠ 何人かまとめてもらうときは、まとめて抜けた穴の上乗せで引く（サーバーの
-  //    `setValuesOf` と同じ式）。事情を抜いた値段（`tradeBase`）が無ければ1人ずつの値段
+  // ⚠ もらう選手は、相手の名簿から抜けた穴の上乗せで引く（サーバーの `setValuesOf` と同じ式）。
+  //    穴は**交換の後の名簿**（こちらの出す選手が入った後）で測る（要望 #12 案A）。
+  //    事情を抜いた値段（`tradeBase`）が無ければ1人ずつの値段
   const getValues = (
-    get.length > 1 && roster && get.every((p) => Number.isFinite(p.tradeBase))
-      ? setTradeValues(roster, get, (p) => p.tradeBase)
+    roster && get.every((p) => Number.isFinite(p.tradeBase))
+      ? setTradeValues(roster, get, (p) => p.tradeBase, give)
       : get.map(valueOf)
   ).filter(Number.isFinite);
   if (giveValues.length < give.length || getValues.length < get.length)
@@ -379,7 +380,17 @@ function cpuOutlook({ rule, give, get, valueOf, roster, myRoster }) {
   const odds = lopsided ? 'lopsided' : tradeOdds(giveValues, getValues, rule);
   const ratio = tradeRatio(giveValues, getValues);
   const [low, high] = tradeOddsBounds(rule);
-  return { odds, ratio, gap, lopsided, low, high };
+  // 値段の内訳（要望 #12 案C。サーバーが断る・逆提案のときに出す文と同じ式 `tradeShortfall`）。
+  // 事情を抜いた値段: 出す選手は素の値段、もらう選手は `tradeBase`（無ければ事情こみの値段のまま）
+  const sum = (list) => list.reduce((a, v) => a + Math.max(1, v), 0);
+  const shortfall = tradeShortfall({
+    gain: sum(giveValues),
+    loss: sum(getValues),
+    gainBase: sum(give.map(valueOf).filter(Number.isFinite)),
+    lossBase: sum(get.map((p) => (Number.isFinite(p.tradeBase) ? p.tradeBase : valueOf(p))).filter(Number.isFinite)),
+    margin: rule.margin,
+  });
+  return { odds, ratio, gap, lopsided, low, high, shortfall };
 }
 
 function OddsMeter({ rule, give, get, valueOf, roster, myRoster }) {
@@ -401,7 +412,8 @@ function OddsMeter({ rule, give, get, valueOf, roster, myRoster }) {
       </div>
     );
   }
-  const { odds, ratio, gap, lopsided, low, high } = outlook;
+  const { odds, ratio, gap, lopsided, low, high, shortfall } = outlook;
+  const why = odds !== 'likely' && !lopsided ? shortfallText(shortfall) : '';
   // 横軸は 0 〜 境目の上の1.5倍。はみ出したら端に止める
   const max = high * 1.5;
   const at = (v) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
@@ -428,6 +440,12 @@ function OddsMeter({ rule, give, get, valueOf, roster, myRoster }) {
         釣り合い {Math.round(ratio * 100)}%（受けるには {Math.round(low * 100)}
         〜{Math.round(high * 100)}% が境目）
       </p>
+      {why && (
+        <p className="online-trade-odds-note is-short" data-shortfall>
+          {why}
+          {rule.eyeLimit > 0 && `（目安。監督の見る目で ±${Math.round(rule.eyeLimit * 100)}% 動きます）`}
+        </p>
+      )}
       {lopsided && (
         <p className="online-trade-odds-note is-lopsided">
           この交換でそちらの戦力が相手より {gap.toFixed(1)} 点多く上がるので、値段が釣り合ってもこの形では受けません（{rule.gapLimit} 点まで）。値段が足りないときは、別の選手での逆提案が来ることがあります。
@@ -463,6 +481,10 @@ function offerResultText({ to, give, get, before, after }) {
     (t) => !known.has(t.id) && t.mine && t.toTeam === to,
   );
   const label = teamLabel(to);
+  // ⚠ CPUの逆提案は2つの形がある（要望 #12 案B）。あと少しなら、もらう選手はそのままで出す選手を1人足してほしい形
+  const added = (fresh?.offer || []).filter((p) => !give.some((g) => g.id === p.id));
+  if (fresh?.countered && added.length)
+    return `${label}から逆提案が届きました。もらう選手はそのままで、出す選手に「${nameList(added)}」を足してくれれば受けるそうです。上の「返事が必要な提案」で、受けるか断るかを選んでください。`;
   if (fresh?.countered)
     return `${label}から逆提案が届きました。もらう選手を「${nameList(fresh.want || []) || 'なし'}」に変えてほしいそうです。上の「返事が必要な提案」で、受けるか断るかを選んでください。`;
   if (fresh)

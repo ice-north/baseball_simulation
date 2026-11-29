@@ -566,10 +566,14 @@ export function givingTradeValues(rosterAfter, give, valueOf) {
  *    新しい重みでの断る割合（初期セットの自軍 × CPU6球団、値段が釣り合った案18,242件）:
  *      3点 17.6% ／ **5点 15.0%** ／ 6点 13.8% ／ 8点 11.6%
  *    先方の「断られすぎ」で緩めたときの 8点 17.7%（古い重み）より少ないままなので、緩めた狙いは崩れない。
+ * ⚠ **2026-11-29 に 5点 → 3点**（要望 #12）。穴の上乗せを交換の後の名簿で測るようにした（`needFactors` の
+ *    `incoming`）ら、両方の戦力が上がる1対1を受ける割合が 61.8% → 75.0% になり、欲張りにトレードした人の
+ *    2年目の差が（種8つ）5点のままで +.075 に広がった。3点で +.035（前の +.030 とほぼ同じ）、
+ *    両方の戦力が上がる1対1は 71.2% を保つ（4点は 74.3%）。`tools/sim-harness/trade-winwin-probe.mjs` で測れる。
  * ⚠ アプリの `STRENGTH_GAP_LIMIT`（TradeSearch.kt）と同じ値。サーバーは決まり（`team.trade.gapLimit`）
  *    でも渡すので、画面はそれを使う。
  */
-export const STRENGTH_GAP_LIMIT = 5;
+export const STRENGTH_GAP_LIMIT = 3;
 
 /**
  * 交換で開く戦力の差（点）＝提案した側の `squadStrength` の伸び − 受ける側の伸び。
@@ -635,7 +639,7 @@ export function playerDrops(roster) {
  *    割合で配る（1人ずつの落差が全員0なら等分）。小さいとき（同じ穴を2回数えて
  *    いたとき）は1人ずつの落差のまま。1人だけなら前と同じ値になる。
  */
-export function needFactors(roster, players) {
+export function needFactors(roster, players, incoming = []) {
   const all = roster || [];
   const out = new Map();
   const leaving = (players || []).filter(
@@ -644,11 +648,20 @@ export function needFactors(roster, players) {
   for (const p of players || []) if (p) out.set(p.id, 1);
   if (!leaving.length) return out;
   const full = squadStrength(all);
+  // ⚠ **交換の後の名簿で測る**（要望 #12 案A）。抜ける選手の代わりに、もらう選手（`incoming`）が
+  //    入った後にどれだけ落ちるか。以前は抜けた穴だけを満額（+20%）で取り、もらう選手が別の穴を
+  //    埋める分は出番の上乗せ（`playingTimeShare`。埋めた点÷本人の力）でしか数えなかったので、
+  //    持ち場の違う交換（遊撃手を出して投手をもらう）は、正味で戦力が上がっても値段で断っていた。
+  //    `incoming` が空なら前と同じ（1人ずつの `needOf`・画面の「出しやすい」もこちら）
+  const arriving = (incoming || []).filter((p) => p && !all.some((q) => q.id === p.id));
   const drops = leaving.map((p) =>
-    Math.max(0, full - squadStrength(all.filter((q) => q.id !== p.id))),
+    Math.max(0, full - squadStrength([...all.filter((q) => q.id !== p.id), ...arriving])),
   );
   const ids = new Set(leaving.map((p) => p.id));
-  const together = Math.max(0, full - squadStrength(all.filter((q) => !ids.has(q.id))));
+  const together = Math.max(
+    0,
+    full - squadStrength([...all.filter((q) => !ids.has(q.id)), ...arriving]),
+  );
   const sum = drops.reduce((a, b) => a + b, 0);
   leaving.forEach((p, i) => {
     let drop = drops[i];
@@ -664,8 +677,8 @@ export function needFactors(roster, players) {
  * `base` は事情を抜いた値段（サーバーの `tradeBase`）。⚠ 1を下回らせない（サーバーと同じ）。
  * 1人なら `tradeValue` と同じになる。
  */
-export function setTradeValues(roster, players, base) {
-  const factors = needFactors(roster, players);
+export function setTradeValues(roster, players, base, incoming = []) {
+  const factors = needFactors(roster, players, incoming);
   return players.map((p) => Math.max(1, base(p) * (factors.get(p.id) ?? 1)));
 }
 
