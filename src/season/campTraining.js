@@ -663,12 +663,32 @@ const TECH_SUB_DAMP = { from: 50, rate: 0.03, floor: 0.15 };
  */
 const NEW_PITCH_SUB_RATE = 0.32;
 const NEW_PITCH_SUB_CAP = 0.50;
+/**
+ * 覚えたときの出来の段（初期レベルの幅と札）。メイン練習・サブ練習の新球種が共有する（監査 2026-11-30。
+ * 以前は2か所に別々に書かれ、札も違った）。`share` はサブ練習で引く割合。メイン練習は器用さで動く
+ * 自分の抽選（覚醒10%・大成功15%・成功20%・習得33%・失敗22%）で段を決め、幅と札はここから引く。
+ */
 export const NEW_PITCH_SUB_TIERS = [
   { key: 'awakening', label: '(覚醒!!)', share: 0.05, min: 61, max: 80 },
   { key: 'great', label: '(大成功!)', share: 0.15, min: 41, max: 60 },
   { key: 'success', label: '(成功)', share: 0.35, min: 21, max: 40 },
   { key: 'learned', label: '(習得)', share: 0.45, min: 1, max: 20 },
 ];
+const NEW_PITCH_TIER = Object.fromEntries(NEW_PITCH_SUB_TIERS.map((tier) => [tier.key, tier]));
+/** 段の幅から初期レベルを引く（乱数を1回だけ使う） */
+const levelInTier = (tier) => tier.min + Math.floor(Math.random() * (tier.max - tier.min + 1));
+/**
+ * 覚えた球種を持ち球に足し、第2適性を付け直す。足した球種を返す。
+ * ⚠ id は持ち球の id の最大＋1（id の無い古い球種が混ざっても NaN にしない）
+ */
+function addLearnedPitch(pitching, type, level) {
+  if (!pitching.arsenal) pitching.arsenal = [{ id: 1, type: 'straight', level: 50 }];
+  const ids = pitching.arsenal.map((a) => a.id).filter(Number.isFinite);
+  const pitch = { id: ids.length ? Math.max(...ids) + 1 : pitching.arsenal.length + 1, type, level };
+  pitching.arsenal.push(pitch);
+  pitching.secondAffinity = calcSecondAffinity(pitching.arsenal);
+  return pitch;
+}
 function pickNewPitchTier(roll) {
   let acc = 0;
   for (const tier of NEW_PITCH_SUB_TIERS) {
@@ -1059,13 +1079,9 @@ export function executeSubTraining(player, rawSubType, options = {}, staffBonus 
           if (Math.random() < successRate) {
             // 覚えたときの出来（`NEW_PITCH_SUB_TIERS`）。前は Lv20〜39 の一様だった
             const tier = pickNewPitchTier(Math.random());
-            const level = tier.min + Math.floor(Math.random() * (tier.max - tier.min + 1));
-            if (!player.pitching.arsenal) player.pitching.arsenal = [{ id: 1, type: 'straight', level: 50 }];
-            // ⚠ 球種の id と第2適性はメイン練習の新球種と同じく付け直す（監査 2026-11-30。id の無い球種が
-            //    混ざると、次にメイン練習で覚えるときの `Math.max(...id)` が NaN になる）
-            const ids = player.pitching.arsenal.map((a) => a.id).filter(Number.isFinite);
-            player.pitching.arsenal.push({ id: ids.length ? Math.max(...ids) + 1 : player.pitching.arsenal.length + 1, type: newType, level });
-            player.pitching.secondAffinity = calcSecondAffinity(player.pitching.arsenal);
+            const level = levelInTier(tier);
+            // ⚠ 球種の id と第2適性はメイン練習の新球種と同じく付け直す（`addLearnedPitch`。監査 2026-11-30）
+            addLearnedPitch(player.pitching, newType, level);
             const affinityTag = formAff ? ' [適性]' : '';
             // ⚠ 「覚醒!」の札は覚醒の段だけ（監査 2026-11-30。全段に付けていて、Lv7 の習得にも「覚醒!」が出ていた）
             growthReport.push({ statName: '新球種', before: '-', after: `${getPitchTypeName(newType)}Lv${level}${tier.label}${affinityTag}`, growth: 0, isAwakening: tier.key === 'awakening' });
@@ -1506,25 +1522,13 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
           before: 0, after: 0, growth: 0, isAwakening: false
         });
       } else {
-        const newId = arsenal.length > 0 ? Math.max(...arsenal.map(a => a.id)) + 1 : 1;
-        let startLevel, label;
-        if (outcome === 'awakening') {
-          startLevel = Math.floor(Math.random() * 20) + 61;
-          label = '(覚醒!!)';
-        } else if (outcome === 'great_success') {
-          startLevel = Math.floor(Math.random() * 20) + 41;
-          label = '(大成功!)';
-        } else if (outcome === 'success') {
-          startLevel = Math.floor(Math.random() * 20) + 21;
-          label = '';
-        } else {
-          startLevel = Math.floor(Math.random() * 20) + 1;
-          label = '';
-        }
-        arsenal.push({ id: newId, type: targetType, level: startLevel });
+        // 段の幅と札はサブ練習と共有（`NEW_PITCH_SUB_TIERS`。成功・習得にも札を付けるようにした）
+        const tier = NEW_PITCH_TIER[outcome === 'great_success' ? 'great' : outcome];
+        const startLevel = levelInTier(tier);
+        const label = tier.label;
         updatedPlayer.pitching.arsenal = arsenal;
-        // 球種構成が変わったので第2適性を動的に再計算
-        updatedPlayer.pitching.secondAffinity = calcSecondAffinity(arsenal);
+        // 球種構成が変わったので第2適性も付け直す（`addLearnedPitch`）
+        addLearnedPitch(updatedPlayer.pitching, targetType, startLevel);
         growthReport.push({
           stat: 'newpitch',
           statName: `${getPitchTypeName(targetType)}習得${label}${affinityTag}`,

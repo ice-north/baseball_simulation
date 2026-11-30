@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { TEAMS_DATA } from '../teams-data.js';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 // ⚠ チーム戦力レーダーはこの画面から撤去した（下記）。`AbilityRadar` / `teamRadarAxes`
@@ -113,6 +113,8 @@ function leagueViewOf(userTeamName, leagueNames) {
     teamStats[name] = teamStatsOf(t.players);
     ratings[name] = teamRatings(t.players, lineupOfTeam(t));
   }
+  // ⚠ 順位表は載せない。新しい見た目（成績の札 S〜F が順位表の試合数を読む）はオンラインだけで、
+  //    一人用には `LookProvider` が無く札は出ない（監査 2026-11-30 に確かめた）
   return { teamName: userTeamName, teamNames: leagueNames, teamStats, teamRatings: ratings };
 }
 
@@ -125,17 +127,30 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
   const [tab, setTab] = useState('overview');
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
+  // ⚠ 全球団の成績の基準と部のチーム能力値は、描くたびに作り直さない（タブの切り替えでも全球団ぶん回っていた。
+  //    監査 2026-11-30）。この画面を開いている間は日付が進まないので、球団と日付（`seasonData`）で作り直せば足りる。
+  //    ⚠ 下の「チームデータがありません」の早期 return より前に置く（フックの呼び出し順）
+  const comparison = useMemo(
+    () => comparisonFromPlayers(teamNames.flatMap((name) => TEAMS_DATA[name]?.players || [])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seasonData],
+  );
+  const leagueKey = leagueNames.includes(selectedTeam) ? leagueNames : [...leagueNames, selectedTeam];
+  const league = useMemo(
+    () => leagueViewOf(userTeamName, leagueKey),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userTeamName, leagueKey.join('\u0000'), seasonData],
+  );
+
   const team = TEAMS_DATA[selectedTeam];
   if (!team || !team.players) {
     return <div className="text-ink-sub text-center p-8">チームデータがありません</div>;
   }
   ensureTeamJerseyNumbers(team); // 背番号を（未設定なら）割り当て
 
-  // 札（アベレージヒッターなど）は全球団の今季の平均と比べる（オンラインはリーグの平均）
-  const comparison = comparisonFromPlayers(teamNames.flatMap((name) => TEAMS_DATA[name]?.players || []));
+  // 札（アベレージヒッターなど）は全球団の今季の平均と比べる（オンラインはリーグの平均。`comparison` は上で作る）
   const shown = shownOfTeam(selectedTeam, team, comparison);
-  // 部の中で比べる（選んだ球団が部の外なら、その球団も足して比べる）
-  const league = leagueViewOf(userTeamName, leagueNames.includes(selectedTeam) ? leagueNames : [...leagueNames, selectedTeam]);
+  // 部の中で比べる（選んだ球団が部の外なら、その球団も足して比べる。`league` は上で作る）
   // ⚠ 表の行は `performance` を足した写しなので、元の選手で開く（詳細で書き換える項目がある）
   const openPlayer = (p) => setSelectedPlayer(team.players.find((x) => x.id === p.id) || p);
   // 大学は学年と入部の種類を名前の横に（以前の表の「出身校・入部」の列。出身校は印の説明に）
@@ -205,7 +220,8 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
       {/* ⚠ 切り替えはオンラインのチーム分析と同じ並び（#14）。球団の選び直しは切り替えをまたいで保つ */}
       <SegmentBar className="mb-3">
         <Segments label="チームの切り替え" items={TABS} value={tab} onChange={setTab} />
-        {tab !== 'players' && <div className="online-team-selector">{selector}</div>}
+        {/* `selector` 自体が .online-team-selector（二重に包まない。監査 2026-11-30） */}
+        {tab !== 'players' && selector}
       </SegmentBar>
 
       <PlayerOpenContext.Provider value={openPlayer}>

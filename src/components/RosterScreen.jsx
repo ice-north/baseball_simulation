@@ -59,6 +59,14 @@ const BenchRow = ({ player, columns, isActive, isStarter, picked = false, canSwa
       aria-pressed={isActive ? undefined : picked}
       data-roster-player={player.id}
       onClick={blocked ? undefined : onClick}
+      // ⚠ キーボードでも選べるように（Tab で行へ移り Enter・スペースで押す。監査 2026-11-30。`aria-pressed` だけで操作できなかった）
+      tabIndex={blocked ? undefined : 0}
+      onKeyDown={blocked ? undefined : (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
       className={`online-lineup-row solo-bench-row${blocked ? ' is-blocked' : ''}${picked ? ' is-selected' : ''}`}
     >
       <td className="online-lineup-poscell">
