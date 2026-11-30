@@ -502,7 +502,8 @@ class AppUiTest {
         rule.onNodeWithText("解雇予定").assertExists()
         rule.onNodeWithText("解雇を取り消す").assertExists()
         // もう一度行を押すと閉じる
-        rule.onNodeWithTag("contract-row-1").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNode(hasClickAction() and hasAnyDescendant(hasTestTag("contract-row-1")), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithTag("contract-actions").assertDoesNotExist()
     }
 
