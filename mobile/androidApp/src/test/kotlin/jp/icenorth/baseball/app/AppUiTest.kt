@@ -8,6 +8,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -487,8 +490,11 @@ class AppUiTest {
         rule.onNodeWithText("解雇する選手（0人）").assertExists()
         // ⚠ 以前は行の右に「解雇」「投C」「野C」の小さな札が並んでいた。行を押すと、下に操作が言葉で開く
         rule.onNodeWithTag("contract-actions").assertDoesNotExist()
-        // ⚠ 行の右端の札は、テストの小さい画面では座標の performClick が当たらない（#85 から落ちていた）。押す動作で押す
-        rule.onNodeWithTag("contract-row-1").performSemanticsAction(SemanticsActions.OnClick)
+        // ⚠ 行の右端の札は、テストの小さい画面では座標の performClick が当たらない（#85 から落ちていた）。押す動作で押す。
+        //    ⚠ 印（contract-row-1）の付いた Row 自体には押す動作が無い（押せるのは外側の枠 `rowClick`）ので、
+        //    印を中に持つ押せる枠を探して押す（2026-11-29 監査。印の node に OnClick を頼んで落ちていた）
+        rule.onNode(hasClickAction() and hasAnyDescendant(hasTestTag("contract-row-1")), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText("投手コーチに打診").assertExists()
         rule.onNodeWithText("野手コーチに打診").assertExists()
         rule.onNodeWithText("解雇する").performSemanticsAction(SemanticsActions.OnClick)
