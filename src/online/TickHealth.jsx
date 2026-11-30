@@ -144,7 +144,9 @@ export function TickHealthAdmin({ adminApi }) {
     return () => clearInterval(timer);
   }, [load]);
   const health = state?.health;
-  const tickUrl = `${window.location.origin}/api/online?action=tick`;
+  // ⚠ 画面の外（検査の描画など）では location が無い。そのときは置き換える場所を示す
+  const origin = globalThis.window?.location?.origin || 'https://（本番のURL）';
+  const tickUrl = `${origin}/api/online?action=tick`;
   const late = health && ['silent', 'overdue'].includes(health.key);
   return (
     <section className="online-card online-tick-health" aria-label="自動進行の点検">
