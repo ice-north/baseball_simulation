@@ -90,7 +90,8 @@ const rowTitle = ({ isActive, isStarter, picked, canSwap, swapWith }) => {
 const BenchRow = ({ player, columns, isActive, isStarter, picked = false, canSwap = false, swapWith = null, onClick }) => {
   const blocked = isActive && isStarter;
   const grade = player.universityYear ? `${player.universityYear}年` : `${player.age}歳`;
-  const mark = blocked ? '—' : swapWith ? '⇄' : isActive ? '外す' : picked ? '選択中' : '登録';
+  // ⚠ 満員のときベンチ外の行は「選ぶ」（押すと登録ではなく入れ替えの相手を選ぶ。行の説明と合わせる。監査 2026-11-30）
+  const mark = blocked ? '—' : swapWith ? '⇄' : isActive ? '外す' : picked ? '選択中' : canSwap ? '選ぶ' : '登録';
   return (
     <tr
       title={rowTitle({ isActive, isStarter, picked, canSwap, swapWith })}

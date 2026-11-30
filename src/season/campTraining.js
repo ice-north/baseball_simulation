@@ -99,7 +99,7 @@ const VELOCITY_PER_ROUND_MAX = 4;
 //    球速にもそのまま掛かり、**肩の上限の13.5km手前から鈍っていた**。初期の世界では投手の
 //    3/4 が上限まで10km以内にいるので、ほとんどの投手で1クール0.1〜0.3kmしか伸びなかった。
 //    平らにしたのは制球（低い帯で効きすぎ）のためで、球速は予算の外（`penaltyPool` の注）。
-//    ゼロ点（上限の2.5km先）はそのままに、減り始めを6km手前にし、倍率を前の3.7に戻した。
+//    ゼロ点（上限の2.5km先）はそのままに、減り始めをゼロ点の6km手前（＝肩の上限の3.5km手前）にし、倍率を前の3.7に戻した。
 //    実測（初期の世界の投手600人・1クール。上限までの距離ごと）:
 //      距離0〜4km 0.10→**0.37** / 5〜9km 0.29→**0.77** / 10〜14km 0.74→**1.21**（平らにする前と同じ）
 //    1クールの上限（`VELOCITY_PER_ROUND_MAX`）と上限の先のゼロ点は変えていない
@@ -526,7 +526,7 @@ export const SUB_TRAINING_MENUS = {
   weight: {
     name: 'ウエイト',
     icon: '🏋️',
-    description: '体幹+2〜4（確定）・パワー+0〜1・肩力+0〜1',
+    description: '体幹+2〜4（体幹60から伸びにくく、85で止まる）・パワー+0〜1・肩力+0〜1',
   },
   stretch: {
     name: 'ストレッチ',
@@ -1060,10 +1060,15 @@ export function executeSubTraining(player, rawSubType, options = {}, staffBonus 
             // 覚えたときの出来（`NEW_PITCH_SUB_TIERS`）。前は Lv20〜39 の一様だった
             const tier = pickNewPitchTier(Math.random());
             const level = tier.min + Math.floor(Math.random() * (tier.max - tier.min + 1));
-            if (!player.pitching.arsenal) player.pitching.arsenal = [{ type: 'straight', level: 50 }];
-            player.pitching.arsenal.push({ type: newType, level });
+            if (!player.pitching.arsenal) player.pitching.arsenal = [{ id: 1, type: 'straight', level: 50 }];
+            // ⚠ 球種の id と第2適性はメイン練習の新球種と同じく付け直す（監査 2026-11-30。id の無い球種が
+            //    混ざると、次にメイン練習で覚えるときの `Math.max(...id)` が NaN になる）
+            const ids = player.pitching.arsenal.map((a) => a.id).filter(Number.isFinite);
+            player.pitching.arsenal.push({ id: ids.length ? Math.max(...ids) + 1 : player.pitching.arsenal.length + 1, type: newType, level });
+            player.pitching.secondAffinity = calcSecondAffinity(player.pitching.arsenal);
             const affinityTag = formAff ? ' [適性]' : '';
-            growthReport.push({ statName: '新球種', before: '-', after: `${getPitchTypeName(newType)}Lv${level}${tier.label}${affinityTag}`, growth: 0, isAwakening: true });
+            // ⚠ 「覚醒!」の札は覚醒の段だけ（監査 2026-11-30。全段に付けていて、Lv7 の習得にも「覚醒!」が出ていた）
+            growthReport.push({ statName: '新球種', before: '-', after: `${getPitchTypeName(newType)}Lv${level}${tier.label}${affinityTag}`, growth: 0, isAwakening: tier.key === 'awakening' });
           } else {
             growthReport.push({ statName: '新球種', before: '-', after: '習得失敗', growth: 0 });
           }
