@@ -122,6 +122,14 @@ const INTENSIVE_DAMP_WINDOW = 16;
 //    守備と同じ95で止める（走力なら79から減り始めて95で0）。
 //    ⚠ 球速（km の物差し）には掛けない（`highStatDamp` の `zeroMax`）
 const INTENSIVE_ZERO_MAX = 95;
+// 制球の集中のゼロ点（技術系の 86.3 より手前で止める）。
+// ⚠ 毎晩チェック 2026-11-30: 10年の長期シミュで四球が減り続け、10年目の BB/9 が 2.48（帯 3.0〜5.2 の外）・
+//    出塁率 .275 になった（制球の平均 69）。制球集中が高い帯でも伸び続けるのが効いていたので、
+//    制球だけゼロ点を 72（減り始め 56）にする（いしだが選んだ案 f）。
+//    実測（10年×種 11/22/33/44、long-run-probe）: 10年目 BB/9 2.48 → **2.90**（種の揺れ ±0.07）・
+//    出塁率 .275 → .284・制球 69 → 65.5。打率・得点・本塁打はほぼ変わらない。
+//    ⚠ 3.0 には届かない。season-check の帯はそのままで、10年目の目安は 2.9
+const CONTROL_INTENSIVE_ZERO_MAX = 72;
 /** 高能力値の減衰。`intensive` なら集中用の形（平らな帯のあとゼロへ）で返す */
 function highStatDamp(currentValue, curve, intensive, zeroMax = INTENSIVE_ZERO_MAX, window = INTENSIVE_DAMP_WINDOW) {
   if (!intensive) {
@@ -1713,7 +1721,7 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
       const effort = EFFORT_DAMP[targetStat];
       if (effort) dampCurve = effort;
       const dampFactor = highStatDamp(currentValue, dampCurve, isIntensive,
-        targetStat === 'velocity' ? Infinity : INTENSIVE_ZERO_MAX,
+        targetStat === 'velocity' ? Infinity : targetStat === 'control' ? CONTROL_INTENSIVE_ZERO_MAX : INTENSIVE_ZERO_MAX,
         targetStat === 'velocity' ? VELOCITY_INTENSIVE_WINDOW : INTENSIVE_DAMP_WINDOW);
       const adjustedBaseGrowth = Math.max(0, stochasticRound(rawGrowth * growthMult * dampFactor));
 
