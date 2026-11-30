@@ -208,6 +208,20 @@ class LogicTest {
         for (i in field.indices) for (j in field.indices) if (i != j)
             twoWay += case(field.indices.map { if (it == j) 100 else 0 }, field[i].at("playerId").long())
         compare("restPlansTwoWay", expected.at("restPlansTwoWay").list(), twoWay)
+        // 休ませる目安を低くしたとき、目安より疲れた控えとは入れ替えない（Web 版 online-rest-swap-check の 5'）。
+        // 目安30で、疲労32の先発を疲労38の控えと入れ替えていた（アプリだけ #106 の直しが写っていなかった）
+        val levels = field.indices.map { if (it == 0) 32 else 0 }
+        fun withBench(fatigue: Int) = RestPlan.plan(
+            field.mapIndexed { i, e ->
+                val p = typed.roster.first { it.id == e.at("playerId").long() }
+                RestPlan.Starter(p.copy(fatigue = levels[i]), e.at("position").str()!!)
+            },
+            bench.map { it.copy(fatigue = fatigue) },
+            null,
+            30,
+        )
+        assertEquals(null, withBench(38), "目安30で、先発より疲れた控えと入れ替えた")
+        assertNotNull(withBench(10), "目安30で、疲れの抜けた控えが居るのに休ませない")
     }
     /** 相手に与えるメリット（Web 版 `tradeMerit.js`）。組み合わせは expect-logic.mjs と同じ */
     @Test

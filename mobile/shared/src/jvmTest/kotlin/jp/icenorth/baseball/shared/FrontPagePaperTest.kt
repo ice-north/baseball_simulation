@@ -312,6 +312,20 @@ class VerticalColumnsTest {
     private fun cols(text: String, per: Int) = verticalColumns(verticalCells(text), per).map { c -> c.joinToString("") { it.text } }
 
     @Test
+    fun balancedPerLeavesNoLoneCharacter() {
+        fun per(text: String) = balancedPer(verticalCells(text), 8)
+        // 9字は1列に（8マス＋ぶら下げの1マスの高さに収まる）
+        assertEquals(9, per("次戦は敵地で阿波と"))
+        assertEquals(listOf("次戦は敵地で阿波と"), cols("次戦は敵地で阿波と", per("次戦は敵地で阿波と")))
+        // 10字は5字ずつ
+        assertEquals(listOf("あいうえお", "かきくけこ"), cols("あいうえおかきくけこ", per("あいうえおかきくけこ")))
+        // 割り切れるときは前のまま
+        assertEquals(8, per("あいうえおかきくけこさしすせそた"))
+        // 短いものはそのまま1列
+        assertEquals(4, per("試作版の"))
+    }
+
+    @Test
     fun hangsOnlyCommaAndPeriod() {
         // 「、。」だけは前の列にぶら下げる（per＋1 マス）
         assertEquals(listOf("あいう。", "えお"), cols("あいう。えお", 3))

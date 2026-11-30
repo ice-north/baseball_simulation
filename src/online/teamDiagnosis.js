@@ -33,7 +33,7 @@ const MIN_RELIEF_OUTS = 24;
 const MIN_ALT_OUTS = 30;
 /** 疲れ: 野手の疲労がこれ以上だと試合の打撃・守備が目に見えて落ちる（疲労²/1200 で約3） */
 export const DIAGNOSIS_FATIGUE = 60;
-// ⚠ 球団の休養の目安（自動采配の `restLine`。`restFatigueOf`、標準80・早め60・遅め100）以上で代わりの居る野手は、
+// ⚠ 球団の休養の目安（自動采配の `restLine`。`restFatigueOf`、疲労20〜100の10刻み、標準80）以上で代わりの居る野手は、
 //    試合の日にサーバーが自動で休ませる。「疲れたまま出ています」とは言えないので、その人は挙げない
 /** 守備: 守らせている位置の適性がこれ未満 */
 const FITNESS_LOW = 60;
