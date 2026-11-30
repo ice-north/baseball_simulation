@@ -4,7 +4,7 @@ import { statGroup, formatStat } from './statsView.js';
 import { POS } from './api.js';
 import { getZoneProfile, zoneHeatmap } from '../game/batterZone.js';
 import { getAbilityRank, getRankColor } from '../utils/constants.js';
-import { teamLabel } from './gameText.js';
+import { teamLabelText } from './gameText.js';
 import { withoutPlaceholderHighSchool } from '../utils/careerHistory.js';
 import { useLook } from './look/LookContext.jsx';
 import { StatWithGrade } from './look/Parts.jsx';
@@ -51,7 +51,8 @@ export function CareerLine({ player }) {
           {i > 0 && ' ← '}
           {/* ⚠ 年の無い経歴（高校・大学など）がある。`undefined年` と出さない */}
           {Number.isFinite(h.year) && <b>{h.year}年目 </b>}
-          {h.label ? teamLabel(h.label) : ''}
+          {/* ⚠ 名前ちょうどでなく文の中の球団名も替える（「新潟ブルズ入団」など。`teamLabelText`） */}
+          {h.label ? teamLabelText(h.label) : ''}
           {CAREER_LABEL[h.type] ? `（${CAREER_LABEL[h.type]}）` : ''}
         </span>
       ))}

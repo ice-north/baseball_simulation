@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import jp.icenorth.baseball.shared.teamLabel
+import jp.icenorth.baseball.shared.teamLabelText
 import jp.icenorth.baseball.shared.teamShort
 import jp.icenorth.baseball.shared.withoutPlaceholderHighSchool
 import androidx.compose.material3.OutlinedButton
@@ -243,7 +244,8 @@ private fun PlayerDetail(model: AppViewModel, p: JsonObject) {
             { it.at("label").str() },
         )
         if (history.isNotEmpty()) Muted("経歴: " + history.reversed().joinToString(" ← ") { h ->
-            val label = h.at("label").str()?.let { model.view?.teamLabel(it) ?: it }.orEmpty()
+            // ⚠ 文の中の球団名も替える（「新潟ブルズ入団」など。`teamLabelText`）
+            val label = h.at("label").str()?.let { model.view?.teamLabelText(it) ?: it }.orEmpty()
             val year = h.at("year").int()?.let { "${it}年目 " }.orEmpty()
             val type = CAREER_TYPE_LABELS[h.at("type").str()]?.let { "（$it）" }.orEmpty()
             year + label + type
