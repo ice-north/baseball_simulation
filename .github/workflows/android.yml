@@ -135,6 +135,13 @@ jobs:
           echo "1回目が落ちた（Maven Central の混み合いのことがある）。1分待ってやり直す"
           sleep 60
           ./gradlew :androidApp:testDebugUnitTest --console=plain --rerun-tasks
+      # 検査が落ちたら、落ちた検査の文（どの assert でどう落ちたか）をログにも出す。ふだんのログには行番号しか出ない
+      - name: 落ちた検査の中身
+        if: failure()
+        run: |
+          for f in androidApp/build/test-results/testDebugUnitTest/*.xml; do
+            grep -q "<failure" "$f" && sed -n '/<failure/,/<\/failure>/p' "$f" | head -60
+          done || true
       # 検査が落ちたら結果の詳細（どの assert でどう落ちたか）を残す。ログには行番号しか出ない
       - uses: actions/upload-artifact@v4
         if: failure()
