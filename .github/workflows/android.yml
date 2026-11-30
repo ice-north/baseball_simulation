@@ -105,8 +105,6 @@ jobs:
           node tools/expect-stats.mjs --check
       - name: 共通部分の検査
         run: ./gradlew :shared:jvmTest --console=plain
-      - name: アプリの通信・画面の回帰検査
-        run: ./gradlew :androidApp:testDebugUnitTest --console=plain
       - name: APK をビルド
         run: ./gradlew :androidApp:assembleDebug --console=plain
       - name: アプリの版が入ったか
@@ -121,3 +119,19 @@ jobs:
           name: baseball-online-apk
           path: mobile/androidApp/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      # ⚠ **APK を上げてから**画面の回帰検査をする（2026-11-30）。Robolectric は検査のときに Android の部品
+      #    （android-all）を Maven Central から落とすが、混み合うと 429 で断られ、11/25 から main の実行が
+      #    全部この段で落ちて APK が1つも作られなかった（アプリの「新しいアプリが出ています」の配布ページに
+      #    APK が無く、先方の端末は古い版のまま）。落とした部品は下のキャッシュに残し、断られたら1分待って1回だけやり直す。
+      #    検査が落ちれば実行は赤のまま（APK だけは取れる）
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ hashFiles('mobile/androidApp/build.gradle.kts') }}
+          restore-keys: robolectric-android-all-
+      - name: アプリの通信・画面の回帰検査
+        run: |
+          ./gradlew :androidApp:testDebugUnitTest --console=plain && exit 0
+          echo "1回目が落ちた（Maven Central の混み合いのことがある）。1分待ってやり直す"
+          sleep 60
+          ./gradlew :androidApp:testDebugUnitTest --console=plain --rerun-tasks
