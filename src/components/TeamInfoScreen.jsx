@@ -9,7 +9,7 @@ import { CompactRoster, PlayerOpenContext } from '../online/PlayerPerformance.js
 import { Overview, Defense } from '../online/TeamAnalysis.jsx';
 import { TeamLineupBody } from '../online/TeamLineup.jsx';
 import { teamRatings } from '../online/teamRatings.js';
-import { pitchingFromTeam } from './lineup/soloPitchingEdit.js';
+import { pitchingFromTeam, NO_ROLE } from './lineup/soloPitchingEdit.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 // ⚠ 成績の率（打率・防御率など）と「アベレージヒッター」などの札は、オンラインの名簿と
 //    **同じ式**で出す（サーバーの `performanceLabels.mjs`。今季成績を読むだけで書き換えない）
@@ -47,11 +47,22 @@ const TABS = [
 /** 球団の起用をオンラインのビューの形に（サーバーの `projectLineup` と同じ形。投手の役割は投手起用の表と同じ読み方） */
 function lineupOfTeam(team) {
   const { starters, roles } = pitchingFromTeam(team);
+  // ⚠ 一人用だけの「役割なし」（`NO_ROLE`）は落とす（監査 2026-11-30）。オンラインの役割の表には無いので、
+  //    そのまま渡すと投手陣の表（`TeamLineup.jsx` は救援の役割の順に行を作る）から消え、
+  //    チーム能力値（`teamRatings` は役割の付いた投手を全部救援に数える）では救援の顔ぶれに入らない投手が数えられた
+  const pitcherRoles = Object.fromEntries(Object.entries(roles).filter(([, role]) => role !== NO_ROLE));
   return {
     battingOrder: (team.lineupSettings?.battingOrder || []).filter((e) => e.position !== 'pitcher'),
     starters,
-    pitcherRoles: roles,
+    pitcherRoles,
   };
+}
+
+/** 次の先発（一人用はローテを `currentStarterIndex` で回す。`DateProgressScreen` と同じ読み方） */
+function nextStarterOf(team) {
+  const starters = team.pitchingRotation?.starters || [];
+  if (!starters.length) return null;
+  return starters[(team.pitchingRotation?.currentStarterIndex || 0) % starters.length] ?? null;
 }
 
 /** 球団の今季のチーム成績（サーバーの `teamSeasonStats` の、試合の記録が無いときと同じ足し方） */
@@ -83,7 +94,8 @@ function shownOfTeam(teamName, team, comparison) {
     teamName,
     roster: team.players.map((p) => ({ ...p, performance: performanceFor(p, comparison) })),
     lineup: lineupOfTeam(team),
-    nextStarterId: team.pitchingRotation?.starters?.[0] ?? null,
+    // ⚠ ローテの1番目ではなく次の先発（守備分析の図の投手。監査 2026-11-30）
+    nextStarterId: nextStarterOf(team),
   };
 }
 
@@ -114,7 +126,7 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
 
   const team = TEAMS_DATA[selectedTeam];
   if (!team || !team.players) {
-    return <div className="text-gray-300 text-center p-8">チームデータがありません</div>;
+    return <div className="text-ink-sub text-center p-8">チームデータがありません</div>;
   }
   ensureTeamJerseyNumbers(team); // 背番号を（未設定なら）割り当て
 

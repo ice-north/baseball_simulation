@@ -2290,7 +2290,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
               .sort((a, b) => b.value - a.value).slice(0, 5);
 
             const eraRanking = [...pitchingQualified]
-              .map(p => ({ ...p, value: (p.seasonStats.pitching.earnedRuns / (p.seasonStats.pitching.inningsPitched / 3)) * 9 }))
+              .map(p => ({ ...p, value: (p.seasonStats.pitching.earnedRuns * 27) / p.seasonStats.pitching.inningsPitched }))
               .sort((a, b) => a.value - b.value).slice(0, 5);
 
             const winRanking = [...allPlayers]

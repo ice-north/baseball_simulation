@@ -304,7 +304,8 @@ export function Defense({ shown }) {
   // 守備位置の順（捕・一・二・三・遊・左・中・右）。打順の並びより守備の穴を探しやすい
   const POSITION_ORDER = ['catcher', 'first', 'second', 'third', 'short', 'left', 'center', 'right'];
   const at = (e) => (POSITION_ORDER.includes(e.position) ? POSITION_ORDER.indexOf(e.position) : 99);
-  const order = [...lineup.battingOrder].sort((a, b) => at(a) - at(b));
+  // ⚠ 指名打者（一人用の DH 制）は守らないので出さない（適性0の行が並んでいた。監査 2026-11-30）
+  const order = lineup.battingOrder.filter((e) => e.position !== 'dh').sort((a, b) => at(a) - at(b));
   const pitcher = byId.get(shown.nextStarterId) || byId.get(lineup.starters?.[0]) || null;
   return (
     <div className="online-board online-defense-board">
