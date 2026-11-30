@@ -579,6 +579,20 @@ try {
     .getByRole('button', { name: 'スタメン設定', exact: true })
     .getByLabel('保存していない変更')
     .waitFor({ state: 'detached' });
+  // 「編成を保存しました」は見出しの保存ボタンの左に出し、表に重ねない
+  //    （毎晩チェック 2026-11-30: 右下に浮いて最後の行の打点・出塁率・OPS を隠していた）
+  {
+    const note = p.getByRole('status').filter({ hasText: '編成を保存しました' });
+    await note.waitFor();
+    const at = await note.boundingBox();
+    const save = await p
+      .locator('.online-page:visible')
+      .getByRole('button', { name: '保存', exact: true })
+      .boundingBox();
+    const board = await p.locator('.online-page:visible .online-lineup-board').first().boundingBox();
+    assert.ok(at.x + at.width <= save.x, '保存の知らせが保存ボタンの左に無い');
+    assert.ok(at.y + at.height <= board.y, '保存の知らせが編成の表に重なる');
+  }
   await p.screenshot({
     path: '/tmp/baseball-online-lineup-board.png',
     fullPage: true,

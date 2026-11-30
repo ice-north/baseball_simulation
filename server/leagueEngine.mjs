@@ -135,7 +135,7 @@ import {
   CPU_OFFER_DAYS,
   CPU_TRADE_LAST_MONTH,
 } from './cpuTrades.mjs';
-import { setPlayerIdCounter } from '../src/state/playerIds.js';
+import { renumberClashingIds, setPlayerIdCounter } from '../src/state/playerIds.js';
 import { captureWorld, restoreWorld } from './worldSnapshot.mjs';
 import { createRecorder, freezeComparison, keyFor } from './recordedStats.mjs';
 import { chooseProDraft, applyProDraft } from './proDraft.mjs';
@@ -336,6 +336,8 @@ function applyPendingPacks(league) {
         ...(player.careerHistory || []),
         { type: 'independent', year: league.season.year, label: member.teamName },
       ];
+    // ⚠ セットの id が世界のほかの選手と重なったら付け替える（`resolvePackSelect` と同じ）
+    renumberClashingIds([member.teamName]);
     refreshTeamPlan(league, member.teamName);
     delete member.packSeed;
     delete member.packStyle;
@@ -2022,6 +2024,9 @@ function resolvePackSelect(league, plans) {
       ];
     }
   }
+  // ⚠ セットの選手の id は種から振るので、企業・クラブなど世界のほかの選手と重なることがある。
+  //    重なった人は付け替える（打順・投手起用を作る前に）
+  renumberClashingIds(names);
   // ⚠ **打順と投手起用を作ること**。渡した名簿だけでは試合が組めない。
   //    付け忘れると、打順が空のまま開幕して画面も壊れる（実測で
   //    `battingOrder` に2番が無く、打順の入れ替えが例外になった）。

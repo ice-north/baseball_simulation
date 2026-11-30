@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PROGRESSION_TIMES, CAMP_ROUNDS, TURN_MINUTES, RETRY_ON_REVISION as RETRY_TYPES } from './shared.js';
 import './online.css';
 import { api, AUTH_KEY } from './api.js';
@@ -707,11 +708,25 @@ export default function OnlineApp() {
             )}
           </div>
         )}
-        {message && (
-          <p role="status" className="online-success">
-            {message}
-          </p>
-        )}
+        {message &&
+          (() => {
+            const note = (
+              <p role="status" className="online-success">
+                {message}
+              </p>
+            );
+            // ⚠ PC でページの見出しに操作のボタン（保存など）があるときは、その左に出す。
+            //    右下に浮かせると表の最後の行（スタメン設定の打点・出塁率・OPS）に重なっていた
+            //    （毎晩チェック 2026-11-30）。ボタンが無いページは今までどおり右下に浮かせる
+            const slot =
+              !mobile && typeof document !== 'undefined'
+                ? // ⚠ 開いていないページも隠して残してあるので、見えているページのものを選ぶ
+                  [...document.querySelectorAll('.online-desktop .online-page-actions')].find(
+                    (el) => el.offsetParent !== null,
+                  ) ?? null
+                : null;
+            return slot ? createPortal(note, slot) : note;
+          })()}
         {!config ? (
           <p>接続を確認しています…</p>
         ) : !auth && inviteToken && !config.local ? (

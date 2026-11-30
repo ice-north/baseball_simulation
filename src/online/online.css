@@ -4606,6 +4606,23 @@ small.online-gain:not(:where(.online-sp *)) {
   right: 20px;
   margin: 0;
 }
+/* ページの見出しに操作のボタンがあるときは、ボタンの左に置く（`OnlineApp.jsx` がそこへ出す）。
+   ⚠ 本文の表に重ねない・ボタンを押し動かさない（幅を取らずに浮かせる） */
+.online-page-actions {
+  position: relative;
+}
+.online-desktop .online-page-actions > .online-success {
+  position: absolute;
+  top: 50%;
+  bottom: auto;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  /* ⚠ 見出しの説明文（`.online-page-head p`）の灰色・小さい字を受けない */
+  margin: 0;
+  font-size: 13px;
+  color: #c7f2dc;
+}
 
 /* --- 名前を変える ------------------------------------------------------ */
 .online-rename-dialog {
@@ -5903,6 +5920,42 @@ small.online-gain:not(:where(.online-sp *)) {
   display: block;
   color: #9fb0c4;
   font-size: 11px;
+}
+/* 市場（PC）: 1人1行の表。行を押すとカードを開く（`StaffPage.jsx` の `Market`） */
+.online-staff-market-row {
+  cursor: pointer;
+}
+.online-staff-market-row:hover,
+.online-staff-market-row.is-open {
+  background: #ffffff0d;
+}
+.online-staff-market th,
+.online-staff-market td.online-staff-market-text {
+  text-align: left;
+}
+.online-staff-market td.online-staff-market-text {
+  font-size: 12px;
+}
+.online .online-staff-market-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.online-staff-market-open-mark {
+  width: 24px;
+  color: #9fb0c4;
+}
+.online-staff-market-detail > td {
+  padding: 4px 0 12px;
+  text-align: left;
+}
+.online-staff-market-detail .online-staff-card {
+  max-width: 560px;
 }
 .online-staff-note {
   border-left: 3px solid var(--accent);
@@ -8440,9 +8493,21 @@ table.paper-table {
 .online-mobile-role-list { overflow-y: auto; overscroll-behavior: contain; }
 /* ホームの個人成績ランキング（P1）。名前の欄は可変、入らないときは「…」で切って球団名と
    重ねない（以前は名前のボタンが欄からはみ出し、5文字の名前が球団名に重なっていた）。
-   球団名は少し小さくして、名前に幅を回す */
+   球団名は少し小さくして、名前に幅を回す。
+   ⚠ PC のホーム（1440px）は1つの箱が約160px。5文字の名前（山下 真名斗）＋3文字の球団（佐世保）＋
+   率（.438）が並ぶよう、箱の余白・順位の丸・すき間を詰めて名前に回す（毎晩チェック 2026-11-30:
+   打率・防御率の欄だけ名前が「山下 真…」と欠けた。検査は online-paper-ui-check） */
+.online-leaders {
+  gap: 6px;
+}
+.online-leader-box {
+  padding: 6px 5px;
+}
 .online-leaders li {
-  gap: 4px;
+  gap: 3px;
+}
+.online-leader-rank {
+  flex-basis: 14px;
 }
 .online-leader-name {
   display: flex;
@@ -8456,7 +8521,6 @@ table.paper-table {
 }
 .online-leader-team {
   font-size: 11px;
-  margin-left: 2px;
 }
 /* 決定待ちが無いときの「次に決める手続き」（P2。`SeasonFlow.jsx` の `NextProcedure`） */
 .online-next-procedure > small {
