@@ -491,7 +491,7 @@ class AppUiTest {
         // ⚠ 以前は行の右に「解雇」「投C」「野C」の小さな札が並んでいた。行を押すと、下に操作が言葉で開く
         rule.onNodeWithTag("contract-actions").assertDoesNotExist()
         // ⚠ 札（`contract-row-1`）は押せる行（表の行の clickable）に畳まれるので、畳む前の木で探す。押すと行の真ん中が押され、行が開く
-        rule.onNodeWithTag("contract-row-1", useUnmergedNode = true).performScrollTo().performClick()
+        rule.onNodeWithTag("contract-row-1", useUnmergedTree = true).performScrollTo().performClick()
         rule.onNodeWithText("投手コーチに打診").assertExists()
         rule.onNodeWithText("野手コーチに打診").assertExists()
         rule.onNodeWithText("解雇する").performScrollTo().performClick()
@@ -499,7 +499,7 @@ class AppUiTest {
         rule.onNodeWithText("解雇予定").assertExists()
         rule.onNodeWithText("解雇を取り消す").assertExists()
         // もう一度行を押すと閉じる
-        rule.onNodeWithTag("contract-row-1", useUnmergedNode = true).performScrollTo().performClick()
+        rule.onNodeWithTag("contract-row-1", useUnmergedTree = true).performScrollTo().performClick()
         rule.onNodeWithTag("contract-actions").assertDoesNotExist()
     }
 
