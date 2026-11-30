@@ -15,6 +15,7 @@ import { SegmentBar, Segments } from './SoloSegments.jsx';
 //    **同じ式**で出す（サーバーの `performanceLabels.mjs`。今季成績を読むだけで書き換えない）
 import { performanceFor, comparisonFromPlayers } from '../../server/performanceLabels.mjs';
 import '../online/online.css';
+import { eraValue } from '../utils/pitchingRates.js';
 
 // ============================================================
 // 一人用のチーム情報（管理 → チーム情報）。
@@ -82,7 +83,7 @@ function teamStatsOf(players) {
   }
   return {
     average: atBats > 0 ? hits / atBats : null,
-    era: outs > 0 ? (earnedRuns * 27) / outs : null,
+    era: eraValue(earnedRuns, outs),
     obp: onBaseDenom > 0 ? onBase / onBaseDenom : null,
     slg: atBats > 0 ? bases / atBats : null,
   };

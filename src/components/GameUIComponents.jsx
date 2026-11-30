@@ -4,6 +4,7 @@ import { formatInnings, getAbilityTextColor } from '../utils/physics.js';
 import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../game/condition.js';
 import { calculateDefensiveFitness } from '../simulation-logic.js';
 import { canModifyRegulations } from '../season/regulationSettings.js';
+import { formatEra } from '../utils/pitchingRates.js';
 
 // ============================================================
 // 画面の外枠と見出し（全画面で共通）
@@ -979,7 +980,7 @@ export const TeamMemberPanel = ({
                       if (isPitcher) {
                         const ps = player.seasonStats?.pitching;
                         if (ps && ps.inningsPitched > 0) {
-                          const era = ((ps.earnedRuns || 0) * 27 / ps.inningsPitched).toFixed(2);
+                          const era = formatEra(ps);
                           return <span>防御率 {era}</span>;
                         }
                       }

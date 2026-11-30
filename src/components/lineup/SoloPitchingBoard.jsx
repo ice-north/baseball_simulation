@@ -40,6 +40,7 @@ import {
   vacantStarterIds,
   fillVacantStarters,
 } from './soloPitchingEdit.js';
+import { eraOf } from '../../utils/pitchingRates.js';
 
 // ============================================================
 // 一人用の投手起用（ロスター管理 → 試合のオーダー → 投手起用）。
@@ -74,7 +75,7 @@ const STATS = [
     id: 'era',
     label: '防御率',
     title: '防御率',
-    show: (s) => decimal(s.inningsPitched > 0 ? ((s.earnedRuns || 0) * 27) / s.inningsPitched : null),
+    show: (s) => decimal(eraOf(s)),
   },
   { id: 'wins', label: '勝', title: '勝利', show: (s) => s.wins || 0 },
   { id: 'losses', label: '敗', title: '敗戦', show: (s) => s.losses || 0 },

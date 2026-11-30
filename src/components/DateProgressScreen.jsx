@@ -33,6 +33,7 @@ import { renderBracketWithLines as renderBracketWithLinesImpl } from './dateProg
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { ACTIVE_LIMIT } from './RosterScreen.jsx';
 import { useKeyAction, KEY_HINT_CLASS } from './useKeyAction.js';
+import { eraOf, eraValue, formatEra, formatRate } from '../utils/pitchingRates.js';
 
 // 折りたたみ領域。閉じている間は children を描画しない（初回展開まで遅延）。
 // 27大学リーグ順位表やトーナメント等の重いDOMを、日程進行のたびに再構築するのを防ぐ。
@@ -1384,7 +1385,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
       // inningsPitched はアウト数で保存されている（3アウト=1イニング）
       // 30イニング = 90アウトが閾値
       if (ps && (ps.inningsPitched || 0) >= 90) {
-        const era = ((ps.earnedRuns || 0) * 27) / ps.inningsPitched;
+        const era = eraOf(ps);
         if (era <= 1.99 && era >= 0) {
           topics.push({ cat: 'pitch_era', icon: '🎯', text: `${abbr} ${p.name}が防御率${era.toFixed(2)}と圧巻`, color: 'text-emerald-400' });
         }
@@ -1612,7 +1613,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     pitchers.forEach(p => {
       const ps = p.seasonStats?.pitching;
       if (!ps || (ps.inningsPitched || 0) < 18) return; // 6イニング以上
-      const era = ((ps.earnedRuns || 0) * 27) / ps.inningsPitched;
+      const era = eraOf(ps);
       if (era <= 2.00) {
         reports.push({ icon: '🎯', text: `${p.name}が防御率${era.toFixed(2)}と安定。エース格の働きをしている。`, color: 'text-emerald-400' });
       } else if (era >= 5.50 && ps.games >= 3) {
@@ -2156,7 +2157,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
                           {awayPitcher && !hasResult && (() => {
                             const ps = awayPitcher.seasonStats?.pitching;
                             if (!ps || !ps.games) return null;
-                            const era = (ps.inningsPitched || 0) > 0 ? ((ps.earnedRuns || 0) / ps.inningsPitched * 27).toFixed(2) : '-';
+                            const era = formatEra(ps);
                             const parts = [`${ps.wins || 0}勝${ps.losses || 0}敗`];
                             if ((ps.saves || 0) > 0) parts.push(`${ps.saves}S`);
                             if ((ps.holds || 0) > 0) parts.push(`${ps.holds}H`);
@@ -2207,7 +2208,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
                           {homePitcher && !hasResult && (() => {
                             const ps = homePitcher.seasonStats?.pitching;
                             if (!ps || !ps.games) return null;
-                            const era = (ps.inningsPitched || 0) > 0 ? ((ps.earnedRuns || 0) / ps.inningsPitched * 27).toFixed(2) : '-';
+                            const era = formatEra(ps);
                             const parts = [`${ps.wins || 0}勝${ps.losses || 0}敗`];
                             if ((ps.saves || 0) > 0) parts.push(`${ps.saves}S`);
                             if ((ps.holds || 0) > 0) parts.push(`${ps.holds}H`);
@@ -2290,7 +2291,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
               .sort((a, b) => b.value - a.value).slice(0, 5);
 
             const eraRanking = [...pitchingQualified]
-              .map(p => ({ ...p, value: (p.seasonStats.pitching.earnedRuns * 27) / p.seasonStats.pitching.inningsPitched }))
+              .map(p => ({ ...p, value: eraOf(p.seasonStats.pitching) }))
               .sort((a, b) => a.value - b.value).slice(0, 5);
 
             const winRanking = [...allPlayers]
@@ -2698,15 +2699,15 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
                         const td = TEAMS_DATA[team.team];
                         let tAvg = '-', tEra = '-';
                         if (td?.players) {
-                          let tH = 0, tAB = 0, tER = 0, tIP = 0;
+                          let tH = 0, tAB = 0, tER = 0, tOuts = 0;
                           td.players.forEach(p => {
                             tH += p.seasonStats?.batting?.hits || 0;
                             tAB += p.seasonStats?.batting?.atBats || 0;
                             tER += p.seasonStats?.pitching?.earnedRuns || 0;
-                            tIP += (p.seasonStats?.pitching?.inningsPitched || 0) / 3;
+                            tOuts += p.seasonStats?.pitching?.inningsPitched || 0;
                           });
                           tAvg = tAB > 0 ? (tH / tAB).toFixed(3) : '-';
-                          tEra = tIP > 0 ? (tER / tIP * 9).toFixed(2) : '-';
+                          tEra = formatRate(eraValue(tER, tOuts));
                         }
                         let gb = '';
                         if (index === 0) gb = isLChampionDecided ? '優勝' : '-';
