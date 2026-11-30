@@ -135,3 +135,10 @@ jobs:
           echo "1回目が落ちた（Maven Central の混み合いのことがある）。1分待ってやり直す"
           sleep 60
           ./gradlew :androidApp:testDebugUnitTest --console=plain --rerun-tasks
+      # 検査が落ちたら結果の詳細（どの assert でどう落ちたか）を残す。ログには行番号しか出ない
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-test-results
+          path: mobile/androidApp/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
