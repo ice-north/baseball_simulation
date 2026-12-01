@@ -723,6 +723,90 @@
   color: #fde68a;
   font-variant-numeric: tabular-nums;
 }
+/* 状況の数字（打者の紹介の下。得点圏打率・この投手との対戦。要望 #17 の8） */
+.online.online-look .online-live-telop small.online-live-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.online.online-look .online-live-facts span {
+  padding: 0 6px;
+  border: 1px solid #334155;
+  border-radius: 3px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+/* 記録達成（今季N号。区切りの号は大きく） */
+.online.online-look .online-live-telop .online-live-milestone {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: #fde68a;
+  color: #451a03;
+  font-size: 12px;
+}
+.online.online-look .online-live-telop .online-live-milestone[data-big] {
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  font-size: 15px;
+  box-shadow: 0 0 12px rgb(253 224 71 / 0.6);
+}
+/* 試合終了のまとめ */
+.online.online-look .online-live-final {
+  margin: 8px 12px 0;
+  padding: 8px 12px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #172036, #0b1220);
+  color: #e2e8f0;
+}
+.online.online-look .online-live-final p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+}
+.online.online-look .online-live-final p b {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #e2e8f0;
+  color: #0b1220;
+  font-size: 12px;
+}
+.online.online-look .online-live-final p span {
+  font: 900 18px/1.2 LookHead, var(--look-body-font);
+  font-variant-numeric: tabular-nums;
+}
+.online.online-look .online-live-final p em {
+  color: #fde68a;
+  font-style: normal;
+  font-weight: 700;
+}
+.online.online-look .online-live-final dl {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  font-size: 13px;
+}
+.online.online-look .online-live-final dl div {
+  display: flex;
+  gap: 8px;
+}
+.online.online-look .online-live-final dt {
+  min-width: 3.5em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+.online.online-look .online-live-final [data-mark='勝'] dt {
+  color: #f87171;
+}
+.online.online-look .online-live-final [data-mark='敗'] dt {
+  color: #60a5fa;
+}
+.online.online-look .online-live-final dd {
+  margin: 0;
+}
 /* チェンジのたびのラインスコア */
 .online.online-look .online-live-linescore {
   width: calc(100% - 24px);

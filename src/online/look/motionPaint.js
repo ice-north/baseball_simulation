@@ -183,6 +183,35 @@ function paintFlashes(ctx, stage, spots, t) {
   ctx.restore();
 }
 
+/**
+ * 客席の応援（点が入った・本塁打のあと）。攻める側の色のタオルが上下に揺れる（先方 Issue #17 の3段目「得点の瞬間に客席を揺らす」）。
+ * ⚠ 客席の一部（決まった並び）だけ。乱数は場面の種から（開き直しても同じ）
+ */
+function paintCheer(ctx, stage, spots, t) {
+  const { motion } = stage;
+  let power = 0;
+  for (const e of motion.events) {
+    if (e.kind === 'homer' && t >= e.t) power = Math.max(power, clamp01((t - e.t) / 0.4) * (1 - clamp01((t - e.t - 3.2) / 1.2)));
+    if (e.kind === 'score' && t >= e.t) power = Math.max(power, 0.75 * clamp01((t - e.t) / 0.3) * (1 - clamp01((t - e.t - 1.4) / 0.9)));
+  }
+  if (power <= 0 || !spots.length) return;
+  const r = rng(stage.seed + 104729);
+  const colors = [stage.off.c1, stage.off.c2, '#ffffff'];
+  const n = Math.min(spots.length, 160);
+  ctx.save();
+  for (let i = 0; i < n; i++) {
+    const [x, y] = spots[Math.floor(r() * spots.length)];
+    const phase = r() * Math.PI * 2;
+    const c = colors[Math.floor(r() * colors.length)];
+    const lift = Math.abs(Math.sin(t * 9 + phase)) * 2.2 * power;
+    const sway = Math.sin(t * 6 + phase) * 0.8 * power;
+    ctx.globalAlpha = 0.85 * power;
+    ctx.fillStyle = c;
+    ctx.fillRect(x - 1 + sway, y - 1.6 - lift, 2, 1.2);
+  }
+  ctx.restore();
+}
+
 /** 土ぼこり（弾んだ所・滑りこんだ塁） */
 function paintDust(ctx, stage, t) {
   for (const e of stage.motion.events) {
@@ -688,6 +717,7 @@ export function paintFrame(ctx, stage, stadium, t, width, { replay = null } = {}
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(stadium.canvas, 0, 0, WORLD_W, WORLD_H);
   paintBoardText(ctx, stage, t);
+  paintCheer(ctx, stage, stadium.spots, t);
   paintFlashes(ctx, stage, stadium.spots, t);
   paintDust(ctx, stage, t);
   // 打者が置いたバット

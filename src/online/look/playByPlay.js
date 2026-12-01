@@ -196,16 +196,20 @@ export function liveScenes(game, short = (t) => t) {
         batter: player
           ? {
               id: player.id ?? null,
+              // 記録の鍵（状況の数字 `situational.js` が試合をまたいで同じ人を見分ける。無い試合は null）
+              key: player.key ?? null,
               name: player.name || '',
               order: player.battingOrder || 0,
               position: player.position || null,
               season: Array.isArray(player.seasonBat) ? player.seasonBat : null,
+              // その試合の後の今季の本塁打（打った人だけ。記録達成のテロップ「今季20号」。`playCall.js` の `homerNumberOf`）
+              seasonHomeruns: Number.isInteger(player.seasonHomeruns) ? player.seasonHomeruns : null,
             }
           : null,
         // 投げている投手と、最後の1球の前のカウント（記録の10個目。2026-12-01 より前の試合は null）。
         // どちらも「動きで見る」・打席速報の情報欄（`liveBoard.js`）だけが読む
         pitcher: pitcher
-          ? { id: pitcher.id ?? null, name: pitcher.name || '', season: Array.isArray(pitcher.seasonPit) ? pitcher.seasonPit : null }
+          ? { id: pitcher.id ?? null, key: pitcher.key ?? null, name: pitcher.name || '', season: Array.isArray(pitcher.seasonPit) ? pitcher.seasonPit : null }
           : null,
         // 三振を振ったか（記録の11個目。無い古い試合は空振り）。三振でなければ null
         swung: code === '振' ? swung !== 0 : null,

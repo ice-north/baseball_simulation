@@ -12,13 +12,17 @@
 // ⚠ 2段目（#17）: 実況の一言・勝負所の帯・リプレイ（本塁打・勝ち越し・同点・好守のあとにスロー）。
 //    中身は `playCall.js`。どれも「動きで見る」のときだけ（打席速報の文はアプリの写し元なので変えない）。
 //    自動で次へ進むのは、リプレイまで終わってから（`rested`）。
+// ⚠ 3段目（#17）: 状況の数字（得点圏打率・この投手との対戦。中身は `situational.js`、試合の前の分はサーバーが
+//    `situational` として添える）、本塁打の「今季N号」、試合終了のまとめ（勝敗投手・セーブ・決勝打・本塁打）。
+//    客席の応援と花火は絵の側（`motionPaint.js`）。
 // ============================================================
 import React, { useEffect, useMemo, useState } from 'react';
 import { PlayField, TeamMark, PlayerFace } from './Art.jsx';
 import { liveScenes, highlightIndexes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
 import { basesBeforeOf, motionOf } from './playMotion.js';
-import { callOf, clutchOf, replayReasonOf } from './playCall.js';
+import { callOf, clutchOf, replayReasonOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
+import { situationalAt, rispText, vsText } from './situational.js';
 import { liveBoard, pitcherLine, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText } from './liveBoard.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
@@ -190,6 +194,32 @@ function ChangeAlert({ change }) {
   );
 }
 
+/** 試合終了のまとめ（最後の打席の結果が出たら） */
+function FinalSummary({ game, summary }) {
+  if (!summary) return null;
+  return (
+    <div className="online-live-final" data-testid="live-final">
+      <p>
+        <b>試合終了</b>
+        <span>
+          {teamShort(game.away)} {summary.score.away} - {summary.score.home} {teamShort(game.home)}
+        </span>
+        <em>{summary.winner ? `${summary.winner}の勝ち` : '引き分け'}</em>
+      </p>
+      {summary.rows.length > 0 && (
+        <dl>
+          {summary.rows.map((r) => (
+            <div key={r.label} data-mark={r.label}>
+              <dt>{r.label}</dt>
+              <dd>{r.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
 /** 三振の後、S を3つ灯したままにする間 */
 const STRIKE_FLASH_MS = 900;
 
@@ -277,6 +307,13 @@ export default function LivePlays({ game, motion = false }) {
   const halfEnd = revealed && (!nextScene || nextScene.inning !== scene.inning || nextScene.half !== scene.half);
   const line = halfEnd ? lineScoreUpTo(scenes, now) : null;
   const batted = revealed ? battedText(scene) : '';
+  // 状況の数字（打席の前）: 得点圏打率（得点圏のときだけ）・この投手との対戦
+  const facts = !revealed ? situationalAt(game.situational, scenes, now) : null;
+  const factsText = facts ? [rispText(facts.risp), vsText(scene.pitcher?.name, facts.vs)].filter(Boolean) : [];
+  // 記録達成（本塁打の今季の号数）
+  const homerNo = revealed ? homerNumberOf(scenes, now) : null;
+  // 試合終了のまとめ（最後の打席の結果が出て、動きで見るならリプレイまで終わってから）
+  const final = revealed && now === scenes.length - 1 && (!motion || rested === now) ? finalSummaryOf(game, scenes, teamShort) : null;
   // その半回の、いまの打席までの流れ（新しい順に4つ）
   const flow = scenes
     .map((s, i) => ({ s, i }))
@@ -384,6 +421,11 @@ export default function LivePlays({ game, motion = false }) {
           </strong>
           <small>{scene.situation}</small>
           {batted && <small className="online-live-batted">{batted}</small>}
+          {homerNo && (
+            <b className="online-live-milestone" data-big={milestoneHomer(homerNo) || undefined} data-testid="live-milestone">
+              今季{homerNo}号
+            </b>
+          )}
         </div>
       ) : scene.batter ? (
         // 打者の紹介（打席に入るとき）: 顔・打順と守備位置・名前・今季成績
@@ -398,6 +440,13 @@ export default function LivePlays({ game, motion = false }) {
               {seasonBatText(scene.batter.season) ? `${seasonBatText(scene.batter.season)}　` : ''}
               {scene.outsBefore}死{basesText(before)}
             </small>
+            {factsText.length > 0 && (
+              <small className="online-live-facts" data-testid="live-facts">
+                {factsText.map((f) => (
+                  <span key={f}>{f}</span>
+                ))}
+              </small>
+            )}
           </div>
         </div>
       ) : (
@@ -409,7 +458,8 @@ export default function LivePlays({ game, motion = false }) {
         </div>
       )}
       {line && <LineScore game={game} line={line} />}
-      <ol className="online-live-flow" hidden={!!line}>
+      <FinalSummary game={game} summary={final} />
+      <ol className="online-live-flow" hidden={!!line || !!final}>
         {flow.map(({ s, i }) => (
           <li key={i} data-tone={playTone(s.code, s.runs)} data-now={i === now || undefined}>
             <b>{s.code}</b>

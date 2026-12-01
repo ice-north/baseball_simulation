@@ -212,6 +212,16 @@ await withDeadline(
       assert.ok((await live.locator('.online-live-telop strong').textContent()).trim(), '実況の文が無い');
       await live.getByRole('button', { name: '次の打席 ▶' }).click();
       assert.match(await live.locator('.online-live-controls small').textContent(), /^2 \//, '打席が進まない');
+      // 最後の打席まで送ると、試合終了のまとめ（要望 #17 の3段目）
+      const next = live.getByRole('button', { name: '次の打席 ▶' });
+      for (let i = 0; i < 200 && (await next.isEnabled()); i++) await next.click();
+      const final = live.locator('[data-testid="live-final"]');
+      await final.waitFor();
+      assert.match(await final.textContent(), /試合終了.*\d+ - \d+/, '試合終了のまとめに点が無い');
+      assert.match(await final.textContent(), /勝.*敗|引き分け/, '試合終了のまとめに勝敗投手が無い');
+      if (process.env.LOOK_SHOTS) await live.screenshot({ path: `${process.env.LOOK_SHOTS}/live-final.png` });
+      await live.getByRole('button', { name: '◀ 前の打席' }).click();
+      assert.equal(await final.count(), 0, '最後の打席でないのに試合終了のまとめが出ている');
       // 動きで見る: canvas に球場が描かれ、自動にすると動きが終わってから次の打席へ進む
       await p.getByRole('button', { name: '動きで見る' }).click();
       const motion = p.locator('.online-live[data-motion]');
@@ -220,6 +230,8 @@ await withDeadline(
       await canvas.waitFor();
       // 結果の文は、動きが終わるまで出さない（⚠ 絵を待つ前に見る。待つ間に短い打席の動きが終わることがある）
       assert.equal(await motion.locator('.online-live-telop[data-wait]').count(), 1, '動きが終わる前に結果の文が出ている');
+      // 状況の数字（要望 #17 の8）: 打者の紹介の下に、この投手との対戦（初めてなら「今季初対戦」）
+      assert.match(await motion.locator('[data-testid="live-facts"]').textContent(), /対 .+ (今季初対戦|\d+打数\d+安打|\d+打席)/, '状況の数字が無い');
       // 絵は字を読んでから描きはじめる（待つのは最大1.2秒）
       const colorsOf = () =>
         canvas.evaluate((c) => {
@@ -255,6 +267,9 @@ await withDeadline(
         // 勝負所の帯（要望 #17 の9）は打席の前に出る。写真だけ撮る（出る場面は試合しだい）
         if (process.env.LOOK_SHOTS && (await motion.locator('[data-testid="live-clutch"]').count()))
           await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-clutch.png` });
+        // 得点圏の数字（打者の紹介の下）。写真だけ撮る
+        if (process.env.LOOK_SHOTS && /得点圏/.test((await motion.locator('[data-testid="live-facts"]').allTextContents()).join('')))
+          await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-facts.png` });
         const seen = await p
           .waitForFunction(
             () => {
@@ -268,6 +283,9 @@ await withDeadline(
           )
           .then((h) => h.jsonValue());
         await motion.evaluate((el) => delete el.dataset.waited);
+        // 今季N号のテロップ（要望 #17 の3段目）。写真だけ撮る（本塁打が出るかは試合しだい）
+        if (process.env.LOOK_SHOTS && (await motion.locator('[data-testid="live-milestone"]').count()))
+          await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-homer.png` });
         if (seen === 'replay') {
           replayed = true;
           await p.waitForTimeout(1200);

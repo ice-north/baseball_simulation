@@ -3,6 +3,8 @@
 //   - 実況の一言（`callOf`）: 結果に合わせた短く勢いのある言い方。型ごとに何通りか持ち、場面で決まった1つを選ぶ
 //   - 勝負所（`clutchOf`）: 「同点の8回裏、2死満塁」のような場面の帯
 //   - リプレイ（`replayReasonOf`）: 本塁打・勝ち越し・好守のあとにスローで流すか
+//   - 記録達成（`homerNumberOf`）: 「今季20号」（3段目）
+//   - 試合終了のまとめ（`finalSummaryOf`）: 勝利投手・敗戦投手・セーブ・決勝打・本塁打（3段目）
 //
 // ⚠ **Web だけ**（「動きで見る」はアプリに写していない）。打席速報の文（`playPhrase`）はアプリの写し元なので
 //    触らず、ここに別に置く。
@@ -184,4 +186,45 @@ export function replayReasonOf(scene, motion) {
   if (turn === 'tie') return '同点';
   if (finePlay(scene, motion)) return 'ファインプレー';
   return null;
+}
+
+/**
+ * その本塁打が今季何号か（記録の `seasonHomeruns` はその試合の後の本数なので、この試合でこの後に打った分を引く）。
+ * 本塁打でない・記録の無い試合（2026-11 より前・記録を途中から取った年）は null
+ */
+export function homerNumberOf(scenes, i) {
+  const s = scenes?.[i];
+  if (s?.code !== '本' || !Number.isInteger(s.batter?.seasonHomeruns)) return null;
+  const same = (t) => t.code === '本' && t.offense === s.offense && t.batter && (t.batter.id ?? t.batter.name) === (s.batter.id ?? s.batter.name);
+  const later = scenes.slice(i + 1).filter(same).length;
+  const n = s.batter.seasonHomeruns - later;
+  return n > 0 ? n : null;
+}
+
+/** 区切りの号数（10号ごと・1号）。テロップを大きくする */
+export const milestoneHomer = (n) => n === 1 || (n > 0 && n % 10 === 0);
+
+/**
+ * 試合終了のまとめ。勝ち・負け・セーブの投手と決勝打、本塁打（打った順。号数があれば添える）。
+ * @param short 球団の内部名 → 短い表示名
+ * @returns `{ winner, rows: [{ label, text }] }`（`winner` は勝った球団の短い名前か null＝引き分け）
+ */
+export function finalSummaryOf(game, scenes, short = (t) => t) {
+  const last = scenes?.[scenes.length - 1];
+  if (!last) return null;
+  const { away, home } = last.score;
+  const winner = away > home ? game.away : home > away ? game.home : null;
+  const d = game.decisions || {};
+  const rows = [];
+  if (d.winningPitcher?.name) rows.push({ label: '勝', text: d.winningPitcher.name });
+  if (d.losingPitcher?.name) rows.push({ label: '敗', text: d.losingPitcher.name });
+  if (d.savePitcher?.name) rows.push({ label: 'S', text: d.savePitcher.name });
+  if (game.winningHit?.name) rows.push({ label: '決勝打', text: game.winningHit.name });
+  const homers = scenes.flatMap((s, i) => {
+    if (s.code !== '本' || !s.batter) return [];
+    const n = homerNumberOf(scenes, i);
+    return [`${s.batter.name}${n ? ` ${n}号` : ''}（${short(s.team)}）`];
+  });
+  if (homers.length) rows.push({ label: '本塁打', text: homers.join('、') });
+  return { winner: winner ? short(winner) : null, score: { away, home }, rows };
 }
