@@ -23,6 +23,18 @@ export const whipOf = (pitching) => {
   return outs > 0 ? (((pitching.walks || 0) + (pitching.hits || 0)) * 3) / outs : null;
 };
 
+/** 9回あたりの奪三振（K/9）。アウトが0なら null */
+export const k9Of = (pitching) => {
+  const outs = pitching?.inningsPitched || 0;
+  return outs > 0 ? ((pitching.strikeouts || 0) * 27) / outs : null;
+};
+
+/** 9回あたりの与四球（BB/9）。アウトが0なら null */
+export const bb9Of = (pitching) => {
+  const outs = pitching?.inningsPitched || 0;
+  return outs > 0 ? ((pitching.walks || 0) * 27) / outs : null;
+};
+
 /** 率を2桁の文字にする。null なら `empty` */
 export function formatRate(value, empty = '-') {
   if (value == null || !Number.isFinite(value)) return empty;
