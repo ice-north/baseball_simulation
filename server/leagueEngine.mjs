@@ -538,6 +538,15 @@ export function runCampRound(
       //    （一塁手を捕手に変えても1クールで一塁に戻り、捕手が0人になることもあった）。
       //    CPU球団は一人用と同じく適性に合わせる
       if (keepPosition) player.position = position;
+      // ⚠ CPU球団でも**最後の捕手**は捕手のまま残す。適性への合わせで唯一の捕手が別の位置へ移ると、
+      //    その球団は1年ずっと捕手なし（野手がマスクをかぶる）になっていた（毎晩の10年シミュで
+      //    年の終わりに「捕手なし」が出ていた。年度更新の後の `fillMissingCatchers` は引退の分しか補わない）
+      else if (
+        position === 'catcher' &&
+        player.position !== 'catcher' &&
+        !updatedTeam.players.some((p) => p !== player && p.position === 'catcher')
+      )
+        player.position = position;
     }
   }
   if (staff) {
