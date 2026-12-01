@@ -1,9 +1,9 @@
-// 新しい見た目（試作）の画面検査。配布HTML（dist/index.html）を開く。サーバー不要（先に vite build）。
+// 新しい見た目の画面検査。配布HTML（dist/index.html）を開く。サーバー不要（先に vite build）。
 //   npm run check:online:look-ui
 //
 // 見ること:
 //   - 既定は切。切のときは絵（`.online-look-art`）を1つも描かず、調子は今までの絵文字のまま
-//   - PC の見出しの「新しい見た目（試作）」で入にすると、順位表・左メニューに球団マーク、
+//   - PC の見出しの「新しい見た目」で入にすると、順位表・左メニューに球団マーク、
 //     スタメン設定に選手の顔、選手の詳細に顔と段位の字、調子は自前の顔になる
 //   - 入／切は端末に覚える（開き直しても入のまま）。リーグの球団でない名前にはマークを描かない
 //   - スマホはメニュー（☰）から切り替えられる
@@ -23,7 +23,6 @@ import { seasonService, routeToService } from './lib/serviceRoute.mjs';
 
 const html = await distHtml();
 const base = 'http://localhost:3000';
-const LOOK_KEY = 'baseball-online-look-v1';
 const browser = await launchBrowser();
 const errors = [];
 // 新しい見た目の字（public/fonts/）。読んだ回数を名前ごとに数える
@@ -45,17 +44,15 @@ const LOOK_FONTS = [
 assert.doesNotMatch(html, /font\/woff2;base64|LookGraduate[^}]*data:/, '新しい見た目の字が配布HTMLに埋め込まれた');
 
 /**
- * @param look 入にして開く
  * @param patchView ビューを書き換える（場面を出すために、決まったレースを足すなど）
  */
-async function open(contextOptions, { look = false, patchView = null } = {}) {
+async function open(contextOptions, { patchView = null } = {}) {
   const fixture = await seasonService({ days: 6 });
   if (patchView) {
     const view = fixture.service.view.bind(fixture.service);
     fixture.service.view = async (...args) => patchView(await view(...args));
   }
   const context = await browser.newContext(contextOptions);
-  if (look) await context.addInitScript((key) => localStorage.setItem(key, 'new'), LOOK_KEY);
   await routeToService(context, fixture);
   await context.route(`${base}/online`, (route) =>
     route.fulfill({ contentType: 'text/html', body: html }),
@@ -81,26 +78,25 @@ async function open(contextOptions, { look = false, patchView = null } = {}) {
 
 await withDeadline(
   (async () => {
-    // --- 何も選んでいない端末は入（既定。いしだ 2026-11-28「新しい見た目を、そのまま採用」） ---
-    // ⚠ `lookDefault: true` で開くと、検査のブラウザは鍵を置かない（`lib/browser.mjs`）
+    // --- 見た目はいつも新しい見た目（いしだ 2026-11-29「新しい見た目で確定、古い見た目削除」） ---
+    // 前に覚えた入／切の鍵（'old' でも）は読まずに、開いたときに消す
     {
-      const { p, context } = await open({ viewport: { width: 1440, height: 1000 }, lookDefault: true });
+      const { p, context } = await (async () => {
+        const opened = await open({ viewport: { width: 1440, height: 1000 } });
+        return opened;
+      })();
       await p.locator('.online.online-look').waitFor();
-      const toggle = p.locator('.online-nav-account').getByRole('button', { name: /新しい見た目/ });
-      assert.equal(await toggle.getAttribute('aria-pressed'), 'true', '何も選んでいない端末が入になっていない');
-      assert.equal(
-        await p.evaluate((key) => localStorage.getItem(key), LOOK_KEY),
-        null,
-        '開いただけで入／切を書き込んだ（選んでいない端末は鍵を持たない）',
-      );
+      assert.equal(await p.locator('.online-nav-account').getByRole('button', { name: /新しい見た目/ }).count(), 0, '入／切の切替が残っている');
+      await p.evaluate(() => localStorage.setItem('baseball-online-look-v1', 'old'));
+      await p.reload();
+      await p.locator('.online.online-look').waitFor();
+      assert.equal(await p.evaluate(() => localStorage.getItem('baseball-online-look-v1')), null, '前の入／切の鍵が残っている');
       // 今日の一戦の札は1枚で、1枚目は自分の試合（2026-11-28「自分の試合のところを切り替わってほしい」）
       await p.locator('.online-today-game').first().waitFor();
       assert.equal(await p.locator('.online-today-game').count(), 1, '今日の一戦の札が1枚でない');
       assert.equal(await p.locator('.online-today-others, .online-today-other').count(), 0, 'ほかの試合の小さい札が残っている');
       assert.match(await p.locator('.online-today-game > header strong').textContent(), /^(今日|次)の一戦/, '1枚目が自分の試合でない');
       await context.close();
-      // ⚠ 読んだ字の数え（`fontLoads`）は検査全体で1つなので空に戻す。入で開いたこの段の字が
-      //    残ると、次の「切なのに新しい見た目の字を読んだ」が誤って落ちる
       for (const name of Object.keys(fontLoads)) delete fontLoads[name];
     }
     // --- PC -------------------------------------------------------------
@@ -108,44 +104,11 @@ await withDeadline(
       const { p, context } = await open({ viewport: { width: 1440, height: 1000 } });
       const nav = p.locator('.online-page-nav');
       await nav.getByRole('button', { name: 'スタメン設定', exact: true }).waitFor();
-      // ⚠ PCは**上の見出しの帯を出さない**。見た目の切り替え・一人用・ログアウトは左メニューの下（P5 2026-11-25）
-      const toggle = p.locator('.online-nav-account').getByRole('button', { name: /新しい見た目（試作）/ });
+      // ⚠ PCは**上の見出しの帯を出さない**。一人用・ログアウトは左メニューの下（P5 2026-11-25）
       assert.equal(await p.locator('.online-header').count(), 0, 'PCに見出しの帯が残っている');
       await p.locator('.online-nav-account').getByRole('link', { name: '一人用', exact: true }).waitFor();
       await p.locator('.online-nav-account').getByRole('button', { name: 'ログアウト', exact: true }).waitFor();
-      // 検査のブラウザは切で開く（`lib/browser.mjs` の `launchBrowser` が鍵の無い端末に 'old' を置く）。
-      // ⚠ 本番の既定は入（2026-11-28）。既定の入は下の「何も選んでいない端末」で確かめる
-      assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
-      assert.equal(await p.locator('.online-look-art').count(), 0, '切なのに絵が出ている');
-      assert.equal(await p.locator('.online.online-look').count(), 0);
-      const standingsNames = await p.locator('.online-standings tbody th').count();
-      assert.ok(standingsNames >= 12, '順位表が出ていない');
-      assert.doesNotMatch(await fontOf(p, '.online'), /LookNum/, '切なのに数字の字が変わっている');
-      assert.doesNotMatch(await fontOf(p, '.online h2'), /LookHead/, '切なのに見出しの字が変わっている');
-      await p.evaluate(() => document.fonts.ready);
-      assert.deepEqual(loadedFonts(), [], '切なのに新しい見た目の字を読んだ');
-      // 切のときはブラウザの枠の印を足さない
-      assert.equal(await p.locator('head [data-look]').count(), 0, '切なのにアドレスバーの色などを足した');
-      assert.equal(await p.locator('.online-nav-icon, .online-season-progress').count(), 0, '切なのに目次の絵・進み具合の棒が出ている');
-      // 段3: 切のときは今日の一戦の札も打席速報も出さない
-      assert.equal(await p.locator('.online-today-game').count(), 0, '切なのに今日の一戦の札が出ている');
-      assert.equal(await p.locator('.online-reporter-memo').count(), 0, '切なのに番記者のメモが出ている');
-      await p.locator('.online-slot-record').first().click();
-      await p.locator('.online-scoreboard').first().waitFor();
-      assert.equal(await p.getByRole('button', { name: '打席速報' }).count(), 0, '切なのに打席速報が出ている');
-      assert.equal(await p.getByRole('button', { name: '動きで見る' }).count(), 0, '切なのに動きで見るが出ている');
-      await p.keyboard.press('Escape');
-      await p.locator('.online-scoreboard').first().waitFor({ state: 'detached' });
-
-      // 入にする
-      await toggle.click();
-      assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
       await p.locator('.online.online-look').waitFor();
-      assert.equal(
-        await p.evaluate((key) => localStorage.getItem(key), LOOK_KEY),
-        'new',
-        '入／切を端末に覚えていない',
-      );
       // 左メニューの自球団と、順位表の12球団にマーク
       assert.equal(await p.locator('.online-nav-context .online-team-mark').count(), 1);
       assert.equal(await p.locator('.online-standings .online-team-mark').count(), 12);
@@ -307,6 +270,16 @@ await withDeadline(
       // 説明のふきだし: 乗せると自前のふきだしが出て、ブラウザの title は預かる。離すと戻す
       const tipTarget = graded.first();
       const tipText = await tipTarget.getAttribute('title');
+      // ⚠ 並べ替えで行が滑っている間に乗せると、乗せた先が動いてふきだしが出ないことがある
+      //    （ほかの検査と同時に回して重いときに落ちた）。動きが止まってから乗せる
+      await p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
       await tipTarget.hover();
       const tip = p.locator('.online-look-tip');
       await tip.waitFor();
@@ -363,29 +336,10 @@ await withDeadline(
       for (const c of chips) assert.match(c, /^[SABCDEF]$/);
       await p.keyboard.press('Escape');
 
-      // 開き直しても入のまま
+      // 開き直しても新しい見た目のまま
       await p.reload();
       await nav.getByRole('button', { name: 'スタメン設定', exact: true }).waitFor();
       await p.locator('.online.online-look').waitFor();
-
-      // 切に戻すと絵が消え、調子は絵文字に戻る
-      await toggle.click();
-      await nav.getByRole('button', { name: 'スタメン設定', exact: true }).click();
-      await p.locator('.online-lineup-person').first().waitFor();
-      assert.equal(await p.locator('.online-look-art').count(), 0, '切に戻しても絵が残った');
-      const emoji = await p.locator('.online-lineup-person .online-condition').first().textContent();
-      assert.match(emoji, EMOJI);
-      // ⚠ 切に戻したことを**覚える**（'old'）。前は鍵を消していたが、既定が入になったので
-      //    消すと次に開いたとき入に戻ってしまう
-      assert.equal(await p.evaluate((key) => localStorage.getItem(key), LOOK_KEY), 'old', '切に戻したのを端末に覚えていない');
-      assert.doesNotMatch(await fontOf(p, '.online h1'), /LookHead/, '切に戻しても見出しの字が残った');
-      assert.equal(await p.locator('head [data-look]').count(), 0, '切に戻してもアドレスバーの色などが残った');
-      assert.equal(await p.evaluate(() => document.documentElement.classList.contains('online-look-root')), false);
-      assert.equal(
-        await p.locator('.online-nav-icon, .online-season-progress, .online-pos-chip, .online-look-tip').count(),
-        0,
-        '切に戻しても目次の絵・札が残った',
-      );
       await context.close();
     }
 
@@ -395,7 +349,7 @@ await withDeadline(
         ...v,
         races: [{ league: 'A', leagueName: '1部', kind: 'first', team: v.teamName, magic: 0, clinched: true, rival: null, left: 0 }],
       });
-      const { p, context } = await open({ viewport: { width: 1440, height: 1000 } }, { look: true, patchView: won });
+      const { p, context } = await open({ viewport: { width: 1440, height: 1000 } }, { patchView: won });
       const scene = p.getByRole('dialog', { name: '1部優勝！' });
       await scene.waitFor();
       assert.equal(await scene.locator('.online-stadium-art').count(), 1, '場面に球場の絵が無い');
@@ -408,14 +362,6 @@ await withDeadline(
       assert.equal(await p.locator('.online-event-scene').count(), 0, '見た場面がもう1度出た');
       await context.close();
     }
-    // 切のときは決まっても出さない
-    {
-      const won = (v) => ({ ...v, races: [{ league: 'A', leagueName: '1部', kind: 'first', team: v.teamName, magic: 0, clinched: true, left: 0 }] });
-      const { p, context } = await open({ viewport: { width: 1440, height: 1000 } }, { patchView: won });
-      await p.locator('.online-page-nav').getByRole('button', { name: 'スタメン設定', exact: true }).waitFor();
-      assert.equal(await p.locator('.online-event-scene').count(), 0, '切なのに場面が出た');
-      await context.close();
-    }
     // --- スマホ -----------------------------------------------------------
     {
       const { p, context } = await open({
@@ -423,15 +369,14 @@ await withDeadline(
         isMobile: true,
         hasTouch: true,
       });
-      // 切のとき: 下の帯は今までの字（← ⌂ ☰）
-      await p.locator('.online-mobile-controls button').first().waitFor();
-      assert.deepEqual(await p.locator('.online-mobile-controls button').allTextContents(), ['←', '⌂', '☰']);
-      await p.getByRole('button', { name: 'メニュー', exact: true }).click();
-      const toggle = p.locator('.online-mobile-menu-panel').getByRole('button', { name: /新しい見た目（試作）/ });
-      assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
-      await toggle.click();
-      // 押すとメニューは閉じ、ホームの球団名にマークが付く
       await p.locator('.online.online-look').waitFor();
+      // メニューに入／切の切替は無い
+      await p.getByRole('button', { name: 'メニュー', exact: true }).click();
+      await p.locator('.online-mobile-menu-panel').waitFor();
+      assert.equal(await p.locator('.online-mobile-menu-panel').getByRole('button', { name: /新しい見た目/ }).count(), 0, 'スマホのメニューに切替が残っている');
+      await p.getByRole('button', { name: 'メニューを閉じる', exact: true }).click();
+      await p.locator('.online-mobile-menu-panel').waitFor({ state: 'detached' });
+      // ホームの球団名にマーク
       assert.equal(await p.locator('.online-mobile-overview .online-team-mark').count(), 1);
       // 下の帯は絵と小さな字、ホームの近道にも絵
       assert.deepEqual(await p.locator('.online-mobile-controls button').allTextContents(), ['戻る', 'ホーム', 'メニュー']);

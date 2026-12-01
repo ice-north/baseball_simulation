@@ -426,9 +426,11 @@ async function runIndependent(page, t) {
   }
   await page.setViewportSize({ width: 1400, height: 900 });
   await t.campToOpening();
-  // ⚠ 左メニューの先頭の球団名（`GameUIComponents.jsx` の見出し h2）。#14 で左メニューをオンラインの見た目にそろえ、
-  //    「⚾ 球団名」の絵文字が無くなった（2026-11-29）。前の探し方（⚾ のあとの名前）では見つからず、main の ui-yearend が赤だった
-  assert.equal((await page.getByRole('heading', { level: 2, name: renamed, exact: true }).count()) > 0, true, '2年目のサイドバーの自チームが改名した名前でない');
+  // ⚠ 左メニューの見出しは球団名だけ（#14 の1段目でオンラインと同じ見た目にして「⚾」を外した）
+  assert.ok(
+    (await page.getByRole('heading', { name: renamed, exact: true }).count()) > 0,
+    '2年目のサイドバーの自チームが改名した名前でない',
+  );
   await t.checkSecondYear({ league: true });
 }
 

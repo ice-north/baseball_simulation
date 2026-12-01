@@ -210,7 +210,7 @@ data class OwnHomerun(val name: String? = null, val team: String? = null, val nu
 data class StarterInfo(
     val id: Long? = null,
     val name: String? = null,
-    /** 年齢と調子（新しい見た目の試作で、今日の一戦の札に顔を描く）。古いサーバーには無い */
+    /** 年齢と調子（新しい見た目で、今日の一戦の札に顔を描く）。古いサーバーには無い */
     val age: Int? = null,
     val condition: Int? = null,
     val throws: String? = null,

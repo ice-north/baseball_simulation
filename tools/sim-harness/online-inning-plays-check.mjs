@@ -204,7 +204,7 @@ for (const game of games) {
           assert.ok(row.name && row.name !== '（記録なし）', `打者の名前が引けない: ${JSON.stringify(row)}`);
         }
       }
-      // 打席速報（新しい見た目の試作）の分: 打者の行は塁（打席の後）を持ち、前へ飛んだ打席は打球を持つ
+      // 打席速報（新しい見た目）の分: 打者の行は塁（打席の後）を持ち、前へ飛んだ打席は打球を持つ
       let halfOuts = 0;
       for (const raw of game.plays[inningKey(inning, half)] || []) {
         halfOuts += Number(raw[3]) || 0;

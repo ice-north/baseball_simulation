@@ -255,7 +255,7 @@ private fun FrontView(page: FrontPage, accent: Color, onLink: (String) -> Unit, 
     }
 }
 
-/** 手続きのお知らせ（社告）。新しい見た目（試作）では番記者のメモ（[ReporterMemo]）に替える */
+/** 手続きのお知らせ（社告）。新しい見た目では番記者のメモ（[ReporterMemo]）に替える */
 @Composable
 private fun Shako(alerts: List<String>, onOpenProcedures: () -> Unit) {
     val note = LocalReporterNote.current

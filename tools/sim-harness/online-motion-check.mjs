@@ -1,4 +1,4 @@
-// 新しい見た目（試作）「動きで見る」（`src/online/look/playMotion.js`・`motionDefense.js`・`motionCamera.js`・`motionPose.js`）の検査。
+// 新しい見た目「動きで見る」（`src/online/look/playMotion.js`・`motionDefense.js`・`motionCamera.js`・`motionPose.js`）の検査。
 //   node tools/sim-harness/online-motion-check.mjs
 //
 // 見ること:
