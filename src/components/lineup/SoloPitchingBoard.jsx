@@ -40,7 +40,7 @@ import {
   vacantStarterIds,
   fillVacantStarters,
 } from './soloPitchingEdit.js';
-import { eraOf } from '../../utils/pitchingRates.js';
+import { eraOf, whipOf, k9Of, bb9Of } from '../../utils/pitchingRates.js';
 
 // ============================================================
 // 一人用の投手起用（ロスター管理 → 試合のオーダー → 投手起用）。
@@ -85,8 +85,11 @@ const STATS = [
     id: 'whip',
     label: 'WHIP',
     title: 'WHIP（1回あたりに出した走者）',
-    show: (s) => decimal(s.inningsPitched > 0 ? (((s.hits || 0) + (s.walks || 0)) * 3) / s.inningsPitched : null),
+    show: (s) => decimal(whipOf(s)),
   },
+  // 先方 Issue #19「WHIP の右に K/9・BB/9」（オンラインの投手起用と同じ並び）
+  { id: 'k9', label: 'K/9', title: '9回あたりの奪三振', show: (s) => decimal(k9Of(s)) },
+  { id: 'bb9', label: 'BB/9', title: '9回あたりの与四球', show: (s) => decimal(bb9Of(s)) },
 ];
 const STAT_HEADS = STATS.map((s) => ({ id: s.id, label: s.label, title: s.title }));
 const COLUMN_COUNT = pitchingColumnCount(STAT_HEADS);
