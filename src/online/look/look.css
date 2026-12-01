@@ -544,6 +544,80 @@
   color: #94a3b8;
 }
 
+/* いつも出している情報欄（カウント・投手・打者・走者。`liveBoard.js`。先方 Issue #15） */
+.online.online-look .online-live-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  padding: 6px 12px 8px;
+  background: #101a2c;
+  border-top: 1px solid #1e293b;
+  font-size: 12px;
+}
+.online.online-look .online-live-board p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  min-width: 0;
+  margin: 0;
+}
+.online.online-look .online-live-board p > span {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #1e293b;
+  color: #94a3b8;
+  font-size: 11px;
+}
+.online.online-look .online-live-board strong {
+  color: #f8fafc;
+  font-size: 13px;
+}
+.online.online-look .online-live-board small {
+  color: #94a3b8;
+  font-size: 11px;
+}
+.online.online-look .online-live-runners {
+  grid-column: 1 / -1;
+}
+.online.online-look .online-live-runners em {
+  margin-right: 8px;
+  color: #cbd5e1;
+  font-style: normal;
+}
+.online.online-look .online-live-count {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+}
+.online.online-look .online-live-count b {
+  margin-left: 4px;
+  color: #94a3b8;
+}
+.online.online-look .online-live-count b:first-child {
+  margin-left: 0;
+}
+.online.online-look .online-live-count i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #334155;
+}
+.online.online-look .online-live-count i[data-ball] {
+  background: #4ade80;
+}
+.online.online-look .online-live-count i[data-strike] {
+  background: #facc15;
+}
+@media (max-width: 520px) {
+  .online.online-look .online-live-board {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- 段4: 番記者のメモ（ホーム。`Story.jsx`） ----------------------------- */
 .online.online-look .online-reporter-memo {
   position: relative;

@@ -209,7 +209,10 @@ for (const game of games) {
       for (const raw of game.plays[inningKey(inning, half)] || []) {
         halfOuts += Number(raw[3]) || 0;
         if (raw[0] == null) continue;
-        const [, code, , rowOuts, bases, pos, dir, dist, la] = raw;
+        const [, code, , rowOuts, bases, pos, dir, dist, la, count] = raw;
+        // 10個目は最後の1球の前のカウント（ボール×10＋ストライク。2026-12-01 から。動きで見るの情報欄）
+        assert.equal(raw.length, 10, `カウントが無い: ${JSON.stringify(raw)}`);
+        assert.ok(Number.isInteger(count) && Math.floor(count / 10) <= 3 && count % 10 <= 2, `カウントが変: ${JSON.stringify(raw)}`);
         assert.ok(Number.isInteger(bases) && bases >= 0 && bases <= 7, `塁が無い: ${JSON.stringify(raw)}`);
         // ⚠ 塁は**その打席の後**（次の打席の途中の盗塁・暴投を混ぜない。2026-11-23 レビュー）。
         //    本塁打の後は走者なし、アウトの無い出塁の後は打者がその塁に居る（その打席で点が入っていなければ）
@@ -221,11 +224,11 @@ for (const game of games) {
           batterOnBase += 1;
         }
         if (['本', '三', '二', '併'].includes(code)) {
-          assert.equal(raw.length, 9, `打球が無い: ${JSON.stringify(raw)}`);
+          assert.ok(Number.isInteger(pos), `打球が無い: ${JSON.stringify(raw)}`);
           assert.ok(pos >= 1 && pos <= 9 && Math.abs(dir) <= 45 && dist >= 0 && Number.isInteger(la), `打球の値が変: ${JSON.stringify(raw)}`);
           livePlays += 1;
         }
-        if (['振', '四', '死'].includes(code)) assert.equal(raw.length, 5, `前へ飛ばない打席に打球がある: ${JSON.stringify(raw)}`);
+        if (['振', '四', '死'].includes(code)) assert.ok(raw.slice(5, 9).every((v) => v === null), `前へ飛ばない打席に打球がある: ${JSON.stringify(raw)}`);
       }
     });
   }

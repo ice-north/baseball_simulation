@@ -224,6 +224,9 @@ await withDeadline(
         painted = await colorsOf();
       }
       assert.ok(painted > 50, `動きで見るの絵が描かれていない（色${painted}）`);
+      // いつも出ている情報欄（投手・打者・走者。先方 Issue #15）
+      const board = motion.locator('.online-live-board');
+      assert.match(await board.textContent(), /投手.*打者.*走者/, '情報欄に投手・打者・走者が無い');
       if (process.env.LOOK_SHOTS) await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-pc.png` });
       await motion.getByRole('button', { name: '×2' }).click();
       await motion.locator('.online-live-telop:not([data-wait])').waitFor({ timeout: 20000 });

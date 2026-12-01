@@ -297,7 +297,11 @@ const BUNT_CODES = new Set(['犠', '安', '凡', '失']);
  *   - `backups` 送球の逸れに備えた野手 `[{ n, base, from, to }]`
  *   - `scoreTimes` 点が入る時、`main` 打球を捕る野手と時、`guessed` 走者の割り当てが合わず動かさずに置いたとき true
  */
-export function motionOf(scene, before = 0) {
+/**
+ * 場面の走者の動き（`assignRunners` に場面を渡す形）。「動きで見る」の絵と、塁に居る走者の名前（`liveBoard.js`）が
+ * 同じ割り当てを使う（絵と名前がずれないように）
+ */
+export function runnerMovesOf(scene, before = 0) {
   const { code } = scene;
   const hasBatter = code !== '走' && code !== '刺';
   // 打球の記録が無い犠打・安打・凡退・失策はバント。打球の無いまま描くと四球の絵になるので、打球を作って描く
@@ -315,6 +319,12 @@ export function motionOf(scene, before = 0) {
     batter: hasBatter,
     batted,
   });
+  return { hasBatter, bunted, batted, rowOuts, threeOuts, assigned };
+}
+
+export function motionOf(scene, before = 0) {
+  const { code } = scene;
+  const { hasBatter, bunted, batted, rowOuts, threeOuts, assigned } = runnerMovesOf(scene, before);
   const fielders = FIELDER_HOME.map((p) => (p ? [[0, p[0], p[1], 0]] : null));
   const lastOf = (n) => fielders[n][fielders[n].length - 1];
   // 野手を動かす（`t1` に着く。前の動きが終わってから。時間は戻さない）
@@ -824,8 +834,10 @@ export function motionOf(scene, before = 0) {
           const turn = catchT ?? CONTACT + 0.5;
           const back = Math.max(outT + 0.12, turn + 0.3);
           const track = [[0, lead[0], lead[1], 0], [CONTACT + 0.1, lead[0], lead[1], 0], [turn, out[0], out[1], 0], [back, base0[0], base0[1], 0]];
-          runners.push({ start: r.start, target: 'out', track, outAt: outT, homeAt: null, slide: [back - 0.35, back] });
-          events.push({ t: back - 0.1, kind: 'slide', x: base0[0], y: base0[1] });
+          // 一塁へは足から滑らない（帰塁は手から飛びこむので、滑る形は二塁から先だけ）
+          const slides = r.start !== 1;
+          runners.push({ start: r.start, target: 'out', track, outAt: outT, homeAt: null, slide: slides ? [back - 0.35, back] : null });
+          if (slides) events.push({ t: back - 0.1, kind: 'slide', x: base0[0], y: base0[1] });
           end = Math.max(end, back);
           continue;
         }
@@ -846,7 +858,7 @@ export function motionOf(scene, before = 0) {
         const arrive = t0 + len / sp;
         // 間に合わない走者は、アウトの少し後で止まる
         track = cutTrack(track, outT + (through ? 0.8 : 0.2));
-        const slide = !through && arrive <= outT + 0.2 ? [arrive - 0.4, arrive] : null;
+        const slide = base !== 1 && arrive <= outT + 0.2 ? [arrive - 0.4, arrive] : null;
         if (slide) events.push({ t: arrive - 0.15, kind: 'slide', x: baseAt(base)[0], y: baseAt(base)[1] });
         runners.push({ start: r.start, target: 'out', track, outAt: outT, homeAt: null, slide });
         end = Math.max(end, outT + 0.3);
@@ -881,7 +893,8 @@ export function motionOf(scene, before = 0) {
       const home = r.target === 4;
       // 滑りこむ: 送球が来る塁（返球が着く前後に着く走者）・長打の打者・打席の外の進塁（盗塁など）
       const contested = leadBase === r.target && leadEnd != null && arrive > leadEnd - 1.6;
-      const sliding = !walk && code !== '本' && (contested || (r.start === 0 && (code === '二' || code === '三')) || (!hasBatter && !home));
+      // ⚠ 一塁へは滑らない（足からの滑りこみは無い。打者走者は駆け抜ける）
+      const sliding = !walk && code !== '本' && r.target !== 1 && (contested || (r.start === 0 && (code === '二' || code === '三')) || (!hasBatter && !home));
       if (sliding) events.push({ t: arrive - 0.15, kind: 'slide', x: baseAt(r.target)[0], y: baseAt(r.target)[1] });
       if (home) events.push({ t: arrive, kind: 'score' });
       if (r.start === 0 && r.target === 1 && batted && !sliding) {
