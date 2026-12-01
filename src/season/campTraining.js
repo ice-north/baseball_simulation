@@ -270,6 +270,78 @@ const EFFORT_DAMP = {
   defense: { from: 70, rate: 0.05, floor: 0.15 },
 };
 
+// ============================================================
+// 【能力ごとの伸びの形】（1か所にまとめた表。2026-12-01）
+// ⚠ 天井・減衰の特例は**ここに行を足す**。以前は「球速だけ」「制球だけ」「体幹だけ」の特例が
+//    メイン練習の中の if の連鎖・`highStatDamp` を呼ぶ所の三項演算子・サブ練習の定数に散っていて、
+//    どの能力にどの天井が掛かっているのかを1か所で読めなかった（場当たりの継ぎ足しになりやすい）。
+//
+//   curve（ふだんの練習の減衰）: `from` から1点ごとに `rate` ずつ減らし、`floor` で止める
+//     - 技術系（ミート・パワー・選球眼・制球・盗塁）… 50から3%・下限15%（変遷は下の `campGrowthShape` の注）
+//     - フィジカル系（走力・肩・スタミナ・体力・回復）… 80から3%・下限10%
+//     - 努力で上がる能力（体幹・守備）… `EFFORT_DAMP`
+//     - 球速 … 肩の上限（`getVelocityCap`）の `VELOCITY_DAMP_WINDOW` km 手前から20%・下限10%
+//   intensive（集中練習の天井。`highStatDamp` の集中の形）: ゼロ点の上限 `zeroMax`・減り始めまでの幅 `window`・
+//     1点に集める倍率 `focus`
+//     - ふつう … `INTENSIVE_ZERO_MAX`・`INTENSIVE_DAMP_WINDOW`・`INTENSIVE_FOCUS`
+//     - 制球 … ゼロ点 `CONTROL_INTENSIVE_ZERO_MAX`（四球が減り続けるのを止める）
+//     - 球速 … km の物差しなのでゼロ点の上限なし、幅 `VELOCITY_INTENSIVE_WINDOW`・倍率 `VELOCITY_INTENSIVE_FOCUS`
+//   perRoundMax: 1クールの伸びの上限（球速だけ `VELOCITY_PER_ROUND_MAX` km）
+// ============================================================
+const GROWTH_CURVES = {
+  technical: { from: 50, rate: 0.03, floor: 0.15 },
+  physical: { from: 80, rate: 0.03, floor: 0.1 },
+};
+const INTENSIVE_SHAPE = {
+  default: { zeroMax: INTENSIVE_ZERO_MAX, window: INTENSIVE_DAMP_WINDOW, focus: INTENSIVE_FOCUS },
+  control: { zeroMax: CONTROL_INTENSIVE_ZERO_MAX, window: INTENSIVE_DAMP_WINDOW, focus: INTENSIVE_FOCUS },
+  velocity: { zeroMax: Infinity, window: VELOCITY_INTENSIVE_WINDOW, focus: VELOCITY_INTENSIVE_FOCUS },
+};
+const PER_ROUND_MAX = { velocity: VELOCITY_PER_ROUND_MAX };
+
+/**
+ * メイン練習の対象 `stat` の伸びの形（上の表）。`player` は球速の天井（肩の上限）を引くのに使う。
+ * @returns `{ curve, intensive: { zeroMax, window, focus }, perRoundMax }`
+ */
+export function campGrowthShape(stat, player) {
+  let curve;
+  if (stat === 'velocity') {
+    // ⚠ 球速の天井は**肩の上限までの距離**で決める（いしだ 2026-11-25）。
+    //    前は絶対値 155km からだったので、**肩の低い投手には天井が存在しなかった**
+    //    （肩60の上限は137kmで、155に届かないため減衰が一度も効かない）。
+    //    `getVelocityCap(肩)` の `VELOCITY_DAMP_WINDOW` km 手前から効かせると、
+    //    肩60でも肩100でも上限手前で鈍る。⚠ 集中では `highStatDamp` が集中用の形に直す。
+    const arm = getNestedValue(player, getStatPath('arm')) || 50;
+    curve = { from: getVelocityCap(arm) - VELOCITY_DAMP_WINDOW, rate: 0.2, floor: 0.1 };
+  } else if (PHYSICAL_STATS.includes(stat)) {
+    // フィジカル系: 能力値80以上で成長減衰（超過1ごとに3%減衰）
+    // ⚠ しきい値は据え置き。体力・スタミナは「やれば伸びる」もので、
+    //    足・肩は `TALENT_STAT_MULTIPLIERS` の側で抑える
+    curve = GROWTH_CURVES.physical;
+  } else {
+    // 技術系: 能力値**50**以上で成長減衰。超過1ごとに3%減衰、下限15%（78で下限に届く）
+    // ⚠ 変遷は 75 → 65 → **50**。65にしたのは「制球が47→66（5年）まで素通りで伸び、
+    //    打撃だけが置いていかれる」を直すため。50に下げたのは別の抜けを塞ぐため。
+    // ⚠ いしだ 2026-11-21「若干、練習効果が大きすぎる。4クールの合計が+10に到達するのは
+    //    伸びすぎ」。年度替わりの自然成長には**アマ用の低い天井**（打撃は能力42から
+    //    9%ずつ・下限2%。`AMA_BAT`）が掛かっているのに、**キャンプ側の天井だけ
+    //    65始まり・4%と緩かった**ので、練習だけでアマの天井を素通りできた。
+    //    実測（能力38の19歳・意識90・器用80・毎年4クール・34歳まで）:
+    //      ミートの到達点 79.6 → **73.2**（NPBレギュラー基準は58）
+    //    ⚠ **普通の選手はほぼ無傷**（意識50の到達点 59.6 → 59.4）。減衰の開始が50なので、
+    //      そこに届かない選手には一切掛からない。「4クールで+10」も能力50未満では同じ。
+    curve = GROWTH_CURVES.technical;
+  }
+  // ⚠ 努力で上がる能力は天井を別に持つ（`EFFORT_DAMP` の注を見ること）。
+  //    上の技術系・フィジカル系の判定を**上書きする**
+  if (EFFORT_DAMP[stat]) curve = EFFORT_DAMP[stat];
+  return {
+    curve,
+    intensive: INTENSIVE_SHAPE[stat] || INTENSIVE_SHAPE.default,
+    perRoundMax: PER_ROUND_MAX[stat] ?? Infinity,
+  };
+}
+
 export const TRAINING_MENUS = {
   batting: {
     name: '打撃練習',
@@ -659,7 +731,7 @@ function applyTechStatDecay(currentValue, growth, curve = TECH_SUB_DAMP) {
   return Math.max(0, stochasticRound(growth * dampFactor));
 }
 /** サブ練習の技術系の天井（メイン練習の技術系と同じ値） */
-const TECH_SUB_DAMP = { from: 50, rate: 0.03, floor: 0.15 };
+const TECH_SUB_DAMP = GROWTH_CURVES.technical;
 // 変化球レベルの天井は `growthSystem.dampBreakingGain`（キャンプ・大学で共有する物差し）
 
 /**
@@ -1628,7 +1700,7 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
       //    才能の抑え（`talentMult`）だけは残す。
       const rawBase = (Math.floor(Math.random() * 3) + 1) * ageMultiplier * expBonus;
       const rawFocus = (Math.floor(Math.random() * 4) + 1) * ageMultiplier * expBonus;
-      rawGrowth = ((rawBase + rawFocus) * 0.14 * (targetStat === 'velocity' ? VELOCITY_INTENSIVE_FOCUS : INTENSIVE_FOCUS)
+      rawGrowth = ((rawBase + rawFocus) * 0.14 * campGrowthShape(targetStat, updatedPlayer).intensive.focus
         * talentMult * aptitudeFactor * physiqueMult * disciplineMult
         * campPotMult * coachingMult * moodMult * (isPhysical ? fitnessMult : 1.0) * stopAgeGate);
       isAwakening = false;
@@ -1694,44 +1766,9 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
       // ⚠ **曲線は `highStatDamp` が1本で持つ**（集中のときは「平らな帯のあとゼロへ」の形に
       //    差し替える。上の「集中練習」の注の (3) と `INTENSIVE_ZERO_SHIFT`）。しきい値と率を2箇所に書かないこと。
       const isIntensive = !!(menu.intensive && menu.penaltyPool);
-      let dampCurve;
-      if (targetStat === 'velocity') {
-        // ⚠ 球速の天井は**肩の上限までの距離**で決める（いしだ 2026-11-25）。
-        //    前は絶対値 155km からだったので、**肩の低い投手には天井が存在しなかった**
-        //    （肩60の上限は137kmで、155に届かないため減衰が一度も効かない）。
-        //    `getVelocityCap(肩)` の `VELOCITY_DAMP_WINDOW` km 手前から効かせると、
-        //    肩60でも肩100でも上限手前で鈍る。⚠ 集中では `highStatDamp` が集中用の形に直すので、
-        //    減り始めは上限の13.5km手前・ゼロは上限の2.5km先（満遍なくより少し早く鈍り、最後は0。監査16）。
-        const armForDamp = getNestedValue(updatedPlayer, getStatPath('arm')) || 50;
-        dampCurve = { from: getVelocityCap(armForDamp) - VELOCITY_DAMP_WINDOW, rate: 0.2, floor: 0.1 };
-      } else if (isPhysical) {
-        // フィジカル系(speed/arm/stamina/bodyStamina/recovery): 能力値80以上で成長減衰（超過1ごとに3%減衰）
-        // ⚠ しきい値は据え置き。体力・スタミナは「やれば伸びる」もので、
-        //    足・肩は `TALENT_STAT_MULTIPLIERS` の側で抑える
-        dampCurve = { from: 80, rate: 0.03, floor: 0.1 };
-      } else {
-        // 技術系(meet/power/eye/control/defense/steal): 能力値**50**以上で成長減衰
-        // 超過1ごとに3%減衰、下限15%（78で下限に届く）
-        // ⚠ 変遷は 75 → 65 → **50**。65にしたのは「制球が47→66（5年）まで素通りで伸び、
-        //    打撃だけが置いていかれる」を直すため。50に下げたのは別の抜けを塞ぐため。
-        // ⚠ いしだ 2026-11-21「若干、練習効果が大きすぎる。4クールの合計が+10に到達するのは
-        //    伸びすぎ」。年度替わりの自然成長には**アマ用の低い天井**（打撃は能力42から
-        //    9%ずつ・下限2%。`AMA_BAT`）が掛かっているのに、**キャンプ側の天井だけ
-        //    65始まり・4%と緩かった**ので、練習だけでアマの天井を素通りできた。
-        //    実測（能力38の19歳・意識90・器用80・毎年4クール・34歳まで）:
-        //      ミートの到達点 79.6 → **73.2**（NPBレギュラー基準は58）
-        //    ⚠ **普通の選手はほぼ無傷**（意識50の到達点 59.6 → 59.4）。減衰の開始が50なので、
-        //      そこに届かない選手には一切掛からない。「4クールで+10」も能力50未満では同じ。
-        //      上位の青天井だけを塞ぐ変更（いしだの選んだ案1）。
-        dampCurve = { from: 50, rate: 0.03, floor: 0.15 };
-      }
-      // ⚠ 努力で上がる能力は天井を別に持つ（`EFFORT_DAMP` の注を見ること）。
-      //    上の技術系・フィジカル系の判定を**上書きする**ので、順番を変えないこと
-      const effort = EFFORT_DAMP[targetStat];
-      if (effort) dampCurve = effort;
-      const dampFactor = highStatDamp(currentValue, dampCurve, isIntensive,
-        targetStat === 'velocity' ? Infinity : targetStat === 'control' ? CONTROL_INTENSIVE_ZERO_MAX : INTENSIVE_ZERO_MAX,
-        targetStat === 'velocity' ? VELOCITY_INTENSIVE_WINDOW : INTENSIVE_DAMP_WINDOW);
+      // 能力ごとの天井・減衰は `campGrowthShape` の表（特例はそこに足す）
+      const shape = campGrowthShape(targetStat, updatedPlayer);
+      const dampFactor = highStatDamp(currentValue, shape.curve, isIntensive, shape.intensive.zeroMax, shape.intensive.window);
       const adjustedBaseGrowth = Math.max(0, stochasticRound(rawGrowth * growthMult * dampFactor));
 
       let totalGrowth = Math.max(0, adjustedBaseGrowth + awakeningGrowth);
@@ -1757,8 +1794,7 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
       //    ⚠ 天井（`dampCurve`）は上限の手前10kmからしか効かないので、そこへ届くまでの帯は
       //      この1クールの上限だけが止める。球速練習もふつうは 1クール1.2km 程度で掛からないが、
       //      肩の上限との差が大きい投手（肩100・球速110 など）では球速練習にも掛かる（監査16 で確かめた。そのままにしてある）。
-      if (targetStat === 'velocity' && totalGrowth > VELOCITY_PER_ROUND_MAX)
-        totalGrowth = VELOCITY_PER_ROUND_MAX;
+      if (totalGrowth > shape.perRoundMax) totalGrowth = shape.perRoundMax;
       const armForCap = getNestedValue(updatedPlayer, getStatPath('arm')) || 50;
       // ⚠ 1〜99 の物差しの能力は ABILITY_CAP で止める（100 で止めていて、98 から練習すると100になった。2026-11-20 監査）
       const maxValue = targetStat === 'velocity' ? getVelocityCap(armForCap) : targetStat === 'stamina' ? 200 : ABILITY_CAP;
@@ -1794,7 +1830,7 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
         const rawArm = (newValue - currentValue) * 0.5;
         const armChange = rawArm > 0
           ? stochasticRound(rawArm * (TALENT_STAT_MULTIPLIERS.arm ?? 1)
-            * highStatDamp(currentArm, { from: 80, rate: 0.03, floor: 0.1 }, false))
+            * highStatDamp(currentArm, GROWTH_CURVES.physical, false))
           : Math.round(rawArm);
         if (armChange !== 0) {
           // ⚠ 上がる側で今の値より下げない（遠投では肩が100まで上がるので、99 で切ると肩100の投手が
