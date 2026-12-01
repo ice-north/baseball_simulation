@@ -1,3 +1,4 @@
+import FreeAgentPanel from './FreeAgentPanel.jsx';
 import { LeagueTopics, SeasonReview } from './Chronicle.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -304,6 +305,8 @@ export default function MobileView(props) {
             <SeasonFlow view={view} compact />
             {/* 次に決める手続きを大きく（P2。PCと同じ部品。キャンプ結果はシーズン中は畳む） */}
             <NextProcedure view={view} />
+            {/* 自由契約の選手（公式戦の間だけ。PCと同じ部品。先方要望 #18） */}
+            <FreeAgentPanel {...props} mobile />
             <CompletedCamp key={view.lastCamp?.year} view={view} />
             <ProDraftResult view={view} />
             <TryoutResult view={view} />
