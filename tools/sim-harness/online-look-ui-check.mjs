@@ -280,6 +280,11 @@ await withDeadline(
             .map((a) => a.finished.catch(() => {})),
         ),
       );
+      // ⚠ 先に見える所へ送り、送りの知らせ（scroll）が届き終わってから乗せる。乗せる操作が送りながら乗せると、
+      //    送りの知らせがふきだしを出す前に届いて消し（`tips.js` は送ったら消す）、ときどき出なかった（2026-12-01）
+      await tipTarget.scrollIntoViewIfNeeded();
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await p.mouse.move(2, 2);
       await tipTarget.hover();
       const tip = p.locator('.online-look-tip');
       await tip.waitFor();

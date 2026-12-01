@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PROGRESSION_TIMES, CAMP_ROUNDS, TURN_MINUTES, RETRY_ON_REVISION as RETRY_TYPES } from './shared.js';
 import './online.css';
@@ -245,6 +245,23 @@ export default function OnlineApp() {
   const refreshFlight = useRef(null);
   const timesDialog = useRef(null);
   const mobile = useMobile();
+  // 知らせ（「編成を保存しました」など）を置く所。PC でページの見出しに操作のボタンがあれば、その左（`.online-page-actions`）。
+  // ⚠ **描いた後に探す**（`useLayoutEffect`。画面に出る前に決まる）。以前は描く途中で DOM を探していて、
+  //    その瞬間に見出しが見えていないと右下に浮かせて出し、表の最後の行に重なった（次に描き直すまで。
+  //    検査 online-lineup-board-ui-check がときどき落ちていた。2026-12-01）
+  const [noteSlot, setNoteSlot] = useState({ message: '', el: null });
+  useLayoutEffect(() => {
+    if (!message) return;
+    const el =
+      !mobile && typeof document !== 'undefined'
+        ? // ⚠ 開いていないページも隠して残してあるので、見えているページのものを選ぶ
+          [...document.querySelectorAll('.online-desktop .online-page-actions')].find(
+            (node) => node.offsetParent !== null,
+          ) ?? null
+        : null;
+    setNoteSlot({ message, el });
+    // ページを移ったら置き直す（隠したページの見出しに残らないように）
+  }, [message, mobile, screen]);
   const authRef = useRef(auth);
   authRef.current = auth;
   const saveAuth = useCallback((value) => {
@@ -703,25 +720,12 @@ export default function OnlineApp() {
             )}
           </div>
         )}
+        {/* ⚠ 置く所が決まってから出す（上の `noteSlot`。PC で見出しにボタンが無いページは今までどおり右下に浮かせる） */}
         {message &&
-          (() => {
-            const note = (
-              <p role="status" className="online-success">
-                {message}
-              </p>
-            );
-            // ⚠ PC でページの見出しに操作のボタン（保存など）があるときは、その左に出す。
-            //    右下に浮かせると表の最後の行（スタメン設定の打点・出塁率・OPS）に重なっていた
-            //    （毎晩チェック 2026-11-30）。ボタンが無いページは今までどおり右下に浮かせる
-            const slot =
-              !mobile && typeof document !== 'undefined'
-                ? // ⚠ 開いていないページも隠して残してあるので、見えているページのものを選ぶ
-                  [...document.querySelectorAll('.online-desktop .online-page-actions')].find(
-                    (el) => el.offsetParent !== null,
-                  ) ?? null
-                : null;
-            return slot ? createPortal(note, slot) : note;
-          })()}
+          noteSlot.message === message &&
+          (noteSlot.el
+            ? createPortal(<p role="status" className="online-success">{message}</p>, noteSlot.el)
+            : <p role="status" className="online-success">{message}</p>)}
         {!config ? (
           <p>接続を確認しています…</p>
         ) : !auth && inviteToken && !config.local ? (
