@@ -189,6 +189,9 @@ try {
       (await options(subOf(row))).some((t) => t.includes('サブポジ')),
       '野手のサブ練習にサブポジ練習が無い',
     );
+    // ⚠ 先に対象を取らない練習（ウエイト）にしてから見る。おすすめの練習は作ったリーグしだいで、
+    //    1人目にサブポジ練習が付いていると最初から欄が出ている（CI でときどき落ちた。2026-12-01）
+    await subOf(row).selectOption('weight');
     assert.equal(await targetOf(row).count(), 0, '対象を取らない練習に欄が出ている');
     await subOf(row).selectOption('subposition');
     const positions = await options(targetOf(row));
