@@ -243,15 +243,31 @@ function paintBall(ctx, stage, t, zoom) {
   ctx.beginPath();
   ctx.arc(bx, by, rad, 0, Math.PI * 2);
   ctx.fill();
-  if (rad * zoom > 2.4) {
-    // 縫い目
+  if (rad * zoom > 1.6) {
+    // 縫い目（飛んでいる間は回す。向きは時刻だけで決めるので、同じ時刻なら同じ絵）
+    const spin = t * BALL_SPIN;
+    const tilt = Math.cos(t * BALL_SPIN * 0.37);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(bx, by, rad, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(bx, by);
+    ctx.rotate(spin);
+    ctx.scale(1, 0.55 + 0.45 * Math.abs(tilt));
     ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = rad * 0.22;
     ctx.beginPath();
-    ctx.arc(bx - rad * 0.9, by, rad * 0.8, -0.8, 0.8);
+    ctx.arc(-rad * 0.9, 0, rad * 0.8, -0.8, 0.8);
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(rad * 0.9, 0, rad * 0.8, Math.PI - 0.8, Math.PI + 0.8);
+    ctx.stroke();
+    ctx.restore();
   }
 }
+
+/** 球の回る速さ（ラジアン／秒。本物ほど速いと目で追えないので、回って見える程度に落とす） */
+const BALL_SPIN = 26;
 
 /** 打った瞬間の光・捕った輪 */
 function paintSparks(ctx, stage, t) {

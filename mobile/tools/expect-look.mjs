@@ -160,6 +160,9 @@ const live = games.map((game) => {
       // 打席の左右・投げる手は Web の「動きで見る」だけが使う（アプリには写していない。2026-12-01）
       pitcherThrows: undefined,
       batterBats: undefined,
+      // 投手・カウントは Web の情報欄（`liveBoard.js`）だけが使う（アプリには写していない。2026-12-01）
+      pitcher: undefined,
+      count: undefined,
       batterId: s.batter?.id ?? null,
       batterName: s.batter ? s.batter.name : null,
       scoreBefore: [s.scoreBefore.away, s.scoreBefore.home],
