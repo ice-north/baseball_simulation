@@ -535,7 +535,9 @@ export function drawFigure(ctx, x, y, h, kit, pose, opt = {}) {
   ctx.globalAlpha = alpha;
   ctx.translate(x, y - Math.abs(Math.sin(b.tilt)) * h * 0.06);
   ctx.rotate(b.tilt);
-  ctx.scale(h, -h);
+  // ⚠ `mirror` は左右を返して描く（左打者・右投手。`motionPose.js`）。人形は左右の手足の形を持っているので、
+  //    鏡に写すだけで逆の手になる（人形に字は無いので裏返しても読めなくならない）
+  ctx.scale(opt.mirror ? -h : h, -h);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 

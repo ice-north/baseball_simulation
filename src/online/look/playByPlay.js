@@ -130,9 +130,42 @@ function situationText(scene, short, last) {
  * @returns `[{ inning, half, team, offense, batter, code, runs, outsBefore, outs, basesAfter,
  *            batted, scoreBefore, score, phrase, situation }]`（`basesAfter` は記録の無い行で null）
  */
+/**
+ * 守る側の投手の並び（登板の順）と、それぞれが相手にした打者の数。「動きで見る」の投げる手を決める。
+ * ⚠ 打席の記録に投手は無い。先発（最初の交代で退いた投手。交代が無ければ投げた1人）から交代の順に並べ、
+ *    打者の数（`battersFaced`）ずつ打席に当てる。打者の数が無い古い記録は、先発だけ（並びが分からない）
+ * @returns `[{ entry, faced }]`
+ */
+export function pitcherOrder(game, team) {
+  const entries = (game?.teams?.[team] || []).filter((e) => (e?.pitching?.inningsPitched || e?.pitching?.battersFaced || 0) > 0);
+  if (!entries.length) return [];
+  const byName = (name) => entries.find((e) => e.name === name) || null;
+  const changes = (game.pitcherChanges || []).filter((c) => c.team === team);
+  const names = changes.length ? [changes[0].out, ...changes.map((c) => c.in)] : [entries[0].name];
+  const order = names.map(byName).filter(Boolean);
+  if (!order.length) order.push(entries[0]);
+  return order.map((entry) => ({ entry, faced: entry.pitching?.battersFaced ?? null }));
+}
+
+/** 打席の左右（'L' | 'R'）。両打ちは投手の逆 */
+export const batterSide = (entry, throws) =>
+  entry?.bats === 'left' ? 'L' : entry?.bats === 'switch' ? (throws === 'L' ? 'R' : 'L') : 'R';
+
 export function liveScenes(game, short = (t) => t) {
   const scenes = [];
   const score = { away: 0, home: 0 };
+  // 守る側ごとの、いま投げている投手（打者の数を使い切ったら次へ）
+  const mound = Object.fromEntries(
+    ['home', 'away'].map((side) => [side, { order: pitcherOrder(game, game?.[side]), at: 0, used: 0 }]),
+  );
+  const pitcherFor = (side) => {
+    const m = mound[side];
+    while (m.at < m.order.length - 1 && m.order[m.at].faced != null && m.used >= m.order[m.at].faced) {
+      m.at += 1;
+      m.used = 0;
+    }
+    return m.order[m.at]?.entry || null;
+  };
   for (const { key, inning, half } of halfKeys(game?.plays)) {
     const rows = (game.plays[key] || []).filter(Array.isArray);
     const offense = half === 'b' ? 'home' : 'away';
@@ -145,7 +178,14 @@ export function liveScenes(game, short = (t) => t) {
       const outsBefore = outs;
       outs = Math.min(3, outs + (Number(rowOuts) || 0));
       const player = index == null ? null : players[index] || null;
+      // 投げる手と打席の左右（走塁だけの行は打席でないので数えない）
+      const defense = offense === 'home' ? 'away' : 'home';
+      const pitcher = pitcherFor(defense);
+      const throws = pitcher?.throws === 'left' ? 'L' : 'R';
+      if (code !== '走' && code !== '刺') mound[defense].used += 1;
       scenes.push({
+        pitcherThrows: throws,
+        batterBats: batterSide(player, throws),
         inning,
         half,
         team,

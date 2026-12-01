@@ -81,6 +81,18 @@ function catchAdd(record, pitcherKey, line) {
 import { createReplay } from './replayRecord.mjs';
 
 /**
+ * 試合の記録に残す利き手（右でないものだけ）。`bats`: 'left' | 'switch'、`throws`: 'left'。
+ * ⚠ 一人用と同じ項目を読む（打つ手は `batting.bats`、投げる手は `physical.throws`。`pitchEngine.js`）
+ */
+export function handOf(p) {
+  const out = {};
+  const bats = p?.batting?.bats;
+  if (bats === 'left' || bats === 'switch') out.bats = bats;
+  if (p?.physical?.throws === 'left') out.throws = 'left';
+  return out;
+}
+
+/**
  * `replay`: 1球ごとの観戦記録を残すか。**既定は残さない**。
  *
  * ⚠ 実測で1試合218KBのうち182KB＝84%を占め、42球団3024試合では670MBとなり
@@ -393,6 +405,9 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
             batting: b,
             pitching: q,
             ...(seasonHomeruns === undefined ? {} : { seasonHomeruns }),
+            // 利き手（「動きで見る」で打席の左右・投げる手を描く。`handOf`）。右は書かない（保存を膨らませない。
+            //    読む側は無ければ右とみなす。足すだけの項目なので版は上げていない）
+            ...handOf(p),
           });
         }
       }

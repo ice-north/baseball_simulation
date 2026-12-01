@@ -296,6 +296,46 @@ assert.ok(ballLost / ballChecks <= 0.005, `球が窓から出る（${ballLost} /
 assert.ok(movers / batted >= 7, `打球に動く野手が少ない（1打球あたり ${(movers / batted).toFixed(1)}人）`);
 const rate = matched / scenes;
 assert.ok(rate >= 0.99, `記録と合う走者の割り当てが少ない（${(rate * 100).toFixed(1)}%）`);
+// --- 利き手（2026-12-01 いしだ「打者全員が右打席、投手全員が左投げになっています」）--------------
+//     打席の左右は打者の `bats`（両打ちは投手の逆）、投げる手は打席ごとの投手の `throws`。
+//     投手は先発から交代の順に、相手にした打者の数（battersFaced）ずつ打席に当てる
+{
+  const game = {
+    away: 'A',
+    home: 'H',
+    teams: {
+      A: [
+        { id: 1, name: '右打', batting: {} },
+        { id: 2, name: '左打', bats: 'left', batting: {} },
+        { id: 3, name: '両打', bats: 'switch', batting: {} },
+      ],
+      H: [
+        { id: 10, name: '右先発', pitching: { inningsPitched: 2, battersFaced: 2 } },
+        { id: 11, name: '左救援', throws: 'left', pitching: { inningsPitched: 1, battersFaced: 2 } },
+        { id: 12, name: '打者', batting: {} },
+      ],
+    },
+    pitcherChanges: [{ team: 'H', out: '右先発', in: '左救援', inning: 1, isTop: true }],
+    plays: { '1t': [[0, '振', 0, 1, 0], [1, '振', 0, 1, 0], [2, '安', 0, 0, 1], [0, '振', 0, 1, 1]], '1b': [[2, '振', 0, 1, 0]] },
+  };
+  const scenes = liveScenes(game);
+  assert.deepEqual(scenes.map((s) => s.pitcherThrows), ['R', 'R', 'L', 'L', 'R'], '打席ごとの投げる手が交代の順と打者の数に合わない');
+  // 両打ちは投手の逆（左投手なので右打席）
+  assert.deepEqual(scenes.map((s) => s.batterBats), ['R', 'L', 'R', 'R', 'R'], '打席の左右が利き手に合わない');
+  // 左打者は一塁側に立ち、打席の姿勢だけ左右を返す。右投手は投げる形を返す（人形は左投げで作ってある）
+  const left = motionOf(scenes[1], 0);
+  const pose = (m, t, key) => actorsAt(m, t).find((a) => a.key === key);
+  const batterOf = (m, t) => actorsAt(m, t).find((a) => a.kit === 'off' && a.pose?.kind === 'bat');
+  assert.ok(batterOf(left, 0.2)?.pos[0] > 0 && batterOf(left, 0.2)?.pose.mirror, '左打者が一塁側に立たない・左右を返していない');
+  const right = motionOf(scenes[0], 0);
+  assert.ok(batterOf(right, 0.2)?.pos[0] < 0 && !batterOf(right, 0.2)?.pose.mirror, '右打者が三塁側に立たない');
+  assert.equal(pose(right, 0.2, 'f1')?.pose.mirror, true, '右投手の投げる形を返していない');
+  assert.equal(pose(motionOf(scenes[2], 0), 0.2, 'f1')?.pose.mirror, false, '左投手の投げる形を返している');
+  // 記録に利き手の無い古い試合は右打者・右投手
+  const old = liveScenes({ away: 'A', home: 'H', teams: { A: [{ id: 1, name: 'x' }] }, plays: { '1t': [[0, '振', 0, 1, 0]] } });
+  assert.deepEqual([old[0].batterBats, old[0].pitcherThrows], ['R', 'R']);
+}
+
 console.log(
   `online-motion-check PASS（${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );

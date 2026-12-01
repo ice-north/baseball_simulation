@@ -342,11 +342,14 @@ export function motionOf(scene, before = 0) {
   const roles = Array(10).fill(null);
   const plate = [0, 0.6];
   const mound = FIELDER_HOME[P];
-  const release = [0.35, mound[1] - 1.5];
-  // 四球は外へ外れる球、死球は打者へ
-  const pitchTo = code === '四' ? [0.85, 0.2] : code === '死' ? [-0.95, 0.5] : plate;
+  // 投げる手の側（左投げは画面の右 +1、右投げは左 -1）と打者の側（右打者は三塁側＝画面の左 -1）
+  const arm = scene.pitcherThrows === 'L' ? 1 : -1;
+  const box = scene.batterBats === 'L' ? 1 : -1;
+  const release = [0.35 * arm, mound[1] - 1.5];
+  // 四球は外へ外れる球（打者から離れる側）、死球は打者へ
+  const pitchTo = code === '四' ? [-0.85 * box, 0.2] : code === '死' ? [0.95 * box, 0.5] : plate;
   // 球: 投手の手の中 → 投球
-  const ball = [[0, mound[0] + 0.3, mound[1], 1.3], [PITCH_RELEASE - 0.02, release[0], release[1], 1.9]];
+  const ball = [[0, mound[0] + 0.3 * arm, mound[1], 1.3], [PITCH_RELEASE - 0.02, release[0], release[1], 1.9]];
   ball.push(...flightTrack(release, pitchTo, PITCH_RELEASE, CONTACT - PITCH_RELEASE, 0.25, 1.9, code === '死' ? 1.25 : 0.9, 6));
   let tAfter = CONTACT;
   /** 刺す走者と時間（送球が着いたとき） */
@@ -999,6 +1002,8 @@ export function motionOf(scene, before = 0) {
     umpires,
     runners,
     batter: hasBatter ? { swingAt, bunt, walk: code === '四', hbp: code === '死' } : null,
+    // 打席の左右と投げる手（'L' | 'R'。`playByPlay.js` の `liveScenes`。記録に無い古い試合は右）
+    hands: { bats: scene.batterBats === 'L' ? 'L' : 'R', throws: scene.pitcherThrows === 'L' ? 'L' : 'R' },
     acts,
     events,
     marks,

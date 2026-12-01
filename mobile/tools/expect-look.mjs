@@ -157,6 +157,9 @@ const live = games.map((game) => {
     scenes: list.map((s) => ({
       ...s,
       batter: undefined,
+      // 打席の左右・投げる手は Web の「動きで見る」だけが使う（アプリには写していない。2026-12-01）
+      pitcherThrows: undefined,
+      batterBats: undefined,
       batterId: s.batter?.id ?? null,
       batterName: s.batter ? s.batter.name : null,
       scoreBefore: [s.scoreBefore.away, s.scoreBefore.home],

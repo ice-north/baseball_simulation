@@ -13,7 +13,7 @@ import { hash, rng } from './rng.js';
 import { shade } from './art.js';
 import { motionOf, sample, BASES, CONTACT, PITCH_RELEASE } from './playMotion.js';
 import { cameraTrack, cameraAt, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
-import { actorsAt, holderAt, BATTER_BOX } from './motionPose.js';
+import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
 import { paintStadium, scoreboardRect } from './motionStadium.js';
 
@@ -467,7 +467,8 @@ function paintNameTag(ctx, stage, cam, t) {
   if (!name || !stage.motion.batter) return;
   const alpha = clamp01(t / 0.25) * (1 - clamp01((t - (CONTACT - 0.15)) / 0.2));
   if (alpha <= 0) return;
-  const p = project(BATTER_BOX[0], BATTER_BOX[1], FIGURE_M + 0.5);
+  const box = batterBoxOf(stage.motion);
+  const p = project(box[0], box[1], FIGURE_M + 0.5);
   const [vx, vy] = toView(cam, p);
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -639,7 +640,7 @@ export function paintFrame(ctx, stage, stadium, t, width) {
     const [sx, sy, s] = project(a.pos[0], a.pos[1], 0);
     const h = s * figureM(a.pos[1]);
     const kit = a.kit === 'ump' ? stage.kits.umpire : a.kit === 'coach' ? stage.kits.coach : a.kit === 'off' ? stage.kits.runner : stage.kits[a.role] || stage.kits.fielder;
-    drawFigure(ctx, sx, sy, h, kit, a.pose, { alpha: a.alpha, px: h * cam.zoom * S });
+    drawFigure(ctx, sx, sy, h, kit, a.pose, { alpha: a.alpha, px: h * cam.zoom * S, mirror: !!a.pose?.mirror });
   }
   paintBall(ctx, stage, t, cam.zoom);
   paintSparks(ctx, stage, t);
