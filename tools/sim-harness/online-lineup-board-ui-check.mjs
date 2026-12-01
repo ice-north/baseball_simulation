@@ -589,9 +589,17 @@ try {
       .locator('.online-page:visible')
       .getByRole('button', { name: '保存', exact: true })
       .boundingBox();
-    const board = await p.locator('.online-page:visible .online-lineup-board').first().boundingBox();
+    // ⚠ 表の上端とは比べない。見出し（`.online-page-head`）は貼り付き（sticky）で地を塗ってあり、表はその下に
+    //    送られて隠れる。表の上端の位置は送り具合で変わり（実測 y=61 と 97）、検査がときどき落ちていた（2026-12-01）。
+    //    「表の行に重ならない」＝知らせが見出しの中に収まること、で確かめる
+    const head = await p.evaluate(() => {
+      const el = [...document.querySelectorAll('.online-page-head')].find((e) => e.offsetParent !== null);
+      const r = el.getBoundingClientRect();
+      return { y: r.y, bottom: r.bottom, sticky: getComputedStyle(el).position === 'sticky' };
+    });
     assert.ok(at.x + at.width <= save.x, '保存の知らせが保存ボタンの左に無い');
-    assert.ok(at.y + at.height <= board.y, '保存の知らせが編成の表に重なる');
+    assert.ok(head.sticky, '前提: 見出しが貼り付き（sticky）でない（表の上に重ならないことを見出しの中で確かめている）');
+    assert.ok(at.y >= head.y && at.y + at.height <= head.bottom + 0.5, '保存の知らせが編成の表に重なる（見出しの外にはみ出す）');
   }
   await p.screenshot({
     path: '/tmp/baseball-online-lineup-board.png',
