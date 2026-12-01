@@ -198,9 +198,16 @@ jobs:
           key: robolectric-android-all-${{ hashFiles('mobile/androidApp/build.gradle.kts') }}
           restore-keys: robolectric-android-all-
       - name: アプリの通信・画面の回帰検査
+        # ⚠ やり直すのは**依存の取得で落ちたときだけ**（Maven Central の混み合い・429）。検査そのものが
+        #    落ちたときにもやり直すと、時々落ちる検査が2回目で通って隠れる
         run: |
-          ./gradlew :androidApp:testDebugUnitTest --console=plain && exit 0
-          echo "1回目が落ちた（Maven Central の混み合いのことがある）。1分待ってやり直す"
+          set -o pipefail
+          ./gradlew :androidApp:testDebugUnitTest --console=plain 2>&1 | tee /tmp/gradle-test.log && exit 0
+          if ! grep -qE 'Could not resolve|Could not GET|Could not download|status code 429|Too Many Requests' /tmp/gradle-test.log; then
+            echo "検査が落ちた（依存の取得ではない）。やり直さない"
+            exit 1
+          fi
+          echo "依存の取得で落ちた（Maven Central の混み合いのことがある）。1分待ってやり直す"
           sleep 60
           ./gradlew :androidApp:testDebugUnitTest --console=plain --rerun-tasks
       # 検査が落ちたら、落ちた検査の文（どの assert でどう落ちたか）をログにも出す。ふだんのログには行番号しか出ない
