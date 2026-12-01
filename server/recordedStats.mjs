@@ -653,7 +653,7 @@ const basesField = (bases) => (Number.isInteger(bases) ? [bases] : []);
 
 /**
  * 打席速報（新しい見た目。`src/online/look/playByPlay.js`）のための、行の5つ目から。
- *   [塁（打席の後）, 守備位置, 向き, 飛距離, 角度, カウント, 振ったか（三振の行だけ）]
+ *   [塁（打席の後）, 守備位置, 向き, 飛距離, 角度, 球数×100＋カウント, 振ったか（三振の行だけ）]
  * 打球の4つは前へ飛んだ打席だけ（四球・三振・バントは塁だけ）。向きは -45（三塁線）〜45（一塁線）の度、
  * 飛距離は m、角度は打ち出しの度（10 未満はゴロ）。どれも整数に丸める（1試合で約0.7KB）。
  * 打席の外の行（「走」「刺」）は塁だけ（その点・アウトの後）。
@@ -669,7 +669,10 @@ function liveFields(e) {
   // 打球の無い打席は、打球の4つを null で埋めてから置く
   // 11個目は三振の行だけ: 最後の1球を振ったか（1 空振り・0 見逃し。2026-12-01 から。無ければ空振りとして描く）
   const looked = playCode(e) === '振' ? [e.result?.type === 'called_strike' ? 0 : 1] : [];
-  const count = Number.isInteger(e.resultCount) ? [e.resultCount, ...looked] : [];
+  // 10個目のカウントには、その打席の球数を百の位から上に重ねる（球数×100＋ボール×10＋ストライク。
+  // 球数は 2026-12-01 の夜から。中継風のスコアボードの投手の球数。足す項目を増やさず数字1つに入れる）
+  const pitches = Number.isInteger(e.pitches) && e.pitches > 0 ? e.pitches : 0;
+  const count = Number.isInteger(e.resultCount) ? [pitches * 100 + e.resultCount, ...looked] : [];
   if (!b || !Number.isFinite(b.direction)) return count.length ? [e.endBases, null, null, null, null, ...count] : [e.endBases];
   const dir = Math.round(b.direction);
   const pos = FIELDER_NUMBER[b.fielder] || (dir < -11 ? 7 : dir > 11 ? 9 : 8);

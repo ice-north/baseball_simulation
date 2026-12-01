@@ -613,17 +613,100 @@
   color: #cbd5e1;
   font-style: normal;
 }
-/* BSO（中継の並び。`LivePlays.jsx` の `Bso`） */
+/* BSO（中継の並び。スコアボードの中。`LivePlays.jsx` の `Bso`） */
 .online.online-look .online-live-bso {
   display: inline-flex;
-  grid-column: 1 / -1;
   align-items: center;
-  gap: 10px;
-  justify-self: start;
+  gap: 8px;
   padding: 3px 8px;
   border-radius: 6px;
   background: #0b1220;
   font-size: 11px;
+}
+/* スコアボード: 走者の菱形と投手の球数（先方 Issue #17） */
+.online.online-look .online-live-bug {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.online.online-look .online-live-diamond rect {
+  fill: #334155;
+  stroke: #64748b;
+  stroke-width: 0.8;
+}
+.online.online-look .online-live-diamond rect[data-on] {
+  fill: #fde68a;
+  stroke: #fde68a;
+}
+.online.online-look .online-live-pitches {
+  color: #cbd5e1;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* 投手交代・代打のテロップ */
+.online.online-look .online-live-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 5px 12px;
+  background: linear-gradient(90deg, #7c2d12, #131c2f);
+  color: #ffedd5;
+  font-size: 13px;
+}
+.online.online-look .online-live-alert b {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #fdba74;
+  color: #1c1917;
+  font-size: 12px;
+}
+.online.online-look .online-live-alert strong {
+  color: #ffffff;
+}
+.online.online-look .online-live-alert small {
+  color: #fde68a;
+}
+/* 打者の紹介（打席に入るとき） */
+.online.online-look .online-live-intro {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+}
+.online.online-look .online-live-intro > div {
+  display: grid;
+  gap: 2px;
+}
+.online.online-look .online-live-intro strong span {
+  margin-right: 8px;
+  color: #fde68a;
+  font-size: 13px;
+}
+.online.online-look .online-live-telop small.online-live-batted {
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+/* チェンジのたびのラインスコア */
+.online.online-look .online-live-linescore {
+  width: calc(100% - 24px);
+  margin: 8px 12px 0;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.online.online-look .online-live-linescore th,
+.online.online-look .online-live-linescore td {
+  padding: 3px 4px;
+  border-bottom: 1px solid #1e293b;
+  color: #cbd5e1;
+  text-align: center;
+}
+.online.online-look .online-live-linescore tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+.online.online-look .online-live-linescore td.is-total {
+  color: #fde68a;
+  font-weight: 700;
 }
 .online.online-look .online-live-bso span {
   display: inline-flex;

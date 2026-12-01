@@ -25,7 +25,8 @@ const sacFly = (scene) => scene.code === '凡' && scene.runs > 0 && !!scene.batt
 const pitcherKey = (scene) => (scene.pitcher ? `${scene.offense}:${scene.pitcher.id ?? scene.pitcher.name}` : null);
 const batterKey = (scene) => (scene.batter ? `${scene.offense}:${scene.batter.id ?? scene.batter.name}` : null);
 
-const emptyPitcher = () => ({ outs: 0, faced: 0, hits: 0, strikeouts: 0, walks: 0, runs: 0, ks: [] });
+// `pitches` はこの試合の球数（打席ごとの球数の記録が無い行が1つでもあれば null）
+const emptyPitcher = () => ({ outs: 0, faced: 0, hits: 0, strikeouts: 0, walks: 0, runs: 0, ks: [], pitches: 0 });
 const emptyBatter = () => ({ pa: 0, atBats: 0, hits: 0, homers: 0, rbi: 0 });
 
 /** 走者（`{ id, name }`）を塁に並べた形 `[null, 一塁, 二塁, 三塁]`。塁の和 `mask` に合わない人は落とす */
@@ -33,7 +34,9 @@ const fitBases = (occ, mask) => [null, ...[1, 2, 3].map((b) => (mask & (1 << (b 
 
 /**
  * 場面ごとの情報欄の中身。
- * @returns `[{ before, after }]`（`before` は打席の前、`after` はその場面の後）。どちらも
+ * @returns `[{ change, before, after }]`（`before` は打席の前、`after` はその場面の後）。
+ *   `change` はその場面の頭の交代（`{ kind: 'pitcher', from, to }` 投手交代・`{ kind: 'pinch', to }` 代打）か null。
+ *   `before`・`after` はどちらも
  *   `{ pitcher: { outs, faced, hits, strikeouts, walks, runs, ks: ['swinging' | 'looking'] } | null, batter: { pa, atBats, hits, homers, rbi } | null,
  *      runners: [null, 一塁, 二塁, 三塁] }`（走者は `{ id, name }` か、居ない・分からないとき null）
  */
@@ -41,7 +44,33 @@ export function liveBoard(scenes) {
   const pitchers = new Map();
   const batters = new Map();
   let occ = [null, null, null, null];
+  // 守る側ごとの、前の場面の投手（交代のテロップ）。攻める側ごとの打順の巡り（代打のテロップ）
+  const lastPitcher = {};
+  const lineup = { home: { turn: 0, slots: [], seen: new Set() }, away: { turn: 0, slots: [], seen: new Set() } };
   return scenes.map((scene, i) => {
+    const defense = scene.offense === 'home' ? 'away' : 'home';
+    // 投手交代: 同じ守る側の前の場面と投手が違う（試合の頭の先発は交代にしない）
+    const pk0 = pitcherKey(scene);
+    let change = null;
+    if (pk0 && lastPitcher[defense] && lastPitcher[defense].key !== pk0)
+      change = { kind: 'pitcher', from: lastPitcher[defense].pitcher, to: scene.pitcher };
+    if (pk0) lastPitcher[defense] = { key: pk0, pitcher: scene.pitcher };
+    // 代打: 打順の巡りで、その打順に前と違う選手が初めて立った。
+    // ⚠ 打席が終わらなかった打者（盗塁死で3アウトなど）は次の回の頭にもう一度立つので、前の打順と同じ人なら巡りを戻す
+    if (hasBatterOf(scene) && scene.batter) {
+      const L = lineup[scene.offense];
+      const id = batterKey(scene);
+      const prev = L.slots[(L.turn + 8) % 9];
+      if (L.turn > 0 && prev === id) L.turn -= 1;
+      const slot = L.turn % 9;
+      // ⚠ 代わった投手が打席に立つのは代打ではない（守備位置が投手の人は除く）。守備固めで入った人も代打と出る
+      //    （記録に代打かどうかが無い）
+      if (L.slots[slot] && L.slots[slot] !== id && !L.seen.has(id) && scene.batter.position !== 'pitcher')
+        change = change || { kind: 'pinch', to: scene.batter };
+      L.slots[slot] = id;
+      L.seen.add(id);
+      L.turn += 1;
+    }
     const before = basesBeforeOf(scenes, i);
     // 半回の頭は走者なし。前の場面と塁が合わなければ、合う人だけ残す
     occ = before === 0 ? [null, null, null, null] : fitBases(occ, before);
@@ -77,6 +106,7 @@ export function liveBoard(scenes) {
       p1 = { ...p0 };
       p1.outs += Math.max(0, (scene.outs || 0) - (scene.outsBefore || 0));
       p1.runs += scene.runs || 0;
+      if (hasBatterOf(scene)) p1.pitches = p1.pitches == null || scene.pitches == null ? null : p1.pitches + scene.pitches;
       if (hasBatterOf(scene)) {
         p1.faced += 1;
         if (HIT_CODES.has(scene.code)) p1.hits += 1;
@@ -101,6 +131,7 @@ export function liveBoard(scenes) {
       batters.set(bk, b1);
     }
     return {
+      change,
       before: { pitcher: p0, batter: b0, runners: runnersBefore },
       after: { pitcher: p1, batter: b1, runners: occ },
     };
@@ -146,4 +177,38 @@ export function orderText(batter) {
   if (!batter) return '';
   const pos = POS_FULL[batter.position] || (batter.position === 'DH' ? '指名打者' : '');
   return [batter.order > 0 ? `${batter.order}番` : '', pos].filter(Boolean).join('・');
+}
+
+const HIT_SET = HIT_CODES;
+/**
+ * その場面までのラインスコア（チェンジのたびにはさむ表）。
+ * @returns `{ innings, away: [点…], home: [点…], hits: { away, home }, errors: { away, home }, runs: { away, home } }`
+ *   （その回まで。裏がまだの回は home の欄が null）。失策は記号「失」の行を守る側に数える
+ */
+export function lineScoreUpTo(scenes, upto) {
+  const away = [];
+  const home = [];
+  const hits = { away: 0, home: 0 };
+  const errors = { away: 0, home: 0 };
+  const runs = { away: 0, home: 0 };
+  let innings = 0;
+  for (let i = 0; i <= upto && i < scenes.length; i++) {
+    const s = scenes[i];
+    innings = Math.max(innings, s.inning);
+    const list = s.offense === 'home' ? home : away;
+    while (list.length < s.inning) list.push(0);
+    while (away.length < s.inning) away.push(0);
+    list[s.inning - 1] += s.runs || 0;
+    runs[s.offense] += s.runs || 0;
+    if (HIT_SET.has(s.code)) hits[s.offense] += 1;
+    if (s.code === '失') errors[s.offense === 'home' ? 'away' : 'home'] += 1;
+  }
+  const homeRow = Array.from({ length: innings }, (_, k) => (k < home.length ? home[k] : null));
+  return { innings, away, home: homeRow, hits, errors, runs };
+}
+
+/** 打球のデータ（本塁打・長打だけ。「飛距離 128m　打球角度 28°」）。打球の記録が無ければ '' */
+export function battedText(scene) {
+  if (!scene?.batted || !['本', '二', '三'].includes(scene.code)) return '';
+  return `飛距離 ${Math.round(scene.batted.dist)}m　打球角度 ${Math.round(scene.batted.la)}°`;
 }

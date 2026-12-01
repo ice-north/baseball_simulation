@@ -5,7 +5,7 @@
 // ⚠ **表示専用**。行の形はサーバーの `inningPlaysOf`（`server/recordedStats.mjs`）:
 //    [打者の番号, 記号, 点, アウト, 塁（その行の後）, 守備位置, 向き, 飛距離, 角度, カウント]
 //    5つ目からは打席速報のために足したもの（版20）。10個目のカウント（最後の1球の前。ボール×10＋ストライク）は
-//    2026-12-01 から（打球の無い打席は打球の4つが null）。11個目は三振の行だけ、最後の1球を振ったか（1 空振り・0 見逃し）。前からある試合の行は4つまでなので、
+//    2026-12-01 から（打球の無い打席は打球の4つが null）。百の位から上はその打席の球数（12-01 夜から）。11個目は三振の行だけ、最後の1球を振ったか（1 空振り・0 見逃し）。前からある試合の行は4つまでなので、
 //    その試合は打席速報を出さない（`hasLivePlays`）。打球の4つは打球が前へ飛んだ打席だけ、
 //    打席の外の行（「走」「刺」）は塁だけ。
 // ⚠ アプリ（`mobile/shared/.../LookPlay.kt`）に写してある。文を変えたら両方を直し、
@@ -209,7 +209,9 @@ export function liveScenes(game, short = (t) => t) {
           : null,
         // 三振を振ったか（記録の11個目。無い古い試合は空振り）。三振でなければ null
         swung: code === '振' ? swung !== 0 : null,
-        count: Number.isInteger(count) && count >= 0 ? { balls: Math.min(3, Math.floor(count / 10)), strikes: Math.min(2, count % 10) } : null,
+        // 10個目は 球数×100＋ボール×10＋ストライク（球数は百の位から上。無い記録は 0）
+        count: Number.isInteger(count) && count >= 0 ? { balls: Math.min(3, Math.floor((count % 100) / 10)), strikes: Math.min(2, count % 10) } : null,
+        pitches: Number.isInteger(count) && count >= 100 ? Math.floor(count / 100) : null,
         code,
         runs: Number(runs) || 0,
         outsBefore,

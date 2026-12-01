@@ -164,6 +164,7 @@ const live = games.map((game) => {
       pitcher: undefined,
       count: undefined,
       swung: undefined,
+      pitches: undefined,
       batterId: s.batter?.id ?? null,
       batterName: s.batter ? s.batter.name : null,
       scoreBefore: [s.scoreBefore.away, s.scoreBefore.home],

@@ -6,14 +6,16 @@
 // ⚠ 入のときだけ出す（呼ぶ側の `GameRecord` が見る）。版20より前の試合には塁と打球の記録が無いので出さない。
 // ⚠ `motion` のときは球場の図の代わりに「動きで見る」（`PlayMotion.jsx`）。自動は動きが終わってから次へ。
 // ⚠ 点の帯の下に、いつも出ている情報欄（カウント・投手・打者・走者。中身は `liveBoard.js`。先方 Issue #15）。
+// ⚠ 中継風（先方 Issue #17 の1段目）: 見出しはスコアボード（点・回・走者の菱形・BSO・投手の球数）、
+//    投手交代・代打のテロップ、打席に入るときの打者の紹介、長打の打球のデータ、チェンジのたびのラインスコア。
 //    結果の文と点は、動きが終わってから出す（先に出すと、見る前に結果が分かってしまう）。
 // ============================================================
 import React, { useEffect, useMemo, useState } from 'react';
-import { PlayField, TeamMark } from './Art.jsx';
+import { PlayField, TeamMark, PlayerFace } from './Art.jsx';
 import { liveScenes, highlightIndexes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
 import { basesBeforeOf } from './playMotion.js';
-import { liveBoard, pitcherLine, batterLine, seasonEraText, seasonBatText, orderText } from './liveBoard.js';
+import { liveBoard, pitcherLine, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText } from './liveBoard.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
 
@@ -73,14 +75,13 @@ function KBoard({ ks }) {
  * いつも出している情報欄。`state` は `liveBoard` の1つの `before` か `after`。
  * `bso` は `{ count, outs }`（呼ぶ側が投球の前・結果の後を決める）
  */
-function Board({ scene, state, upcoming, bso, basesShown }) {
+function Board({ scene, state, upcoming, basesShown }) {
   const runners = [1, 2, 3].filter((b) => state.runners[b] || (basesShown & (1 << (b - 1))));
   const era = seasonEraText(scene.pitcher?.season);
   const season = seasonBatText(scene.batter?.season);
   const order = orderText(scene.batter);
   return (
     <div className="online-live-board" data-testid="live-board">
-      <Bso count={bso.count} outs={bso.outs} />
       {scene.pitcher && (
         <p>
           <span>投手</span>
@@ -111,6 +112,76 @@ function Board({ scene, state, upcoming, bso, basesShown }) {
           <small>なし</small>
         )}
       </p>
+    </div>
+  );
+}
+
+/** 走者の菱形（スコアボード。一塁＝右・二塁＝上・三塁＝左） */
+function Diamond({ bases }) {
+  const spots = [
+    [21, 14],
+    [14, 7],
+    [7, 14],
+  ];
+  return (
+    <svg className="online-live-diamond" viewBox="0 0 28 22" width="28" height="22" role="img" aria-label={basesText(bases)}>
+      {spots.map(([x, y], b) => (
+        <rect key={b} x={x - 4} y={y - 4} width="8" height="8" transform={`rotate(45 ${x} ${y})`} data-on={bases & (1 << b) ? true : undefined} />
+      ))}
+    </svg>
+  );
+}
+
+/** チェンジのたびにはさむラインスコア（その回まで） */
+function LineScore({ game, line }) {
+  const cols = Math.max(9, line.innings);
+  const cell = (row, k) => (k < line.innings ? (row[k] ?? (k < row.length ? 0 : '')) : '');
+  return (
+    <table className="online-live-linescore" data-testid="live-linescore">
+      <thead>
+        <tr>
+          <th />
+          {Array.from({ length: cols }, (_, k) => (
+            <th key={k}>{k + 1}</th>
+          ))}
+          <th>計</th>
+          <th>安</th>
+          <th>失</th>
+        </tr>
+      </thead>
+      <tbody>
+        {['away', 'home'].map((side) => (
+          <tr key={side}>
+            <th>{teamShort(game[side])}</th>
+            {Array.from({ length: cols }, (_, k) => (
+              <td key={k}>{cell(line[side], k)}</td>
+            ))}
+            <td className="is-total">{line.runs[side]}</td>
+            <td>{line.hits[side]}</td>
+            <td>{line.errors[side]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** 投手交代・代打のテロップ */
+function ChangeAlert({ change }) {
+  if (!change) return null;
+  if (change.kind === 'pitcher')
+    return (
+      <div className="online-live-alert" data-testid="live-change">
+        <b>ピッチャー交代</b>
+        {change.from?.name} → <strong>{change.to?.name}</strong>
+        {seasonEraText(change.to?.season) && <small>{seasonEraText(change.to.season)}</small>}
+      </div>
+    );
+  return (
+    <div className="online-live-alert" data-testid="live-change">
+      <b>代打</b>
+      <strong>{change.to?.name}</strong>
+      {seasonBatText(change.to?.season) && <small>{seasonBatText(change.to.season)}</small>}
     </div>
   );
 }
@@ -179,6 +250,15 @@ export default function LivePlays({ game, motion = false }) {
       ? { count: { balls: scene.count?.balls ?? 0, strikes: 3 }, outs: scene.outsBefore }
       : { count: scene.count && (motion ? { balls: 0, strikes: 0 } : scene.count), outs: scene.outs };
   const score = revealed ? scene.score : scene.scoreBefore;
+  const state = revealed ? board[now].after : board[now].before;
+  const shownBases = revealed ? scene.basesAfter || 0 : before;
+  // 投手の球数（その打席の前・後。記録の無い古い試合は null）
+  const pitches = state.pitcher?.pitches || null;
+  // チェンジ（その半回の最後の場面）の結果が出たら、ラインスコアをはさむ
+  const nextScene = scenes[now + 1];
+  const halfEnd = revealed && (!nextScene || nextScene.inning !== scene.inning || nextScene.half !== scene.half);
+  const line = halfEnd ? lineScoreUpTo(scenes, now) : null;
+  const batted = revealed ? battedText(scene) : '';
   // その半回の、いまの打席までの流れ（新しい順に4つ）
   const flow = scenes
     .map((s, i) => ({ s, i }))
@@ -197,15 +277,17 @@ export default function LivePlays({ game, motion = false }) {
         </span>
         <span className="online-live-inning">
           {scene.inning}回{scene.half === 't' ? '表' : '裏'}
+          <Diamond bases={shownBases} />
+          <Bso count={bso.count} outs={bso.outs} />
+          {pitches != null && (
+            <small className="online-live-pitches" title="投手の球数">
+              {pitches}球
+            </small>
+          )}
         </span>
       </header>
-      <Board
-        scene={scene}
-        basesShown={revealed ? scene.basesAfter || 0 : before}
-        state={revealed ? board[now].after : board[now].before}
-        upcoming={!revealed}
-        bso={bso}
-      />
+      {!revealed && <ChangeAlert change={board[now].change} />}
+      <Board scene={scene} basesShown={shownBases} state={state} upcoming={!revealed} />
       {motion ? (
         <div className="online-motion">
           <PlayMotion game={game} scene={scene} before={before} speed={speed} replayKey={replay} onDone={() => setFinished(now)} />
@@ -235,16 +317,33 @@ export default function LivePlays({ game, motion = false }) {
             {scene.phrase}
           </strong>
           <small>{scene.situation}</small>
+          {batted && <small className="online-live-batted">{batted}</small>}
+        </div>
+      ) : scene.batter ? (
+        // 打者の紹介（打席に入るとき）: 顔・打順と守備位置・名前・今季成績
+        <div className="online-live-telop online-live-intro" data-wait data-testid="live-intro">
+          <PlayerFace player={scene.batter} team={scene.team} size={40} />
+          <div>
+            <strong>
+              {orderText(scene.batter) && <span>{orderText(scene.batter)}</span>}
+              {scene.batter.name}
+            </strong>
+            <small>
+              {seasonBatText(scene.batter.season) ? `${seasonBatText(scene.batter.season)}　` : ''}
+              {scene.outsBefore}死{basesText(before)}
+            </small>
+          </div>
         </div>
       ) : (
         <div className="online-live-telop" data-wait>
-          <strong>{scene.batter?.name ? `打者　${scene.batter.name}` : '走者が動く'}</strong>
+          <strong>走者が動く</strong>
           <small>
             {scene.outsBefore}死{basesText(before)}
           </small>
         </div>
       )}
-      <ol className="online-live-flow">
+      {line && <LineScore game={game} line={line} />}
+      <ol className="online-live-flow" hidden={!!line}>
         {flow.map(({ s, i }) => (
           <li key={i} data-tone={playTone(s.code, s.runs)} data-now={i === now || undefined}>
             <b>{s.code}</b>
