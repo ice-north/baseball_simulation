@@ -1,3 +1,4 @@
+import FreeAgentPanel from './FreeAgentPanel.jsx';
 import Chronicle from './Chronicle.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFirstWeek } from './useFirstWeek.js';
@@ -730,6 +731,8 @@ export default function DesktopView(props) {
             )}
             {/* 次に決める手続きを大きく（P2。キャンプ結果はシーズン中は畳む） */}
             <NextProcedure view={view} />
+            {/* 自由契約の選手（公式戦の間だけ。先方要望 #18） */}
+            <FreeAgentPanel {...props} />
             {/* ⚠ キャンプの結果は**その年のキャンプのものだけ**（年が替わったら出さない）。
                 年が替わった直後は「その年のまとめ」だけにする（いしだ 2026-11-18） */}
             <CompletedCamp key={view.lastCamp?.year} view={view} />

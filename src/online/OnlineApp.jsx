@@ -138,6 +138,11 @@ const COMMAND_MESSAGES = {
   starterPick: (payload) =>
     payload?.playerId == null ? '予告先発の指名を外しました' : '予告先発を指名しました',
   // 練習試合
+  // 自由契約の選手（先方要望 #18）。決まるのは次のターンの進行
+  freeAgentClaim: (payload) =>
+    payload?.withdraw
+      ? '自由契約の選手への申し込みを取り下げました'
+      : '自由契約の選手の獲得を申し込みました。次のターンの進行で決まります',
   challenge: '練習試合を申し込みました',
   challengeRespond: (payload) =>
     payload?.action === 'accept'

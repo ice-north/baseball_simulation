@@ -137,6 +137,13 @@ import {
 } from './cpuTrades.mjs';
 import { renumberClashingIds, setPlayerIdCounter } from '../src/state/playerIds.js';
 import { captureWorld, restoreWorld } from './worldSnapshot.mjs';
+import {
+  resolveFreeAgents,
+  refreshFreeAgentList,
+  signPooledPlayer,
+  catcherScore,
+  applySelfTraining,
+} from './freeAgents.mjs';
 import { createRecorder, freezeComparison, keyFor } from './recordedStats.mjs';
 import { chooseProDraft, applyProDraft } from './proDraft.mjs';
 import {
@@ -619,6 +626,8 @@ function assertNoPendingPack(league, teamNames) {
 
 // 素質だけの値段（検査用）。CPU球団の判断と画面の値段は `tradeJudge.mjs` の `valueOf`
 export { tradeValueOf };
+// 自由契約の選手の申し込み（`leagueService` の `freeAgentClaim`）
+export { claimFreeAgent } from './freeAgents.mjs';
 
 /**
  * CPU球団 `to` の返事（`cpuTradeDecision`）。提案のときと、CPUの逆提案を受けるときに使う。
@@ -2241,6 +2250,8 @@ function resolveTryout(league, plans, now) {
       now,
     );
   for (const { team, player, round } of allPicked) {
+    // 自主トレ明けの印はプールの間だけ（`freeAgents.mjs` の `applySelfTraining`）
+    delete player.selfTrained;
     player.draftInfo = { year: league.season.year, round };
     player.careerHistory = [
       ...(player.careerHistory || []),
@@ -2384,8 +2395,8 @@ const ROTATION_DEFAULT = 5;
  */
 export function fillMissingCatchers(league, now) {
   const isCatcher = (p) => p.position === 'catcher';
-  const score = (p) =>
-    (p.fielding?.defense || 0) + (p.catching?.lead ?? 30) + (p.batting?.meet || 0) * 0.5;
+  // ⚠ 物差しと入れ方はシーズン中の自由契約の補充と同じ（`freeAgents.mjs` の `catcherScore`・`signPooledPlayer`）
+  const score = catcherScore;
   const inLeague = new Set(league.season.settings.teamNames);
   const added = [];
   for (const name of league.season.settings.teamNames) {
@@ -2413,18 +2424,8 @@ export function fillMissingCatchers(league, now) {
     if (from) {
       cleanupPlayerReferences(TEAMS_DATA[from], p.id);
       TEAMS_DATA[from].players = TEAMS_DATA[from].players.filter((x) => x.id !== p.id);
-    } else releasedPlayersPool.splice(releasedPlayersPool.indexOf(p), 1);
-    const player = { ...p, isStarter: false, battingOrder: 0 };
-    player.careerHistory = [
-      ...(player.careerHistory || []),
-      { type: 'independent', year: league.season.year, label: name },
-    ];
-    team.players.push(player);
-    recordTransaction(
-      league,
-      { kind: 'signing', teams: [name], moves: [moveOf(player, from || player.previousTeam || null, name)] },
-      now,
-    );
+    }
+    const player = signPooledPlayer(league, name, p, now, { from });
     added.push({ team: name, player });
   }
   return added;
@@ -2688,6 +2689,13 @@ function resolvePhase(league, now) {
     league.season = result.newSeasonData;
     // 引退で捕手が居なくなった球団に1人補う（`fillMissingCatchers`）
     fillMissingCatchers(league, now);
+    // 自由契約の選手の年度替わりの自主トレ（オンラインだけ。先方要望 #18。`freeAgents.mjs`）
+    applySelfTraining(releasedPlayersPool, league.season.year);
+    // 前の年に自由契約で獲った印は外す（トレードの価値が戻る。`tradeJudge.mjs` は年が違えば見ないが、残すと保存が太る）
+    for (const name of league.season.settings.teamNames)
+      for (const p of TEAMS_DATA[name]?.players || []) delete p.freeSignedYear;
+    delete league.freeAgentClaims;
+    delete league.freeAgentSigned;
     // 年齢の変化の一覧は一人用のキャンプ画面向け（オンラインは使わない。6MB ある）
     delete league.season.ageReports;
     WORLD_DATA.year = league.season.year;
@@ -2960,6 +2968,8 @@ export function advanceLeagueDay(league, operationId, now) {
     keepAwayPlan(member, TEAMS_DATA[member.teamName]);
     refreshTeamPlan(league, member.teamName);
   }
+  // 自由契約の選手（シーズン中の獲得。先方要望 #18）。申し込みと CPU の補充をその日の試合の前に決める
+  resolveFreeAgents(league, now, { onSigned: (name) => refreshTeamPlan(league, name) });
   advanceOneDay(league, `day:${operationId}`, now);
   for (let n = 1; n <= IDLE_DAYS_PER_TICK && idleDay(league); n++)
     advanceOneDay(league, `day:${operationId}:${n}`, now);
@@ -2968,6 +2978,8 @@ export function advanceLeagueDay(league, operationId, now) {
   league.notices = league.notices.slice(0, 20);
   // 背番号（足りない人・重なった人だけ。トレード・トライアウトで来た人もここで付く）
   numberLeagueTeams(league.season.settings.teamNames, TEAMS_DATA);
+  // 画面と申し込みの確かめに使う一覧（芯に置く。期間の外は消す）
+  refreshFreeAgentList(league);
   // 戻すときも持ち主ごと渡した（`take`）ので、写しも複製せずに作る（`captureWorld` の注）
   league.game = captureWorld({ take: true });
 }

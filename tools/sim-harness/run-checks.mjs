@@ -113,6 +113,8 @@ const CHECKS = [
   { name: 'online-parts-check', group: 'check', online: true, slow: 45 },
   { name: 'online-past-games-check', group: 'check', online: true, slow: 200 },
   { name: 'online-roster-recovery-check', group: 'check', online: true, slow: 27 },
+  // 自由契約の選手（シーズン中の獲得・CPU の補充・その年のトレードの値段・自主トレ。先方要望 #18）
+  { name: 'online-free-agent-check', group: 'check', online: true, slow: 14 },
   { name: 'online-snapshot-check', group: 'check', online: true, slow: 8 },
   { name: 'online-records-check', group: 'check', online: true, slow: 52 },
   // プロ野球への道（年0〜3人の指名・ご褒美・球団史とリーグ記録）
