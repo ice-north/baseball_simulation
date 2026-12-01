@@ -71,7 +71,7 @@ export function CoachCard({ coach, roleLabel, actions = null }) {
   return (
     <article className="online-staff-card">
       <header>
-        {/* 新しい見た目（試作）: 顔（帽子は所属球団。浪人中は無地） */}
+        {/* 新しい見た目: 顔（帽子は所属球団。浪人中は無地） */}
         <CoachFace coach={coach} size={60} className="online-staff-face" />
         <span className="online-eyebrow">{roleLabel || coach.roleLabel}</span>
         <strong>

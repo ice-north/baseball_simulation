@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { launchBrowser, LOOK_KEY } from './lib/browser.mjs';
+import { launchBrowser } from './lib/browser.mjs';
 import { withDeadline } from './lib/deadline.mjs';
 import { tryoutService, routeToService } from './lib/serviceRoute.mjs';
 import { SEASON_TURNS } from '../../src/online/pyramidLeague.js';
@@ -828,14 +828,13 @@ try {
     .getByRole('button', { name: '選手成績を閉じる', exact: true })
     .click();
   // 同じoriginでも一人用の保存キーへ書き込まない。
-  // オンラインが残すのはログイン・接続の設定・前回のビュー（開いた直後にすぐ出すため。`savedView.js`）と、
-  // 新しい見た目の入／切（`LOOK_KEY`。端末ごとの設定。検査のブラウザは開く前に 'old' を置く＝`lib/browser.mjs`）だけ
+  // オンラインが残すのはログイン・接続の設定・前回のビュー（開いた直後にすぐ出すため。`savedView.js`）だけ
+  // （新しい見た目の入／切の鍵は 2026-11-29 にやめた。前に覚えた鍵は開いたときに消す）
   assert.deepEqual((await m.evaluate(() => Object.keys(localStorage))).sort(), [
     'baseball-online-auth-v1',
     'baseball-online-config-v1',
-    LOOK_KEY,
     'baseball-online-view-v1',
-  ].sort());
+  ]);
   for (const width of [320, 375, 430, 767]) {
     await m.setViewportSize({ width, height: 844 });
     for (const tab of ['ホーム', '試合', '打順', '手続き']) {

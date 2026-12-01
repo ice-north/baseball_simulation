@@ -358,7 +358,7 @@ private fun TeamStats(model: AppViewModel, view: LeagueView, raw: JsonObject, te
                     },
                     onPlayer = { model.openPlayer = it },
                     highlight = { (it.at("id").num()?.toLong() ?: -1L) in lineupIds },
-                    // 新しい見た目（試作）: 今季の成績に S〜F の札（リーグ平均比。通算は平均が違うので付けない）
+                    // 新しい見た目: 今季の成績に S〜F の札（リーグ平均比。通算は平均が違うので付けない）
                     grade = if (lookOn && !career) { c, v, p -> statGrade(c.id, v, p, baseline) } else null,
                     sub = { p ->
                         positionLabel(p.at("position").str()) + (p.at("age").int()?.let { " ${it}歳" } ?: "")

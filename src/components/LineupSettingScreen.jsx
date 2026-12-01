@@ -627,7 +627,7 @@ const LineupSettingContent = ({
                   {cs?.games > 0 && <>
                     <span>{cs.wins||0}勝{cs.losses||0}敗</span>
                     {cs.saves > 0 && <span>{cs.saves}S</span>}
-                    <span>防{((cs.earnedRuns||0)+((ps?.earnedRuns||0))) > 0 ? formatRate(eraValue((cs.earnedRuns||0)+(ps?.earnedRuns||0), (cs.inningsPitched||0)+(ps?.inningsPitched||0))) : '-'}</span>
+                    <span>防{formatRate(eraValue((cs.earnedRuns||0)+(ps?.earnedRuns||0), (cs.inningsPitched||0)+(ps?.inningsPitched||0)))}</span>
                     <span>{(cs.games||0)+(ps?.games||0)}試合</span>
                   </>}
                   {cbs?.atBats > 0 && <>

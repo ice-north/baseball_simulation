@@ -9,7 +9,7 @@ import { CompactRoster, PlayerOpenContext } from '../online/PlayerPerformance.js
 import { Overview, Defense } from '../online/TeamAnalysis.jsx';
 import { TeamLineupBody } from '../online/TeamLineup.jsx';
 import { teamRatings } from '../online/teamRatings.js';
-import { pitchingFromTeam, NO_ROLE } from './lineup/soloPitchingEdit.js';
+import { pitchingFromTeam, nextStarterIdOf, NO_ROLE } from './lineup/soloPitchingEdit.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 // ⚠ 成績の率（打率・防御率など）と「アベレージヒッター」などの札は、オンラインの名簿と
 //    **同じ式**で出す（サーバーの `performanceLabels.mjs`。今季成績を読むだけで書き換えない）
@@ -59,12 +59,6 @@ function lineupOfTeam(team) {
   };
 }
 
-/** 次の先発（一人用はローテを `currentStarterIndex` で回す。`DateProgressScreen` と同じ読み方） */
-function nextStarterOf(team) {
-  const starters = team.pitchingRotation?.starters || [];
-  if (!starters.length) return null;
-  return starters[(team.pitchingRotation?.currentStarterIndex || 0) % starters.length] ?? null;
-}
 
 /** 球団の今季のチーム成績（サーバーの `teamSeasonStats` の、試合の記録が無いときと同じ足し方） */
 function teamStatsOf(players) {
@@ -95,8 +89,9 @@ function shownOfTeam(teamName, team, comparison) {
     teamName,
     roster: team.players.map((p) => ({ ...p, performance: performanceFor(p, comparison) })),
     lineup: lineupOfTeam(team),
-    // ⚠ ローテの1番目ではなく次の先発（守備分析の図の投手。監査 2026-11-30）
-    nextStarterId: nextStarterOf(team),
+    // ⚠ 次の先発はローテの今の番（`currentStarterIndex`。サーバーの `projection.mjs` と同じ読み方）。
+    //    1番手を出すと、2巡目以降の守備図に次に投げない投手が出た（2026-11-29 監査）
+    nextStarterId: nextStarterIdOf(team),
   };
 }
 

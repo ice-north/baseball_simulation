@@ -21,7 +21,6 @@
 // ⚠ 球団（マーク・名前）は**中央の VS に寄せる**（2026-11-28「中心のVSから離れて見ずらい」。`look.css`）。
 // ============================================================
 import React, { useEffect, useMemo, useState } from 'react';
-import { useLook } from './LookContext.jsx';
 import { PlayerFace, StadiumBackdrop, TeamMark } from './Art.jsx';
 import { homeCrowd, otherGameCards, todayGameCard } from './todayGame.js';
 import { teamLook } from './teamLook.js';
@@ -86,8 +85,7 @@ function otherSlide(view, card, g) {
 }
 
 export default function TodayGame({ view, onLineup }) {
-  const { on } = useLook();
-  const card = useMemo(() => (on ? todayGameCard(view) : null), [on, view]);
+  const card = useMemo(() => todayGameCard(view), [view]);
   // 1枚目は自分の試合、続けて同じ日のほかの試合
   const slides = useMemo(() => {
     if (!card) return [];
@@ -111,11 +109,16 @@ export default function TodayGame({ view, onLineup }) {
   const [paused, setPaused] = useState(false);
   const count = slides.length;
   const at = count ? index % count : 0;
+  // ⚠ 自分の試合が替わったら（日が進んだ）1枚目＝自分の試合から見せる。前の日の続きの番号のまま
+  //    ほかの試合が出た状態で始まっていた（監査18）
+  const gameKey = card ? `${card.when}|${card.title}` : '';
+  useEffect(() => setIndex(0), [gameKey]);
+  // ⚠ 1枚ごとに数え直す（点を押したら、そこから OTHER_GAMES_MS 待つ。間隔の途中で押すとすぐ次へ進んでいた）
   useEffect(() => {
     if (paused || count < 2) return undefined;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % count), OTHER_GAMES_MS);
-    return () => clearInterval(timer);
-  }, [paused, count]);
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % count), OTHER_GAMES_MS);
+    return () => clearTimeout(timer);
+  }, [paused, count, index]);
   if (!card) return null;
   const slide = slides[at];
   return (

@@ -616,7 +616,7 @@ const FIELDER_NUMBER = { pitcher: 1, catcher: 2, first: 3, second: 4, third: 5, 
 const basesField = (bases) => (Number.isInteger(bases) ? [bases] : []);
 
 /**
- * 打席速報（新しい見た目の試作。`src/online/look/playByPlay.js`）のための、行の5つ目から。
+ * 打席速報（新しい見た目。`src/online/look/playByPlay.js`）のための、行の5つ目から。
  *   [塁（打席の後）, 守備位置, 向き, 飛距離, 角度]
  * 打球の4つは前へ飛んだ打席だけ（四球・三振・バントは塁だけ）。向きは -45（三塁線）〜45（一塁線）の度、
  * 飛距離は m、角度は打ち出しの度（10 未満はゴロ）。どれも整数に丸める（1試合で約0.7KB）。

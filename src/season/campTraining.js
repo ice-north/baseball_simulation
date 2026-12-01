@@ -12,7 +12,7 @@ import { PHYSICAL_STATS, getAgeGrowthBase, getStatPath, getStatName, getNestedVa
 import { PITCHING_FORM_EFFECTS, FORM_PITCH_SYNERGY, getPitchTypeName, FORM_SHORT, BATS_SHORT, ABILITY_CAP, ALL_PITCH_TYPES } from '../utils/constants.js';
 import { syncPositionToFitness, getVelocityCap, getVelocityCatchupMult } from '../utils/physics.js';
 // ⚠ **確率的丸め**。年次成長（`growthSystem`）と同じものを使う（二重に書かない）
-import { stochasticRound, dampBreakingGain } from './growthSystem.js';
+import { stochasticRound, dampBreakingGain, MUSCLE_DAMP } from './growthSystem.js';
 // 打撃フォーム（オープン/スクエア/クローズ）。得意ゾーンへの効き目は `batterZone.js` が持つ
 import { BATTING_STANCES, battingStanceOf } from '../game/batterZone.js';
 
@@ -235,8 +235,8 @@ export const TALENT_STAT_MULTIPLIERS = {
  * 努力で上がるものに関しては、制限をゆるくしたいところです」）。
  * 才能で決まる能力（ミート・パワー・選球眼・制球）より**ずっと緩い**。
  *
- * ⚠ **いま入っているのは守備だけ**。ご指摘の残り4つは、測ったら元から減衰を受けていない。
- *    ・体幹（`muscle`）… サブ練習「ウエイト」が確定で +2〜4。減衰なし・99で止まるだけ
+ * ⚠ **いま入っているのは守備と体幹**。ご指摘の残り3つは、測ったら元から減衰を受けていない。
+ *    ・体幹（`muscle`）… サブ練習「ウエイト」が +2〜4。60から4%/pt で鈍り、85で0（下の `muscle`）
  *    ・体力（`bodyStamina`）… サブ練習「基礎体力」が確定で +2〜4。**主練習の対象ではない**
  *      （実測: 体力88から4クールのサブで99まで到達）
  *    ・サブポジ（`positionFitness`）… ノックとサブ練習が確定で +4〜8。減衰なし・100で止まる
@@ -262,7 +262,8 @@ const EFFORT_DAMP = {
   // ⚠ **下限を0にする**のが要。下限が残るとクールを積めばいくらでも越えられる
   //    （変化球・集中練習で同じ轍を踏んでいる）。60までは素通しなので、
   //    ふつうの選手（生成時の平均42・σ10）が倍率1.1まで上げるところは今までどおり。
-  muscle: { from: 60, rate: 0.04, floor: 0 },
+  // ⚠ 年度替わりの自然な伸び（`growthSystem.applyNaturalMindBody`）も同じ物差し（`MUSCLE_DAMP`）
+  muscle: MUSCLE_DAMP,
   // 守備70までは減衰ゼロ＝ノックが素直に効く。70から1点ごとに5%（85で25%・90で下限）
   //   実測の到達点（能力38の19歳から毎年4クールのノック・34歳まで）:
   //     意識90/器用80 → 88.8（技術系のままなら 79.9 / 今朝までの65から4%なら 86.3）

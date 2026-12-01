@@ -8566,7 +8566,7 @@ table.paper-table {
 .online-camp-lines li > span {
   color: #d0d9e5;
 }
-/* 方針・采配（P3。`DesktopTactics.jsx`）: 左＝基本方針・継投、右＝バント・代打・守備固め。
+/* 方針・采配（P3。`DesktopTactics.jsx`）: 左＝基本方針・継投、右＝バント・代打・守備固め・休養。
    ⚠ 2つの縦の列に積む（grid の行で揃えると、短いカードの下に空きができる） */
 .online-tactics-columns {
   display: grid;
