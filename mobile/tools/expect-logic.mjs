@@ -12,7 +12,9 @@ import {
 import { pitchingFromLineup, reliefGroups, moveRelief, reliefOrderOf } from '../../src/online/pitchingEdit.js';
 import { planRest } from '../../src/online/restPlan.js';
 import { tradeMerits, meritSummaryText } from '../../src/online/tradeMerit.js';
-import { playingTimeShares, givingTradeValues } from '../../src/online/tradeSearch.js';
+import {
+  playingTimeShares, givingTradeValues, squadStrength, rosterTopStrengths, needFactors, tradeStrengthGap, playingTimeFactor,
+} from '../../src/online/tradeSearch.js';
 
 const view = JSON.parse(fs.readFileSync(new URL('../shared/src/jvmTest/resources/view-running.json', import.meta.url)));
 const roster = view.roster;
@@ -161,5 +163,25 @@ for (const give of givingGives)
       values: givingTradeValues(after, give, priceOf),
     });
   }
-const text = JSON.stringify({ restPlans, restPlansTwoWay, restPlansRestAt, camp, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving });
+// 戦力の物差し（`squadStrength`・`rosterTopStrengths`）、手放す痛み（`needFactors`）、戦力の開き
+// （`tradeStrengthGap`）、出番の上乗せ（`playingTimeFactor`）。⚠ 前はアプリの検査が手書きの期待値だけで、
+// Web 版の式を直してもアプリの写しは落ちなかった。名簿の分け方はメリットと同じ（偶数番＝相手・奇数番＝自球団）
+const tradeMath = {
+  squad: [squadStrength(meritMine), squadStrength(meritTheirs), squadStrength(roster)],
+  tops: rosterTopStrengths(meritMine),
+  need: [
+    ...meritMine.slice(0, 8).map((p) => [p]),
+    [meritMine[0], meritMine[1]], [meritMine[2], meritMine[3], meritMine[4]], mineFielders, minePitchers,
+  ].flatMap((players) =>
+    [[], [meritTheirs[0]], meritTheirs.slice(1, 3)].map((incoming) => {
+      const f = needFactors(meritMine, players, incoming);
+      return players.map((p) => f.get(p.id));
+    }),
+  ),
+  gap: meritGives.flatMap((give) =>
+    meritGets.map((get) => tradeStrengthGap(meritMine, meritTheirs, give.map((p) => p.id), get)),
+  ),
+  playing: meritMine.map((p) => playingTimeFactor(meritMine, p)),
+};
+const text = JSON.stringify({ restPlans, restPlansTwoWay, restPlansRestAt, camp, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving, tradeMath });
 emitExpected(text, { script: 'expect-logic.mjs', file: 'logic-expected.json', also: 'アプリの共通部も揃えること' });

@@ -302,4 +302,47 @@ class LogicTest {
         }
         assertEquals(cases.size, n)
     }
+
+    /** 戦力の物差し・手放す痛み・戦力の開き・出番の上乗せ（Web 版 `tradeSearch.js`）。組み合わせは expect-logic.mjs の tradeMath と同じ */
+    @Test
+    fun tradeMathMatchesWeb() {
+        val want = expected.at("tradeMath")
+        val players = roster.map { OnlineJson.decodeFromJsonElement(Player.serializer(), it) }
+        val theirs = players.filterIndexed { i, _ -> i % 2 == 0 }
+        val mine = players.filterIndexed { i, _ -> i % 2 == 1 }
+        val fielders = mine.filter { !it.isPitcher }
+        val pitchers = mine.filter { it.isPitcher }
+        val squad = listOf(squadStrength(mine), squadStrength(theirs), squadStrength(players))
+        want.at("squad").list().forEachIndexed { i, w -> assertEquals(w.num()!!, squad[i], 1e-9, "squad[$i]") }
+        val tops = rosterTopStrengths(mine)
+        val wantTops = want.at("tops") as JsonObject
+        assertEquals(wantTops.keys, tops.keys, "tops の持ち場")
+        for ((k, w) in wantTops) assertEquals(w.num()!!, tops[k]!!, 1e-9, "tops[$k]")
+        val groups = mine.take(8).map { listOf(it) } +
+            listOf(listOf(mine[0], mine[1]), listOf(mine[2], mine[3], mine[4]), fielders, pitchers)
+        val incomings = listOf(emptyList(), listOf(theirs[0]), theirs.drop(1).take(2))
+        val needs = want.at("need").list()
+        var n = 0
+        for (g in groups) for (inc in incomings) {
+            val f = needFactors(mine, g, inc)
+            val w = needs[n++].list()
+            g.forEachIndexed { i, p -> assertEquals(w[i].num()!!, f[p.id]!!, 1e-9, "need 場面${n - 1} ${p.id}") }
+        }
+        assertEquals(needs.size, n)
+        val gives = listOf(
+            emptyList(), fielders.take(1), pitchers.take(1), fielders.drop(1).take(2), pitchers.drop(1).take(2),
+            mine.filter { it.position == "catcher" }, mine.takeLast(3),
+        )
+        val gets = listOf(emptySet(), setOf(theirs[0].id), theirs.drop(1).take(2).map { it.id }.toSet())
+        val gaps = want.at("gap").list()
+        var m = 0
+        for (give in gives) for (get in gets) {
+            assertEquals(gaps[m].num()!!, tradeStrengthGap(mine, theirs, give.map { it.id }.toSet(), get), 1e-9, "gap 場面$m")
+            m++
+        }
+        assertEquals(gaps.size, m)
+        want.at("playing").list().forEachIndexed { i, w ->
+            assertEquals(w.num()!!, playingTimeFactor(mine, mine[i]), 1e-9, "playing[$i]")
+        }
+    }
 }
