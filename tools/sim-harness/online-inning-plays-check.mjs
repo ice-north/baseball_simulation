@@ -211,7 +211,9 @@ for (const game of games) {
         if (raw[0] == null) continue;
         const [, code, , rowOuts, bases, pos, dir, dist, la, count] = raw;
         // 10個目は最後の1球の前のカウント（ボール×10＋ストライク。2026-12-01 から。動きで見るの情報欄）
-        assert.equal(raw.length, 10, `カウントが無い: ${JSON.stringify(raw)}`);
+        // 11個目は三振の行だけ: 最後の1球を振ったか（1 空振り・0 見逃し。2026-12-01 から）
+        assert.equal(raw.length, code === '振' ? 11 : 10, `カウントが無い・振ったかの数が合わない: ${JSON.stringify(raw)}`);
+        if (code === '振') assert.ok(raw[10] === 0 || raw[10] === 1, `振ったかが変: ${JSON.stringify(raw)}`);
         assert.ok(Number.isInteger(count) && Math.floor(count / 10) <= 3 && count % 10 <= 2, `カウントが変: ${JSON.stringify(raw)}`);
         assert.ok(Number.isInteger(bases) && bases >= 0 && bases <= 7, `塁が無い: ${JSON.stringify(raw)}`);
         // ⚠ 塁は**その打席の後**（次の打席の途中の盗塁・暴投を混ぜない。2026-11-23 レビュー）。

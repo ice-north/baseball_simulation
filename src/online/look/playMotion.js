@@ -291,7 +291,7 @@ const BUNT_CODES = new Set(['犠', '安', '凡', '失']);
  *   - `batter` `{ swingAt, bunt, walk, hbp }` | null
  *   - `acts` 野手のしぐさ `[{ t, who, kind, to, until }]`（kind: receive・scoop・catch・catch-high・throw・tag・stretch・dive）
  *   - `events` 絵の効果 `[{ t, kind, x, y, z, base }]`（kind: contact・bounce・catch・slide・out・score・homer・punch・hbp）
- *   - `marks` 大きな文字 `[{ t, text, tone, sub }]`（tone: out・hit・run・homer・walk・error）
+ *   - `marks` 大きな文字 `[{ t, text, tone, sub, flip }]`（flip は字を左右に返す。見逃し三振の逆 K）（tone: out・hit・run・homer・walk・error）
  *   - `throws` 送球 `[{ from, to, base, by, who, t0, end }]`（`base` は塁への送球だけ。`who` は受ける野手）
  *   - `roles` 野手の役（1〜9。field 打球を捕る・cover 塁に入る・relay 中継・cut 本塁への返球の間・backup 逸れに備える）
  *   - `backups` 送球の逸れに備えた野手 `[{ n, base, from, to }]`
@@ -360,7 +360,10 @@ export function motionOf(scene, before = 0) {
   const pitchTo = code === '四' ? [-0.85 * box, 0.2] : code === '死' ? [0.95 * box, 0.5] : plate;
   // 球: 投手の手の中 → 投球
   const ball = [[0, mound[0] + 0.3 * arm, mound[1], 1.3], [PITCH_RELEASE - 0.02, release[0], release[1], 1.9]];
-  ball.push(...flightTrack(release, pitchTo, PITCH_RELEASE, CONTACT - PITCH_RELEASE, 0.25, 1.9, code === '死' ? 1.25 : 0.9, 6));
+  // 三振は空振り（記録の無い古い試合も）か見逃し（`scene.swung === false`）。空振りは低めに落ちる球をバットが上から切る
+  const whiff = code === '振' && scene.swung !== false;
+  const looking = code === '振' && scene.swung === false;
+  ball.push(...flightTrack(release, pitchTo, PITCH_RELEASE, CONTACT - PITCH_RELEASE, 0.25, 1.9, code === '死' ? 1.25 : whiff ? 0.42 : 0.9, 6));
   let tAfter = CONTACT;
   /** 刺す走者と時間（送球が着いたとき） */
   const outsAt = new Map();
@@ -506,11 +509,17 @@ export function motionOf(scene, before = 0) {
       marks.push({ t: CONTACT + 0.12, text: '死球', tone: 'walk' });
     } else {
       acts.push({ t: CONTACT, who: C, kind: 'receive' });
-      ball.push([CONTACT + 0.06, pitchTo[0] * 0.6, -1.1, 0.9]);
-      if (code === '振') {
-        swingAt = CONTACT - 0.07;
+      // 空振りは低めでミットに収まる
+      ball.push([CONTACT + 0.06, pitchTo[0] * 0.6, -1.1, whiff ? 0.35 : 0.9]);
+      if (whiff) {
+        // 空振り: バットが球の上を空を切り（少し早く振りだす）、振り抜いて体が回る。中継の K
+        swingAt = CONTACT - 0.12;
+        marks.push({ t: CONTACT + 0.15, text: 'K', tone: 'out', sub: '空振り三振' });
+      } else if (looking) {
+        // 見逃し: 打者は振らずに立ったまま、球審が大きく構える。中継の逆 K
         events.push({ t: CONTACT + 0.15, kind: 'punch' });
-        marks.push({ t: CONTACT + 0.15, text: '三振', tone: 'out' });
+        // ⚠ 逆 K は字（ꓘ）にせず K を左右に返して描く（`flip`。使う字に絞った字のファイルに ꓘ が無い）
+        marks.push({ t: CONTACT + 0.15, text: 'K', flip: true, tone: 'out', sub: '見逃し三振' });
       } else {
         marks.push({ t: CONTACT + 0.15, text: '四球', tone: 'walk' });
       }
@@ -1014,7 +1023,7 @@ export function motionOf(scene, before = 0) {
     fielders,
     umpires,
     runners,
-    batter: hasBatter ? { swingAt, bunt, walk: code === '四', hbp: code === '死' } : null,
+    batter: hasBatter ? { swingAt, bunt, walk: code === '四', hbp: code === '死', whiff } : null,
     // 打席の左右と投げる手（'L' | 'R'。`playByPlay.js` の `liveScenes`。記録に無い古い試合は右）
     hands: { bats: scene.batterBats === 'L' ? 'L' : 'R', throws: scene.pitcherThrows === 'L' ? 'L' : 'R' },
     acts,

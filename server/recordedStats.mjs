@@ -81,6 +81,21 @@ function catchAdd(record, pitcherKey, line) {
 import { createReplay } from './replayRecord.mjs';
 
 /**
+ * 試合の前の今季成績（箱の選手の行に足す）。打席に立った人は `seasonBat: [安打, 打数, 本塁打, 打点]`、
+ * 投げた人は `seasonPit: [自責点, アウト]`。「動きで見る」の情報欄（`src/online/look/liveBoard.js`）が読む。
+ * @param stats 記録の今季成績（この試合を足す前）
+ * @param b この試合の打撃、`q` この試合の投球
+ */
+export function seasonBeforeOf(stats, b, q) {
+  const out = {};
+  const bat = stats?.batting || {};
+  const pit = stats?.pitching || {};
+  if ((b?.plateAppearances || 0) > 0) out.seasonBat = [bat.hits || 0, bat.atBats || 0, bat.homeruns || 0, bat.rbis || 0];
+  if ((q?.games || 0) > 0) out.seasonPit = [pit.earnedRuns || 0, pit.inningsPitched || 0];
+  return out;
+}
+
+/**
  * 試合の記録に残す利き手（右でないものだけ）。`bats`: 'left' | 'switch'、`throws`: 'left'。
  * ⚠ 一人用と同じ項目を読む（打つ手は `batting.bats`、投げる手は `physical.throws`。`pitchEngine.js`）
  */
@@ -375,6 +390,11 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
             d?.holdPitchers?.some((h) => h.id === p.id)
               ? 1
               : 0;
+          // 試合の前の今季成績（「動きで見る」の情報欄の打率・本塁打・打点と防御率。2026-12-01 から）。
+          // ⚠ ここで作る（この後の `addCounts` でこの試合の分が足される）。記録を途中から取り始めた年
+          //    （`complete: false`）は今季の本当の数より少ないので置かない。出た人だけ。
+          //    足すだけの項目なので版は上げていない（無ければ画面は出さない）
+          const seasonBefore = season.complete ? seasonBeforeOf(record.stats, b, q) : {};
           addCounts(record.stats.batting, b, BATTING_KEYS);
           addCounts(record.stats.pitching, q, PITCHING_KEYS);
           // ⚠ **「何号本塁打」はここでしか作れない**。この行を足した直後の通算が
@@ -405,6 +425,7 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
             batting: b,
             pitching: q,
             ...(seasonHomeruns === undefined ? {} : { seasonHomeruns }),
+            ...seasonBefore,
             // 利き手（「動きで見る」で打席の左右・投げる手を描く。`handOf`）。右は書かない（保存を膨らませない。
             //    読む側は無ければ右とみなす。足すだけの項目なので版は上げていない）
             ...handOf(p),
@@ -632,7 +653,7 @@ const basesField = (bases) => (Number.isInteger(bases) ? [bases] : []);
 
 /**
  * 打席速報（新しい見た目。`src/online/look/playByPlay.js`）のための、行の5つ目から。
- *   [塁（打席の後）, 守備位置, 向き, 飛距離, 角度, カウント]
+ *   [塁（打席の後）, 守備位置, 向き, 飛距離, 角度, カウント, 振ったか（三振の行だけ）]
  * 打球の4つは前へ飛んだ打席だけ（四球・三振・バントは塁だけ）。向きは -45（三塁線）〜45（一塁線）の度、
  * 飛距離は m、角度は打ち出しの度（10 未満はゴロ）。どれも整数に丸める（1試合で約0.7KB）。
  * 打席の外の行（「走」「刺」）は塁だけ（その点・アウトの後）。
@@ -646,7 +667,9 @@ function liveFields(e) {
   const b = e.result?.batted;
   // 10個目は最後の1球の前のカウント（ボール×10＋ストライク。2026-12-01 から。前の試合の行には無い）。
   // 打球の無い打席は、打球の4つを null で埋めてから置く
-  const count = Number.isInteger(e.resultCount) ? [e.resultCount] : [];
+  // 11個目は三振の行だけ: 最後の1球を振ったか（1 空振り・0 見逃し。2026-12-01 から。無ければ空振りとして描く）
+  const looked = playCode(e) === '振' ? [e.result?.type === 'called_strike' ? 0 : 1] : [];
+  const count = Number.isInteger(e.resultCount) ? [e.resultCount, ...looked] : [];
   if (!b || !Number.isFinite(b.direction)) return count.length ? [e.endBases, null, null, null, null, ...count] : [e.endBases];
   const dir = Math.round(b.direction);
   const pos = FIELDER_NUMBER[b.fielder] || (dir < -11 ? 7 : dir > 11 ? 9 : 8);

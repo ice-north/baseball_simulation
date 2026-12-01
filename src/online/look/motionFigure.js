@@ -174,21 +174,27 @@ export function skeleton(pose) {
       const t = pose.t || 0;
       const sw = pose.swingAt;
       const load = sw == null ? 0 : ease((t - (sw - 0.3)) / 0.3) * (t < sw ? 1 : 0);
-      const s = sw == null ? 0 : clamp01((t - sw) / 0.2);
-      S.c = 0.2 - 0.05 * s;
+      // 空振り（`whiff`）は振り抜きを長く大きく: 体が回りきり、前へのめる
+      const whiff = !!pose.whiff;
+      const s = sw == null ? 0 : clamp01((t - sw) / (whiff ? 0.28 : 0.2));
+      S.c = 0.2 - (whiff ? 0.16 : 0.05) * s;
       S.footA = [-0.11, 0];
       S.footB = [0.1 + 0.03 * s, 0.045 * load];
       S.glove = null;
-      S.lean = -0.02 * load + 0.05 * s;
+      S.lean = -0.02 * load + (whiff ? 0.11 : 0.05) * s;
       fx = lerp(fx, 0.35, s);
       fz = lerp(fz, -0.94, s);
       const waggle = sw != null && t >= sw ? 0 : 5 * Math.sin(t * 6);
-      const angle = s <= 0 ? 104 + waggle + 8 * load : s < 0.5 ? lerp(112, -8, ease(s / 0.5)) : s < 0.8 ? lerp(-8, 62, (s - 0.5) / 0.3) : lerp(62, 150, (s - 0.8) / 0.2);
+      const finish = whiff ? 178 : 150;
+      const angle = s <= 0 ? 104 + waggle + 8 * load : s < 0.5 ? lerp(112, -8, ease(s / 0.5)) : s < 0.8 ? lerp(-8, 62, (s - 0.5) / 0.3) : lerp(62, finish, (s - 0.8) / 0.2);
+      // 空振りは振る間だけバットを高めに通す（低めの球の上を切る）
+      const over = whiff ? 0.05 * Math.sin(Math.PI * Math.min(1, s / 0.8)) : 0;
       hands = (b) => {
         const g0 = [-0.07 - 0.03 * load, b.sh[1] + 0.02];
         const g1 = [0.11, b.sh[1] - 0.11];
         const g2 = [0.03, b.sh[1] + 0.06];
-        const grip = s <= 0 ? g0 : s < 0.5 ? [lerp(g0[0], g1[0], ease(s / 0.5)), lerp(g0[1], g1[1], ease(s / 0.5))] : [lerp(g1[0], g2[0], (s - 0.5) / 0.5), lerp(g1[1], g2[1], (s - 0.5) / 0.5)];
+        const g = s <= 0 ? g0 : s < 0.5 ? [lerp(g0[0], g1[0], ease(s / 0.5)), lerp(g0[1], g1[1], ease(s / 0.5))] : [lerp(g1[0], g2[0], (s - 0.5) / 0.5), lerp(g1[1], g2[1], (s - 0.5) / 0.5)];
+        const grip = [g[0], g[1] + over];
         S.bat = { grip, angle, len: s > 0.8 ? 0.42 : 0.5 };
         return [
           [grip[0] - 0.015, grip[1] - 0.012],

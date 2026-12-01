@@ -13,7 +13,7 @@ import { PlayField, TeamMark } from './Art.jsx';
 import { liveScenes, highlightIndexes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
 import { basesBeforeOf } from './playMotion.js';
-import { liveBoard, pitcherLine, batterLine } from './liveBoard.js';
+import { liveBoard, pitcherLine, batterLine, seasonEraText, seasonBatText, orderText } from './liveBoard.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
 
@@ -21,51 +21,81 @@ const AUTO_MS = 1800;
 /** 動きで見るとき、動きが終わってから次の打席までの間 */
 const MOTION_GAP_MS = 700;
 
-function Outs({ outs }) {
-  return (
-    <span className="online-live-outs" aria-label={`${outs}アウト`}>
-      {[0, 1].map((i) => (
-        <i key={i} data-on={outs > i || undefined} />
-      ))}
-    </span>
-  );
-}
-
 const BASE_LABELS = ['', '一塁', '二塁', '三塁'];
 
-/** カウント（ボール3つ・ストライク2つの丸） */
-function Count({ count }) {
+/** 丸の並び（`on` 個を灯す） */
+const Lamps = ({ n, on, kind }) =>
+  Array.from({ length: n }, (_, i) => <i key={i} data-on={on > i || undefined} data-kind={kind} />);
+
+/**
+ * BSO（中継の並び。B 3つ・S 2つ・O 2つ）。`count` が無い（カウントの記録の無い古い試合・走塁だけの行）ときは O だけ。
+ * 三振で S を3つ目まで灯すときは `strikes` が 3（そのときだけ S の丸を3つにする）
+ */
+function Bso({ count, outs }) {
+  const label = `${count ? `${count.balls}ボール${count.strikes}ストライク` : ''}${outs}アウト`;
   return (
-    <span className="online-live-count" aria-label={`${count.balls}ボール${count.strikes}ストライク`}>
-      <b>B</b>
-      {[0, 1, 2].map((i) => (
-        <i key={`b${i}`} data-ball={count.balls > i || undefined} />
-      ))}
-      <b>S</b>
-      {[0, 1].map((i) => (
-        <i key={`s${i}`} data-strike={count.strikes > i || undefined} />
+    <div className="online-live-bso" role="img" aria-label={label} data-testid="live-bso">
+      {count && (
+        <span>
+          <b>B</b>
+          <Lamps n={3} on={count.balls} kind="ball" />
+        </span>
+      )}
+      {count && (
+        <span>
+          <b>S</b>
+          <Lamps n={count.strikes >= 3 ? 3 : 2} on={count.strikes} kind="strike" />
+        </span>
+      )}
+      <span>
+        <b>O</b>
+        <Lamps n={2} on={Math.min(2, outs)} kind="out" />
+      </span>
+    </div>
+  );
+}
+
+/** K ボード（この試合の奪三振。空振りは K、見逃しは左右を返した K） */
+function KBoard({ ks }) {
+  if (!ks?.length) return null;
+  return (
+    <span className="online-live-kboard" aria-label={`奪三振${ks.length}`}>
+      {ks.map((k, i) => (
+        <i key={i} data-looking={k === 'looking' || undefined}>
+          K
+        </i>
       ))}
     </span>
   );
 }
 
-/** いつも出している情報欄。`state` は `liveBoard` の1つの `before` か `after` */
-function Board({ scene, state, upcoming }) {
-  const runners = [1, 2, 3].filter((b) => state.runners[b] || (scene.basesShown & (1 << (b - 1))));
+/**
+ * いつも出している情報欄。`state` は `liveBoard` の1つの `before` か `after`。
+ * `bso` は `{ count, outs }`（呼ぶ側が投球の前・結果の後を決める）
+ */
+function Board({ scene, state, upcoming, bso, basesShown }) {
+  const runners = [1, 2, 3].filter((b) => state.runners[b] || (basesShown & (1 << (b - 1))));
+  const era = seasonEraText(scene.pitcher?.season);
+  const season = seasonBatText(scene.batter?.season);
+  const order = orderText(scene.batter);
   return (
     <div className="online-live-board" data-testid="live-board">
-      {scene.count && <Count count={scene.count} />}
+      <Bso count={bso.count} outs={bso.outs} />
       {scene.pitcher && (
         <p>
           <span>投手</span>
           <strong>{scene.pitcher.name}</strong>
+          {era && <em className="online-live-season">{era}</em>}
           <small>{pitcherLine(state.pitcher)}</small>
+          <KBoard ks={state.pitcher?.ks} />
         </p>
       )}
       {scene.batter && (
         <p>
           <span>打者</span>
+          {order && <em className="online-live-order">{order}</em>}
           <strong>{scene.batter.name}</strong>
+          {season && <em className="online-live-season">{season}</em>}
           <small>{batterLine(state.batter, upcoming)}</small>
         </p>
       )}
@@ -84,6 +114,9 @@ function Board({ scene, state, upcoming }) {
     </div>
   );
 }
+
+/** 三振の後、S を3つ灯したままにする間 */
+const STRIKE_FLASH_MS = 900;
 
 export default function LivePlays({ game, motion = false }) {
   const scenes = useMemo(() => liveScenes(game, teamShort), [game]);
@@ -126,10 +159,25 @@ export default function LivePlays({ game, motion = false }) {
   }, [auto, at, order, motion, finished]);
   const now = order[at];
   const scene = scenes[now];
+  // 三振の結果が出たら、S を3つ目まで灯してから消す（動きで見るのときだけ）
+  const [strikeFlash, setStrikeFlash] = useState(-1);
+  useEffect(() => {
+    if (!motion || finished !== now || scenes[now]?.code !== '振') return undefined;
+    setStrikeFlash(now);
+    const timer = setTimeout(() => setStrikeFlash(-1), STRIKE_FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [motion, finished, now, scenes]);
   if (!scene) return <p className="online-muted">この試合の打席の記録はありません。</p>;
   // 動きで見る: 動きが終わるまでは、打席の前の点・アウト・塁を出す
   const revealed = !motion || finished === now;
   const before = basesBeforeOf(scenes, now);
+  // BSO: 投球の前は最後の1球の前のカウントと前のアウト。結果が出たら O を進め、B・S を消す
+  //（打席速報＝動かない図のときは、カウントを残したまま O だけ進める）
+  const bso = !revealed
+    ? { count: scene.count, outs: scene.outsBefore }
+    : strikeFlash === now
+      ? { count: { balls: scene.count?.balls ?? 0, strikes: 3 }, outs: scene.outsBefore }
+      : { count: scene.count && (motion ? { balls: 0, strikes: 0 } : scene.count), outs: scene.outs };
   const score = revealed ? scene.score : scene.scoreBefore;
   // その半回の、いまの打席までの流れ（新しい順に4つ）
   const flow = scenes
@@ -149,13 +197,14 @@ export default function LivePlays({ game, motion = false }) {
         </span>
         <span className="online-live-inning">
           {scene.inning}回{scene.half === 't' ? '表' : '裏'}
-          <Outs outs={Math.min(2, revealed ? scene.outs : scene.outsBefore)} />
         </span>
       </header>
       <Board
-        scene={{ ...scene, basesShown: revealed ? scene.basesAfter || 0 : before }}
+        scene={scene}
+        basesShown={revealed ? scene.basesAfter || 0 : before}
         state={revealed ? board[now].after : board[now].before}
         upcoming={!revealed}
+        bso={bso}
       />
       {motion ? (
         <div className="online-motion">

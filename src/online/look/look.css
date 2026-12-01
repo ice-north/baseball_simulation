@@ -492,17 +492,6 @@
   font-size: 13px;
   color: #cbd5e1;
 }
-.online.online-look .online-live-outs i {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-left: 3px;
-  border-radius: 50%;
-  background: #334155;
-}
-.online.online-look .online-live-outs i[data-on] {
-  background: #f87171;
-}
 .online.online-look .online-field-art {
   display: block;
   width: min(100%, 400px);
@@ -624,32 +613,71 @@
   color: #cbd5e1;
   font-style: normal;
 }
-.online.online-look .online-live-count {
+/* BSO（中継の並び。`LivePlays.jsx` の `Bso`） */
+.online.online-look .online-live-bso {
   display: inline-flex;
   grid-column: 1 / -1;
   align-items: center;
-  gap: 3px;
+  gap: 10px;
+  justify-self: start;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #0b1220;
   font-size: 11px;
 }
-.online.online-look .online-live-count b {
-  margin-left: 4px;
+.online.online-look .online-live-bso span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.online.online-look .online-live-bso b {
+  margin-right: 2px;
   color: #94a3b8;
 }
-.online.online-look .online-live-count b:first-child {
-  margin-left: 0;
-}
-.online.online-look .online-live-count i {
+.online.online-look .online-live-bso i {
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #334155;
 }
-.online.online-look .online-live-count i[data-ball] {
+.online.online-look .online-live-bso i[data-on][data-kind='ball'] {
   background: #4ade80;
 }
-.online.online-look .online-live-count i[data-strike] {
+.online.online-look .online-live-bso i[data-on][data-kind='strike'] {
   background: #facc15;
+}
+.online.online-look .online-live-bso i[data-on][data-kind='out'] {
+  background: #f87171;
+}
+.online.online-look .online-live-board em.online-live-season,
+.online.online-look .online-live-board em.online-live-order {
+  color: #fde68a;
+  font-size: 11px;
+  font-style: normal;
+}
+.online.online-look .online-live-board em.online-live-order {
+  color: #cbd5e1;
+}
+/* K ボード（奪三振。見逃しは K を左右に返す） */
+.online.online-look .online-live-kboard {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.online.online-look .online-live-kboard i {
+  display: inline-block;
+  min-width: 11px;
+  padding: 0 1px;
+  border-radius: 2px;
+  background: #fde68a;
+  color: #0b1220;
+  font: 900 11px/14px LookHead, var(--look-body-font);
+  font-style: normal;
+  text-align: center;
+}
+.online.online-look .online-live-kboard i[data-looking] {
+  transform: scaleX(-1);
 }
 @media (max-width: 520px) {
   .online.online-look .online-live-board {

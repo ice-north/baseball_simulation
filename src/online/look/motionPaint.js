@@ -432,7 +432,12 @@ function paintMarks(ctx, stage, t) {
   const out = clamp01((age - 1.25) / 0.25);
   ctx.globalAlpha = clamp01(age / 0.1) * (1 - out);
   ctx.font = `900 25px ${HEAD_FONT}`;
-  const w = Math.max(150, ctx.measureText(m.text).width + 76);
+  // 添え書き（三振の「空振り三振」など）は大きな字の右に小さく
+  const mainW = ctx.measureText(m.text).width;
+  ctx.font = `900 15px ${HEAD_FONT}`;
+  const subW = m.sub ? ctx.measureText(m.sub).width + 12 : 0;
+  ctx.font = `900 25px ${HEAD_FONT}`;
+  const w = Math.max(150, mainW + subW + 76);
   const h = 42;
   const cx = VIEW_W / 2 - (1 - slide) * 120 + out * 60;
   const cy = VIEW_H - 62;
@@ -473,7 +478,20 @@ function paintMarks(ctx, stage, t) {
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.fillStyle = c.text;
-  ctx.fillText(m.text, cx + 8, cy + 1.5);
+  const x0 = cx + 8 - subW / 2;
+  if (m.flip) {
+    // 逆 K（見逃し三振）: 字を左右に返す
+    ctx.save();
+    ctx.translate(x0, 0);
+    ctx.scale(-1, 1);
+    ctx.fillText(m.text, 0, cy + 1.5);
+    ctx.restore();
+  } else ctx.fillText(m.text, x0, cy + 1.5);
+  if (m.sub) {
+    ctx.font = `900 15px ${HEAD_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(m.sub, x0 + mainW / 2 + 12, cy + 2.5);
+  }
   ctx.restore();
 }
 
