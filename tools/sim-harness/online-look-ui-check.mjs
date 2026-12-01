@@ -244,6 +244,40 @@ await withDeadline(
       await motion.locator('.online-live-telop:not([data-wait])').waitFor({ timeout: 20000 });
       assert.equal(await motion.locator('.online-live-flow li[data-now]').count(), 1, '動きが終わっても結果の行が出ない');
       if (process.env.LOOK_SHOTS) await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-pc-after.png` });
+      // 実況の一言（要望 #17 の7）。結果が出たら、打席のある場面に出る
+      if (await motion.locator('.online-live-flow li[data-now] b').evaluate((b) => !['走', '刺'].includes(b.textContent)))
+        assert.equal(await motion.locator('[data-testid="live-call"]').count(), 1, '実況の一言が無い');
+      // リプレイ（要望 #17 の6）: 見どころだけを送り、本塁打・勝ち越し・好守のあとにスローで流れる
+      await motion.getByRole('button', { name: '見どころだけ' }).click();
+      let replayed = false;
+      for (let i = 0; i < 14 && !replayed; i++) {
+        await motion.getByRole('button', { name: '次の打席 ▶' }).click();
+        // 勝負所の帯（要望 #17 の9）は打席の前に出る。写真だけ撮る（出る場面は試合しだい）
+        if (process.env.LOOK_SHOTS && (await motion.locator('[data-testid="live-clutch"]').count()))
+          await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-clutch.png` });
+        const seen = await p
+          .waitForFunction(
+            () => {
+              const live = document.querySelector('.online-live[data-motion]');
+              if (live?.querySelector('canvas[data-replay]')) return 'replay';
+              // 結果が出て、リプレイの札が無いまま少し経った
+              return live?.querySelector('.online-live-telop:not([data-wait])') && !live.querySelector('canvas[data-replay]') && live.dataset.waited ? 'none' : (live && live.querySelector('.online-live-telop:not([data-wait])') ? ((live.dataset.waited = '1'), false) : false);
+            },
+            null,
+            { timeout: 25000, polling: 700 },
+          )
+          .then((h) => h.jsonValue());
+        await motion.evaluate((el) => delete el.dataset.waited);
+        if (seen === 'replay') {
+          replayed = true;
+          await p.waitForTimeout(1200);
+          if (process.env.LOOK_SHOTS) await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-replay.png` });
+          await motion.getByRole('button', { name: 'リプレイを飛ばす' }).click();
+          assert.equal(await motion.locator('canvas[data-replay]').count(), 0, 'リプレイを飛ばせない');
+        }
+      }
+      assert.ok(replayed, '見どころを送ってもリプレイが流れない');
+      await motion.getByRole('button', { name: '見どころだけ' }).click();
       await motion.getByRole('button', { name: '▶ 自動' }).click();
       await p.waitForFunction(
         () => /^[2-9]|^\d{2}/.test(document.querySelector('.online-live[data-motion] .online-live-controls small')?.textContent || ''),

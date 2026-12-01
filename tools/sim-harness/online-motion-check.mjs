@@ -14,7 +14,8 @@
 import assert from 'node:assert/strict';
 import { assignRunners, motionOf, basesBeforeOf, sample } from '../../src/online/look/playMotion.js';
 import { liveScenes } from '../../src/online/look/playByPlay.js';
-import { cameraTrack, cameraAt, poisAt, ballInView, WORLD_W, WORLD_H, VIEW_W, VIEW_H } from '../../src/online/look/motionCamera.js';
+import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H } from '../../src/online/look/motionCamera.js';
+import { replayReasonOf, callOf, clutchOf } from '../../src/online/look/playCall.js';
 import { actorsAt } from '../../src/online/look/motionPose.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
@@ -146,6 +147,10 @@ let scenes = 0;
 let matched = 0;
 let ballChecks = 0;
 let ballLost = 0;
+let replays = 0;
+let replayChecks = 0;
+let replayLost = 0;
+let clutches = 0;
 let throwCount = 0;
 let backupCount = 0;
 let batted = 0;
@@ -226,6 +231,31 @@ for (const game of games) {
         if (!ballInView(cameraAt(track, t), ball)) ballLost++;
       }
     }
+    // リプレイ（要望 #17 の6）: 区間が場面の中・カメラが絵の内・球が窓から出ない
+    const reason = replayReasonOf(scene, m);
+    if (reason) {
+      replays++;
+      const [from, to] = replayWindow(m);
+      assert.ok(from >= 0 && to > from && to <= m.duration + 1e-9, `リプレイの区間: ${where}`);
+      const rt = replayTrack(m);
+      for (const [, x, y, zoom] of rt) {
+        assert.ok([x, y, zoom].every(Number.isFinite) && zoom >= 1 - 1e-9 && zoom <= 2.8 + 1e-9, `リプレイのカメラ: ${where}`);
+        const hw = VIEW_W / 2 / zoom;
+        const hh = VIEW_H / 2 / zoom;
+        assert.ok(x >= hw - 1e-6 && x <= WORLD_W - hw + 1e-6 && y >= hh - 1e-6 && y <= WORLD_H - hh + 1e-6, `リプレイのカメラが絵の外: ${where}`);
+      }
+      const homer = m.events.find((e) => e.kind === 'homer');
+      for (let t = Math.max(from, 1.3); t <= to; t += 0.1) {
+        if (homer && t >= homer.t) break;
+        const ball = sample(m.ball, t);
+        replayChecks++;
+        if (!ballInView(cameraAt(rt, t), ball)) replayLost++;
+      }
+    }
+    // 実況の一言は打席のある場面に必ず出る（走塁だけの行は無し）
+    if (scene.batter && !['走', '刺'].includes(scene.code) && (scene.batted || !['凡', '併'].includes(scene.code)))
+      assert.ok(callOf(scene), `実況の一言が無い: ${where}`);
+    if (clutchOf(scene, basesBeforeOf(list, i))) clutches++;
     // 姿勢
     for (let t = 0; t <= m.duration; t += 0.3) {
       for (const a of actorsAt(m, t, { offenseHome: scene.offense === 'home' })) {
@@ -336,6 +366,10 @@ assert.ok(rate >= 0.99, `記録と合う走者の割り当てが少ない（${(r
   assert.deepEqual([old[0].batterBats, old[0].pitcherThrows], ['R', 'R']);
 }
 
+// リプレイは見どころだけ（多すぎると試合が進まない）、球を見失わない。勝負所の帯は1試合に数回まで
+assert.ok(replays > 0 && replays / games.length <= 6, `リプレイの数 ${replays} / ${games.length}試合`);
+assert.ok(replayLost / Math.max(1, replayChecks) < 0.03, `リプレイで球が窓の外 ${replayLost} / ${replayChecks}`);
+assert.ok(clutches > 0 && clutches / games.length <= 8, `勝負所の数 ${clutches} / ${games.length}試合`);
 console.log(
-  `online-motion-check PASS（${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );

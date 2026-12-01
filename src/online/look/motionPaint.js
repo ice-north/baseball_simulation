@@ -12,7 +12,7 @@
 import { hash, rng } from './rng.js';
 import { shade } from './art.js';
 import { motionOf, sample, BASES, CONTACT, PITCH_RELEASE } from './playMotion.js';
-import { cameraTrack, cameraAt, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
+import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
 import { paintStadium, scoreboardRect } from './motionStadium.js';
@@ -633,10 +633,48 @@ function vignetteOf(ctx) {
  * @param ctx 画面の canvas（幅 `width` 画素。縦は 9/16）
  * @param stadium `stadiumOf` の返り値
  */
-export function paintFrame(ctx, stage, stadium, t, width) {
+/**
+ * リプレイのときの帯（左上の「REPLAY」と理由）と、絵の縁の暗い帯
+ */
+function paintReplayBadge(ctx, reason, t) {
+  ctx.save();
+  // 上下の帯（映画のような黒い縁）
+  ctx.fillStyle = 'rgba(2,6,23,0.55)';
+  ctx.fillRect(0, 0, VIEW_W, 22);
+  ctx.fillRect(0, VIEW_H - 22, VIEW_W, 22);
+  // 「REPLAY」の札（点滅する赤い丸）
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = Math.floor(t * 2) % 2 ? 'rgba(239,68,68,0.45)' : '#ef4444';
+  ctx.beginPath();
+  ctx.arc(16, 11, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '900 13px LookHead, sans-serif';
+  ctx.fillText('REPLAY', 26, 11.5);
+  if (reason) {
+    ctx.font = '700 11px LookJP, sans-serif';
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText(reason, 88, 11.5);
+  }
+  // ⚠ 下の帯は窓の下の釦（もう一度・×2）と重なるので、字は上の帯の右に置く
+  ctx.textAlign = 'right';
+  ctx.font = '700 11px LookJP, sans-serif';
+  ctx.fillStyle = 'rgba(248,250,252,0.8)';
+  ctx.fillText('スロー', VIEW_W - 12, 11.5);
+  ctx.restore();
+}
+
+/**
+ * 時間 t の1コマを描く。
+ * @param replay リプレイ（スロー）で描くなら理由の文字（`playCall.js` の `replayReasonOf`）。カメラを寄せ、帯を出す
+ */
+export function paintFrame(ctx, stage, stadium, t, width, { replay = null } = {}) {
   const { motion } = stage;
   const S = width / VIEW_W;
-  const cam = cameraAt(stage.camera, t);
+  // ⚠ リプレイのカメラは流すときに1度だけ作る（ふだんは作らない）
+  if (replay && !stage.replayCamera) stage.replayCamera = replayTrack(motion);
+  const cam = cameraAt(replay ? stage.replayCamera : stage.camera, t);
   // 強い当たりで画面が少しゆれる
   let shakeX = 0;
   let shakeY = 0;
@@ -694,4 +732,5 @@ export function paintFrame(ctx, stage, stadium, t, width) {
   paintNameTag(ctx, stage, cam, t);
   paintScorePops(ctx, stage, cam, t);
   paintMarks(ctx, stage, t);
+  if (replay) paintReplayBadge(ctx, replay, t);
 }

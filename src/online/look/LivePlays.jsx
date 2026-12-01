@@ -9,12 +9,16 @@
 // ⚠ 中継風（先方 Issue #17 の1段目）: 見出しはスコアボード（点・回・走者の菱形・BSO・投手の球数）、
 //    投手交代・代打のテロップ、打席に入るときの打者の紹介、長打の打球のデータ、チェンジのたびのラインスコア。
 //    結果の文と点は、動きが終わってから出す（先に出すと、見る前に結果が分かってしまう）。
+// ⚠ 2段目（#17）: 実況の一言・勝負所の帯・リプレイ（本塁打・勝ち越し・同点・好守のあとにスロー）。
+//    中身は `playCall.js`。どれも「動きで見る」のときだけ（打席速報の文はアプリの写し元なので変えない）。
+//    自動で次へ進むのは、リプレイまで終わってから（`rested`）。
 // ============================================================
 import React, { useEffect, useMemo, useState } from 'react';
 import { PlayField, TeamMark, PlayerFace } from './Art.jsx';
 import { liveScenes, highlightIndexes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
-import { basesBeforeOf } from './playMotion.js';
+import { basesBeforeOf, motionOf } from './playMotion.js';
+import { callOf, clutchOf, replayReasonOf } from './playCall.js';
 import { liveBoard, pitcherLine, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText } from './liveBoard.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
@@ -200,6 +204,9 @@ export default function LivePlays({ game, motion = false }) {
   const [speed, setSpeed] = useState(1);
   const [replay, setReplay] = useState(0);
   const [finished, setFinished] = useState(-1);
+  // リプレイ中の場面と、リプレイまで終わった場面（自動で次へ進む合図）
+  const [replaying, setReplaying] = useState(-1);
+  const [rested, setRested] = useState(-1);
   const order = useMemo(
     () => (only && highlights.length ? highlights : scenes.map((_, i) => i)),
     [only, highlights, scenes],
@@ -224,12 +231,18 @@ export default function LivePlays({ game, motion = false }) {
       return undefined;
     }
     // 動きで見るときは、いまの場面の動きが終わるまで待つ
-    if (motion && finished !== order[at]) return undefined;
+    if (motion && rested !== order[at]) return undefined;
     const timer = setTimeout(() => setIndex(order[at + 1]), motion ? MOTION_GAP_MS : AUTO_MS);
     return () => clearTimeout(timer);
-  }, [auto, at, order, motion, finished]);
+  }, [auto, at, order, motion, rested]);
   const now = order[at];
   const scene = scenes[now];
+  const beforeNow = scene ? basesBeforeOf(scenes, now) : 0;
+  // リプレイを流すか（本塁打・勝ち越し・同点・好守）。好守は動きの計算から決めるので、動きで見るときだけ
+  const replayReason = useMemo(
+    () => (motion && scene ? replayReasonOf(scene, motionOf(scene, beforeNow)) : null),
+    [motion, scene, beforeNow],
+  );
   // 三振の結果が出たら、S を3つ目まで灯してから消す（動きで見るのときだけ）
   const [strikeFlash, setStrikeFlash] = useState(-1);
   useEffect(() => {
@@ -241,7 +254,12 @@ export default function LivePlays({ game, motion = false }) {
   if (!scene) return <p className="online-muted">この試合の打席の記録はありません。</p>;
   // 動きで見る: 動きが終わるまでは、打席の前の点・アウト・塁を出す
   const revealed = !motion || finished === now;
-  const before = basesBeforeOf(scenes, now);
+  const before = beforeNow;
+  // 勝負所の帯（打席の前だけ。動きで見るときだけ）
+  const clutch = motion && !revealed ? clutchOf(scene, before) : null;
+  // 実況の一言（結果が出たら。動きで見るときだけ）
+  const call = motion && revealed ? callOf(scene) : null;
+  const inReplay = motion && replaying === now;
   // BSO: 投球の前は最後の1球の前のカウントと前のアウト。結果が出たら O を進め、B・S を消す
   //（打席速報＝動かない図のときは、カウントを残したまま O だけ進める）
   const bso = !revealed
@@ -266,7 +284,12 @@ export default function LivePlays({ game, motion = false }) {
     .slice(-4)
     .reverse();
   return (
-    <section className="online-live" data-motion={motion || undefined} aria-label={motion ? '動きで見る' : '打席速報'}>
+    <section
+      className="online-live"
+      data-motion={motion || undefined}
+      data-clutch={clutch ? 'on' : undefined}
+      aria-label={motion ? '動きで見る' : '打席速報'}
+    >
       <header className="online-live-bug">
         <span className="online-live-score">
           <TeamMark team={game.away} size={24} />
@@ -287,21 +310,58 @@ export default function LivePlays({ game, motion = false }) {
         </span>
       </header>
       {!revealed && <ChangeAlert change={board[now].change} />}
+      {clutch && (
+        <div className="online-live-clutch" role="status" data-testid="live-clutch">
+          <b>{clutch.head}</b>
+          {clutch.text}
+        </div>
+      )}
       <Board scene={scene} basesShown={shownBases} state={state} upcoming={!revealed} />
       {motion ? (
         <div className="online-motion">
-          <PlayMotion game={game} scene={scene} before={before} speed={speed} replayKey={replay} onDone={() => setFinished(now)} />
+          <PlayMotion
+            game={game}
+            scene={scene}
+            before={before}
+            speed={speed}
+            replayKey={replay}
+            replay={inReplay ? replayReason : null}
+            onDone={() => {
+              if (inReplay) {
+                setReplaying(-1);
+                setRested(now);
+                return;
+              }
+              setFinished(now);
+              // 本塁打・勝ち越し・好守は、結果を出したあとにスローでもう1度（リプレイ）
+              if (replayReason && rested !== now) setReplaying(now);
+              else setRested(now);
+            }}
+          />
           <div className="online-motion-tools">
             <button
               type="button"
               onClick={() => {
                 // もう一度: 結果を隠し直し、動きが終わるまで自動で次へ行かない
                 setFinished(-1);
+                setReplaying(-1);
+                setRested(-1);
                 setReplay((n) => n + 1);
               }}
             >
               ↻ もう一度
             </button>
+            {inReplay && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReplaying(-1);
+                  setRested(now);
+                }}
+              >
+                リプレイを飛ばす
+              </button>
+            )}
             <button type="button" aria-pressed={speed === 2} onClick={() => setSpeed(speed === 2 ? 1 : 2)}>
               ×2
             </button>
@@ -312,6 +372,12 @@ export default function LivePlays({ game, motion = false }) {
       )}
       {revealed ? (
         <div className="online-live-telop" data-tone={playTone(scene.code, scene.runs)}>
+          {/* 実況の一言（動きで見るときだけ） */}
+          {call && (
+            <em className="online-live-call" data-testid="live-call">
+              {call}
+            </em>
+          )}
           <strong>
             {scene.batter?.name ? `${scene.batter.name}　` : ''}
             {scene.phrase}
