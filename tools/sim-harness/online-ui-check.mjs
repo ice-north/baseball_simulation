@@ -136,15 +136,17 @@ try {
       `キャンプが1画面に収まっていない: ${JSON.stringify(fit)}`,
     );
     // ⚠ 表そのものが横に溢れていないこと（画面は収まっていても列が切れる）
-    assert.ok(
-      await page
-        .locator('.online-camp table')
-        .evaluate((el) => {
-          const box = el.closest('div') || el.parentElement;
-          return box.scrollWidth <= box.clientWidth + 1;
-        }),
-      'キャンプの表が横に溢れている',
-    );
+    // ⚠ 落ちたときは、どの列が広いかをログに出す（CI でときどき落ちるが手元では出にくい。2026-12-01）
+    const campWidth = await page.locator('.online-camp table').evaluate((el) => {
+      const box = el.closest('div') || el.parentElement;
+      const cols = [...el.querySelectorAll('thead th')].map((th) => `${th.innerText.trim()}:${Math.round(th.getBoundingClientRect().width)}`);
+      const wide = [...el.querySelectorAll('tbody td, tbody th')]
+        .map((td) => ({ w: Math.round(td.getBoundingClientRect().width), t: td.innerText.replace(/\s+/g, ' ').trim().slice(0, 30) }))
+        .sort((a, b) => b.w - a.w)
+        .slice(0, 5);
+      return { scroll: box.scrollWidth, client: box.clientWidth, view: innerWidth, table: Math.round(el.getBoundingClientRect().width), cols, wide };
+    });
+    assert.ok(campWidth.scroll <= campWidth.client + 1, `キャンプの表が横に溢れている: ${JSON.stringify(campWidth)}`);
     // ⚠ 表のセルから開いた選手の詳細が、セルの「折り返さない」を受け継がないこと。
     //    小窓をセルの中に描いていて、説明がはみ出していた（`dialogPortal.js`）
     await page.locator('.online-camp tbody th button').first().click();
