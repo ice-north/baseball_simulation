@@ -203,7 +203,7 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :androidApp:testDebugUnitTest --console=plain 2>&1 | tee /tmp/gradle-test.log && exit 0
-          if ! grep -qE 'Could not resolve|Could not GET|Could not download|status code 429|Too Many Requests' /tmp/gradle-test.log; then
+          if ! grep -qE 'Could not resolve|Could not GET|Could not download|Unable to resolve|Failed to fetch|android-all|status code 429|Too Many Requests|\b429\b' /tmp/gradle-test.log; then
             echo "検査が落ちた（依存の取得ではない）。やり直さない"
             exit 1
           fi
