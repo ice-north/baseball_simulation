@@ -3,8 +3,9 @@
 // 1打席ずつの「場面」にして、実況の1行（テロップ）を作る。
 //
 // ⚠ **表示専用**。行の形はサーバーの `inningPlaysOf`（`server/recordedStats.mjs`）:
-//    [打者の番号, 記号, 点, アウト, 塁（その行の後）, 守備位置, 向き, 飛距離, 角度]
-//    5つ目からは打席速報のために足したもの（版20）。前からある試合の行は4つまでなので、
+//    [打者の番号, 記号, 点, アウト, 塁（その行の後）, 守備位置, 向き, 飛距離, 角度, カウント]
+//    5つ目からは打席速報のために足したもの（版20）。10個目のカウント（最後の1球の前。ボール×10＋ストライク）は
+//    2026-12-01 から（打球の無い打席は打球の4つが null）。前からある試合の行は4つまでなので、
 //    その試合は打席速報を出さない（`hasLivePlays`）。打球の4つは打球が前へ飛んだ打席だけ、
 //    打席の外の行（「走」「刺」）は塁だけ。
 // ⚠ アプリ（`mobile/shared/.../LookPlay.kt`）に写してある。文を変えたら両方を直し、
@@ -172,7 +173,7 @@ export function liveScenes(game, short = (t) => t) {
     const team = game[offense];
     const players = game.teams?.[team] || [];
     let outs = 0;
-    rows.forEach(([index, code, runs, rowOuts, bases, pos, dir, dist, la]) => {
+    rows.forEach(([index, code, runs, rowOuts, bases, pos, dir, dist, la, count]) => {
       const before = { ...score };
       score[offense] += Number(runs) || 0;
       const outsBefore = outs;
@@ -191,6 +192,10 @@ export function liveScenes(game, short = (t) => t) {
         team,
         offense,
         batter: player ? { id: player.id ?? null, name: player.name || '' } : null,
+        // 投げている投手と、最後の1球の前のカウント（記録の10個目。2026-12-01 より前の試合は null）。
+        // どちらも「動きで見る」・打席速報の情報欄（`liveBoard.js`）だけが読む
+        pitcher: pitcher ? { id: pitcher.id ?? null, name: pitcher.name || '' } : null,
+        count: Number.isInteger(count) && count >= 0 ? { balls: Math.min(3, Math.floor(count / 10)), strikes: Math.min(2, count % 10) } : null,
         code,
         runs: Number(runs) || 0,
         outsBefore,
