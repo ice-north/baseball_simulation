@@ -55,6 +55,8 @@ const CHECKS = [
   // 高さと球種の噛み合い（高めの速球は振らせて当てさせない・低めの速球は手が出ない）
   { name: 'pitch-height-check', group: 'quick', slow: 1 },
   { name: 'doc-check', group: 'quick', slow: 1 },
+  // アプリが写している Web 版のファイルが android.yml の paths に入っているか（足し忘れで写しが古いまま残った）
+  { name: 'app-paths-check', group: 'quick', slow: 1 },
   // 社会人・独立の最初の名簿に投手が4人以上いるか（投手0人で試合が壊れた）
   { name: 'corporate-roster-check', group: 'quick', slow: 1 },
   { name: 'online-config-check', group: 'quick', online: true, slow: 1 },

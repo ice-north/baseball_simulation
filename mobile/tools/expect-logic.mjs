@@ -92,12 +92,13 @@ const relief = (() => {
 const field = view.lineup.battingOrder.filter((e) => e.position !== 'pitcher');
 const inOrder = new Set(view.lineup.battingOrder.map((e) => e.playerId));
 const restBench = roster.filter((p) => !inOrder.has(p.id));
-const restCase = (levels, leaving = null) => {
+const restCase = (levels, leaving = null, restAt = undefined, benchFatigue = null) => {
   const starters = field.map((e, i) => ({
     player: { ...roster.find((p) => p.id === e.playerId), fatigue: levels[i] ?? 0 },
     position: e.position,
   }));
-  const plan = planRest(starters, restBench, leaving);
+  const bench = benchFatigue == null ? restBench : restBench.map((p) => ({ ...p, fatigue: benchFatigue }));
+  const plan = planRest(starters, bench, leaving, restAt);
   return plan && { resting: plan.resting, assign: Object.fromEntries([...plan.assign].map(([id, pos]) => [String(id), pos])) };
 };
 const restPlans = [];
@@ -110,6 +111,15 @@ const restPlansTwoWay = [];
 for (let i = 0; i < field.length; i += 1)
   for (let j = 0; j < field.length; j += 1)
     if (i !== j) restPlansTwoWay.push(restCase(field.map((_, k) => (k === j ? 100 : 0)), field[i].playerId));
+// 球団の休ませる目安（`restAt`）を変えた場面。⚠ 既定の目安だけで比べていたので、目安を足した直し
+// （#106: 目安より疲れた控えとは入れ替えない）がアプリに写っていないのを見逃した。
+// 目安 30・50・60・100 ×（先頭の野手が目安+2・全員が目安+2）×控えの疲労（0・目安-5・目安+8・そのまま）
+const restAtLevels = [30, 50, 60, 100];
+const restPlansRestAt = [];
+for (const restAt of restAtLevels)
+  for (const who of ['one', 'all'])
+    for (const bench of [0, restAt - 5, restAt + 8, null])
+      restPlansRestAt.push(restCase(field.map((_, k) => (who === 'all' || k === 0 ? restAt + 2 : 0)), null, restAt, bench));
 // 相手に与えるメリット（`tradeMerit.js`）。名簿を偶数番と奇数番の2球団に分け、偶数番を相手、奇数番を自球団とする。
 // 出す選手の組（野手1人・投手1人・野手2人・投手2人・捕手）と、相手が出す選手（無し・1人・2人）の組み合わせ
 const meritTheirs = roster.filter((_, i) => i % 2 === 0);
@@ -151,5 +161,5 @@ for (const give of givingGives)
       values: givingTradeValues(after, give, priceOf),
     });
   }
-const text = JSON.stringify({ restPlans, restPlansTwoWay, camp, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving });
+const text = JSON.stringify({ restPlans, restPlansTwoWay, restPlansRestAt, camp, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving });
 emitExpected(text, { script: 'expect-logic.mjs', file: 'logic-expected.json', also: 'アプリの共通部も揃えること' });

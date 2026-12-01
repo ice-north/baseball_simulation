@@ -220,6 +220,21 @@ class LogicTest {
             null,
             30,
         )
+        // 目安を変えた場面を Web 版の答えと比べる（組み合わせは expect-logic.mjs の restPlansRestAt と同じ）
+        val atCases = mutableListOf<RestPlan.Result?>()
+        for (restAt in listOf(30, 50, 60, 100)) for (who in listOf("one", "all")) for (b in listOf<Int?>(0, restAt - 5, restAt + 8, null)) {
+            val lv = field.indices.map { if (who == "all" || it == 0) restAt + 2 else 0 }
+            atCases += RestPlan.plan(
+                field.mapIndexed { i, e ->
+                    val p = typed.roster.first { it.id == e.at("playerId").long() }
+                    RestPlan.Starter(p.copy(fatigue = lv[i]), e.at("position").str()!!)
+                },
+                if (b == null) bench else bench.map { it.copy(fatigue = b) },
+                null,
+                restAt,
+            )
+        }
+        compare("restPlansRestAt", expected.at("restPlansRestAt").list(), atCases)
         assertEquals(null, withBench(38), "目安30で、先発より疲れた控えと入れ替えた")
         assertNotNull(withBench(10), "目安30で、疲れの抜けた控えが居るのに休ませない")
     }
