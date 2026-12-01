@@ -760,10 +760,12 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
     recentGames: ownRecentGames(l.season.schedule, member.teamName, 5, l),
     // ⚠ 並べ方は `upcomingGames` が正本（日付順・自球団を必ず含む）。
     //    先発予定はその上に重ねるだけにする
+    // ⚠ 先発予定の今季成績も重ねる（2026-12-01 いしだ「自チーム以外の対戦カードの先発投手成績も表示して」。
+    //    ホームの今日の一戦の札が、ほかの試合の先発にも顔と「〇勝〇敗 防〇」を出す。`look/todayGame.js` の `otherStarters`）
     upcoming: withStarters(
       upcomingGames(l.season.schedule, member.teamName),
       l.game.teams,
-      null,
+      seasonStatsOf,
       pickContext,
     ),
     // 予告先発を選ぶ画面（ローテのページ）。この先の試合と、確定までのターン数

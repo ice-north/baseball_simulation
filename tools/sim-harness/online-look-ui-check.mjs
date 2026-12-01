@@ -95,7 +95,7 @@ await withDeadline(
       await p.locator('.online-today-game').first().waitFor();
       assert.equal(await p.locator('.online-today-game').count(), 1, '今日の一戦の札が1枚でない');
       assert.equal(await p.locator('.online-today-others, .online-today-other').count(), 0, 'ほかの試合の小さい札が残っている');
-      assert.match(await p.locator('.online-today-game > header strong').textContent(), /^(今日|次)の一戦/, '1枚目が自分の試合でない');
+      assert.match(await p.locator('.online-today-page:not(.is-leaving) > header strong').textContent(), /^(今日|次)の一戦/, '1枚目が自分の試合でない');
       await context.close();
       for (const name of Object.keys(fontLoads)) delete fontLoads[name];
     }
@@ -163,27 +163,37 @@ await withDeadline(
       assert.ok((await today.boundingBox()).height <= 230, `今日の一戦の札が縦に長い: ${(await today.boundingBox()).height}px`);
       // ⚠ **札は1枚で、中身が 自分の試合 → 同じ日のほかの試合 → … と切り替わる**（2026-11-28。
       //    前は札の下に、ほかの試合を小さい札で重ねてめくっていたが、球団と先発を2回並べていた）
-      const sides = () => today.locator('.online-today-vs .online-today-side strong').allTextContents();
-      const cta = today.locator('.online-today-cta:not(.is-empty)');
+      // ⚠ 切り替えのときは前の1枚を上に重ねてめくる（`.is-leaving`。2026-12-01）。見るのは下の今の1枚だけ
+      const page = today.locator('.online-today-page:not(.is-leaving)');
+      const sides = () => page.locator('.online-today-vs .online-today-side strong').allTextContents();
+      const cta = page.locator('.online-today-cta:not(.is-empty)');
       const dots = today.locator('.online-today-dots button');
       assert.ok((await dots.count()) >= 2, `切り替える試合が ${await dots.count()} 件`);
-      assert.match(await today.locator('> header strong').textContent(), /^(今日|次)の一戦/, '1枚目が自分の試合でない');
+      assert.match(await page.locator('> header strong').textContent(), /^(今日|次)の一戦/, '1枚目が自分の試合でない');
       assert.equal(await cta.count(), 1, '自分の試合に「スタメンを見る」が無い');
       const ownSides = await sides();
       const ownHeight = (await today.boundingBox()).height;
-      // 点を押すとその試合へ。ほかの試合では顔と「スタメンを見る」を出さない（名前しか無い）
+      // 点を押すとその試合へ。ほかの試合も先発の顔と今季成績を出す（2026-12-01。「スタメンを見る」は自分の試合だけ）
       await dots.nth(1).click();
+      // めくる1枚が重なって、上へめくれて消える（動きを減らす設定でなければ）
+      await today.locator('.online-today-page.is-leaving').waitFor();
+      await today.locator('.online-today-page.is-leaving').waitFor({ state: 'detached' });
       assert.notDeepEqual(await sides(), ownSides, '点を押しても試合が切り替わらない');
-      assert.match(await today.locator('> header strong').textContent(), /^ほかの試合/, '2枚目がほかの試合でない');
+      assert.match(await page.locator('> header strong').textContent(), /^ほかの試合/, '2枚目がほかの試合でない');
       assert.equal(await cta.count(), 0, 'ほかの試合に「スタメンを見る」が出ている');
-      assert.equal(await today.locator('.online-today-starter .online-face').count(), 0, 'ほかの試合に先発の顔が出ている');
+      assert.equal(await page.locator('.online-today-starter .online-face').count(), 2, 'ほかの試合の先発に顔が無い');
+      assert.equal(
+        (await page.locator('.online-today-starter span').allTextContents()).filter((t) => /\d+勝\d+敗 防/.test(t)).length,
+        2,
+        'ほかの試合の先発に今季成績が無い',
+      );
       // 切り替えても札の高さは変わらない（変わると下の画面が数秒ごとに上下に揺れる）
       assert.equal((await today.boundingBox()).height, ownHeight, '切り替えると札の高さが変わる');
       // 乗せていないと数秒ごとに次の試合へ進む
       await p.mouse.move(0, 0);
       const second = JSON.stringify(await sides());
       await p.waitForFunction(
-        (text) => JSON.stringify([...document.querySelectorAll('.online-today-vs .online-today-side strong')].map((e) => e.textContent)) !== text,
+        (text) => JSON.stringify([...document.querySelectorAll('.online-today-page:not(.is-leaving) .online-today-vs .online-today-side strong')].map((e) => e.textContent)) !== text,
         second,
         { timeout: 9000 },
       );
