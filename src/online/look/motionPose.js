@@ -137,7 +137,7 @@ function runnerPose(motion, r, t, ball) {
       if (b.bunt) return { pos, alpha, pose: { kind: 'bunt', u: clamp01((t - (PITCH_RELEASE - 0.3)) / 0.3), face: [0.2, -1], mirror } };
       if (b.hbp && t >= CONTACT) return { pos, alpha, pose: { kind: 'flinch', u: clamp01((t - CONTACT) / 0.3), face: [-0.6, 0.6], mirror } };
       if (r.outAt != null && r.track.length < 2 && t > r.outAt + 0.45) return { pos, alpha, pose: { kind: 'slump', face: [0.5, 0.6], bat: true, mirror } };
-      return { pos, alpha, pose: { kind: 'bat', t, swingAt: b.swingAt, face: [0.85, -0.4], mirror } };
+      return { pos, alpha, pose: { kind: 'bat', t, swingAt: b.swingAt, whiff: !!b.whiff, face: [0.85, -0.4], mirror } };
     }
   }
   const face = v.speed > 0.6 ? screenDir(v.from, v.to) : null;

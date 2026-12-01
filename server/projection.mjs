@@ -72,6 +72,7 @@ import { canPickStarters, starterContext, ownGamesByDate } from './starterPicks.
 import { exhibitionsView } from './exhibition.mjs';
 import { proWatchList } from './proDraft.mjs';
 import { tryoutInterest, tryoutPickOrder } from '../src/online/tryoutPlan.js';
+import { situationalBefore } from '../src/online/look/situational.js';
 
 /** 指導者のキャンプの案を画面に渡す形に（メイン練習は `main`、覚えさせる的 `aims` は渡さない） */
 const suggestedCamp = (plan) => {
@@ -1214,6 +1215,10 @@ export function projectGameInfo(bundle, userId, id, year) {
   const game = storedGame(l, id, year);
   requireOnline(game, '試合記録が見つかりません', 404);
   const result = structuredClone(slimGame(game));
+  // 状況の数字（「動きで見る」の得点圏打率・この投手との対戦。先方 Issue #17）。その年の前の試合をさかのぼって数える
+  //（保存はしない。`src/online/look/situational.js`）
+  const situational = situationalBefore(l.records?.seasons?.[year]?.games, game);
+  if (situational) result.situational = situational;
   if (result.replay?.appliedPlans) {
     const ownTeam = l.members.find((m) => m.userId === userId).teamName;
     result.replay.appliedPlan = result.replay.appliedPlans[ownTeam] || null;
