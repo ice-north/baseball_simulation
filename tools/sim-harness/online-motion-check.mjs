@@ -12,9 +12,9 @@
 //   - カメラが世界の絵からはみ出さず、生きている球がいつも窓の中にある
 //   - どの時間でも、全員の姿勢（体の点）が数になる
 import assert from 'node:assert/strict';
-import { assignRunners, motionOf, basesBeforeOf, sample, PITCH_RELEASE, PITCH_FORMS } from '../../src/online/look/playMotion.js';
+import { assignRunners, motionOf, basesBeforeOf, sample, PITCH_RELEASE, PITCH_FORMS, CONTACT } from '../../src/online/look/playMotion.js';
 import { liveScenes } from '../../src/online/look/playByPlay.js';
-import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from '../../src/online/look/motionCamera.js';
+import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M, figureM } from '../../src/online/look/motionCamera.js';
 import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
 import { actorsAt } from '../../src/online/look/motionPose.js';
@@ -148,6 +148,7 @@ let scenes = 0;
 let matched = 0;
 let ballChecks = 0;
 let ballLost = 0;
+let pitchChecks = 0;
 let replays = 0;
 let replayChecks = 0;
 let replayLost = 0;
@@ -224,6 +225,15 @@ for (const game of games) {
       const hw = VIEW_W / 2 / zoom;
       const hh = VIEW_H / 2 / zoom;
       assert.ok(x >= hw - 1e-6 && x <= WORLD_W - hw + 1e-6 && y >= hh - 1e-6 && y <= WORLD_H - hh + 1e-6, `カメラが絵の外: ${where}`);
+    }
+    // 投球の場面（打つまで）は守る9人が足から頭まで窓に収まる（先方 Issue #21）
+    for (let t = 0; t < CONTACT; t += 0.1) {
+      const cam = cameraAt(track, t);
+      for (let f = 1; f <= 9; f++) {
+        const [fx, fy] = sample(m.fielders[f], t);
+        assert.ok(ballInView(cam, [fx, fy, 0]) && ballInView(cam, [fx, fy, figureM(fy)]), `投球の場面で野手 ${f} が窓の外: ${where} ${t.toFixed(1)}`);
+      }
+      pitchChecks++;
     }
     for (let t = 0; t <= m.duration; t += 0.1) {
       const { ball } = poisAt(m, t);
@@ -467,5 +477,5 @@ assert.ok(replays > 0 && replays / games.length <= 6, `リプレイの数 ${repl
 assert.ok(replayLost / Math.max(1, replayChecks) < 0.03, `リプレイで球が窓の外 ${replayLost} / ${replayChecks}`);
 assert.ok(clutches > 0 && clutches / games.length <= 8, `勝負所の数 ${clutches} / ${games.length}試合`);
 console.log(
-  `online-motion-check PASS（リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );

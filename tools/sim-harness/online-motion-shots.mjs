@@ -1,6 +1,6 @@
 // 「動きで見る」の画面を PC とスマホの幅で撮る（見た目を直す前と後を並べるため。検査ではない）。
 //   npm run build && node tools/sim-harness/online-motion-shots.mjs <出す所> [名前の頭]
-// 撮るもの: 投球の前（打者の紹介）・結果のあと（結果の帯と流れ）・投球の瞬間の絵（canvas だけ）。
+// 撮るもの: 投球の前（打者の紹介）・結果のあと（結果の帯と流れ）・小窓全体・試合終了（最後の打席）。
 // ⚠ 配布HTML（dist/index.html）を開く（`online-look-ui-check` と同じ作り。サーバー不要）
 import { mkdir, readFile } from 'node:fs/promises';
 import { launchBrowser, distHtml } from './lib/browser.mjs';
@@ -55,6 +55,12 @@ for (const [name, options] of [
   await motion.screenshot({ path: `${out}/${prefix}-${name}-result.png` });
   // 小窓全体（PC の下の余白を見る）
   await p.screenshot({ path: `${out}/${prefix}-${name}-page.png` });
+  // 最後の打席（試合終了のまとめ）
+  const next = motion.getByRole('button', { name: '次の打席 ▶' });
+  for (let i = 0; i < 200 && (await next.isEnabled()); i++) await next.click();
+  await p.locator('[data-testid="live-final"]').waitFor({ timeout: 30000 });
+  await p.waitForTimeout(600);
+  await motion.screenshot({ path: `${out}/${prefix}-${name}-final.png` });
   await context.close();
 }
 await browser.close();

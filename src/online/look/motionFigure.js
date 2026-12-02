@@ -547,10 +547,10 @@ export function drawFigure(ctx, x, y, h, kit, pose, opt = {}) {
   const { fx, fz } = b;
   const side = Math.abs(fx);
   const front = fz >= 0;
-  // 影（倒れているときは体の下に長く）
+  // 足もとの影（倒れているときは体の下に長く。照明の下で芝に負けない濃さ。先方 Issue #21）
   const lying = Math.min(1, Math.abs(b.tilt) / 1.1);
   ctx.save();
-  ctx.globalAlpha = alpha * 0.32;
+  ctx.globalAlpha = alpha * 0.42;
   ctx.fillStyle = '#000000';
   ctx.beginPath();
   ctx.ellipse(x + Math.sin(b.tilt) * h * 0.4, y + h * 0.015, h * (0.19 + 0.25 * lying), h * (0.055 + 0.01 * lying), 0, 0, Math.PI * 2);
