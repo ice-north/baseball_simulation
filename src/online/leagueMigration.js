@@ -8,6 +8,7 @@ import { withSeededRandom, hashSeed } from '../game/rng.js';
 import {
   ONLINE_SCHEMA,
   ONLINE_ENGINE_VERSION,
+  engineRank,
   isCurrent,
   requireOnline,
   phaseDeadlineAt,
@@ -393,11 +394,20 @@ export function migrationState(league, options) {
   const { steps, oldest, target } = withDefaults(options);
   if (!league) return { state: 'none' };
   if (isCurrent(league, target)) return { state: 'current' };
-  if (league.engineVersion !== ONLINE_ENGINE_VERSION)
-    return {
-      state: 'blocked',
-      reason: '試合の計算方法が変わっています。リーグを作り直してください',
-    };
+  // 計算の版: 古い番号なら移行で書き換えるだけ（計算は次の試合から新しい方法になる）。
+  //   新しい番号（新しいサーバーが書いた）・読めない名前は触らない
+  if (league.engineVersion !== ONLINE_ENGINE_VERSION) {
+    const saved = engineRank(league.engineVersion);
+    const now = engineRank(ONLINE_ENGINE_VERSION);
+    if (!(saved < now))
+      return {
+        state: 'blocked',
+        reason:
+          saved > now
+            ? 'サーバーより新しい計算方法で保存されています。先にサーバーを更新してください'
+            : '試合の計算方法が読み取れません。リーグを作り直してください',
+      };
+  }
   if (!Number.isInteger(league.schema))
     return { state: 'blocked', reason: '保存の版が読み取れません' };
   if (league.schema > target)
@@ -414,6 +424,7 @@ export function migrationState(league, options) {
   return {
     state: 'migratable',
     steps: steps.filter((s) => s.from >= league.schema),
+    engine: league.engineVersion !== ONLINE_ENGINE_VERSION,
   };
 }
 
@@ -433,6 +444,10 @@ export function migrateLeague(league, options) {
     step.apply(league, { now });
     league.schema = step.to;
     applied.push(`${step.from}→${step.to} ${step.note}`);
+  }
+  if (info.engine) {
+    applied.push(`計算の版 ${league.engineVersion}→${ONLINE_ENGINE_VERSION}`);
+    league.engineVersion = ONLINE_ENGINE_VERSION;
   }
   requireOnline(
     isCurrent(league, target),
