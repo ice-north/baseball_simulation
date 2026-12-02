@@ -12,9 +12,9 @@
 //   - カメラが世界の絵からはみ出さず、生きている球がいつも窓の中にある
 //   - どの時間でも、全員の姿勢（体の点）が数になる
 import assert from 'node:assert/strict';
-import { assignRunners, motionOf, basesBeforeOf, sample } from '../../src/online/look/playMotion.js';
+import { assignRunners, motionOf, basesBeforeOf, sample, PITCH_RELEASE, PITCH_FORMS } from '../../src/online/look/playMotion.js';
 import { liveScenes } from '../../src/online/look/playByPlay.js';
-import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H } from '../../src/online/look/motionCamera.js';
+import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from '../../src/online/look/motionCamera.js';
 import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
 import { actorsAt } from '../../src/online/look/motionPose.js';
@@ -365,6 +365,53 @@ assert.ok(rate >= 0.99, `記録と合う走者の割り当てが少ない（${(r
   // 記録に利き手の無い古い試合は右打者・右投手
   const old = liveScenes({ away: 'A', home: 'H', teams: { A: [{ id: 1, name: 'x' }] }, plays: { '1t': [[0, '振', 0, 1, 0]] } });
   assert.deepEqual([old[0].batterBats, old[0].pitcherThrows], ['R', 'R']);
+}
+
+// ④ 投げ方（要望 #20）: 4つの投げ方×左右の投げる手で、姿勢が数になる・球が窓から出ない・手を離れる高さの順・
+//    手を離れる瞬間の球と手の先が近い。記録に投げ方が無い古い試合はスリークォーターと同じ動き
+{
+  const FORMS = ['overhand', 'threeQuarter', 'sidearm', 'submarine'];
+  const base = { inning: 1, half: 't', offense: 'away', team: 'A', batter: { id: 1, name: 'x' }, outsBefore: 0, outs: 0, runs: 0, basesAfter: 1, batted: { pos: 8, dir: 4, dist: 70, la: 12 }, code: '安', scoreBefore: { away: 0, home: 0 }, score: { away: 0, home: 0 }, batterBats: 'R' };
+  const heights = [];
+  for (const form of FORMS)
+    for (const throws of ['L', 'R'])
+      for (const code of ['安', '振', '四']) {
+        const scene = { ...base, code, batted: code === '安' ? base.batted : null, basesAfter: code === '振' ? 0 : 1, outs: code === '振' ? 1 : 0, pitcherThrows: throws, pitcherForm: form };
+        const m = motionOf(scene, 0);
+        const where = `${form} ${throws} ${code}`;
+        assert.equal(m.form, form, `動きに投げ方が載らない: ${where}`);
+        const at = m.ball.find((r) => r[0] >= PITCH_RELEASE - 0.02);
+        if (code === '安' && throws === 'L') heights.push(at[3]);
+        assert.ok(Math.abs(at[3] - PITCH_FORMS[form].z) < 1e-9, `手を離れる高さが表と違う: ${where}`);
+        const track = cameraTrack(m);
+        for (let t = 0; t <= m.duration; t += 0.05) {
+          const { ball } = poisAt(m, t);
+          if (ball) assert.ok(ballInView(cameraAt(track, t), ball), `球が窓の外: ${where} ${t.toFixed(2)}`);
+          for (const a of actorsAt(m, t, { offenseHome: false })) {
+            const body = skeleton(a.pose);
+            for (const key of ['hip', 'sh', 'head', 'handA', 'handB', 'footA', 'footB'])
+              assert.ok(body[key].every(Number.isFinite), `姿勢が数でない: ${where} ${a.key} ${key}`);
+          }
+        }
+        // 手を離れる瞬間の投げる手の先（人形は左投げの形。右投げは描くときに左右を返す）と球
+        const pitcher = actorsAt(m, PITCH_RELEASE - 0.02, { offenseHome: false }).find((a) => a.pose.kind === 'pitch');
+        const hand = skeleton(pitcher.pose).handB;
+        // 人形の x は投げる手の側が +（右投げは描くときに返す）。球の横は投げる手の側へ `side`
+        assert.ok(Math.abs(at[1] - (throws === 'L' ? 1 : -1) * PITCH_FORMS[form].side) < 1e-9, `手を離れる横の位置が表と違う: ${where}`);
+        assert.ok(Math.abs(hand[1] * FIGURE_M - at[3]) < 0.25 && Math.abs(hand[0] * FIGURE_M - PITCH_FORMS[form].side) < 0.25, `手の先と球がずれる: ${where} 手${hand.map((v) => (v * FIGURE_M).toFixed(2))} 球${at[3].toFixed(2)}`);
+      }
+  for (let k = 1; k < heights.length; k++) assert.ok(heights[k - 1] > heights[k], `手を離れる高さの順がオーバー > スリークォーター > サイド > アンダーでない: ${heights}`);
+  // 記録に投げ方が無い古い試合はスリークォーター
+  const old = motionOf({ ...base, pitcherThrows: 'R' }, 0);
+  const tq = motionOf({ ...base, pitcherThrows: 'R', pitcherForm: 'threeQuarter' }, 0);
+  assert.deepEqual(old.ball, tq.ball);
+  assert.equal(old.form, 'threeQuarter');
+  // 記録の短い印から場面へ
+  const recorded = liveScenes({ away: 'A', home: 'H', teams: { A: [{ id: 1, name: 'x' }], H: [{ id: 2, name: 'p', form: 'UN', pitching: { inningsPitched: 1, battersFaced: 1 } }] }, plays: { '1t': [[0, '振', 0, 1, 0]] } });
+  assert.equal(recorded[0].pitcherForm, 'submarine');
+  const unrecorded = liveScenes({ away: 'A', home: 'H', teams: { A: [{ id: 1, name: 'x' }], H: [{ id: 2, name: 'p', pitching: { inningsPitched: 1, battersFaced: 1 } }] }, plays: { '1t': [[0, '振', 0, 1, 0]] } });
+  assert.equal(unrecorded[0].pitcherForm, 'threeQuarter');
+  console.log(`  投げ方: 手を離れる高さ ${heights.map((h) => h.toFixed(1)).join(' > ')}`);
 }
 
 // ③ 状況の数字（得点圏打率・この投手との対戦）と、今季N号・試合終了のまとめ（要望 #17 の3段目）

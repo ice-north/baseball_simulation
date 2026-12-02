@@ -131,6 +131,9 @@ function situationText(scene, short, last) {
  * @returns `[{ inning, half, team, offense, batter, code, runs, outsBefore, outs, basesAfter,
  *            batted, scoreBefore, score, phrase, situation }]`（`basesAfter` は記録の無い行で null）
  */
+/** 記録の投げ方の短い印（`server/recordedStats.mjs` の `pitchFormOf`。`FORM_CODE` と同じ）→ 投げ方 */
+const PITCH_FORM_OF_CODE = { OV: 'overhand', SD: 'sidearm', UN: 'submarine' };
+
 /**
  * 守る側の投手の並び（登板の順）と、それぞれが相手にした打者の数。「動きで見る」の投げる手を決める。
  * ⚠ 打席の記録に投手は無い。先発（最初の交代で退いた投手。交代が無ければ投げた1人）から交代の順に並べ、
@@ -186,6 +189,9 @@ export function liveScenes(game, short = (t) => t) {
       if (code !== '走' && code !== '刺') mound[defense].used += 1;
       scenes.push({
         pitcherThrows: throws,
+        // 投げ方（記録の短い印 → 'overhand' | 'threeQuarter' | 'sidearm' | 'submarine'。記録に無い古い試合・スリークォーターは
+        // 書いていないので threeQuarter。「動きで見る」だけが読む。先方 Issue #20）
+        pitcherForm: PITCH_FORM_OF_CODE[pitcher?.form] || 'threeQuarter',
         batterBats: batterSide(player, throws),
         inning,
         half,

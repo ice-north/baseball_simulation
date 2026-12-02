@@ -26,6 +26,7 @@ import { situationalAt, rispText, vsText } from './situational.js';
 import { liveBoard, pitcherLine, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText } from './liveBoard.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
+import { FORM_SHORT } from '../../utils/constants.js';
 
 const AUTO_MS = 1800;
 /** 動きで見るとき、動きが終わってから次の打席までの間 */
@@ -86,6 +87,9 @@ function KBoard({ ks }) {
 function Board({ scene, state, upcoming, basesShown }) {
   const runners = [1, 2, 3].filter((b) => state.runners[b] || (basesShown & (1 << (b - 1))));
   const era = seasonEraText(scene.pitcher?.season);
+  // 投げ方（「右サイド」「左アンダー」。先方 Issue #20）。いちばん多いスリークォーターは記録に書かない（古い試合と
+  // 見分けられない）ので出さない
+  const form = scene.pitcherForm && scene.pitcherForm !== 'threeQuarter' ? `${scene.pitcherThrows === 'L' ? '左' : '右'}${FORM_SHORT[scene.pitcherForm]}` : '';
   const season = seasonBatText(scene.batter?.season);
   const order = orderText(scene.batter);
   return (
@@ -94,6 +98,11 @@ function Board({ scene, state, upcoming, basesShown }) {
         <p>
           <span>投手</span>
           <strong>{scene.pitcher.name}</strong>
+          {form && (
+            <em className="online-live-order" data-testid="live-pitch-form">
+              {form}
+            </em>
+          )}
           {era && <em className="online-live-season">{era}</em>}
           <small>{pitcherLine(state.pitcher)}</small>
           <KBoard ks={state.pitcher?.ks} />

@@ -34,6 +34,16 @@ const THROW_SPEED = 32;
 const RELAY_OVER = 60;
 /** 投手が球を離す時（その前は振りかぶり） */
 export const PITCH_RELEASE = 0.9;
+/**
+ * 投げ方ごとの、球が手を離れる所（`side` 腕の側へ m・`z` 高さ m）と、捕手までの弧の高さ（`peak`）。先方 Issue #20。
+ * ⚠ 投げる姿勢（`motionFigure.js` の `case 'pitch'`）は、手を離れる瞬間の手の先をここに合わせる
+ */
+export const PITCH_FORMS = {
+  overhand: { side: 0.25, z: 2.1, peak: 0.15 },
+  threeQuarter: { side: 0.35, z: 1.9, peak: 0.25 },
+  sidearm: { side: 0.6, z: 1.3, peak: 0.3 },
+  submarine: { side: 0.5, z: 0.5, peak: 0.6 },
+};
 /** 球が本塁に来る時 */
 export const CONTACT = 1.3;
 
@@ -355,15 +365,18 @@ export function motionOf(scene, before = 0) {
   // 投げる手の側（左投げは画面の右 +1、右投げは左 -1）と打者の側（右打者は三塁側＝画面の左 -1）
   const arm = scene.pitcherThrows === 'L' ? 1 : -1;
   const box = scene.batterBats === 'L' ? 1 : -1;
-  const release = [0.35 * arm, mound[1] - 1.5];
+  // 球が手を離れる所（投げ方ごと。`PITCH_FORMS`。記録に無い古い試合はスリークォーター）
+  const form = PITCH_FORMS[scene.pitcherForm] || PITCH_FORMS.threeQuarter;
+  const release = [form.side * arm, mound[1] - 1.5];
   // 四球は外へ外れる球（打者から離れる側）、死球は打者へ
   const pitchTo = code === '四' ? [-0.85 * box, 0.2] : code === '死' ? [0.95 * box, 0.5] : plate;
   // 球: 投手の手の中 → 投球
-  const ball = [[0, mound[0] + 0.3 * arm, mound[1], 1.3], [PITCH_RELEASE - 0.02, release[0], release[1], 1.9]];
+  const ball = [[0, mound[0] + 0.3 * arm, mound[1], 1.3], [PITCH_RELEASE - 0.02, release[0], release[1], form.z]];
   // 三振は空振り（記録の無い古い試合も）か見逃し（`scene.swung === false`）。空振りは低めに落ちる球をバットが上から切る
   const whiff = code === '振' && scene.swung !== false;
   const looking = code === '振' && scene.swung === false;
-  ball.push(...flightTrack(release, pitchTo, PITCH_RELEASE, CONTACT - PITCH_RELEASE, 0.25, 1.9, code === '死' ? 1.25 : whiff ? 0.42 : 0.9, 6));
+  // アンダーは弧を大きく（下から浮き上がって見える）、オーバーは小さく（上から角度を付けて）
+  ball.push(...flightTrack(release, pitchTo, PITCH_RELEASE, CONTACT - PITCH_RELEASE, form.peak, form.z, code === '死' ? 1.25 : whiff ? 0.42 : 0.9, 6));
   let tAfter = CONTACT;
   /** 刺す走者と時間（送球が着いたとき） */
   const outsAt = new Map();
@@ -1026,6 +1039,8 @@ export function motionOf(scene, before = 0) {
     batter: hasBatter ? { swingAt, bunt, walk: code === '四', hbp: code === '死', whiff } : null,
     // 打席の左右と投げる手（'L' | 'R'。`playByPlay.js` の `liveScenes`。記録に無い古い試合は右）
     hands: { bats: scene.batterBats === 'L' ? 'L' : 'R', throws: scene.pitcherThrows === 'L' ? 'L' : 'R' },
+    // 投げ方（'overhand' | 'threeQuarter' | 'sidearm' | 'submarine'。投げる姿勢 `motionFigure.js` が読む）
+    form: PITCH_FORMS[scene.pitcherForm] ? scene.pitcherForm : 'threeQuarter',
     acts,
     events,
     marks,

@@ -9,7 +9,21 @@
 // ⚠ ほかのゲームの絵・形は写さない（このゲームの顔（丸顔のデフォルメ）に合わせた自前の形）。
 // ============================================================
 import { shade } from './art.js';
-import { PITCH_RELEASE } from './playMotion.js';
+import { PITCH_RELEASE, PITCH_FORMS } from './playMotion.js';
+import { FIGURE_M } from './motionCamera.js';
+
+/**
+ * 投げ方ごとの腕の通り道と体（先方 Issue #20）。左投げの形（投げる手が画面の右 +x）で、右投げは `mirror` で返す。
+ * `back` 引いた所・`top` 腕の通り道のいちばん外（曲線の引っぱり）・`down` 振り終わり。y は肩（`sh`）か腰（`hip`）からの高さ、
+ * `abs` の付いた y は足もとからの高さ。手を離れる所（`out`）は球の表（`PITCH_FORMS`）から作り、球と手の先をそろえる。
+ * `lean` 肩を横へ倒す量（サイドは腕と逆へ）、`sink` 踏み出しで腰を落とす量（アンダーは深く沈む）、`stride` 踏み出しの幅
+ */
+const PITCH_ARMS = {
+  overhand: { back: [0.2, 'sh', 0.18], top: [0.04, 'sh', 0.46], down: [-0.06, 'hip', -0.16], follow: [-0.1, 'sh', 0.05], lean: 0.01, sink: 0, stride: 0.14 },
+  threeQuarter: { back: [0.27, 'sh', 0.1], top: [0.15, 'sh', 0.36], down: [-0.15, 'hip', -0.1], follow: [-0.16, 'sh', 0], lean: 0, sink: 0, stride: 0.14 },
+  sidearm: { back: [0.3, 'sh', 0], top: [0.4, 'sh', -0.04], down: [-0.24, 'sh', -0.16], follow: [-0.06, 'sh', -0.12], lean: -0.07, sink: 0.1, stride: 0.16 },
+  submarine: { back: [0.24, 'sh', 0.04], top: [0.3, 'abs', 0.04], down: [-0.06, 'sh', 0.22], follow: [0.02, 'sh', -0.08], lean: -0.03, sink: 0.42, stride: 0.21 },
+};
 
 const OUTLINE = '#0b1220';
 const SKIN = '#f2c8a0';
@@ -118,29 +132,35 @@ export function skeleton(pose) {
       break;
     }
     case 'pitch': {
-      // 構え → 足を上げる → 踏み出して投げる → 投げ終わり
+      // 構え → 足を上げる → 踏み出して投げる → 投げ終わり（投げ方で腕の通り道・沈み方を変える。`PITCH_ARMS`）
       const t = pose.t || 0;
       const R = PITCH_RELEASE;
+      const formKey = PITCH_ARMS[pose.form] ? pose.form : 'threeQuarter';
+      const A = PITCH_ARMS[formKey];
+      const rel = PITCH_FORMS[formKey];
       const liftU = ease((t - 0.18) / 0.36);
       const stride = ease((t - (R - 0.34)) / 0.34);
       const follow = ease((t - R) / 0.4);
-      S.c = 0.02 + 0.3 * stride + 0.12 * follow;
-      S.lean = -0.04 * follow;
-      S.footA = [-0.04 - 0.14 * stride, 0.27 * liftU * (1 - stride) * (1 - stride)];
+      S.c = 0.02 + (0.3 + A.sink) * stride + 0.12 * follow;
+      S.lean = A.lean * stride - 0.04 * follow;
+      S.headDrop = 0.06 * A.sink * stride;
+      S.footA = [-0.04 - A.stride * stride, 0.27 * liftU * (1 - stride) * (1 - stride)];
       S.footB = [0.05 + 0.07 * follow, 0.16 * Math.sin(Math.PI * follow)];
       fx = 0.35 * liftU * (1 - stride);
       S.ball = t < R ? 'B' : null;
-      S.reach = 1.12;
+      S.reach = formKey === 'submarine' || formKey === 'sidearm' ? 1.2 : 1.12;
       hands = (b) => {
+        const y = ([x, base, dy]) => [x, (base === 'abs' ? 0 : base === 'hip' ? b.hip[1] : b.sh[1]) + dy];
         const set = [0.02, b.sh[1] - 0.1 + 0.2 * liftU];
-        const back = [0.27, b.sh[1] + 0.1];
-        const top = [0.15, b.sh[1] + 0.36];
-        const out = [-0.03, b.sh[1] + 0.2];
-        const down = [-0.15, b.hip[1] - 0.1];
+        const back = y(A.back);
+        const top = y(A.top);
+        // 手を離れる所: 球の表の横・高さを身長の単位に（球と手の先がずれないように）
+        const out = [rel.side / FIGURE_M, rel.z / FIGURE_M];
+        const down = y(A.down);
         let throwing;
         if (stride <= 0) throwing = set;
         else if (follow <= 0) throwing = stride < 0.45 ? bezier(set, [0.2, b.sh[1] - 0.1], back, stride / 0.45) : bezier(back, top, out, (stride - 0.45) / 0.55);
-        else throwing = bezier(out, [-0.16, b.sh[1]], down, follow);
+        else throwing = bezier(out, y(A.follow), down, follow);
         const glove = stride <= 0 ? [-0.02, set[1]] : [lerp(-0.02, -0.17, Math.min(1, stride * 2)), lerp(set[1], b.sh[1] - 0.13, stride)];
         return [glove, throwing];
       };

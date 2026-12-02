@@ -90,7 +90,7 @@ function fielderPose(motion, n, t, ball) {
   }
   if (v.speed > 0.9) return { pos, pose: { kind: 'run', phase: t * 13 + n, face: screenDir(v.from, v.to) } };
   // ⚠ 投げる形は左投げで作ってある（こちらを向いて投げる手が画面の右）。右投げは左右を返す
-  if (n === 1 && t < PITCH_RELEASE + 0.5) return { pos, pose: { kind: 'pitch', t, face: [0, 1], mirror: motion.hands?.throws !== 'L' } };
+  if (n === 1 && t < PITCH_RELEASE + 0.5) return { pos, pose: { kind: 'pitch', t, face: [0, 1], mirror: motion.hands?.throws !== 'L', form: motion.form || 'threeQuarter' } };
   // 本塁打を打たれた投手はうなだれる
   if (n === 1 && motion.code === '本') {
     const gone = motion.events.find((e) => e.kind === 'homer');

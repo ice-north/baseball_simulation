@@ -79,6 +79,7 @@ function catchAdd(record, pitcherKey, line) {
   addCounts((c.pitchers[pitcherKey] ||= zeroLine(CATCH_KEYS.filter((k) => k !== 'starts'))), rest, CATCH_KEYS);
 }
 import { createReplay } from './replayRecord.mjs';
+import { FORM_CODE } from '../src/utils/constants.js';
 
 /**
  * 試合の前の今季成績（箱の選手の行に足す）。打席に立った人は `seasonBat: [安打, 打数, 本塁打, 打点]`、
@@ -105,6 +106,18 @@ export function handOf(p) {
   if (bats === 'left' || bats === 'switch') out.bats = bats;
   if (p?.physical?.throws === 'left') out.throws = 'left';
   return out;
+}
+
+/**
+ * 試合の記録に残す投げ方（その試合で投げた人だけ。スリークォーターは書かない）。`form`: 'OV' | 'SD' | 'UN'
+ * （`FORM_CODE` の短い印）。「動きで見る」が球の出どころと投げる姿勢を描き分ける（先方 Issue #20。2026-12-02 から）。
+ * ⚠ いちばん多いスリークォーターと、記録の無い古い試合は、読む側がスリークォーターとみなす（利き手の右と同じ考え）
+ */
+export function pitchFormOf(p) {
+  const q = p?.gameStats?.pitching || {};
+  if ((q.pitches || q.outs || 0) <= 0) return {};
+  const form = p?.pitching?.form;
+  return form && form !== 'threeQuarter' && FORM_CODE[form] ? { form: FORM_CODE[form] } : {};
 }
 
 /**
@@ -429,6 +442,8 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
             // 利き手（「動きで見る」で打席の左右・投げる手を描く。`handOf`）。右は書かない（保存を膨らませない。
             //    読む側は無ければ右とみなす。足すだけの項目なので版は上げていない）
             ...handOf(p),
+            // 投げ方（投げた人だけ。スリークォーターは書かない。`pitchFormOf`）
+            ...pitchFormOf(p),
           });
         }
       }
