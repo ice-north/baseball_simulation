@@ -779,10 +779,7 @@ try {
     }),
   );
   assert.ok(tied.indexOf('C球団') < tied.indexOf('Z球団'), '同率の並びが昇降格の判定と違う');
-  // 部の情報が無い古いビューでは、従来どおり1つの表で出す（落ちない）
-  assert.doesNotThrow(() =>
-    renderToString(h(Standings, { view: { standings, teamName: 'x' } })),
-  );
+  // ⚠ 部の情報（`teamLeagues`）が無い古いビュー向けの1つの表は外した（版9から必ず載る。2026-12-02）
 
   // ⚠ 「差」の列は狭いスマホ（370px 以下）で列ごと隠す（`online.css` の `.online-standings-gap`）。
   //    見出しにも同じ印が無いと見出しだけ残って列がずれる。過去の順位の表で見出しに付け忘れていた
@@ -812,7 +809,7 @@ try {
         },
       }),
     );
-    const now = render(h(Standings, { view: { standings, teamName: 'x' } }));
+    const now = render(h(Standings, { view: { standings, teamName: 'x', teamLeagues: Object.fromEntries(standings.map((r) => [r.team, 'A'])) } }));
     for (const [name, html] of [['過去の順位', past], ['順位表', now]]) {
       const tables = gapCells(html);
       assert.ok(tables.length > 0 && tables.every((t) => t.rows.length > 0), `${name}の表が描けていない`);

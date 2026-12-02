@@ -11,7 +11,7 @@ import AgeOutlook from './AgeOutlook.jsx';
 import FieldDiagram from './FieldDiagram.jsx';
 import { teamLabel, formatRate as rate3 } from './gameText.js';
 import { PYRAMID_LEAGUES } from './pyramidLeague.js';
-import { RATING_AXES, teamRatings } from './teamRatings.js';
+import { RATING_AXES } from './teamRatings.js';
 import { positionFitness } from './lineupEdit.js';
 import { defenseRange, defenseGrade } from '../utils/defenseRange.js';
 import { AbilityNum, Delta, PlaceChip, PosChip, RangeGrade } from './look/Parts.jsx';
@@ -41,7 +41,7 @@ const TABS = [
 const sumOf = (roster, side, key) =>
   (roster || []).reduce((n, p) => n + (Number(p.seasonStats?.[side]?.[key]) || 0), 0);
 
-/** 同じ部の球団の名前（部が分からない古いビューは全球団） */
+/** 同じ部の球団の名前（部の無い一人用の画面は全球団） */
 function rivalsOf(view, team) {
   const id = view.teamLeagues?.[team];
   const names = view.teamNames || Object.keys(view.teamStats || {});
@@ -181,9 +181,12 @@ export function TeamRadar({ ratings, average, ranks, label, league = [] }) {
   );
 }
 
-/** サーバーの能力値（全球団）。無い古いビューは、読み込んだ球団だけ画面で同じ式から作る */
+/**
+ * 能力値（全球団）。オンラインはサーバー（`projection.mjs`）、一人用は `TeamInfoScreen` が同じ式（`teamRatings.js`）で作って渡す。
+ * ⚠ 前は無いときに画面でも同じ式から作り直していた（古いビュー向けの逃げ道。どちらも必ず渡すので外した。2026-12-02）
+ */
 function ratingsOf(view, shown) {
-  return view.teamRatings?.[shown.teamName] ?? teamRatings(shown.roster, shown.lineup);
+  return view.teamRatings?.[shown.teamName] ?? null;
 }
 
 /**
