@@ -358,12 +358,13 @@ export default function DesktopView(props) {
   // 選手の詳細から始めたトレード（相手・欲しい選手）。トレードの画面へ渡す
   const [tradeSeed, setTradeSeed] = useState(null);
   const startTrade = useCallback(
-    (team, player) => {
+    // `deal` は編成会議のトレード案（出す・もらう選手の id）。無ければ `player` をもらう形
+    (team, player, deal = null) => {
       setTradeSeed({
         n: Date.now(),
         partner: team,
-        give: [],
-        get: [player.id],
+        give: deal?.give || [],
+        get: deal?.get || [player.id],
         group: rosterGroup(player.position),
       });
       setTab('transfer');

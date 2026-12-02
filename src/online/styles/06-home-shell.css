@@ -437,6 +437,13 @@
   flex-direction: column;
   padding: 0 12px;
 }
+/* ⚠ 名簿の下に札（チーム診断・編成会議）を置くときは、名簿に高さを残す。名簿は残りの高さに伸びる作り
+   （`flex: 1`・`min-height: 0`）なので、長い札を置くと名簿が0の高さに潰れ、札が行の上に重なって
+   選手を押せなくなった（#126 の編成会議。`online-ui-check` で選手の行が押せない）。
+   名簿は画面の7割で中を送り、札はページを送って読む */
+.online-mobile.online-compact-shell .online-compact-roster:not(:last-child) {
+  min-height: 70dvh;
+}
 .online-roster-toolbar {
   display: flex;
   align-items: center;

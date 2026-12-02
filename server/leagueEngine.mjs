@@ -123,6 +123,8 @@ import { tradeStrengthGap, givingTradeValues,
 import {
   planCpuTrade,
   CPU_OFFER_VALUE_FLOOR,
+  CPU_OFFER_MIN_HUMAN_GAIN,
+  offerPitch,
   liveOfferMemo,
   rememberOffer,
   partnerOrder,
@@ -143,7 +145,9 @@ import {
   signPooledPlayer,
   catcherScore,
   applySelfTraining,
+  freeAgentWindowOpen,
 } from './freeAgents.mjs';
+import { refreshStaffReports } from './staffReport.mjs';
 import { createRecorder, freezeComparison, keyFor } from './recordedStats.mjs';
 import { chooseProDraft, applyProDraft } from './proDraft.mjs';
 import {
@@ -1027,10 +1031,16 @@ function runCpuTrades(league, now) {
     //    その選手を求める提案を出さない（以前は同じCPUだけを避けたので、別のCPUが人の同じ主力を
     //    続けて欲しがれた。判断7、いしだ 2026-11-20）。覚えは `league.cpuOfferMemo`（日付つき）
     const avoid = new Set(liveOfferMemo(league).filter((m) => m.team === teamName).map((m) => m.id));
+    // ⚠ 求めるのは**人の余り**（打順・ローテ・抑えに居ない、名簿から見ても主力でない選手）だけ。
+    //    人の主力を求める提案は、釣り合っていても受ける理由が無い（いしだ 2026-12-02「全然魅力的でない」。
+    //    直前は人の値段順2〜4位を求める案が7件中5件）。余りなら人は痛くなく、CPUでは出番がある
+    const wantPool = new Set(counterAddPool(TEAMS_DATA[teamName]).map((p) => p.id));
     for (const cpu of order) {
       plan = planCpuTrade({
         from: cpu,
         avoid,
+        wantPool,
+        minPartnerGain: CPU_OFFER_MIN_HUMAN_GAIN,
         teams,
         partners: [teamName],
         valueOf: (p) => judge.valueOf(p),
@@ -1058,6 +1068,8 @@ function runCpuTrades(league, now) {
     }
     if (!plan) continue;
     rememberOffer(league, teamName, plan.get);
+    const pickIds = (team, ids) => ids.map((id) => TEAMS_DATA[team].players.find((p) => p.id === id)).filter(Boolean);
+    const note = offerPitch({ give: pickIds(from, plan.give), get: pickIds(teamName, plan.get), need: plan.need, fills: plan.fills });
     const id = `trade-${(league.tradeSeq = (league.tradeSeq || 0) + 1)}`;
     league.trades.push({
       id,
@@ -1073,6 +1085,8 @@ function runCpuTrades(league, now) {
       createdAt: now,
       updatedAt: now,
       expires: offerExpiry(season.currentDate),
+      // なぜこの交換か（人の提案のひとことと同じ欄に出る）
+      ...(note ? { note: note.slice(0, TRADE_NOTE_MAX) } : {}),
     });
     pushInbox(
       league,
@@ -2980,6 +2994,16 @@ export function advanceLeagueDay(league, operationId, now) {
   numberLeagueTeams(league.season.settings.teamNames, TEAMS_DATA);
   // 画面と申し込みの確かめに使う一覧（芯に置く。期間の外は消す）
   refreshFreeAgentList(league);
+  // 編成会議（もしもの作戦・トレード調査。`staffReport.mjs`）。人の球団ごとに数試合に1回。
+  // ⚠ 写しで戦わせ、乱数も包むので、本物の試合・成績・順位には何も残さない
+  {
+    let judge = null;
+    refreshStaffReports(league, now, {
+      open: freeAgentWindowOpen(league),
+      decide: (from, to, offerIds, wantIds) =>
+        cpuDecisionFor(league, from, to, offerIds, wantIds, (judge ||= tradeJudgeForLeague(league))),
+    });
+  }
   // 戻すときも持ち主ごと渡した（`take`）ので、写しも複製せずに作る（`captureWorld` の注）
   league.game = captureWorld({ take: true });
 }

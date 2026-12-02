@@ -34,6 +34,7 @@ import {
 import { packSummary, packsForMember } from '../src/online/rosterPack.js';
 import { ageOutlook } from '../src/online/ageOutlook.js';
 import { diagnoseTeam } from '../src/online/teamDiagnosis.js';
+import { staffReportView } from './staffReport.mjs';
 import { teamRatings } from '../src/online/teamRatings.js';
 import { ownerRecords } from './ownerRecords.mjs';
 import { seasonReview } from './seasonReview.mjs';
@@ -966,6 +967,8 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
     owners: ownerRecords(l),
     // チーム診断「なぜ勝てない？」（自球団だけ。直せることを3つまで。`teamDiagnosis.js`）
     diagnosis: diagnosisFor(l, member.teamName, team, seasonStatsOf),
+    // 編成会議（もしもの作戦・トレード調査。自球団だけ。定期進行が数試合に1回作る。`staffReport.mjs`）
+    staffReport: staffReportView(l, member.teamName, labelOf),
     // 同窓・地元の縁（地元紙の記事。自球団と次の相手。飾り。`hometown.js`）
     ties: tiesFor(l, member.teamName, team, teamLabels),
     // 作戦別成績（自球団だけ。今季、方針の印のある試合。`strategyStats.js`）
