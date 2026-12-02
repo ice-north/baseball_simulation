@@ -81,6 +81,26 @@ function catchAdd(record, pitcherKey, line) {
 import { createReplay } from './replayRecord.mjs';
 
 /**
+ * 勝ち・負け・セーブ・ホールドの投手を、id と名前だけにする。
+ * ⚠ 試合の結果には投手の選手まるごと（能力・成績・経歴まで）が入っており、試合1つで約7KBあった。
+ *    画面・アプリ・サーバーが読むのは id と名前だけ。前は渡すとき（一覧・詳細・索引）に削り、記録には
+ *    まるごと残していた。過去年の試合の記録（pastGames）が1年で 5.4MB（圧縮後 0.6MB）になり、
+ *    保存の合計が上限の94%になった（監査 2026-12-02）ので、**記録にも id と名前だけ残す**。
+ *    中身を軽くするだけで読む側は変わらないので版は上げない（前に書いた記録はまるごとのまま読める）
+ */
+const pitcherRef = (p) =>
+  p && typeof p === 'object' ? { id: p.id ?? null, name: p.name ?? null } : p;
+export function decisionRefs(decisions) {
+  if (!decisions || typeof decisions !== 'object') return decisions;
+  return Object.fromEntries(
+    Object.entries(decisions).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.map(pitcherRef) : pitcherRef(value),
+    ]),
+  );
+}
+
+/**
  * 試合の前の今季成績（箱の選手の行に足す）。打席に立った人は `seasonBat: [安打, 打数, 本塁打, 打点]`、
  * 投げた人は `seasonPit: [自責点, アウト]`。「動きで見る」の情報欄（`src/online/look/liveBoard.js`）が読む。
  * @param stats 記録の今季成績（この試合を足す前）
@@ -314,7 +334,7 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
         away: game.away,
         homeScore: result.homeScore,
         awayScore: result.awayScore,
-        decisions: clone(result.decisions),
+        decisions: decisionRefs(result.decisions),
         teams: {},
         replay: observer.replayRecord?.frames.length
           ? observer.replayRecord
