@@ -159,9 +159,11 @@ export function liveScenes(game, short = (t) => t) {
   const mound = Object.fromEntries(
     ['home', 'away'].map((side) => [side, { order: pitcherOrder(game, game?.[side]), at: 0, used: 0 }]),
   );
-  const pitcherFor = (side) => {
+  // `stay`: 次の投手へ進まない（その半回を終える走塁のアウト。打席が終わっていないので打者の数に入らず、
+  //   先発が打者を使い切った後の盗塁死で3アウト目になると、次の回からの救援の場面にされていた。監査 2026-12-02）
+  const pitcherFor = (side, stay = false) => {
     const m = mound[side];
-    while (m.at < m.order.length - 1 && m.order[m.at].faced != null && m.used >= m.order[m.at].faced) {
+    while (!stay && m.at < m.order.length - 1 && m.order[m.at].faced != null && m.used >= m.order[m.at].faced) {
       m.at += 1;
       m.used = 0;
     }
@@ -181,9 +183,10 @@ export function liveScenes(game, short = (t) => t) {
       const player = index == null ? null : players[index] || null;
       // 投げる手と打席の左右（走塁だけの行は打席でないので数えない）
       const defense = offense === 'home' ? 'away' : 'home';
-      const pitcher = pitcherFor(defense);
+      const running = code === '走' || code === '刺';
+      const pitcher = pitcherFor(defense, running && outs >= 3);
       const throws = pitcher?.throws === 'left' ? 'L' : 'R';
-      if (code !== '走' && code !== '刺') mound[defense].used += 1;
+      if (!running) mound[defense].used += 1;
       scenes.push({
         pitcherThrows: throws,
         batterBats: batterSide(player, throws),

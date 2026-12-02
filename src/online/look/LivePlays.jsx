@@ -143,7 +143,8 @@ function Diamond({ bases }) {
 /** チェンジのたびにはさむラインスコア（その回まで） */
 function LineScore({ game, line }) {
   const cols = Math.max(9, line.innings);
-  const cell = (row, k) => (k < line.innings ? (row[k] ?? (k < row.length ? 0 : '')) : '');
+  // ⚠ 裏がまだの回（null）は空欄。以前は `?? 0` で、まだ攻撃していない裏が「0」と出ていた（監査 2026-12-02）
+  const cell = (row, k) => (k < line.innings ? (row[k] ?? '') : '');
   return (
     <table className="online-live-linescore" data-testid="live-linescore">
       <thead>
@@ -266,6 +267,16 @@ export default function LivePlays({ game, motion = false }) {
     return () => clearTimeout(timer);
   }, [auto, at, order, motion, rested]);
   const now = order[at];
+  // 場面を移ったら、動きの済み・リプレイの印を消す（描く前に。React の「前の値を覚えて描く間に直す」形）。
+  // ⚠ 2026-12-02 監査。リプレイ中に次へ進んで戻ると、いきなりスローから始まり、結果が出ないまま止まっていた。
+  //    結果まで見た場面へ戻ったときも、動きより先に結果と点が出ていた
+  const [shownScene, setShownScene] = useState(now);
+  if (shownScene !== now) {
+    setShownScene(now);
+    setFinished(-1);
+    setReplaying(-1);
+    setRested(-1);
+  }
   const scene = scenes[now];
   const beforeNow = scene ? basesBeforeOf(scenes, now) : 0;
   // リプレイを流すか（本塁打・勝ち越し・同点・好守）。好守は動きの計算から決めるので、動きで見るときだけ
