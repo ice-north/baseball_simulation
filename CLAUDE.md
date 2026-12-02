@@ -28,7 +28,7 @@
 | セーブ（`src/game/saveSystem.js`・`saveMigration.js`） | `check:quick`・`check:ui` |
 | オンライン（`server/`・`src/online/`） | `check:online`・`check:online:season` |
 | オンラインの保存する項目・ビューの項目を足した | `check:online:size`（約3分。上限は `tools/sim-harness/size-budget.json`） |
-| オンラインの画面（`src/online/*.jsx`・`online.css`） | `check:online:dist-ui`・`check:online:ui` |
+| オンラインの画面（`src/online/*.jsx`・`online.css` と `src/online/styles/`） | `check:online:dist-ui`・`check:online:ui`（見た目のファイルの並びと幅の境目は quick の `online-css-check`） |
 | 画面の部品全般 | `check:quick`・`check:ui` |
 
 ## 実装の入口
@@ -50,7 +50,7 @@
 - 日をまとめて進める導線は1日進行の繰り返しで作る。日付を差し替える実装は間の日の試合・イベント判定・疲労回復とコンディション更新を落とし、取りこぼしは戻らない。止まる条件は `handleProgressDate` の戻り値を唯一の正本とし、呼ぶ側に書き写さない。
 - 采配後の日の再開（`_resumeDayAfterManagedGame`）は冪等に保つ。`StrictMode` がマウント時に effect を2回実行し、印を落とすのは `setState` 経由なので印だけでは門番にならない。順位表は作り直しで自己修復するが `TEAMS_DATA` の選手成績は二重に積まれる。
 - 一人用の画面をオンラインへ持ち込むときは、`team` をプロップで受け取る形に直してから渡し、`TEAMS_DATA` を名前で引く関数には `team` も渡す。引けないと `console.error` を出して戻るだけなので、画面は操作できたまま何も起きない。
-- 持ち込んだ画面は `.online` の中に置くなら `.online-sp` で包む（PC版。ほかのページと同じ枠に入れるため）。`online.css` は `.online button` のように要素名で当てており、詳細度が Tailwind の単一クラスより強いので、そのまま入れるとボタンが全部同じ高さ・同じ色に潰れる。いま `.online` の中に包んだ一人用の画面は無い（PC版の編成は `LineupBoard.jsx` に置き換えた）ので、`online.css` の要素名の指定の多くは `:not(:where(.online-sp *))` を付けていない。持ち込むときは、その画面に当たる要素名の指定に `:not(:where(.online-sp *))` を付けてから入れる。包まずに出すならポータルで `.online` の**外**へ出す（スマホ版の全画面）。
+- 持ち込んだ画面は `.online` の中に置くなら `.online-sp` で包む（PC版。ほかのページと同じ枠に入れるため）。`online.css`（中身は `src/online/styles/` に画面ごと。**読み込む順番を変えない**）は `.online button` のように要素名で当てており、詳細度が Tailwind の単一クラスより強いので、そのまま入れるとボタンが全部同じ高さ・同じ色に潰れる。いま `.online` の中に包んだ一人用の画面は無い（PC版の編成は `LineupBoard.jsx` に置き換えた）ので、`online.css` の要素名の指定の多くは `:not(:where(.online-sp *))` を付けていない。持ち込むときは、その画面に当たる要素名の指定に `:not(:where(.online-sp *))` を付けてから入れる。包まずに出すならポータルで `.online` の**外**へ出す（スマホ版の全画面）。
 - オンラインの保存の形を変えたら `ONLINE_SCHEMA` を上げ、**同じコミットで** `src/online/leagueMigration.js` の `MIGRATIONS` に1段足す。オンラインは保存が1つしかないので、段が無いと全員の成績を消して作り直すしか選べない。移行できるのは項目を足す変更だけなので、形は足す方向で設計する。
 - PC のスポーツ新聞（`src/online/paper/`・`SportsPaper.jsx`）の文はアプリの `FrontPage*.kt` の写し。どちらかの文を変えたら両方を直し、`node mobile/tools/expect-paper.mjs > mobile/shared/src/jvmTest/resources/front/paper-expected.json` で期待値を書き出し直す（答え合わせはアプリの `FrontPageWebTest`）。
 - 新しい見た目（`src/online/look/` の球団の色・字の表、マーク・顔・球場の描く手順、打席速報・今日の一戦・番記者の文、成績の S〜F の札 `statGrade.js`、球団ロゴを描く手順 `logoArt.js`）はアプリの `Look.kt`・`LookArt.kt`・`LookScene.kt`・`LookPlay.kt`・`TodayGame.kt`・`LookStory.kt`・`LookGrade.kt`・`LookLogo.kt` の写し元。どちらかを変えたら両方を直し、`node mobile/tools/expect-look.mjs > mobile/shared/src/jvmTest/resources/look-expected.json` で期待値を書き出し直す（答え合わせはアプリの `LookTest`）。**オンラインはいつも新しい見た目**（Web・アプリとも。いしだ 2026-11-29「新しい見た目で確定、古い見た目削除」で入／切の切替をやめた。前に覚えた鍵は開いたときに消す）。一人用の画面がオンラインの部品を借りるときは文脈の外なので切で描く（部品の「切」の枝は一人用のために残す。例外: トレードの相手選びの球団マークは `TeamMark` の `always`）。字は `tools/look-fonts.py` で書き出す（日本語と数字は使う字に絞る。Graduate・Alfa Slab One は OFL の予約名があるので絞らない）。Web の字はどれも配布 HTML に埋め込まず `public/fonts/` に置き、開いたときに読む（日本語は1つ約450KB。一人用は読まない）。

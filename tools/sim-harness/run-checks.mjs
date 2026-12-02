@@ -59,6 +59,8 @@ const CHECKS = [
   { name: 'app-paths-check', group: 'quick', slow: 1 },
   // 社会人・独立の最初の名簿に投手が4人以上いるか（投手0人で試合が壊れた）
   { name: 'corporate-roster-check', group: 'quick', slow: 1 },
+  // オンラインの見た目のファイルを順番どおりに全部読む・幅の境目は決めた値だけ
+  { name: 'online-css-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-config-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-pyramid-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-membership-check', group: 'quick', online: true, slow: 1 },
