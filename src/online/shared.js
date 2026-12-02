@@ -3,6 +3,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 // ⚠ **保存された世界の形を変えたら上げること**。上げないと、古い形のリーグが
 //    `assertLeagueVersion` を素通りして読み込まれ、どこか遠くで落ちる。
 //    上げれば「ゲームのバージョンが対応していません」で止まるので原因が分かる。
+//    24 = 自由契約の選手（シーズン中の獲得）の申し込みと印・自主トレの印、
 //    23 = 育成の的（選手の campAim）・時間軸の外れた年数（指導者の horizonMiss）、
 //    22 = 球団のロゴと色（人が作ったもの）、
 //    21 = 打撃フォーム（オープン/スクエア/クローズ）、
@@ -26,7 +27,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 //    1 = 固定4球団・2人・1日7枠）。
 // ⚠ 上げてもリーグは**作り直せない**（`create` は既存リーグがあると拒む）。
 //    `docs/online/PRODUCTION_SETUP.md` の作り直し手順で制御行を空にすること。
-export const ONLINE_SCHEMA = 23;
+export const ONLINE_SCHEMA = 24;
 export const ONLINE_ENGINE_VERSION = 'online-1';
 
 // ---- ターンの長さ
