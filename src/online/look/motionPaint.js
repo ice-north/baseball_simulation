@@ -4,14 +4,14 @@
 // `makeStage` で場面の用意（動き・カメラ・ユニフォームの色）をし、`paintFrame` が時間 t の絵を描く。
 // 重ねる順: 球場（描き置き）→ スコアボードの字 → 客席のフラッシュ → 土ぼこり → 球の影 →
 // 人（奥から）→ 球と尾 → 打った瞬間の光・花火 →
-// 画面に貼る物（四隅の暗がり・打者の名札・点の「+1」・文字の帯）。
+// 画面に貼る物（四隅の暗がり・右上の見取り図・打者の名札・点の「+1」・文字の帯）。
 //
 // ⚠ 動きの中身は `playMotion.js`、カメラは `motionCamera.js`、姿勢は `motionPose.js` が決める。
 //    ここと `motionFigure.js`・`motionStadium.js` は描くだけ（React を知らない。検査や見本からも呼べる）。
 // ============================================================
 import { hash, rng } from './rng.js';
 import { shade } from './art.js';
-import { motionOf, sample, CONTACT, PITCH_RELEASE } from './playMotion.js';
+import { motionOf, sample, BASES, CONTACT, PITCH_RELEASE } from './playMotion.js';
 import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
@@ -391,7 +391,8 @@ function paintFireworks(ctx, stage, t) {
 
 /** 文字の帯の色（調子ごと） */
 function ribbonColors(tone, stage) {
-  if (tone === 'out') return { fill: '#0b1f3a', bar: '#ef4444', text: '#ffffff' };
+  // アウトは中継のテロップの形（白い板に赤の差し色。暗い板は芝の上で濁って見えた。先方 Issue #21）
+  if (tone === 'out') return { fill: '#f8fafc', bar: '#dc2626', text: '#b91c1c' };
   if (tone === 'run') return { fill: '#f59e0b', bar: '#fef3c7', text: '#1c1917' };
   if (tone === 'walk') return { fill: '#1e3a5f', bar: '#7dd3fc', text: '#e0f2fe' };
   if (tone === 'error') return { fill: '#7c2d12', bar: '#fdba74', text: '#ffedd5' };
@@ -479,9 +480,10 @@ function paintMarks(ctx, stage, t) {
     ctx.lineTo(cx - w / 2 - skew + inset, cy + h / 2 - inset);
     ctx.closePath();
   };
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  // 影は短く濃く（ぼやけた影で板が濁らないように）
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.save();
-  ctx.translate(3, 4);
+  ctx.translate(2, 3);
   shape(0);
   ctx.fill();
   ctx.restore();
@@ -503,8 +505,8 @@ function paintMarks(ctx, stage, t) {
   ctx.fillRect(cx - w, cy - h / 2, w * 2, h * 0.46);
   ctx.restore();
   shape(0);
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 1;
   ctx.stroke();
   ctx.fillStyle = c.text;
   const x0 = cx + 8 - subW / 2;
@@ -523,6 +525,20 @@ function paintMarks(ctx, stage, t) {
   }
   ctx.restore();
 }
+
+// 四隅を暗くする輪（毎コマ作らず、絵ごとに1つ）
+const vignettes = new WeakMap();
+function vignetteOf(ctx) {
+  let vg = vignettes.get(ctx);
+  if (!vg) {
+    vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H * 0.52, VIEW_H * 0.42, VIEW_W / 2, VIEW_H * 0.52, VIEW_W * 0.68);
+    vg.addColorStop(0, 'rgba(3,7,20,0)');
+    vg.addColorStop(1, 'rgba(3,7,20,0.5)');
+    vignettes.set(ctx, vg);
+  }
+  return vg;
+}
+
 
 /** 打者の名札（投球の前だけ） */
 function paintNameTag(ctx, stage, cam, t) {
@@ -574,19 +590,6 @@ function paintScorePops(ctx, stage, cam, t) {
     ctx.fillText('+1', p[0], y);
   }
   ctx.restore();
-}
-
-// 四隅を暗くする輪（毎コマ作らず、絵ごとに1つ）
-const vignettes = new WeakMap();
-function vignetteOf(ctx) {
-  let vg = vignettes.get(ctx);
-  if (!vg) {
-    vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H * 0.52, VIEW_H * 0.42, VIEW_W / 2, VIEW_H * 0.52, VIEW_W * 0.68);
-    vg.addColorStop(0, 'rgba(3,7,20,0)');
-    vg.addColorStop(1, 'rgba(3,7,20,0.5)');
-    vignettes.set(ctx, vg);
-  }
-  return vg;
 }
 
 /**
