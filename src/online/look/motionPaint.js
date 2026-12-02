@@ -67,7 +67,7 @@ export function stadiumOf({ home, away, scene, scale, tag = '' }) {
  * @param scene `liveScenes` の1つ、`before` その前の塁
  * @param home, away 球団の見た目（`teamLook`）。`names` は `{ home, away }` スコアボードの短い名前
  */
-export function makeStage({ scene, before, home, away, names }) {
+export function makeStage({ scene, before, home, away, names, numbers = null }) {
   const motion = motionOf(scene, before);
   const offenseHome = scene.offense === 'home';
   const off = offenseHome ? home : away;
@@ -92,7 +92,7 @@ export function makeStage({ scene, before, home, away, names }) {
         seed: Math.floor(r() * 1e6),
       }))
     : [];
-  return { scene, motion, camera: cameraTrack(motion), kits, off, def, home, away, names: names || { home: '', away: '' }, offenseHome, fireworks, seed: Math.floor(r() * 1e6) };
+  return { scene, motion, camera: cameraTrack(motion), kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, seed: Math.floor(r() * 1e6) };
 }
 
 /** 絵の座標 → 画面（窓）の座標 */
@@ -677,7 +677,9 @@ export function paintFrame(ctx, stage, stadium, t, width, { replay = null } = {}
     const [sx, sy, s] = project(a.pos[0], a.pos[1], 0);
     const h = s * figureM(a.pos[1]);
     const kit = a.kit === 'ump' ? stage.kits.umpire : a.kit === 'coach' ? stage.kits.coach : a.kit === 'off' ? stage.kits.runner : stage.kits[a.role] || stage.kits.fielder;
-    drawFigure(ctx, sx, sy, h, kit, a.pose, { alpha: a.alpha, px: h * cam.zoom * S, mirror: !!a.pose?.mirror });
+    // 背番号は打者・走者だけ（背中が映るのは塁へ走る人。守る人は本塁の方を向いている）
+    const number = a.kit === 'off' && a.start != null ? (stage.numbers?.[a.start] ?? null) : null;
+    drawFigure(ctx, sx, sy, h, kit, a.pose, { alpha: a.alpha, px: h * cam.zoom * S, mirror: !!a.pose?.mirror, number });
   }
   paintBall(ctx, stage, t, cam.zoom);
   paintSparks(ctx, stage, t);

@@ -1257,6 +1257,14 @@ export function projectGameInfo(bundle, userId, id, year) {
   //（保存はしない。`src/online/look/situational.js`）
   const situational = situationalBefore(l.records?.seasons?.[year]?.games, game);
   if (situational) result.situational = situational;
+  // 背番号（「動きで見る」で打者・走者の背中に描く。先方 Issue #21）。記録には持たず、いまの名簿から引く
+  //（保存は変わらない。移籍・引退した人は載らないだけ）。`{ 選手の id: 背番号 }`
+  const numbers = {};
+  for (const name of Object.keys(game.teams || {}))
+    for (const p of l.game?.teams?.[name]?.players || []) if (Number.isInteger(p.number)) numbers[p.id] = p.number;
+  const inBox = new Set(Object.values(game.teams || {}).flatMap((list) => (list || []).map((e) => e.id)));
+  for (const id of Object.keys(numbers)) if (!inBox.has(id) && !inBox.has(Number(id))) delete numbers[id];
+  if (Object.keys(numbers).length) result.numbers = numbers;
   if (result.replay?.appliedPlans) {
     const ownTeam = l.members.find((m) => m.userId === userId).teamName;
     result.replay.appliedPlan = result.replay.appliedPlans[ownTeam] || null;

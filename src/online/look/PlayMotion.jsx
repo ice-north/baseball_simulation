@@ -61,7 +61,7 @@ const REPLAY_SPEED = 0.4;
  * @param replay リプレイ（スロー）で流すなら理由の文字（「ホームラン」など）。`replayWindow` の区間だけを、
  *   寄ったカメラ（`replayTrack`）でゆっくり流す。null ならふだんの動き
  */
-export default function PlayMotion({ game, scene, before, speed = 1, replayKey = 0, replay = null, onDone }) {
+export default function PlayMotion({ game, scene, before, runners = null, speed = 1, replayKey = 0, replay = null, onDone }) {
   const canvasRef = useRef(null);
   const fonts = useMotionFonts();
   const home = teamLook(game.home) || NEUTRAL_LOOK;
@@ -70,9 +70,14 @@ export default function PlayMotion({ game, scene, before, speed = 1, replayKey =
   const awayName = teamShort(game.away);
   // ⚠ 景色（海・山）は略称でなく土地の名前で決める（今日の一戦の札と同じ景色にする。名前を付け替えた球団は略称が土地と違う）
   const homeCity = teamCity(game.home);
+  // 背番号（打者と、塁にいた走者。塁の番号 → 背番号。サーバーがいまの名簿から添える `game.numbers`。先方 Issue #21）
+  const numbers = useMemo(() => {
+    const of = (p) => (p?.id != null ? (game.numbers?.[p.id] ?? null) : null);
+    return [of(scene.batter), of(runners?.[1]), of(runners?.[2]), of(runners?.[3])];
+  }, [game.numbers, scene.batter, runners]);
   const stage = useMemo(
-    () => makeStage({ scene, before, home, away, names: { home: homeName, away: awayName } }),
-    [scene, before, home, away, homeName, awayName],
+    () => makeStage({ scene, before, home, away, names: { home: homeName, away: awayName }, numbers }),
+    [scene, before, home, away, homeName, awayName, numbers],
   );
   // 絵の幅（画素）。窓の幅に合わせる
   const [width, setWidth] = useState(0);

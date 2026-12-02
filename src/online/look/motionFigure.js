@@ -58,8 +58,9 @@ function greenish(hex) {
  * @param role 'fielder' | 'pitcher' | 'catcher' | 'runner' | 'coach' | 'umpire'
  */
 export function kitOf(look, home, role) {
+  // 審判は水色のシャツに炭色のズボン（紺の球団のビジターと見分ける。先方 Issue #21）
   if (role === 'umpire')
-    return { jersey: '#1c2740', pants: '#59616f', sleeve: '#1c2740', cap: '#0f172a', brim: '#0f172a', sock: '#1f2937', belt: '#0b1220', trim: '#94a3b8', helmet: false, gear: false, glove: false };
+    return { jersey: '#9cc3e6', pants: '#3b4150', sleeve: '#9cc3e6', cap: '#1f2937', brim: '#111827', sock: '#1f2937', belt: '#111827', trim: '#1f2937', helmet: false, gear: false, glove: false };
   const c1 = look.c1;
   const c2 = look.c2;
   // 相手は球団の色の上着。緑の球団は芝に沈むので濃くする
@@ -536,7 +537,8 @@ function dot(ctx, p, r, color) {
  * @param h 身長（絵の長さ）
  * @param kit `kitOf` の色
  * @param pose 姿勢
- * @param opt `{ alpha, px }`（`px` は画面での身長の画素。小さいときは細かい所を省く）
+ * @param opt `{ alpha, px, mirror, number }`（`px` は画面での身長の画素。小さいときは細かい所を省く。
+ *   `number` は背番号。後ろ向きのとき背中に描く。無ければ帯だけ）
  */
 export function drawFigure(ctx, x, y, h, kit, pose, opt = {}) {
   const alpha = opt.alpha ?? 1;
@@ -658,10 +660,24 @@ export function drawFigure(ctx, x, y, h, kit, pose, opt = {}) {
       ctx.beginPath();
       ctx.arc(b.sh[0] + fx * 0.04 + 0.055, b.sh[1] - 0.075, 0.024, 0, Math.PI * 2);
       ctx.fill();
-    } else if (!front && side < 0.7) {
-      // 後ろ: 背番号の帯
+    } else if (!front && side < (opt.number != null ? 0.95 : 0.7)) {
+      // 後ろ: 背番号（無ければ帯）。⚠ 人形の座標は上下が逆で、`mirror` は左右も返しているので、字だけ戻して書く
       ctx.fillStyle = kit.trim;
-      ctx.fillRect(b.sh[0] - 0.05, b.sh[1] - 0.15, 0.1, 0.085);
+      if (opt.number != null && px >= 30) {
+        ctx.save();
+        ctx.translate(b.sh[0], b.sh[1] - 0.13);
+        // 字は 0.01 倍の座標で書く（1px より小さい字の大きさは描けないブラウザがある）
+        ctx.scale(opt.mirror ? -0.01 : 0.01, -0.01);
+        ctx.font = `900 15px LookNum, "Arial Narrow", Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = kit.jersey === '#f6f7f9' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.35)';
+        // 横向きに近いほど背中が細いので、字も細くする
+        ctx.strokeText(String(opt.number), 0, 0, sw * 150);
+        ctx.fillText(String(opt.number), 0, 0, sw * 150);
+        ctx.restore();
+      } else ctx.fillRect(b.sh[0] - 0.05, b.sh[1] - 0.15, 0.1, 0.085);
     }
     if (kit.gear) {
       // 捕手のプロテクターの帯

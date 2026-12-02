@@ -9,7 +9,7 @@
 //   - `dir` は投げる・捕る・滑る向き（画面の右が +1）
 // ============================================================
 import { BASES, CONTACT, PITCH_RELEASE, FIELDER_HOME, sample } from './playMotion.js';
-import { UMPIRE_HOME as UMPIRE_SPOTS } from './motionField.js';
+import { UMPIRE_HOME as UMPIRE_SPOTS, plateUmpireSpot } from './motionField.js';
 import { project } from './motionCamera.js';
 
 /** 打席（右打者。本塁の三塁側） */
@@ -169,12 +169,12 @@ export function actorsAt(motion, t, info = {}) {
   }
   motion.runners.forEach((r, i) => {
     const p = runnerPose(motion, r, t, ball);
-    if (p.alpha > 0) out.push({ key: `r${i}`, pos: p.pos, kit: 'off', role: 'runner', pose: p.pose, alpha: p.alpha });
+    if (p.alpha > 0) out.push({ key: `r${i}`, pos: p.pos, kit: 'off', role: 'runner', pose: p.pose, alpha: p.alpha, start: r.start });
   });
   // 審判の居る所（`motion.umpires`。古い形の動きには無いので定位置）と、動いているときの走る姿勢
   const umpire = (i) => {
     const track = motion.umpires?.[i];
-    if (!track) return { pos: i ? UMPIRES[i] : UMPIRE_HOME, run: null };
+    if (!track) return { pos: i ? UMPIRES[i] : plateUmpireSpot(motion.hands?.bats), run: null };
     const v = velocity(track, t);
     return { pos: sample(track, t).slice(0, 2), run: v.speed > 0.9 ? { kind: 'trot', phase: t * 10 + i, face: screenDir(v.from, v.to) } : null };
   };

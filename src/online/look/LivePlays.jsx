@@ -384,6 +384,7 @@ export default function LivePlays({ game, motion = false }) {
             game={game}
             scene={scene}
             before={before}
+            runners={board[now].before.runners}
             speed={speed}
             replayKey={replay}
             replay={inReplay ? replayReason : null}

@@ -14,7 +14,7 @@
 //    選手の姿勢は `motionPose.js`、描くのは `motionFigure.js`・`motionStadium.js`・`PlayMotion.jsx`。
 // ============================================================
 
-import { BASES, FIELDER_HOME, UMPIRE_HOME, baseSpot, at, fenceOf, dist2, lerp, clamp, toward, P, C, B1, B2, B3, SS, LF } from './motionField.js';
+import { BASES, FIELDER_HOME, UMPIRE_HOME, plateUmpireSpot, baseSpot, at, fenceOf, dist2, lerp, clamp, toward, P, C, B1, B2, B3, SS, LF } from './motionField.js';
 import { coverPlan, backupSpot, backupsOf, standbyOf, umpireSpots } from './motionDefense.js';
 import { hash } from './rng.js';
 import { HOMERS } from './playByPlay.js';
@@ -1000,7 +1000,8 @@ export function motionOf(scene, before = 0) {
   // 審判: 球審は本塁の争い・打者の走る方へ、塁審は打球や送球の見える所へ動く
   const plays = new Set([...throws.map((th) => th.base), ...events.filter((e) => e.kind === 'out').map((e) => e.base)].filter(Boolean));
   const umpSpots = umpireSpots({ batted: !!batted && code !== '本', outfield, dir: batted ? batted.dir : 0, ballAt: main?.at ?? plate, flyOut: caughtFly, homePlay, plays });
-  const umpires = UMPIRE_HOME.map((spot, i) => {
+  const umpires = UMPIRE_HOME.map((home, i) => {
+    const spot = i === 0 ? plateUmpireSpot(scene.batterBats) : home;
     const track = [[0, spot[0], spot[1], 0]];
     const to = umpSpots[i];
     if (to) {

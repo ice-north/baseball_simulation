@@ -17,7 +17,7 @@ import { liveScenes } from '../../src/online/look/playByPlay.js';
 import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M, figureM } from '../../src/online/look/motionCamera.js';
 import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
-import { actorsAt } from '../../src/online/look/motionPose.js';
+import { actorsAt, batterBoxOf } from '../../src/online/look/motionPose.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
@@ -226,6 +226,8 @@ for (const game of games) {
       const hh = VIEW_H / 2 / zoom;
       assert.ok(x >= hw - 1e-6 && x <= WORLD_W - hw + 1e-6 && y >= hh - 1e-6 && y <= WORLD_H - hh + 1e-6, `カメラが絵の外: ${where}`);
     }
+    // 球審は打者の反対側に立つ（同じ側だと本塁の後ろから見て打者・捕手・球審が重なる。先方 Issue #21）
+    if (m.batter) assert.ok(m.umpires[0][0][1] * batterBoxOf(m)[0] < 0, `球審が打者と同じ側: ${where}`);
     // 投球の場面（打つまで）は守る9人が足から頭まで窓に収まる（先方 Issue #21）
     for (let t = 0; t < CONTACT; t += 0.1) {
       const cam = cameraAt(track, t);
