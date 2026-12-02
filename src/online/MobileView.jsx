@@ -33,6 +33,7 @@ import { RenameDialog } from './DesktopView.jsx';
 import { AwaySummaryBanner, FirstWeekBanner, InboxCard, MobileExhibitionReplies } from './SocialPages.jsx';
 import { useFirstWeek } from './useFirstWeek.js';
 import TeamDiagnosis from './TeamDiagnosis.jsx';
+import StaffReport from './StaffReport.jsx';
 import { TeamMark } from './look/Art.jsx';
 import { LogoEditor } from './look/LogoEditor.jsx';
 import { NavGlyph, NavIcon } from './look/NavIcon.jsx';
@@ -225,6 +226,7 @@ export default function MobileView(props) {
                   pages={['lineup', 'rotation']}
                 />
               )}
+              {shown.teamName === view.teamName && <StaffReport report={view.staffReport} />}
             </>
           )}
         </TeamRoster>

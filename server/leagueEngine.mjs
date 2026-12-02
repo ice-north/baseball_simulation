@@ -145,7 +145,9 @@ import {
   signPooledPlayer,
   catcherScore,
   applySelfTraining,
+  freeAgentWindowOpen,
 } from './freeAgents.mjs';
+import { refreshStaffReports } from './staffReport.mjs';
 import { createRecorder, freezeComparison, keyFor } from './recordedStats.mjs';
 import { chooseProDraft, applyProDraft } from './proDraft.mjs';
 import {
@@ -2992,6 +2994,16 @@ export function advanceLeagueDay(league, operationId, now) {
   numberLeagueTeams(league.season.settings.teamNames, TEAMS_DATA);
   // 画面と申し込みの確かめに使う一覧（芯に置く。期間の外は消す）
   refreshFreeAgentList(league);
+  // 編成会議（もしもの作戦・トレード調査。`staffReport.mjs`）。人の球団ごとに数試合に1回。
+  // ⚠ 写しで戦わせ、乱数も包むので、本物の試合・成績・順位には何も残さない
+  {
+    let judge = null;
+    refreshStaffReports(league, now, {
+      open: freeAgentWindowOpen(league),
+      decide: (from, to, offerIds, wantIds) =>
+        cpuDecisionFor(league, from, to, offerIds, wantIds, (judge ||= tradeJudgeForLeague(league))),
+    });
+  }
   // 戻すときも持ち主ごと渡した（`take`）ので、写しも複製せずに作る（`captureWorld` の注）
   league.game = captureWorld({ take: true });
 }

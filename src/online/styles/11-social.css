@@ -423,6 +423,16 @@
   padding: 2px 8px;
   font-size: 12px;
 }
+/* 運の分・戦力の順位（診断の見出しの下の2行） */
+.online-diagnosis-outlook {
+  margin: 4px 0;
+  font-size: 13px;
+}
+/* 編成会議（`StaffReport.jsx`）。もしもの作戦とトレード調査の小見出し */
+.online-staff-report h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
 
 /* 作戦別成績（方針・采配の下。`StrategyStats.jsx`） */
 .online-strategy-stats {

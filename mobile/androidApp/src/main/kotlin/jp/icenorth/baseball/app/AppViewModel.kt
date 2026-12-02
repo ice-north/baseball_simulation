@@ -266,6 +266,15 @@ class AppViewModel internal constructor(
         tabRequest = "Procedures"
     }
 
+    /** 編成会議のトレード案（出す・もらう選手）を入れて、トレードの画面へ移る */
+    fun startTradeDeal(team: String, give: Set<Long>, get: Set<Long>) {
+        openPlayer = null
+        tradeDraft?.let { parkedTradeDraft = it }
+        tradeDraft = jp.icenorth.baseball.app.ui.TradeDraft(partner = team, give = give, get = get, step = jp.icenorth.baseball.app.ui.TradeStep.Players)
+        procTrade = true
+        tabRequest = "Procedures"
+    }
+
     /** 選手の詳細を開いている選手（名簿の生の形）。どの画面からでも同じシートで開く */
     var openPlayer by mutableStateOf<JsonObject?>(null)
 
