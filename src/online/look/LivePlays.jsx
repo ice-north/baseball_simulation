@@ -84,8 +84,7 @@ function KBoard({ ks }) {
  * いつも出している情報欄。`state` は `liveBoard` の1つの `before` か `after`。
  * `bso` は `{ count, outs }`（呼ぶ側が投球の前・結果の後を決める）
  */
-function Board({ scene, state, upcoming, basesShown }) {
-  const runners = [1, 2, 3].filter((b) => state.runners[b] || (basesShown & (1 << (b - 1))));
+function Board({ scene, state, upcoming }) {
   const era = seasonEraText(scene.pitcher?.season);
   // 投げ方（「右サイド」「左アンダー」。先方 Issue #20）。いちばん多いスリークォーターは記録に書かない（古い試合と
   // 見分けられない）ので出さない
@@ -117,18 +116,6 @@ function Board({ scene, state, upcoming, basesShown }) {
           <small>{batterLine(state.batter, upcoming)}</small>
         </p>
       )}
-      <p className="online-live-runners">
-        <span>走者</span>
-        {runners.length ? (
-          runners.map((b) => (
-            <em key={b}>
-              {BASE_LABELS[b]} <strong>{state.runners[b]?.name || '走者'}</strong>
-            </em>
-          ))
-        ) : (
-          <small>なし</small>
-        )}
-      </p>
     </div>
   );
 }
@@ -309,6 +296,8 @@ export default function LivePlays({ game, motion = false }) {
   const score = revealed ? scene.score : scene.scoreBefore;
   const state = revealed ? board[now].after : board[now].before;
   const shownBases = revealed ? scene.basesAfter || 0 : before;
+  // 走者の名前（見出しの菱形に添える。走者の表示はこの菱形1つにまとめた。先方 Issue #21）
+  const shownRunners = [1, 2, 3].filter((b) => state.runners[b] || (shownBases & (1 << (b - 1))));
   // 投手の球数（その打席の前・後。記録の無い古い試合は null）
   const pitches = state.pitcher?.pitches || null;
   // チェンジ（その半回の最後の場面）の結果が出たら、ラインスコアをはさむ
@@ -347,6 +336,11 @@ export default function LivePlays({ game, motion = false }) {
         <span className="online-live-inning">
           {scene.inning}回{scene.half === 't' ? '表' : '裏'}
           <Diamond bases={shownBases} />
+          {shownRunners.length > 0 && (
+            <small className="online-live-runners" data-testid="live-runners">
+              {shownRunners.map((b) => `${BASE_LABELS[b]} ${state.runners[b]?.name || '走者'}`).join('・')}
+            </small>
+          )}
           <Bso count={bso.count} outs={bso.outs} />
           {pitches != null && (
             <small className="online-live-pitches" title="投手の球数">
@@ -362,7 +356,7 @@ export default function LivePlays({ game, motion = false }) {
           {clutch.text}
         </div>
       )}
-      <Board scene={scene} basesShown={shownBases} state={state} upcoming={!revealed} />
+      <Board scene={scene} state={state} upcoming={!revealed} />
       {motion ? (
         <div className="online-motion">
           <PlayMotion

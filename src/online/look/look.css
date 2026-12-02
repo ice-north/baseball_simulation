@@ -605,13 +605,14 @@
   color: #94a3b8;
   font-size: 11px;
 }
+/* 走者の名前（見出しの菱形に添える。走者の表示は菱形1つ） */
 .online.online-look .online-live-runners {
-  grid-column: 1 / -1;
-}
-.online.online-look .online-live-runners em {
-  margin-right: 8px;
+  max-width: 14em;
+  overflow: hidden;
   color: #cbd5e1;
-  font-style: normal;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* BSO（中継の並び。スコアボードの中。`LivePlays.jsx` の `Bso`） */
 .online.online-look .online-live-bso {

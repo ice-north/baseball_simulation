@@ -4,14 +4,14 @@
 // `makeStage` で場面の用意（動き・カメラ・ユニフォームの色）をし、`paintFrame` が時間 t の絵を描く。
 // 重ねる順: 球場（描き置き）→ スコアボードの字 → 客席のフラッシュ → 土ぼこり → 球の影 →
 // 人（奥から）→ 球と尾 → 打った瞬間の光・花火 →
-// 画面に貼る物（四隅の暗がり・右上の見取り図・打者の名札・点の「+1」・文字の帯）。
+// 画面に貼る物（四隅の暗がり・打者の名札・点の「+1」・文字の帯）。
 //
 // ⚠ 動きの中身は `playMotion.js`、カメラは `motionCamera.js`、姿勢は `motionPose.js` が決める。
 //    ここと `motionFigure.js`・`motionStadium.js` は描くだけ（React を知らない。検査や見本からも呼べる）。
 // ============================================================
 import { hash, rng } from './rng.js';
 import { shade } from './art.js';
-import { motionOf, sample, BASES, CONTACT, PITCH_RELEASE } from './playMotion.js';
+import { motionOf, sample, CONTACT, PITCH_RELEASE } from './playMotion.js';
 import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
@@ -391,7 +391,7 @@ function paintFireworks(ctx, stage, t) {
 
 /** 文字の帯の色（調子ごと） */
 function ribbonColors(tone, stage) {
-  if (tone === 'out') return { fill: '#111827', bar: '#ef4444', text: '#ffffff' };
+  if (tone === 'out') return { fill: '#0b1f3a', bar: '#ef4444', text: '#ffffff' };
   if (tone === 'run') return { fill: '#f59e0b', bar: '#fef3c7', text: '#1c1917' };
   if (tone === 'walk') return { fill: '#1e3a5f', bar: '#7dd3fc', text: '#e0f2fe' };
   if (tone === 'error') return { fill: '#7c2d12', bar: '#fdba74', text: '#ffedd5' };
@@ -503,8 +503,8 @@ function paintMarks(ctx, stage, t) {
   ctx.fillRect(cx - w, cy - h / 2, w * 2, h * 0.46);
   ctx.restore();
   shape(0);
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.fillStyle = c.text;
   const x0 = cx + 8 - subW / 2;
@@ -572,74 +572,6 @@ function paintScorePops(ctx, stage, cam, t) {
     ctx.strokeText('+1', p[0], y);
     ctx.fillStyle = '#fde047';
     ctx.fillText('+1', p[0], y);
-  }
-  ctx.restore();
-}
-
-/**
- * 右上の小さな見取り図（内野・走者・球）。カメラが外野へ行っている間も、走者がどこまで進んだか分かる。
- * @param actors `actorsAt` の返り値（打者と走者だけ使う）
- */
-function paintRadar(ctx, stage, actors, t) {
-  const W = 62;
-  const H = 56;
-  const x0 = VIEW_W - W - 8;
-  const y0 = 8;
-  const K = 0.98;
-  const at = (x, y) => [x0 + W / 2 + x * K, y0 + H - 9 - y * K];
-  ctx.save();
-  ctx.fillStyle = 'rgba(9,14,28,0.72)';
-  rounded(ctx, x0, y0, W, H, 6);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.clip();
-  // 内野（芝のひし形と走る道）
-  ctx.beginPath();
-  [0, 1, 2, 3].forEach((b, i) => {
-    const [px, py] = at(BASES[b][0], BASES[b][1]);
-    if (i) ctx.lineTo(px, py);
-    else ctx.moveTo(px, py);
-  });
-  ctx.closePath();
-  ctx.fillStyle = '#2f7d4a';
-  ctx.fill();
-  ctx.strokeStyle = '#c08552';
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-  for (let b = 0; b <= 3; b++) {
-    const [px, py] = at(BASES[b][0], BASES[b][1]);
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(px, py - 2.6);
-    ctx.lineTo(px + 2.6, py);
-    ctx.lineTo(px, py + 2.6);
-    ctx.lineTo(px - 2.6, py);
-    ctx.fill();
-  }
-  // 球（内野にある間）
-  if (t >= PITCH_RELEASE) {
-    const b = sample(stage.motion.ball, t);
-    const [bx, by] = at(b[0], b[1]);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(bx, by, 1.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // 打者と走者（どの球団でも芝の上で見える黄色）
-  for (const a of actors) {
-    if (a.kit !== 'off' || a.key === 'deck') continue;
-    const [px, py] = at(a.pos[0], a.pos[1]);
-    ctx.globalAlpha = a.alpha;
-    ctx.fillStyle = '#fde047';
-    ctx.strokeStyle = '#0b1220';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(px, py, 3.1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
   }
   ctx.restore();
 }
@@ -758,7 +690,6 @@ export function paintFrame(ctx, stage, stadium, t, width, { replay = null } = {}
     ctx.fillStyle = `rgba(255,250,220,${0.4 * (1 - (t - homer.t) / 0.35)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
-  paintRadar(ctx, stage, actors, t);
   paintNameTag(ctx, stage, cam, t);
   paintScorePops(ctx, stage, cam, t);
   paintMarks(ctx, stage, t);
