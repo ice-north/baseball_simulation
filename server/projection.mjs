@@ -1129,7 +1129,8 @@ export function projectTeamInfo(bundle, userId, teamName, context = null) {
         tradeValue: judge.valueOf(p, isMemberTeam ? null : teamName),
         // 事情を抜いた値段。CPU球団の選手を何人かまとめてもらうときは、画面が
         // まとめて抜けた穴の上乗せ（`tradeSearch.js` の `setTradeValues`）をこれに掛ける
-        ...(isMemberTeam ? {} : { tradeBase: judge.valueOf(p) }),
+        // ⚠ 自由契約の印（受け取るときだけ1）は掛けない（CPU が出すときはふつうの値段。監査 2026-12-02）
+        ...(isMemberTeam ? {} : { tradeBase: judge.baseValueOf(p) }),
         // ⚠ **他球団の選手も、過去の年と通算を出すこと**。以前は今季しか
         //    載せていなかったので、CPU球団の選手を開くと「成績が残っていない」
         //    ように見えた（記録はサーバーに揃っている）。通算成績の一覧も

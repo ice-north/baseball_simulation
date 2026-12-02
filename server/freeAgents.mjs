@@ -174,11 +174,9 @@ export function signPooledPlayer(league, teamName, pooled, now, { from = null, f
   const at = releasedPlayersPool.indexOf(pooled);
   if (at >= 0) releasedPlayersPool.splice(at, 1);
   const player = { ...pooled, isStarter: false, battingOrder: 0 };
-  if (freeSigned) {
-    player.freeSignedYear = league.season.year;
-    // プールの間の印は球団に入ったら要らない
-    delete player.selfTrained;
-  }
+  if (freeSigned) player.freeSignedYear = league.season.year;
+  // プールの間の印は球団に入ったら要らない（捕手の補充の道でも消す。トライアウトの道と同じ。監査 2026-12-02）
+  delete player.selfTrained;
   player.careerHistory = [
     ...(player.careerHistory || []),
     { type: 'independent', year: league.season.year, label: teamName },
