@@ -868,22 +868,16 @@ function MeritPanel({ theirRoster, give, getIds, others, outlook = null, partner
   );
 }
 
-/** 部ごとの球団の並び（順位の順）。`teamLeagues` が無い古いビューは1つにまとめる */
+/** 部ごとの球団の並び（順位の順） */
 function leagueGroups(view) {
   const names = view.teamNames || [];
   const standing = new Map((view.standings || []).map((s) => [s.team, s]));
   const rows = names.map((team) => standing.get(team) || { team, wins: 0, losses: 0, draws: 0 });
-  if (!view.teamLeagues)
-    return [{
-      id: 'all',
-      name: '球団',
-      rows: [...rows].sort(compareLeagueStanding).map((r, i) => ({ ...r, place: standing.has(r.team) ? i + 1 : null })),
-    }];
   return PYRAMID_LEAGUES.map((league) => ({
     id: league.id,
     name: league.name,
     rows: rows
-      .filter((r) => view.teamLeagues[r.team] === league.id)
+      .filter((r) => view.teamLeagues?.[r.team] === league.id)
       .sort(compareLeagueStanding)
       .map((r, i) => ({ ...r, place: standing.has(r.team) ? i + 1 : null })),
   })).filter((g) => g.rows.length);
