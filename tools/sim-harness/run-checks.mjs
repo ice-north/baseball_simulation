@@ -128,6 +128,8 @@ const CHECKS = [
   { name: 'online-rename-check', group: 'check', online: true, slow: 95 },
   { name: 'online-owner-draft-five-check', group: 'check', online: true, slow: 165 },
   { name: 'online-staff-moves-check', group: 'check', online: true, slow: 150 },
+  // 編成会議は1日に2球団まで（開幕日・区切りに全員の番が重なっても1日の進行が重くならない）
+  { name: 'online-staff-report-check', group: 'check', online: true, slow: 20 },
   // 指導者（監督・コーチ）。種・任せ方・人事・40年の入れ替わり・1年を通して翌年のキャンプまで
   { name: 'online-coach-check', group: 'check', online: true, slow: 200 },
   // 監督の方針を球団の行動に（球団の穴・育成の的を数年続ける・球団の状況から時間軸。先方要望 #6・#7）

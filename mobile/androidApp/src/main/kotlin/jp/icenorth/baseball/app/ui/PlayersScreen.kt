@@ -168,7 +168,7 @@ internal fun DiagnosisCard(d: TeamDiagnosis, onOpenPlan: (String) -> Unit, onOpe
 internal fun StaffReportCard(r: StaffReport, onOpenTactics: () -> Unit, onOpenDeal: (StaffTradeIdea) -> Unit) {
     Section("編成会議（${r.games}試合の時点）") {
         Text(
-            "スタッフが${r.every}試合ごとに、裏で作戦を替えた試合を戦わせて比べ、CPU球団が今受けるトレードを探しています。本物の試合・成績には何も残りません。",
+            "スタッフが${r.every}試合ごとに、裏で作戦を替えた試合を戦わせて比べ、調べた時点でCPU球団が受けるトレードを探しています（その後の試合で変わることがあります）。本物の試合・成績には何も残りません。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
