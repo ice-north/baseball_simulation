@@ -1606,7 +1606,8 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
         // 段の幅と札はサブ練習と共有（`NEW_PITCH_SUB_TIERS`。成功・習得にも札を付けるようにした）
         const tier = NEW_PITCH_TIER[outcome === 'great_success' ? 'great' : outcome];
         const startLevel = levelInTier(tier);
-        const label = tier.label;
+        // 「習得」の段は札を付けない（「カーブ習得(習得)」と重ねて読めた。監査 2026-12-02）
+        const label = tier.key === 'learned' ? '' : tier.label;
         updatedPlayer.pitching.arsenal = arsenal;
         // 球種構成が変わったので第2適性も付け直す（`addLearnedPitch`）
         addLearnedPitch(updatedPlayer.pitching, targetType, startLevel);
