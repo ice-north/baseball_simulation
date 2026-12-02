@@ -143,17 +143,6 @@ const CHECKS = [
     slow: 80,
     args: [harness('online-view-contract-check'), '--year'],
   },
-  // 固定の種で回した結果（一人用の自動試合・オンラインの開幕40回と参加者のビュー）が記録と同じか。
-  // 動きを変えない整理の安全網。狙って結果を変えたら `--update` で書き直す（replay-hashes.json）
-  { name: 'replay-hash-check', group: 'check', online: true, slow: 40 },
-  // 同じものを年度更新をまたいで次の年の最初の試合まで（約2分）
-  {
-    name: 'replay-hash-check-year',
-    group: 'full',
-    online: true,
-    slow: 150,
-    args: [harness('replay-hash-check'), '--year'],
-  },
   // アプリの共通部（mobile/shared）に写した表と計算の期待値が、Web 版と食い違っていないか（どれも0.2秒未満）。
   // ⚠ 写し元（src/）だけを変えたときに気づくため、mobile を触らなくても毎回回す（android.yml は paths で絞っている）
   ...['gen-tables', 'expect-logic', 'expect-social', 'expect-chronicle', 'expect-paper', 'expect-look', 'expect-stats'].map((tool) => ({
@@ -188,6 +177,9 @@ const DIST_UI = [
 // ここに無い *-check.mjs は、別の手順で回すもの。サーバーやブラウザが要る通し検査と、
 // 長くかかる通年検査（CI では別の手順・ジョブ）。
 const SEPARATE = [
+  // check:replay（固定の種で回した結果を main との分かれ目と比べる。比べる相手も回すので約1分半。
+  // CI は check.yml の replay ジョブ。整理の PR だけ違ったら落とす）
+  'replay-hash-check',
   'online-engine-check', // check:online:season
   'online-size-budget-check', // check:online:size（保存とビューの大きさの上限。1年と少し進めるので約3分）
   'online-ui-check', // check:online:ui（開発サーバー2つが要る）
