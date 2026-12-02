@@ -5,6 +5,7 @@ import { CompactRoster, PlayerStatsButton } from './PlayerPerformance.jsx';
 import { TeamLineupBody } from './TeamLineup.jsx';
 import { CareerTeamBoard } from './CareerStats.jsx';
 import TeamDiagnosis from './TeamDiagnosis.jsx';
+import StaffReport from './StaffReport.jsx';
 import YearSummary from './YearSummary.jsx';
 import AgeOutlook from './AgeOutlook.jsx';
 import FieldDiagram from './FieldDiagram.jsx';
@@ -287,6 +288,7 @@ export function Overview({ view, shown, setTab }) {
         <p className="online-muted">順位は同じ部の中で比べています。</p>
       </section>
       {own && <TeamDiagnosis diagnosis={view.diagnosis} open={setTab} />}
+      {own && <StaffReport report={view.staffReport} open={setTab} />}
     </>
   );
 }
