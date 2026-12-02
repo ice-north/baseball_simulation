@@ -54,6 +54,10 @@ const STEP = 1 / 30;
 const PAD_X = 52;
 const PAD_TOP = 40;
 const PAD_BOTTOM = 30;
+/** カメラが追う速さ（1秒あたり。位置・倍率）と、1コマで変える倍率の上限（対数） */
+const POS_RATE = 5.5;
+const ZOOM_RATE = 3.6;
+const ZOOM_STEP_MAX = 0.05;
 /** 投球の場面の余白（9人を収めるので、縁を詰めて人を大きく見せる） */
 const PITCH_PAD = { x: 22, top: 14, bottom: 20 };
 
@@ -185,10 +189,12 @@ export function cameraTrack(motion) {
   for (let t = 0; t <= motion.duration + STEP; t += STEP) {
     const { pts, ball, pad } = poisAt(motion, t);
     const want = inWorld(frameOf(pts, pad));
-    const kp = 1 - Math.exp(-STEP * 5.5);
-    // 引くのは速く、寄るのはゆっくり
-    const kz = 1 - Math.exp(-STEP * (want.zoom < cam.zoom ? 5 : 2.4));
-    cam = { x: cam.x + (want.x - cam.x) * kp, y: cam.y + (want.y - cam.y) * kp, zoom: cam.zoom + (want.zoom - cam.zoom) * kz };
+    // 寄る・引くは同じ速さで（前は引くのが寄るの2倍速く、急に引かれて見えた。先方 Issue #21）。
+    // 倍率は比で追う（1→2倍と2→4倍が同じ時間に見える）。1コマで変える倍率にも上限を置く
+    const kp = 1 - Math.exp(-STEP * POS_RATE);
+    const kz = 1 - Math.exp(-STEP * ZOOM_RATE);
+    const step = Math.max(-ZOOM_STEP_MAX, Math.min(ZOOM_STEP_MAX, Math.log(want.zoom / cam.zoom) * kz));
+    cam = { x: cam.x + (want.x - cam.x) * kp, y: cam.y + (want.y - cam.y) * kp, zoom: cam.zoom * Math.exp(step) };
     if (ball) cam = keepBall(cam, ball);
     cam = inWorld(cam);
     out.push([t, cam.x, cam.y, cam.zoom]);

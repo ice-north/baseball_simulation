@@ -226,6 +226,9 @@ for (const game of games) {
       const hh = VIEW_H / 2 / zoom;
       assert.ok(x >= hw - 1e-6 && x <= WORLD_W - hw + 1e-6 && y >= hh - 1e-6 && y <= WORLD_H - hh + 1e-6, `カメラが絵の外: ${where}`);
     }
+    // カメラの寄り・引きは同じ速さで、1コマで急に変えない（先方 Issue #21）
+    for (let k = 1; k < track.length; k++)
+      assert.ok(Math.abs(Math.log(track[k][3] / track[k - 1][3])) <= 0.0501, `カメラの倍率が急に変わる: ${where} ${track[k][0].toFixed(2)}`);
     // 球審は打者の反対側に立つ（同じ側だと本塁の後ろから見て打者・捕手・球審が重なる。先方 Issue #21）
     if (m.batter) assert.ok(m.umpires[0][0][1] * batterBoxOf(m)[0] < 0, `球審が打者と同じ側: ${where}`);
     // 投球の場面（打つまで）は守る9人が足から頭まで窓に収まる（先方 Issue #21）

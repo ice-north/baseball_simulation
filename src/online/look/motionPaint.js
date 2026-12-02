@@ -246,7 +246,17 @@ function paintBall(ctx, stage, t, zoom) {
   ctx.ellipse(gx, gy, Math.max(gs * 0.4, 1 / zoom), Math.max(gs * 0.15, 0.4 / zoom), 0, 0, Math.PI * 2);
   ctx.fill();
   const [bx, by, bs] = project(b[0], b[1], b[2]);
-  const rad = Math.max(bs * 0.36, 1.35 / zoom);
+  // 打った瞬間は球を大きく描き、白い輪で知らせてから元の大きさへ戻す（見失わないように。先方 Issue #21）。
+  // ふだんも画面で直径3画素より小さくしない
+  const hit = motion.events.some((e) => e.kind === 'contact') && t >= CONTACT && t < CONTACT + HIT_POP ? 1 - (t - CONTACT) / HIT_POP : 0;
+  const rad = Math.max(bs * 0.36, 1.6 / zoom) * (1 + 0.9 * hit * hit);
+  if (hit > 0) {
+    ctx.strokeStyle = `rgba(255,255,255,${0.85 * hit})`;
+    ctx.lineWidth = 1.2 / zoom;
+    ctx.beginPath();
+    ctx.arc(bx, by, rad * (1.6 + 3.2 * (1 - hit)), 0, Math.PI * 2);
+    ctx.stroke();
+  }
   // 尾（少し前の位置をつないで、先ほど細く薄く）
   const gold = motion.code === '本' && t > CONTACT;
   let prev = [bx, by];
@@ -294,6 +304,9 @@ function paintBall(ctx, stage, t, zoom) {
     ctx.restore();
   }
 }
+
+/** 打った瞬間に球を大きく見せる長さ（秒） */
+const HIT_POP = 0.55;
 
 /** 球の回る速さ（ラジアン／秒。本物ほど速いと目で追えないので、回って見える程度に落とす） */
 const BALL_SPIN = 26;
