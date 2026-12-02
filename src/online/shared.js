@@ -28,7 +28,21 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 // ⚠ 上げてもリーグは**作り直せない**（`create` は既存リーグがあると拒む）。
 //    `docs/online/PRODUCTION_SETUP.md` の作り直し手順で制御行を空にすること。
 export const ONLINE_SCHEMA = 24;
+/**
+ * 試合の計算方法の版（`online-N`）。
+ * ⚠ 前は**上げると「リーグを作り直してください」で止まる**作りだったので、計算をこの1か月で何度も
+ *    変えたのに一度も上げられなかった（2026-12-01 の負債の洗い出し）。いまは N が小さい保存は
+ *    移行で `engineVersion` を書き換えるだけで読める（`leagueMigration.js`）。上げると、次の定期処理
+ *    （5分以内）で移り、全員のビューが作り直される。N が大きい保存（新しいサーバーが書いたもの）は
+ *    古いサーバーでは触らない。
+ * ⚠ 上げるときは数を1つ上げる（`online-1` → `online-2`）。名前の形を変えると比べられない（`engineRank`）
+ */
 export const ONLINE_ENGINE_VERSION = 'online-1';
+/** 計算の版の番号（`online-N` の N）。形が違えば NaN（比べられない＝移行しない） */
+export const engineRank = (version) => {
+  const m = /^online-(\d+)$/.exec(version ?? '');
+  return m ? Number(m[1]) : NaN;
+};
 
 // ---- ターンの長さ
 /**
