@@ -70,7 +70,7 @@ import {
 } from '../src/game/backgroundProgression.js';
 import { generatePitchingRotation } from '../src/game/lineupGenerator.js';
 import { reliefOrderOf, isPitcher, isStaffableFielder } from '../src/online/pitchingEdit.js';
-import { setRecommendedLineup, withFielderGameFatigue } from '../src/game/autoSimulation.js';
+import { setRecommendedLineup, withFielderGameFatigue, withFielderRecoveryScale } from '../src/game/autoSimulation.js';
 import { ensureCompleteLineup } from '../src/game/lineup.js';
 import { prepareDailyLineup, benchTwoWayStarter } from './dailyLineup.mjs';
 import { initializeAllPlayersCondition, CONDITION_LEVELS } from '../src/game/condition.js';
@@ -200,6 +200,7 @@ import {
   CAMP_STANCES,
   campTargetKind,
   onlineFielderFatigueFor,
+  onlineFielderRecoveryScale,
 } from '../src/online/shared.js';
 import {
   generatePyramidTeams,
@@ -3040,7 +3041,8 @@ export function advanceLeagueDay(league, operationId, now) {
 
 function advanceOneDay(league, key, now) {
   // ⚠ 野手の1試合の疲労はオンラインの式（`onlineFielderFatigueFor`）。一人用の式は変えない
-  seeded(league, key, () => withFielderGameFatigue(onlineFielderFatigueFor, () => {
+  // ⚠ 休んだ日の回復も、疲労が溜まるほど遅い（`onlineFielderRecoveryScale`。いしだ 2026-12-03）
+  seeded(league, key, () => withFielderRecoveryScale(onlineFielderRecoveryScale, () => withFielderGameFatigue(onlineFielderFatigueFor, () => {
     const oldDate = league.season.currentDate;
     const todays = getScheduleByDate(league.season.schedule, oldDate).filter(
       (game) => !game.result,
@@ -3206,7 +3208,7 @@ function advanceOneDay(league, key, now) {
       openPhase(league, 'offseason', now);
       resolvePhase(league, now);
     }
-  }));
+  })));
 }
 
 /**
