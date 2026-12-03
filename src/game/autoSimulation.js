@@ -1247,6 +1247,12 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
       batterId: batter.id, batterName: batter.name, pitcherId: pitcher.id, pitcherName: pitcher.name,
       // 捕手の成績（マスクをかぶった時の投手成績）のため。失点・自責点はこの打席で増えたぶん
       catcherId: catcher?.id ?? null,
+      // 打順・守備位置の通算（対人の記録 `slots` が読む）。打者の打順、DH か、守っていた野手（投手は除く）
+      order: batter.battingOrder || null,
+      ...(batter._isDH ? { dh: true } : {}),
+      fielders: defenseTeam.players
+        .filter(p => p.battingOrder >= 1 && !p._isDH && p.position && p.position !== 'pitcher')
+        .map(p => [p.id, p.position]),
       // ⚠ 球団の投手全員の合計で見る（引き継いだ走者の生還は前の投手に付くので、この打席の失点が漏れる）
       runsBefore: teamPitchingSum(defenseTeam, 'runsAllowed'),
       earnedBefore: teamPitchingSum(defenseTeam, 'earnedRuns'),
