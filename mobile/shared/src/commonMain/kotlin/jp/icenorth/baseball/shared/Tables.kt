@@ -345,6 +345,8 @@ val PITCHING_GROUPS: List<StatGroup> = listOf(
         listOf(
             StatColumn("qualityStarts", "QS", StatFormat.Count, false, statRaw("pitching", "qualityStarts")),
             StatColumn("highQualityStarts", "HQS", StatFormat.Count, false, statRaw("pitching", "highQualityStarts")),
+            StatColumn("completeGames", "完投", StatFormat.Count, false, statRaw("pitching", "completeGames")),
+            StatColumn("shutouts", "完封", StatFormat.Count, false, statRaw("pitching", "shutouts")),
             StatColumn("pitches", "投球数", StatFormat.Count, false, statRaw("pitching", "pitches")),
             StatColumn("outs", "投球回", StatFormat.Innings, false, statRaw("pitching", "inningsPitched")),
         ),

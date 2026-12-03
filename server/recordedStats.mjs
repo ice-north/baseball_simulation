@@ -366,6 +366,10 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
       };
       for (const team of [result.homeTeam, result.awayTeam]) {
         box.teams[team.name] = [];
+        // 投げた投手の数（1人なら先発の完投）
+        const pitchersUsed = team.players.filter(
+          (p) => (p.gameStats?.pitching?.pitches || p.gameStats?.pitching?.outs) > 0,
+        ).length;
         for (const p of team.players) {
           const gb = p.gameStats?.batting || {},
             gp = p.gameStats?.pitching || {},
@@ -405,6 +409,9 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
             q.gamesStarted && q.inningsPitched >= 21 && q.earnedRuns <= 2
               ? 1
               : 0;
+          // 完投は先発が最後まで1人で投げた試合（引き分け・コールドも数える）。完封は完投して相手を0点
+          q.completeGames = q.gamesStarted && pitchersUsed === 1 ? 1 : 0;
+          q.shutouts = q.completeGames && !(q.runsAllowed > 0) ? 1 : 0;
           const d = result.decisions;
           q.wins =
             result.winner === team.name && d?.winningPitcher?.id === p.id
