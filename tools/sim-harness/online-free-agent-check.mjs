@@ -245,6 +245,30 @@ assert.equal(shown.freeSigned, true, '名簿に印');
   assert.equal(league.game.teams[cpuA].players.length, size, '足りたら獲らない');
 }
 
+// ---- 4 の続き: おるすばん中の人の球団は、監督が CPU と同じく補う（いしだ 2026-12-03）。来ている人は補わない ----
+{
+  const memberB = league.members.find((m) => m.teamName === B);
+  const memberA = league.members.find((m) => m.teamName === A);
+  for (const name of [A, B])
+    league.game.teams[name].players = league.game.teams[name].players.filter((p) => p.position !== 'catcher');
+  league.game.released.push(
+    exPro(catcherSrc[0], cpuA, { name: '捕手五番' }),
+    exPro(catcherSrc[0], cpuA, { name: '捕手六番' }),
+  );
+  memberB.away = true;
+  // ⚠ 来ている人は「来た時刻」も今にする（古いと進行の頭でおるすばんになる。`markAway`）
+  Object.assign(memberA, { away: false, lastSeenAt: NEXT_MON });
+  advanceLeagueDay(league, 'fa:away', NEXT_MON);
+  const catchersOf = (name) => league.game.teams[name].players.filter((p) => p.position === 'catcher');
+  assert.equal(catchersOf(B).length, 1, 'おるすばんの球団が捕手0人のまま（監督が補っていない）');
+  assert.ok(
+    (memberB.inbox || []).some((m) => /おるすばんの間に、監督が/.test(m.text || '')),
+    'おるすばんの補充のお知らせが無い',
+  );
+  assert.equal(catchersOf(A).length, 0, '来ている人の球団を勝手に補った');
+  memberB.away = false;
+}
+
 // ---- 6. 自主トレ ----
 {
   const base = fielderSrc[3];

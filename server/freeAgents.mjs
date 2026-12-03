@@ -234,6 +234,9 @@ export function resolveFreeAgents(league, now, { onSigned = () => {} } = {}) {
   const tell = (claim, text, ok) =>
     pushInbox(league, claim.userId, { type: ok ? 'freeAgentSigned' : 'freeAgentMissed', text }, now);
   const humans = new Set((league.members || []).map((m) => m.teamName));
+  // ⚠ おるすばん中の人の球団は、CPUと同じく監督が補う（いしだ 2026-12-03「おるすばんは、監督が
+  //    最適と思う行動をしたらいい」）。人数が足りないときだけ・人の申し込みの後で、が CPU と同じ
+  const away = new Set((league.members || []).filter((m) => m.away).map((m) => m.teamName));
   const order = freeAgentPriority(league);
   const rank = new Map(order.map((t, i) => [t, i]));
   // 人の球団の申し込み（優先の並びで1つずつ）
@@ -268,7 +271,7 @@ export function resolveFreeAgents(league, now, { onSigned = () => {} } = {}) {
   // CPU 球団（人数が足りないときだけ。人の球団の後で、残った選手から）
   if (open)
     for (const name of order) {
-      if (humans.has(name)) continue;
+      if (humans.has(name) && !away.has(name)) continue;
       const team = TEAMS_DATA[name];
       if (!team || team.players.length >= ROSTER_LIMIT) continue;
       const need = cpuNeedOf(team.players);
@@ -277,6 +280,15 @@ export function resolveFreeAgents(league, now, { onSigned = () => {} } = {}) {
       if (!best) continue;
       const player = signPooledPlayer(league, name, best, now, { freeSigned: true });
       signed.push({ team: name, player, cpu: true });
+      if (away.has(name)) {
+        const member = league.members.find((m) => m.teamName === name);
+        pushInbox(
+          league,
+          member.userId,
+          { type: 'freeAgentSigned', text: `おるすばんの間に、監督が人数の足りない所へ自由契約の${player.name}を獲得しました` },
+          now,
+        );
+      }
       onSigned(name);
     }
   // 週の印は今週のぶんだけ残す
