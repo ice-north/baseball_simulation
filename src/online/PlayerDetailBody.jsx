@@ -298,20 +298,24 @@ export function SlotLines({ slots }) {
     .sort((a, b) => b[1] - a[1] || SLOT_POS.indexOf(a[0]) - SLOT_POS.indexOf(b[0]));
   if (!orders.length && !positions.length) return null;
   return (
-    <dl className="online-slot-lines" aria-label="打順・守備位置ごとの試合数">
-      {orders.length > 0 && (
-        <div>
-          <dt>打順</dt>
-          <dd>{orders.map(([k, n]) => `${k}番 ${n}試合`).join('・')}</dd>
-        </div>
-      )}
-      {positions.length > 0 && (
-        <div>
-          <dt>守備</dt>
-          <dd>{positions.map(([k, n]) => `${slotPosName(k)} ${n}試合`).join('・')}</dd>
-        </div>
-      )}
-    </dl>
+    <>
+      <dl className="online-slot-lines" aria-label="打順・守備位置ごとの試合数">
+        {orders.length > 0 && (
+          <div>
+            <dt>打順</dt>
+            <dd>{orders.map(([k, n]) => `${k}番 ${n}試合`).join('・')}</dd>
+          </div>
+        )}
+        {positions.length > 0 && (
+          <div>
+            <dt>守備</dt>
+            <dd>{positions.map(([k, n]) => `${slotPosName(k)} ${n}試合`).join('・')}</dd>
+          </div>
+        )}
+      </dl>
+      {/* ⚠ 数え始めたのは 2026-12-03 の更新から。上の「試合」はそれより前も数えるので、合わなく見えないように断る */}
+      <p className="online-slot-note">打順・守備は数え始めてからの試合だけ</p>
+    </>
   );
 }
 
