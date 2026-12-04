@@ -27,7 +27,7 @@ const harness = (name) => join('tools', 'sim-harness', `${name}.mjs`);
 
 // group: quick（軽い・毎回）/ check（重い・コミット前）/ full（さらに重い）
 const CHECKS = [
-  { name: 'lint', group: 'quick', slow: 5, args: ['node_modules/eslint/bin/eslint.js', 'src', '--quiet'] },
+  { name: 'lint', group: 'quick', slow: 10, args: ['node_modules/eslint/bin/eslint.js', 'src', 'server', 'api', 'tools', '--quiet'] },
   { name: 'scope-check', group: 'quick', slow: 3 },
   { name: 'save-check', group: 'quick', slow: 4 },
   { name: 'review-check', group: 'quick', slow: 1 },
