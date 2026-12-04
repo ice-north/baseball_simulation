@@ -1,4 +1,5 @@
 import { requireOnline, OnlineError } from '../src/online/shared.js';
+import { liteReply } from '../src/online/viewParts.js';
 export function createHandler(
   service,
   {
@@ -159,7 +160,14 @@ export function createHandler(
  * ⚠ 検査が画面の通信を検査の中の service へつなぐとき（`tools/sim-harness/lib/serviceRoute.mjs`）も
  *    これを使う。写しを持つと、足した操作が検査の側だけ 404 になる
  */
-export function routeSignedIn(service, { action, method, url, body, userId, sessionId }) {
+export async function routeSignedIn(service, request) {
+  const value = await routeSignedInFull(service, request);
+  // ⚠ `lite=1` を付けてきた端末にだけ、ビューの「開いたときに取りに行く」部分を外して返す
+  //    （`src/online/viewParts.js`。付けない古いアプリには今までどおり全部）
+  return request.url.searchParams.get('lite') === '1' ? liteReply(request.action, value) : value;
+}
+
+function routeSignedInFull(service, { action, method, url, body, userId, sessionId }) {
   if (action === 'logout' && method === 'POST')
     return service.logout(userId, sessionId);
   if (action === 'view' && method === 'GET')
@@ -171,6 +179,9 @@ export function routeSignedIn(service, { action, method, url, body, userId, sess
         ? Number(url.searchParams.get('since'))
         : null,
     );
+  // ビューのうち開いたときに取りに行く部分（通算成績ランキングなど。`src/online/viewParts.js`）
+  if (action === 'viewPart' && method === 'GET')
+    return service.viewPart(userId, sessionId, url.searchParams.get('part'));
   if (action === 'defaults' && method === 'GET')
     return service.defaults(userId, sessionId);
   if (action === 'team' && method === 'GET')

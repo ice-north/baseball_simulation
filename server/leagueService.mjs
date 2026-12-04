@@ -47,6 +47,7 @@ import {
   projectTransactions,
 } from './projection.mjs';
 import { saveLineup } from './lineupCommand.mjs';
+import { isLazyPart, viewPartOf } from '../src/online/viewParts.js';
 import { touchPresence } from './social.mjs';
 import { setStarterPick } from './starterPicks.mjs';
 import {
@@ -213,6 +214,24 @@ export class LeagueService {
         writable: !!view.writable,
       };
     return view;
+  }
+  /**
+   * ビューのうち「開いたときに取りに行く」部分（`src/online/viewParts.js`）。軽いビュー（`lite=1`）で外した
+   * 通算成績ランキングなどを、その画面を開いたときに読む。返事は `{ part, revision, value }`。
+   * ⚠ 中身は `view` と同じ（その人の保存済みのビューの同じ項目）。版の門番も `view` と同じに通す
+   */
+  async viewPart(userId, sessionId, part) {
+    requireOnline(isLazyPart(part), '読めない項目です', 400);
+    if (this.store.readViewPart) {
+      const stored = await this.store.readViewPart(userId, part);
+      // 版が今のサーバーと同じときだけ近道する（違えば下の `view` が門番を通す）
+      if (stored && stored.schema === ONLINE_SCHEMA && sameEngine(stored.engineVersion))
+        return { part, revision: stored.revision ?? null, value: stored.value ?? null };
+    }
+    const view = await this.view(userId, sessionId);
+    requireOnline(!view.versionMismatch, '新しい形への移行が必要です', 409, 'version');
+    requireOnline(!view.setupRequired && !view.joinRequired, 'このリーグの参加者ではありません', 403);
+    return { part, revision: view.revision ?? null, value: viewPartOf(view, part) ?? null };
   }
   /** 参加者の一覧。リーグがあればそちらを正本にする */
   memberIds(bundle) {

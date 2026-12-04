@@ -1,5 +1,6 @@
 import { isLiveSession, sessionIdsOf } from '../sessions.mjs';
 import { inviteDigest } from '../invites.mjs';
+import { viewPartPath } from '../../src/online/viewParts.js';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { randomUUID, createHash } from 'node:crypto';
 import {
@@ -373,6 +374,36 @@ export class SupabaseStore {
     // `viewGeneration` は保存の世代（公開のたびに1つ上がる）。画面はこれを `since` で送り返し、
     // 変わっていなければビューを受け取らずに済ませる（`readGeneration`）
     return { ...view, writable, viewGeneration: row.generation ?? null };
+  }
+  /**
+   * 自分のビューの1項目だけを読む（`LeagueService.viewPart`。軽いビューで外した部分）。
+   * ⚠ ビューまるごと（数百KB）を運ばずに、その項目と版の印だけを取る。
+   *    絞り込みが通らない環境・名前が式に入れられないときは null（呼ぶ側がビューまるごとで読む）
+   */
+  async readViewPart(userId, part) {
+    const path = viewPartPath(part);
+    if (!path || !/^[\w-]+$/.test(userId || '') || this.narrowSelectUnsupported || this.viewPartUnsupported) return null;
+    const columns = [
+      `value:views->"${userId}"${path.map((key) => `->"${key}"`).join('')}`,
+      `revision:views->"${userId}"->revision`,
+      `schema:views->"${userId}"->schema`,
+      `engineVersion:views->"${userId}"->engineVersion`,
+    ];
+    // ⚠ `selectControl` は通さない。あちらは 400 で「絞った読み出しが通らない環境」の印を店全体に立て、
+    //    以後の定期の読み直しまで全員のビューを読むようになる。ここが通らなくても、この窓口だけ
+    //    ビューまるごとで読めばよい（呼ぶ側の `LeagueService.viewPart`）
+    try {
+      const row = (
+        await this.request(
+          `/rest/v1/online_control?id=eq.pennant&select=${encodeURIComponent(columns.join(','))}`,
+        )
+      )[0];
+      return row && !row.views ? row : null;
+    } catch (error) {
+      if (error.storageStatus !== 400) throw error;
+      this.viewPartUnsupported = true;
+      return null;
+    }
   }
   /**
    * 保存の世代だけを読む（ビューは読まない）。画面の定期の読み直しで「変わったか」を見るため。

@@ -75,6 +75,8 @@ class OnlineApi(private val endpoint: String, private val client: HttpClient = d
     suspend fun viewRaw(auth: AuthSession, since: Long? = null): String = text(
         client.get(endpoint) {
             parameter("action", "view")
+            // 軽い形で受け取る（通算成績ランキングなどは開いたときに `viewPart` で取りに行く。サーバーの `src/online/viewParts.js`）
+            parameter("lite", "1")
             if (since != null) parameter("since", since)
             authorize(auth)
         },
@@ -120,7 +122,7 @@ class OnlineApi(private val endpoint: String, private val client: HttpClient = d
                 if (payload != null) put("payload", payload)
             }
             return OnlineJson.parseToJsonElement(
-                text(client.post(endpoint) { parameter("action", "command"); authorize(auth); jsonBody(body) }),
+                text(client.post(endpoint) { parameter("action", "command"); parameter("lite", "1"); authorize(auth); jsonBody(body) }),
             ).jsonObject
         }
         return try {
