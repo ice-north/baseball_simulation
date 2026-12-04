@@ -143,6 +143,16 @@ class OnlineApi(private val endpoint: String, private val client: HttpClient = d
         return presenceReturned(body)
     }
 
+    /**
+     * アプリで起きたエラー（落ちた）を知らせる（server/clientErrors.mjs。リーグ管理の「画面のエラー」）。
+     * `report` は `{ kind: "crash", message, source, stack, version }`。`client` はここで "app" を付ける。
+     * ⚠ サーバーは上限を越えた・読めない報告も `{ ok: true }` で返す（送り直さなくてよい）
+     */
+    suspend fun reportClientError(auth: AuthSession, report: JsonObject) {
+        val body = JsonObject(report + ("client" to JsonPrimitive("app")))
+        text(client.post(endpoint) { parameter("action", "clientError"); authorize(auth); jsonBody(body) })
+    }
+
     suspend fun logout(auth: AuthSession) {
         text(client.post(endpoint) { parameter("action", "logout"); authorize(auth); jsonBody(JsonObject(emptyMap())) })
     }

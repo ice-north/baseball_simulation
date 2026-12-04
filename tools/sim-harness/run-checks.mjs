@@ -101,6 +101,8 @@ const CHECKS = [
   { name: 'online-deadline-check', group: 'check', online: true, slow: 85 },
   { name: 'online-testmode-check', group: 'check', online: true, slow: 60 },
   { name: 'online-tick-health-check', group: 'quick', online: true, slow: 5 },
+  // 画面のエラー（送る係の上限・サーバーのまとめと上限・管理者だけ・本番の1列）
+  { name: 'online-client-error-check', group: 'quick', online: true, slow: 3 },
   { name: 'online-lineup-port-check', group: 'check', online: true, slow: 16 },
   { name: 'online-tryout-plan-check', group: 'check', online: true, slow: 30 },
   { name: 'online-pack-check', group: 'check', online: true, slow: 45 },

@@ -491,7 +491,37 @@ class AppViewModel internal constructor(
                 }
             }
         }
+        if (current != null) sendPendingCrash(current)
         reload()
+    }
+
+    /** 落ちた記録を送っている途中か（戻ってくるのが続いても1回だけ送る。サーバーで2回に数えない） */
+    private var crashSending = false
+
+    /**
+     * 前に落ちたときの記録（[CrashLog]）があれば送って消す（リーグ管理の「画面のエラー」）。
+     * ⚠ 送ったら（サーバーが捨てても）消す。通信の失敗・ログイン切れは消さずに次に回す。
+     *    受け付けない返事（古いサーバーの 404 など、401 以外の 4xx）は送り直しても同じなので消す
+     */
+    private fun sendPendingCrash(current: AuthSession) {
+        if (crashSending) return
+        val app = getApplication<Application>()
+        val report = CrashLog.pending(app) ?: return
+        val epoch = sessionEpoch
+        crashSending = true
+        viewModelScope.launch {
+            try {
+                authed(current, epoch) { api.reportClientError(it, report) }
+                CrashLog.clear(app)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: OnlineException) {
+                if (e.status in 400..499 && e.status != 401) CrashLog.clear(app)
+            } catch (ignored: Exception) {
+            } finally {
+                crashSending = false
+            }
+        }
     }
 
     /** 速報再生で見た試合（[jp.icenorth.baseball.app.ui.QuickReplayCard]）。端末に覚える */
@@ -556,6 +586,8 @@ class AppViewModel internal constructor(
                 auth = next
                 load(next, epoch, readEpoch)
                 ResultNotifier.sync(getApplication<Application>(), store)
+                // ログインが切れていた間に残った落ちた記録も、ログインしたらすぐ送る
+                sendPendingCrash(next)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

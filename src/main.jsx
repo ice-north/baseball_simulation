@@ -13,9 +13,13 @@ class OnlineBoundary extends React.Component {
   //    そのまま描くので、そのビューで落ちたのなら、再読込してもまた同じビューで落ちる
   //    （閉じて開き直しても同じ）。忘れればサーバーから読み直したビューで描く。
   //    一人用の入口に読み込ませないよう、ここで読む（オンラインの画面がもう読んでいるので即座に済む）
-  componentDidCatch() {
+  componentDidCatch(error, info) {
     import('./online/savedView.js')
       .then(({ forgetView }) => forgetView())
+      .catch(() => {});
+    // 描画の失敗はブラウザの `error` に出ないので、ここから送る（リーグ管理の「画面のエラー」）
+    import('./online/errorReport.js')
+      .then(({ reportRenderError }) => reportRenderError(error, info?.componentStack))
       .catch(() => {});
   }
   render() {
@@ -31,6 +35,11 @@ class OnlineBoundary extends React.Component {
 }
 const root = ReactDOM.createRoot(document.getElementById('root'));
 if (online) {
+  // ⚠ 画面のエラーをサーバーへ送る係は、画面より先に入れる（読み込みの途中で落ちたものも拾う）。
+  //    小さいので待たない（`errorReport.js`。監査 2026-12-04 B5）
+  import('./online/errorReport.js')
+    .then(({ installErrorReporting }) => installErrorReporting())
+    .catch(() => {});
   import('./online/OnlineApp.jsx').then(({ default: OnlineApp }) =>
     root.render(
       <React.StrictMode>
