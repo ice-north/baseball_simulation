@@ -19,6 +19,7 @@ import {
   assembleLight,
   assembleWorld,
   runWithLightRead,
+  isGameBlockName,
 } from '../../../server/storage/snapshotParts.mjs';
 import { createStopwatch, pushTiming } from '../../../server/storage/timings.mjs';
 
@@ -114,8 +115,11 @@ export class MemoryStore {
             return { stored, value: run.bundle, run, world: true };
           }
           if (!(light && split)) return { stored, value: await this.read(), run: null };
+          // 本番の `loadSnapshot` と同じく、軽い読みは記録と今季の試合の塊だけ読む
           const records =
             stored.parts.records === undefined ? {} : { records: JSON.parse(stored.parts.records) };
+          for (const [name, text] of Object.entries(stored.parts))
+            if (isGameBlockName(name)) records[name] = JSON.parse(text);
           const refs = Object.fromEntries(Object.keys(stored.parts).map((name) => [name, {}]));
           const run = assembleLight(JSON.parse(stored.core), stored.order, records, refs);
           return { stored, value: run.bundle, run };
@@ -140,8 +144,12 @@ export class MemoryStore {
         memory.set(this.path, { core: JSON.stringify(next.core), order: next.order, parts });
       } else if (prepared) {
         const parts = { ...stored.parts };
+        for (const name of Object.keys(parts)) if (isGameBlockName(name)) delete parts[name];
         if (prepared.whole || prepared.records === undefined) delete parts.records;
-        else parts.records = JSON.stringify(prepared.records);
+        else {
+          parts.records = JSON.stringify(prepared.records);
+          for (const [name, data] of Object.entries(prepared.gameBlocks || {})) parts[name] = JSON.stringify(data);
+        }
         memory.set(this.path, { core: JSON.stringify(prepared.core), order: prepared.order, parts });
       } else {
         const next = splitBundle(value);

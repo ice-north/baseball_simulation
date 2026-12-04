@@ -13,7 +13,7 @@ import { quiet } from './lib/quiet.mjs';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { touchPresence } from '../../server/social.mjs';
 import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
-import { splitBundle } from '../../server/storage/snapshotParts.mjs';
+import { splitBundle, isGameBlockName } from '../../server/storage/snapshotParts.mjs';
 import { liteView } from '../../src/online/viewParts.js';
 import { gzipSync } from 'node:zlib';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,7 +55,9 @@ function measure() {
   for (const [name, part] of Object.entries(parts)) {
     const kb = rawKb(part);
     detail[name] = kb;
-    if (name === 'records' || name === 'world') sizes[name] = kb;
+    // 今季の試合の塊（`games-<年>-<塊>`）も軽い読みで毎回読むので、記録に数える
+    if (name === 'records' || isGameBlockName(name)) sizes.records += kb;
+    else if (name === 'world') sizes.world = kb;
     else sizes.otherParts += kb;
     sizes.storedGzip += gzKb(part);
   }
