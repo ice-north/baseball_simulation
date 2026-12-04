@@ -4,7 +4,7 @@
 //   node tools/sim-harness/run-checks.mjs check    # コミット前・CI（全部。progression は除く）
 //   node tools/sim-harness/run-checks.mjs full     # check ＋ progression
 //   node tools/sim-harness/run-checks.mjs online   # オンライン版の検査だけ
-//   node tools/sim-harness/run-checks.mjs online-ui  # オンラインの画面検査（dist を開く。サーバー不要。先に vite build）
+//   node tools/sim-harness/run-checks.mjs online-ui  # オンラインの画面検査（dist を開く。サーバー不要。先に npm run build）
 //   node tools/sim-harness/run-checks.mjs check --serial   # 1本ずつ（出力を追いたいとき）
 //   node tools/sim-harness/run-checks.mjs check -j 2       # 同時に走らせる数を決める
 //   node tools/sim-harness/run-checks.mjs check --shard 1/2  # 2台に分けたうちの1台目の分だけ（CI 用）

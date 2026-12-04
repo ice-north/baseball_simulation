@@ -16,9 +16,11 @@ const LIMIT = 1_700_000;
 const [solo, online] = await Promise.all([readFile(dist('index.html'), 'utf8'), readFile(dist('online.html'), 'utf8')]);
 const { size } = await stat(dist('online.html'));
 
-// 選手名の表の先頭の重み（佐藤 1.671）。オンラインは名前を表から作らない（サーバーが作ったものを読む）
-assert.ok(solo.includes('1.671'), '一人用に選手名の表が無い（印の数字が変わったなら、この検査の印を直す）');
-assert.ok(!online.includes('1.671'), 'オンラインの配布HTMLに一人用の選手名の表が入った');
+// 選手名の表の先頭（佐藤 1.671）。オンラインは名前を表から作らない（サーバーが作ったものを読む）。
+// ⚠ `src/online/coaches.js` は表の関数を import しているが、使う所が無く削られている（ここで見張る）
+const NAMES = /name:"佐藤",weight:1\.671\b/;
+assert.match(solo, NAMES, '一人用に選手名の表が無い（表の先頭や書き出しの形が変わったなら、この検査の印を直す）');
+assert.doesNotMatch(online, NAMES, 'オンラインの配布HTMLに一人用の選手名の表が入った');
 // オンラインの入口にだけある文
 assert.ok(online.includes('進行が止まっています'), 'オンラインの配布HTMLにオンラインの画面が無い');
 assert.ok(!solo.includes('進行が止まっています'), '一人用の配布HTMLにオンラインの入口が入った');
