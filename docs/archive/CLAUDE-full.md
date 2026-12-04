@@ -1382,7 +1382,7 @@ CLAUDE.md の各所で潰してきたのと同じ型の誤り:
 - `src/game/saveSystem.js` (~800行) - セーブ/ロード/ファイル書き出し・読み込み
 - `src/simulation-logic.js` (~1090行) - 物理演算（打球・投球）
 - `src/components/LineupSettingScreen.jsx` (~1460行) - スタメン/投手起用/守備分析の3タブ（元に戻す/やり直す付き）
-- `src/components/DateProgressScreen.jsx` (~3760行) - 日程進行画面
+- `src/components/DateProgressScreen.jsx` (~390行。場面ごとのフックと部品は `src/components/dateProgress/`) - 日程進行画面
   （`dateProgress/` に切り出し済み: `Newspaper.jsx` 440行 / `PreGameModal.jsx` 530行 /
    `Modals.jsx` 125行 / `bracketRenderer.jsx` 190行）
 - `src/components/ManagementScreen.jsx` (~490行) - 管理画面ルーター（翌年のレギュレーション確定は `src/season/nextSeasonRegulations.js`）
