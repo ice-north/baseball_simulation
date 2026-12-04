@@ -53,8 +53,18 @@ export function createStopwatch(now = () => performance.now()) {
 /** `watch` が無いときもそのまま動かす（読むだけの経路など、測らない呼び出し） */
 export const timed = (watch, name, fn) => (watch ? watch.time(name, fn) : fn());
 
-/** 種類（`transaction` の `label`）。定期処理は 'tick'、それ以外の公開は 'save' */
-export const timingKind = (label) => (label === 'tick' ? 'tick' : 'save');
+/**
+ * 残さない処理（ログイン・在席・ログアウト・招待）。軽くて回数が多く、残すと重い保存
+ * （提出・キャンプなど）の記録を押し出す。
+ */
+const HOUSEKEEPING = new Set(['login', 'presence', 'logout', 'invite']);
+
+/**
+ * 種類（`transaction` の `label`）。定期処理は 'tick'、それ以外の公開は 'save'。
+ * 残さない処理は null
+ */
+export const timingKind = (label) =>
+  label === 'tick' ? 'tick' : HOUSEKEEPING.has(label) ? null : 'save';
 
 /** 命令の種類を残すときの形（名前の表に無い文字は落とす） */
 const cleanWhat = (what) =>
@@ -77,6 +87,7 @@ export const tickWhat = (value) =>
 export function pushTiming(previous, { label, value, ...entry }) {
   const kind = timingKind(label);
   const base = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {};
+  if (!kind) return previous ?? null;
   const list = Array.isArray(base[kind]) ? base[kind] : [];
   const what = kind === 'save' ? cleanWhat(label) : tickWhat(value);
   const item = { ...entry, ...(what ? { what } : {}) };

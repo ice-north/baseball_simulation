@@ -299,6 +299,7 @@ export class SupabaseStore {
    */
   async readTimings() {
     const row = await this.selectControl(['timings:views->_timings']);
+    // 絞り込みが通らない環境だけ全列を読む（全員のビューまで来るが、管理者が点検を開いたときだけ）
     if (row === null) return (await this.control())?.views?._timings ?? null;
     return row?.timings ?? null;
   }
@@ -522,7 +523,7 @@ export class SupabaseStore {
       projectGameInfo(bundle, userId, id, resolved),
     );
   }
-  async publishArchive(data, previous) {
+  async publishArchive(data, previous, watch) {
     const json = JSON.stringify(data),
       hash = createHash('sha256').update(json).digest('hex');
     if (previous?.hash === hash) return previous;
@@ -530,11 +531,11 @@ export class SupabaseStore {
     await this.request(`/storage/v1/object/online-world/${path}`, {
       method: 'POST',
       raw: true,
-      body: gzipSync(json),
+      body: timed(watch, 'zip', () => gzipSync(json)),
     });
     return { path, hash };
   }
-  async createArchive(bundle, previous) {
+  async createArchive(bundle, previous, watch) {
     const retainedYears = Object.keys(previous?.games || {}).filter(
       (year) =>
         previous?.version === 2 &&
@@ -548,12 +549,12 @@ export class SupabaseStore {
     // ⚠ 選手・球団・年ごとの試合の索引は互いに関係しないので並べて上げる
     //    （1つずつ待つと往復の数だけ遅れた）。並びは前と同じ
     const [players, teams, ...yearRefs] = await Promise.all([
-      this.publishArchive(data.players, previous?.players),
-      this.publishArchive(data.teams, previous?.teams),
+      this.publishArchive(data.players, previous?.players, watch),
+      this.publishArchive(data.teams, previous?.teams, watch),
       ...Object.entries(data.games).map(async ([year, value]) => [
         year,
         {
-          ...(await this.publishArchive(value, previous?.games?.[year])),
+          ...(await this.publishArchive(value, previous?.games?.[year], watch)),
           finalizedToken:
             bundle.league.records?.seasons?.[year]?.archiveToken || null,
         },
@@ -583,10 +584,10 @@ export class SupabaseStore {
     };
   }
   /** 球団の索引だけ作り直す（選手・試合の索引は前のまま）。中身が同じなら前の索引をそのまま返す */
-  async refreshTeamsArchive(bundle, previous) {
+  async refreshTeamsArchive(bundle, previous, watch) {
     const data = buildTeamsIndex(bundle);
     if (!data) return previous;
-    const teams = await this.publishArchive(data, previous.teams);
+    const teams = await this.publishArchive(data, previous.teams, watch);
     if (teams === previous.teams) return previous;
     return {
       ...previous,
@@ -615,8 +616,7 @@ export class SupabaseStore {
     const value = loaded.bundle;
     // 命令そのもの（定期処理なら試合の計算）の時間
     const outcome = await timed(watch, 'run', () => fn(value, control));
-    // ビュー・記録の索引を作る時間（参加者ぶんの写し）
-    if (!outcome?.unchanged) await timed(watch, 'views', async () => {
+    if (!outcome?.unchanged) {
       // ⚠ **ビューはリーグの参加者ぶん作る**。環境変数で固定していた頃の
       //    `this.members` を使うと、招待で増えた人のぶんが作られず、
       //    その人は自分の球団を見られなくなる。
@@ -626,26 +626,31 @@ export class SupabaseStore {
       // ⚠ 順位・リーダー・12球団の戦力など誰が見ても同じ部分は、1人目で作って残りの人に使い回す
       //    （参加者の人数ぶん作り直していた。`createViewShared`）。命令が済んだ後の同じ状態なので安全
       const shared = createViewShared();
-      views = Object.fromEntries(
-        viewMembers.map((m) => [
-          m.userId,
-          projectLeague(
-            value,
+      // 画面用の写し（参加者ぶん）を作る時間
+      views = timed(watch, 'views', () =>
+        Object.fromEntries(
+          viewMembers.map((m) => [
             m.userId,
-            // 書けるかは読むときに端末ごとに決め直す（`readView`）。ここは目安
-            sessionIdsOf(value.sessions[m.userId])[0],
-            this.adminId,
-            shared,
-          ),
-        ]),
+            projectLeague(
+              value,
+              m.userId,
+              // 書けるかは読むときに端末ごとに決め直す（`readView`）。ここは目安
+              sessionIdsOf(value.sessions[m.userId])[0],
+              this.adminId,
+              shared,
+            ),
+          ]),
+        ),
       );
       // ⚠ 記録に関わらない命令（編成の保存）は、選手・試合の索引に前のものを使う（作り直しは全試合をなめて重い）。
       //    **球団の索引だけは作り直す**。球団情報に今の起用（打順・ローテ）が入るので、前のままだと
       //    他球団の画面に次の進行まで古いスタメンが出ていた（ファイル保存は毎回作るので本番だけ食い違った）
-      archives =
+      // 索引を作って上げる時間（中の圧縮は 'zip' にも数える）
+      archives = await timed(watch, 'archive', () =>
         outcome?.archiveUnchanged && row.views?._records
-          ? await this.refreshTeamsArchive(value, row.views._records)
-          : await this.createArchive(value, row.views?._records);
+          ? this.refreshTeamsArchive(value, row.views._records, watch)
+          : this.createArchive(value, row.views?._records, watch),
+      );
       if (archives) views._records = archives;
       views._meta = leagueMetaOf(value.league);
       // ログイン前の招待の確かめ用（芯を読まずに済ませる。`readInvites`）
@@ -653,7 +658,7 @@ export class SupabaseStore {
       prepared = loaded.run
         ? loaded.run.inspect(value)
         : { bundle: value };
-    });
+    }
     return { outcome, views, archives, prepared };
   }
   /**

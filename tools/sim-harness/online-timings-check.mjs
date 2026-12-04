@@ -41,6 +41,10 @@ const here = dirname(fileURLToPath(import.meta.url));
   assert.ok(!('value' in next.tick[0]), '処理の返り値まで保存している');
   assert.equal(pushTiming(null, { at: 'x', label: 'tick', value: { advanced: true }, totalMs: 1 }).tick[0].what, 'day');
   assert.equal(pushTiming(null, { at: 'x', label: 'tick', value: { advanced: false }, totalMs: 1 }).tick[0].what, 'other');
+  // ログイン・在席・ログアウト・招待は残さない（前の記録をそのまま返す）
+  for (const label of ['login', 'presence', 'logout', 'invite'])
+    assert.equal(pushTiming(next, { at: 'x', label, totalMs: 1 }), next, `${label} まで残している`);
+  assert.equal(pushTiming(undefined, { at: 'x', label: 'login', totalMs: 1 }), null);
   // 命令の種類に変な文字が来ても、そのまま保存しない
   assert.equal(pushTiming(null, { at: 'x', label: '<script>', totalMs: 1 }).save[0].what, undefined);
   // 壊れた前の記録（配列・文字）からでも積める
@@ -85,8 +89,12 @@ const here = dirname(fileURLToPath(import.meta.url));
   assert.equal(bad.level, 'bad');
   assert.match(bad.title, /上限に近づいています/);
   assert.match(bad.title, /70%/);
-  // 保存のほうが重くても判定に入る
-  assert.equal(timingVerdict({ tick: of([100]).tick, save: [{ at: 'x', what: 'submit', totalMs: limitMs * 0.65 }] }).level, 'bad');
+  assert.match(bad.detail, /3回続くとリーグが止まります/);
+  // 保存のほうが重くても判定に入る。保存は打ち切りを数えないので「止まる」とは言わない
+  const slowSave = timingVerdict({ tick: of([100]).tick, save: [{ at: 'x', what: 'submit', totalMs: limitMs * 0.65 }] });
+  assert.equal(slowSave.level, 'bad');
+  assert.doesNotMatch(slowSave.detail, /リーグが止まります/);
+  assert.match(slowSave.detail, /保存されません/);
   assert.equal(seconds(9000), '9.00秒');
   assert.equal(seconds(125400), '125秒');
 }

@@ -790,13 +790,18 @@ assert.equal(
   }, { label: 'lineup' });
   await timed.transaction(() => ({ value: { advanced: true } }), { label: 'tick' });
   await timed.transaction(() => ({ unchanged: true, value: { advanced: false } }), { label: 'tick' });
+  // ログインなどの軽い処理は残さない（重い保存の記録を押し出さない）
+  await timed.transaction((b) => {
+    b.receipts.t2 = 1;
+    return { value: { ok: true } };
+  }, { label: 'login' });
   const t = row.views._timings;
   assert.ok(t, '公開しても処理時間が残っていない');
   assert.equal(t.save.length, 1);
   assert.equal(t.save[0].what, 'lineup');
   assert.equal(t.tick.length, 1, '変わらなかった定期処理まで残している／定期処理が残っていない');
   assert.equal(t.tick[0].what, 'day');
-  for (const key of ['totalMs', 'claimMs', 'readMs', 'runMs', 'viewsMs', 'writeMs', 'zipMs', 'unzipMs'])
+  for (const key of ['totalMs', 'claimMs', 'readMs', 'runMs', 'viewsMs', 'archiveMs', 'writeMs', 'zipMs', 'unzipMs'])
     assert.ok(Number.isInteger(t.tick[0][key]) && t.tick[0][key] >= 0, `内訳 ${key} が無い`);
   assert.ok(t.tick[0].totalMs >= t.tick[0].writeMs);
   assert.deepEqual(await timed.readTimings(), t, '点検の画面が記録を読めない');

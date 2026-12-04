@@ -20,11 +20,13 @@ export const TIME_BAD_SHARE = 0.6;
 export const TIMING_PHASES = [
   ['claim', '順番待ち'],
   ['read', '読み込み'],
-  ['unzip', 'うち展開'],
   ['run', '処理'],
   ['views', '画面用の写し'],
-  ['write', '書き出し'],
-  ['zip', 'うち圧縮'],
+  ['archive', '索引の書き出し'],
+  ['write', '保存の書き出し'],
+  // 下の2つは上の読み込み・書き出しの中の時間（足すと合計を超える）
+  ['unzip', '展開（合計）'],
+  ['zip', '圧縮（合計）'],
 ];
 
 /** 定期処理が何をしたか（`tickWhat`） */
@@ -101,8 +103,12 @@ export function timingVerdict(timings) {
     return {
       level: 'bad',
       title: `処理の時間が上限に近づいています（最長 ${seconds(worst.maxMs)}、${limit}の${pct}%）`,
-      detail:
-        '上限を超えると処理が打ち切られ、3回続くとリーグが止まります。下の「直近の記録」を開発の担当へ送ってください。',
+      // ⚠ 打ち切りを数えて止めるのは定期処理だけ（`ATTEMPT_LIMIT`）。操作の保存は打ち切られて失敗するだけ
+      detail: `${
+        worst === tick
+          ? '上限を超えると処理が打ち切られ、3回続くとリーグが止まります。'
+          : '上限を超えるとその操作が打ち切られ、保存されません。'
+      }下の「直近の記録」を開発の担当へ送ってください。`,
     };
   if (worst.level === 'warn')
     return {

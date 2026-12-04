@@ -252,7 +252,7 @@ export class LeagueService {
       //    おるすばんを解いたときの編成だけで、選手・試合の索引には載らない（球団の索引は保存側が
       //    いつも作り直す）。付けないと、ログインのたびに保存側が全試合をなめて索引を作り直していた
       return { value: { sessionId }, archiveUnchanged: true };
-    });
+    }, { label: 'login' });
   }
   /**
    * 画面を開いた・アプリに戻ったことを知らせる（最後に来た時刻とおるすばん。改善案 A3）。
@@ -277,7 +277,7 @@ export class LeagueService {
         return { value: { ok: true, returned: true }, archiveUnchanged: true };
       }
       return { value: { ok: true }, archiveUnchanged: true };
-    });
+    }, { label: 'presence' });
   }
   /** 取引の記録（トレード・退団・入団）。⚠ 芯にあるので軽い読みで足りる */
   async transactions(userId, query) {
@@ -331,7 +331,7 @@ export class LeagueService {
       else delete bundle.sessions[userId];
       // ⚠ セッションを消すだけで、記録の索引は変わらない（`login` と同じ）
       return { value: { ok: true }, archiveUnchanged: true };
-    });
+    }, { label: 'logout' });
   }
   /**
    * 招待リンク（`server/invites.mjs`）。管理者が作る・一覧・取り消し。
@@ -396,7 +396,7 @@ export class LeagueService {
         value: { ...value, invites: inviteList(bundle, now) },
         archiveUnchanged: true,
       };
-    });
+    }, { label: 'invite' });
   }
   /** 招待リンクを開いたとき（ログイン前）。まだ使えるかだけ返す */
   async checkInvite(token) {
@@ -421,7 +421,7 @@ export class LeagueService {
     const claim = await this.store.transaction((bundle) => ({
       value: claimInvite(bundle, token, this.clock()),
       archiveUnchanged: true,
-    }));
+    }), { label: 'invite' });
     let userId;
     try {
       userId = await createAccount();
@@ -431,7 +431,7 @@ export class LeagueService {
           finishInvite(bundle, token, claim, null, this.clock())
             ? { value: null, archiveUnchanged: true }
             : { unchanged: true, value: null },
-        )
+        { label: 'invite' })
         .catch(() => console.error('online: 招待の押さえを外せませんでした'));
       throw error;
     }
@@ -442,7 +442,7 @@ export class LeagueService {
         await this.store.transaction((bundle) => {
           finishInvite(bundle, token, claim, userId, this.clock());
           return { value: null, archiveUnchanged: true };
-        });
+        }, { label: 'invite' });
         break;
       } catch (error) {
         if (attempt >= 4 || error?.code !== 'busy') {
