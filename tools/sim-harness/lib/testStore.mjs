@@ -20,6 +20,7 @@ import {
   assembleWorld,
   runWithLightRead,
 } from '../../../server/storage/snapshotParts.mjs';
+import { createStopwatch, pushTiming } from '../../../server/storage/timings.mjs';
 
 const memory = new Map();
 // 定期処理の試行の印（本番は管理行の `attempt_key`・`attempt_count`。`online_attempt`）。
@@ -69,7 +70,11 @@ export class MemoryStore {
   }
   // ⚠ 「まず軽い読み、だめなら全体で読み直す」判定は本番と同じ関数（`runWithLightRead`）を使う。
   //    書き写すと、片方だけ直したときに検査が本番の取りこぼしを捕まえられない
-  transaction(fn, { full = false } = {}) {
+  // 処理時間の記録（本番は `views._timings`。`SupabaseStore.readTimings`）
+  async readTimings() {
+    return this.timings || null;
+  }
+  transaction(fn, { full = false, label } = {}) {
     // 本番（SupabaseStore.attemptControl）と同じ約束: 重い処理の前に印を付け、これより前に
     // 終わらなかった同じ鍵の試行の数を返す。公開したら消す。同じ処理の中で同じ鍵は1回だけ数える
     const marks = new Map();
@@ -85,6 +90,7 @@ export class MemoryStore {
       },
     };
     const result = this.queue.then(async () => {
+      const watch = createStopwatch();
       const whole = process.env.SIM_HARNESS_WHOLE_STORE === '1';
       const debug = process.env.PARTS_DEBUG
         ? (touched, error) =>
@@ -115,7 +121,7 @@ export class MemoryStore {
           return { stored, value: run.bundle, run };
         },
         attempt: async ({ value, run }) => {
-          const outcome = await fn(value, control);
+          const outcome = await watch.time('run', () => fn(value, control));
           return { outcome, prepared: run && !outcome?.unchanged ? run.inspect(value) : undefined };
         },
       });
@@ -152,6 +158,14 @@ export class MemoryStore {
       this.lastMode = loaded.world ? 'world' : run ? 'light' : 'full';
       // 何回読んだか（世界に触れて全体でやり直すと2）。全体の印の付け忘れを見る
       this.lastAttempts = attempts;
+      this.timings = pushTiming(this.timings, {
+        at: new Date().toISOString(),
+        label,
+        value: outcome?.value,
+        mode: this.lastMode,
+        attempts,
+        ...watch.result(),
+      });
       return outcome?.value;
     });
     this.queue = result.catch(() => {});

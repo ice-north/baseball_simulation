@@ -30,6 +30,7 @@ import {
   assembleWorld,
   runWithLightRead,
 } from './snapshotParts.mjs';
+import { createStopwatch, pushTiming, timed } from './timings.mjs';
 /** 部分の履歴（`views._parts.history`）が指すオブジェクトのパス */
 const partReferences = (history) =>
   new Set(
@@ -199,23 +200,21 @@ export class SupabaseStore {
   async load(row) {
     return (await this.loadSnapshot(row)).bundle;
   }
-  async object(path) {
-    return JSON.parse(
-      gunzipSync(
-        await this.request(`/storage/v1/object/online-world/${path}`, {
-          raw: true,
-        }),
-      ),
-    );
+  async object(path, watch) {
+    const packed = await this.request(`/storage/v1/object/online-world/${path}`, {
+      raw: true,
+    });
+    // 展開（gunzip）の時間だけ別に数える（`views._timings`。部分を並べて読むので足し算）
+    return JSON.parse(timed(watch, 'unzip', () => gunzipSync(packed)));
   }
   /**
    * 世代を読む。古い形（bundle をまるごと1つ）も分けた形（芯＋部分）も読める。
    * `light` なら芯と記録だけ読み、世界の部分は番人にする（`assembleLight`）。
    */
-  async loadSnapshot(row, { light = false, records = true, world = false } = {}) {
+  async loadSnapshot(row, { light = false, records = true, world = false, watch } = {}) {
     if (!row?.snapshot_path)
       return { bundle: { league: null, sessions: {}, receipts: {} }, refs: {} };
-    const snapshot = await this.object(row.snapshot_path);
+    const snapshot = await this.object(row.snapshot_path, watch);
     if (!isSplitSnapshot(snapshot)) return { bundle: snapshot, refs: {} };
     const { core, order, parts: refs } = snapshot;
     // `world`: 終わった年の試合（pastGames）だけ読まない（`assembleWorld`）
@@ -225,7 +224,7 @@ export class SupabaseStore {
     );
     const data = Object.fromEntries(
       await Promise.all(
-        names.map(async (name) => [name, await this.object(refs[name].path)]),
+        names.map(async (name) => [name, await this.object(refs[name].path, watch)]),
       ),
     );
     if (light) {
@@ -293,6 +292,15 @@ export class SupabaseStore {
       if (error.storageStatus === 400) this.tickColumnMissing = true;
       else console.error('online tick note failed:', error.message);
     }
+  }
+  /**
+   * 処理時間の記録（`views._timings`。`transaction` が公開のたびに書く。`timings.mjs`）。
+   * まだ一度も公開していなければ null
+   */
+  async readTimings() {
+    const row = await this.selectControl(['timings:views->_timings']);
+    if (row === null) return (await this.control())?.views?._timings ?? null;
+    return row?.timings ?? null;
   }
   /** 定期処理が最後に届いた時刻。列がまだ無ければ `{ unsupported: true }` */
   async readTickStatus() {
@@ -602,11 +610,13 @@ export class SupabaseStore {
    * 命令を1回走らせ、変更があれば公開するビュー・記録の索引・保存する形を作る（`transaction` の1回ぶん）。
    * `loaded.run` があれば軽い読み（保存する形は `run.inspect`。null なら全体で読み直す）
    */
-  async attemptCommand(fn, loaded, row, control) {
+  async attemptCommand(fn, loaded, row, control, watch) {
     let views, archives, prepared;
     const value = loaded.bundle;
-    const outcome = await fn(value, control);
-    if (!outcome?.unchanged) {
+    // 命令そのもの（定期処理なら試合の計算）の時間
+    const outcome = await timed(watch, 'run', () => fn(value, control));
+    // ビュー・記録の索引を作る時間（参加者ぶんの写し）
+    if (!outcome?.unchanged) await timed(watch, 'views', async () => {
       // ⚠ **ビューはリーグの参加者ぶん作る**。環境変数で固定していた頃の
       //    `this.members` を使うと、招待で増えた人のぶんが作られず、
       //    その人は自分の球団を見られなくなる。
@@ -643,7 +653,7 @@ export class SupabaseStore {
       prepared = loaded.run
         ? loaded.run.inspect(value)
         : { bundle: value };
-    }
+    });
     return { outcome, views, archives, prepared };
   }
   /**
@@ -663,6 +673,7 @@ export class SupabaseStore {
           'previous_paths',
           'records:views->_records',
           'parts:views->_parts',
+          'timings:views->_timings',
         ].join(',');
         const rows = await this.request(
           `/rest/v1/rpc/online_claim?select=${encodeURIComponent(select)}`,
@@ -672,12 +683,13 @@ export class SupabaseStore {
         if (!row) return null;
         // 絞り込みを黙って無視して全列が返った（`views` がある）なら、そのまま使う
         if (row.views) return row;
-        const { records, parts, ...rest } = row;
+        const { records, parts, timings, ...rest } = row;
         return {
           ...rest,
           views: {
             ...(records ? { _records: records } : {}),
             ...(parts ? { _parts: parts } : {}),
+            ...(timings ? { _timings: timings } : {}),
           },
         };
       } catch (error) {
@@ -720,9 +732,14 @@ export class SupabaseStore {
       },
     };
   }
-  async transaction(fn, { full = false } = {}) {
+  /**
+   * @param {{ full?: boolean|'all', label?: string }} [options]
+   *   `label` … 処理時間の記録（`views._timings`）の種類。定期処理は 'tick'、命令は命令の種類
+   */
+  async transaction(fn, { full = false, label } = {}) {
     const token = randomUUID();
-    const row = await this.claim(token);
+    const watch = createStopwatch();
+    const row = await watch.time('claim', () => this.claim(token));
     requireOnline(
       row,
       '他の処理が実行中です。少し待って再読込してください',
@@ -734,18 +751,31 @@ export class SupabaseStore {
     const control = this.attemptControl(token);
     try {
       // ⚠ まず軽い読み、だめなら全体で読み直す判定は `runWithLightRead`（検査用の保存と共通）
-      const { loaded, outcome, views, archives, prepared } = await runWithLightRead({
+      const { loaded, outcome, views, archives, prepared, attempts, mode } = await runWithLightRead({
         full,
         load: async (light, mode) => {
-          const loaded = await this.loadSnapshot(row, { light, world: mode === 'world' });
+          const loaded = await watch.time('read', () =>
+            this.loadSnapshot(row, { light, world: mode === 'world', watch }),
+          );
           return { ...loaded, run: loaded.light || null };
         },
-        attempt: (loaded) => this.attemptCommand(fn, loaded, row, control),
+        attempt: (loaded) => this.attemptCommand(fn, loaded, row, control, watch),
       });
       if (outcome?.unchanged) return outcome.value;
-      const { path, refs } = await this.writeSnapshot(prepared, loaded.refs);
+      const { path, refs } = await watch.time('write', () =>
+        this.writeSnapshot(prepared, loaded.refs, watch),
+      );
       const partHistory = [refs, ...(row.views?._parts?.history || [])].slice(0, 3);
       views._parts = { history: partHistory };
+      // 処理時間の記録（リーグ管理の「自動進行の点検」。`timings.mjs`）。公開と同じ書き込みに載せる
+      views._timings = pushTiming(row.views?._timings, {
+        at: new Date().toISOString(),
+        label,
+        value: outcome?.value,
+        mode,
+        attempts,
+        ...watch.result(),
+      });
       published = await this.rpc(control.marked() ? 'online_publish_attempt' : 'online_publish', {
         p_token: token,
         p_generation: row.generation,
@@ -798,7 +828,7 @@ export class SupabaseStore {
    * 新しい世代を書く。部分は中身が変わったときだけ上げ直し、変わらなければ前の参照を使う。
    * `prepared` は全体の bundle（`{ bundle }`）か、軽い読みの `inspect` の結果。
    */
-  async writeSnapshot(prepared, previous = {}) {
+  async writeSnapshot(prepared, previous = {}, watch) {
     let core, order, refs;
     if (prepared.bundle) {
       // `keepPastGames`: 終わった年の試合は読んでいない（`assembleWorld`）。前の部分をそのまま指す
@@ -814,7 +844,7 @@ export class SupabaseStore {
         await Promise.all(
           Object.entries(split.parts).map(async ([name, data]) => [
             name,
-            await this.publishPart(name, data, previous[name]),
+            await this.publishPart(name, data, previous[name], watch),
           ]),
         ),
       );
@@ -825,7 +855,7 @@ export class SupabaseStore {
       // 軽い読みで読んでいない部分（world・backup）は前のまま。記録は変わったときだけ上げ直す
       refs = { ...previous };
       if (prepared.whole || prepared.records === undefined) delete refs.records;
-      else refs.records = await this.publishPart('records', prepared.records, previous.records);
+      else refs.records = await this.publishPart('records', prepared.records, previous.records, watch);
     }
     // ⚠ 包みの一番上に `sessions` や `league` を置かないこと。この形を知らない古いコードに
     //    戻したとき、古いコードは包みを bundle として読み、`bundle.sessions[...]` で例外になって
@@ -835,13 +865,13 @@ export class SupabaseStore {
     await this.request(`/storage/v1/object/online-world/${path}`, {
       method: 'POST',
       raw: true,
-      body: gzipSync(
-        JSON.stringify({ snapshotFormat: SNAPSHOT_FORMAT, order, parts: refs, core }),
+      body: timed(watch, 'zip', () =>
+        gzipSync(JSON.stringify({ snapshotFormat: SNAPSHOT_FORMAT, order, parts: refs, core })),
       ),
     });
     return { path, refs };
   }
-  async publishPart(name, data, previous) {
+  async publishPart(name, data, previous, watch) {
     const json = JSON.stringify(data),
       hash = createHash('sha256').update(json).digest('hex');
     if (previous?.hash === hash) return previous;
@@ -849,7 +879,7 @@ export class SupabaseStore {
     await this.request(`/storage/v1/object/online-world/${path}`, {
       method: 'POST',
       raw: true,
-      body: gzipSync(json),
+      body: timed(watch, 'zip', () => gzipSync(json)),
     });
     return { path, hash };
   }

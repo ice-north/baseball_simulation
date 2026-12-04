@@ -362,7 +362,15 @@ export class LeagueService {
     requireOnline(userId === this.adminId, '自動進行の点検は管理者だけが見られます', 403);
     assertLiveSession(bundle, userId, sessionId);
     const l = bundle.league;
-    const seen = (await this.store.readTickStatus?.()) || { lastTickAt: null, unsupported: true };
+    const [read, timings] = await Promise.all([
+      this.store.readTickStatus?.(),
+      // 処理時間の記録（`server/storage/timings.mjs`）。読めなくても点検そのものは出す
+      (async () => this.store.readTimings?.() ?? null)().catch((error) => {
+        console.error('online timings read failed:', error.message);
+        return null;
+      }),
+    ]);
+    const seen = read || { lastTickAt: null, unsupported: true };
     const state = {
       now: this.clock(),
       lastTickAt: seen.lastTickAt || null,
@@ -373,7 +381,7 @@ export class LeagueService {
       phaseDeadline: l?.phase?.deadline ?? null,
       error: l?.error ?? null,
     };
-    return { ...state, health: tickHealth(state) };
+    return { ...state, health: tickHealth(state), timings };
   }
   async inviteCommand(userId, sessionId, body) {
     return this.store.transaction((bundle) => {
@@ -911,7 +919,7 @@ export class LeagueService {
           ? { archiveUnchanged: true }
           : {}),
       };
-    }, { full: FULL_COMMANDS.has(command?.type) });
+    }, { full: FULL_COMMANDS.has(command?.type), label: command?.type });
   }
   /**
    * 選手（`TEAMS_DATA`）を触る命令を、`loadLeagueWorld` → `fn(engine)` → `captureLeagueWorld` で囲む。
@@ -1085,6 +1093,6 @@ export class LeagueService {
           revision: bundle.league.revision,
         },
       };
-    }, { full: true });
+    }, { full: true, label: 'tick' });
   }
 }

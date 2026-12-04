@@ -101,6 +101,8 @@ const CHECKS = [
   { name: 'online-deadline-check', group: 'check', online: true, slow: 85 },
   { name: 'online-testmode-check', group: 'check', online: true, slow: 60 },
   { name: 'online-tick-health-check', group: 'quick', online: true, slow: 5 },
+  // サーバーの処理時間の記録と「処理の時間」の表示（監査 2026-12-04 B4）
+  { name: 'online-timings-check', group: 'quick', online: true, slow: 2 },
   { name: 'online-lineup-port-check', group: 'check', online: true, slow: 16 },
   { name: 'online-tryout-plan-check', group: 'check', online: true, slow: 30 },
   { name: 'online-pack-check', group: 'check', online: true, slow: 45 },
