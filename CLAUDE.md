@@ -22,7 +22,7 @@
 
 | 触った場所 | 回す検査 |
 |---|---|
-| `src/game/autoSimulation.js`・`src/simulation-logic.js`・投球判断 | `check:season`・`check:replay -- --strict`（動きを変えないつもりの整理のとき） |
+| `src/game/autoSimulation.js`（場面ごとの中身は `src/game/autoSim/`）・`src/simulation-logic.js`・投球判断 | `check:season`・`check:replay -- --strict`（動きを変えないつもりの整理のとき） |
 | ドラフト・成長・年次進行（`src/season/`） | `check:draft`・`check:progression`・`check:ui:yearend` |
 | 日程画面・大会・フェーズ（`DateProgressScreen.jsx`・`dateProgression.js`） | `check:bracket`・`check:ui` |
 | セーブ（`src/game/saveSystem.js`・`saveMigration.js`） | `check:quick`・`check:ui` |
@@ -34,7 +34,7 @@
 ## 実装の入口
 
 - `src/App.jsx`: 画面の切り替え・セーブ・管理画面の接続。采配の試合（手動試合）の state と処理は `src/game/useManagedGame.jsx`（App が同じ位置で呼ぶフック）、画面は `src/components/ManagedGameScreen.jsx`。1球の計算は自動の試合と同じ `src/game/pitchEngine.js`、CPU の采配は `src/game/managedTactics.js` から `src/game/cpuTactics.js` を呼ぶ。`[SECTION:]` マーカー（App.jsx と useManagedGame.jsx）で対象箇所を探す。
-- `src/game/autoSimulation.js`: 自動試合。場面ごとの中身（開始前 `autoSim/pregame.js`・1打席 `autoSim/atBat.js`・盗塁・バント・得点の付け方・観測）は `src/game/autoSim/`。共通の物理演算は `src/simulation-logic.js`、投球判断は `src/game/pitchCalling.js`。
+- `src/game/autoSimulation.js`: 自動試合。共通の物理演算は `src/simulation-logic.js`、投球判断は `src/game/pitchCalling.js`。
 - `src/components/DateProgressScreen.jsx`: 日付進行とイベント。フェーズの定義は `src/season/seasonManager.js` と `src/season/dateProgression.js`。
 - `src/components/LineupSettingScreen.jsx`: 打順、守備位置、投手起用（一人用）。一人用のスタメン設定はオンラインPC版と同じ1枚の表（`src/components/lineup/SoloLineupBoard.jsx`、中身は `soloLineupOrder.js`、DH制あり）、投手起用も同じ形の1枚の表（`src/components/lineup/SoloPitchingBoard.jsx`、中身は `soloPitchingEdit.js`。オンラインに無い「役割なし」があり、野手は救援だけ）で、`.online.online-desktop.online-embed` に包んでオンラインの部品のクラスを使う。一人用のチーム情報（`TeamInfoScreen.jsx`）はオンラインのチーム分析と同じ切り替えで、部品（`Overview`・`Defense`・`TeamLineupBody`・選手成績の表 `CompactRoster`。選手を開くのは `PlayerOpenContext`）をそのまま使う。一人用の編成（`RosterScreen.jsx`。大学のベンチ登録）もオンラインの表のクラス（`.online-lineup-table`）で描く。どちらも見た目は切（成績の S〜F の札は出ない）。オンラインのスマホ版の打順・守備・控えは2回のタップで入れ替える縦の表（`src/online/TapLineup.jsx`、中身は `src/online/tapLineup.js`）、投手起用は「投手起用を開く」からPC版と同じ表（`PitchingBoard.jsx`）を全画面で出す（`src/online/MobilePitching.jsx`。スマホとPCの間の未保存の編集の受け渡しは `src/online/lineupBridge.js`）。オンラインのPC版は `src/online/LineupBoard.jsx`・`PitchingBoard.jsx`。表の選ぶ・入れ替える・ドラッグの中身は一人用とオンラインで共通（`src/online/useLineupPicking.js`・`usePitchingPicking.js`、行の部品は `PitchingRows.jsx`）。
 - `src/game/saveSystem.js`: スロット、バックアップ、ロード、ファイル入出力。形式移行は `src/game/saveMigration.js`。
