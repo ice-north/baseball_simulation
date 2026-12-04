@@ -1,4 +1,4 @@
-// 新しい見た目の画面検査。配布HTML（dist/index.html）を開く。サーバー不要（先に vite build）。
+// 新しい見た目の画面検査。オンラインの配布HTML（dist/online.html）を開く。サーバー不要（先に npm run build）。
 //   npm run check:online:look-ui
 //
 // 見ること:
