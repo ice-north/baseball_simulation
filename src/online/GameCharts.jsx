@@ -183,12 +183,28 @@ export function GameSpray({ game }) {
   );
 }
 
-/** 試合成績の下に出す2つの図 */
+/**
+ * 試合成績の下に出す2つの図。
+ * ⚠ **押して開く**（場面別の成績と同じ）。試合成績の小窓は「打撃成績を全員出しても縦に送らずに収まる」
+ *    ように作ってあり（`online-label-ui-check`・`online-mobile-gameplay-ui-check`）、マス目と打球図を
+ *    いつも出すと 320px で縦に送るようになった。記録の無い古い試合では、ボタンごと出さない
+ */
 export default function GameCharts({ game, ownTeam }) {
+  const [open, setOpen] = useState(false);
+  if (!hasPlateGrid(game) && !battedBalls(game).length) return null;
   return (
     <>
-      <PlateGridTable game={game} ownTeam={ownTeam} />
-      <GameSpray game={game} />
+      <div className="online-actions">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? '打席ごとの結果・打球図を閉じる' : '打席ごとの結果・打球図を見る'}
+        </button>
+      </div>
+      {open && (
+        <>
+          <PlateGridTable game={game} ownTeam={ownTeam} />
+          <GameSpray game={game} />
+        </>
+      )}
     </>
   );
 }
