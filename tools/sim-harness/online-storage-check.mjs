@@ -378,7 +378,9 @@ assert.equal(
   archived.players.path,
   'ログインだけで不変の詳細記録を再転送しない',
 );
-assert.equal(row.views._records.games[1].path, archived.games[1].path);
+// 年ごとの試合の索引は塊ごと（`blocks`）。どの塊も上げ直さない
+assert.ok(Object.keys(archived.games[1].blocks || {}).length > 0, '試合の索引を塊に分けていない');
+assert.deepEqual(row.views._records.games[1], archived.games[1]);
 // 記録に関わらない命令（archiveUnchanged）は索引を作り直さず、前の索引をそのまま公開する
 {
   const before = row.views._records;
@@ -401,7 +403,7 @@ assert.equal(row.views._records.games[1].path, archived.games[1].path);
   });
   assert.notEqual(row.views._records.teams.path, before.teams.path, '球団の索引を作り直していない');
   assert.equal(row.views._records.players.path, before.players.path, '選手の索引まで作り直している');
-  assert.equal(row.views._records.games[1].path, before.games[1].path, '試合の索引まで作り直している');
+  assert.deepEqual(row.views._records.games[1], before.games[1], '試合の索引まで作り直している');
   const info = await store.readTeamInfo('a', 'B');
   assert.ok(JSON.stringify(info).includes('起用替え'), '他球団の球団情報が古いまま');
   assert.ok(
