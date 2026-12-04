@@ -738,7 +738,9 @@ class AppViewModel internal constructor(
         val key = action + "?" + params.filterValues { it != null }.toSortedMap().entries.joinToString("&")
         val revision = view?.revision
         val cached = synchronized(readCache) { readCache[key] }
-        if (cached != null && (action == "game" || (revision != null && cached.first == revision))) return cached.second
+        // ⚠ ビューの部分のうちセットの選手（見分け `sig` 付き。ui/ViewPart.kt）は、手続きの間は変わらないので版に関係なく使う
+        val stable = action == "game" || (action == "viewPart" && params["sig"] != null)
+        if (cached != null && (stable || (revision != null && cached.first == revision))) return cached.second
         // ⚠ 試合の詳細の一球ごとの経過（replay）はアプリでは使わず大きいので、覚える前に落とす（40試合ぶん持つと重い）
         val value = authed(epoch = epoch) { api.read(it, action, params) }.let { if (action == "game") JsonObject(it - "replay") else it }
         synchronized(readCache) { readCache[key] = revision to value }

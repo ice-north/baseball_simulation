@@ -39,8 +39,11 @@ internal fun rememberViewPart(model: AppViewModel, raw: JsonObject?, name: Strin
     var attempt by remember { mutableStateOf(0) }
     LaunchedEffect(lazy, name, key, attempt) {
         if (!lazy) return@LaunchedEffect
+        // 前の問い合わせ（別のセット・前の版）の失敗は持ち越さない
+        failure = null
         try {
-            val reply = model.read("viewPart", mapOf("part" to name))
+            // セットは見分け（`sig`）を付ける。`model.read` は付いていれば版に関係なく覚えを使う（並んでいるセットが同じ間）
+            val reply = model.read("viewPart", buildMap<String, String?> { put("part", name); if (name in STABLE_VIEW_PARTS) put("sig", key?.toString()) })
             loaded = key to reply.at("value").list().mapNotNull { it.obj() }
             failure = null
         } catch (e: Exception) {

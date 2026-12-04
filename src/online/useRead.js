@@ -72,8 +72,11 @@ export function useViewPart(view, name) {
   const result = useRead(lazy ? 'viewPart' : null, query, { keep: true });
   const last = useRef(null);
   if (!lazy) return { data: viewPartOf(view, name) ?? null, error: '', loading: false, retry: () => {} };
-  // `keep` なので読み直している間（`loading`）の `data` は前の問い合わせの答え
-  const fresh = result.data?.part === name ? result.data.value : null;
+  // `keep` なので読み直している間（`loading`）の `data` は前の問い合わせの答え。
+  // ⚠ セットは答えの中身から見分けを作り直して、いま並んでいるセットの答えかを確かめる（見分けが替わった直後の
+  //    1回の描画は、まだ前の答えが `loading: false` で残っている。id は `pack-1`… とどのセットでも同じ）
+  const answer = result.data?.part === name ? result.data.value : null;
+  const fresh = answer != null && (!stable || partSignature(answer) === query.sig) ? answer : null;
   if (fresh != null && !result.loading) last.current = { value: fresh, sig: query.sig };
   // ⚠ 並んでいるセットが替わったら（別のリーグ・手続き）前のセットの選手は使わない
   const kept = last.current && (!stable || last.current.sig === query.sig) ? last.current.value : null;
