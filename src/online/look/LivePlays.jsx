@@ -26,6 +26,7 @@ import { situationalAt, rispText, vsText } from './situational.js';
 import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText } from './liveBoard.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
+import { GameSpray } from '../GameCharts.jsx';
 import { FORM_SHORT } from '../../utils/constants.js';
 
 const AUTO_MS = 1800;
@@ -240,6 +241,8 @@ function FinalSummary({ game, summary }) {
           ))}
         </dl>
       )}
+      {/* この試合の打球図（先方 Issue #23。打球の記録が無い試合は「記録がありません」） */}
+      <GameSpray game={game} />
     </div>
   );
 }
