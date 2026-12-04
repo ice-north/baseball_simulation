@@ -16,7 +16,6 @@ import { createAtBat } from './autoSim/atBat.js';
 // CPU の打順作りで、守備の適性がこれ未満の守備に就けるときの減点の境（オンラインの代役の下限と同じ値）
 const AI_LINEUP_MIN_FITNESS = 60;
 
-
 // AI監督がスタメンを自動生成する機能（エクスポート）
 // 毎試合呼ばれ、ローテーション・疲労を考慮して合理的なラインナップを組む。
 // 返り値は今日の先発投手（`teamData.players` の中の人。選べなければ undefined）
@@ -25,7 +24,6 @@ export const generateAILineup = (teamData, teamName) => {
   if (players.length === 0) {
     return;
   }
-
 
   // 全員の打順をリセット
   // ⚠ **DH の印（`_isDH`）も一緒に外す**。下で印を付け直すのは打順に入る人だけなので、
@@ -574,7 +572,6 @@ const applyLineupSettings = (teamData, teamName) => {
     return;
   }
 
-
   // まず全員の打順を0にリセット（DH の印も外す。`generateAILineup` の説明を参照）
   teamData.players.forEach(p => { p.battingOrder = 0; delete p._isDH; });
 
@@ -600,7 +597,6 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
   const registeredCatchers = new Set(
     [...homeTeamData.players, ...awayTeamData.players].filter(p => p.position === 'catcher').map(p => p.id),
   );
-
 
   applyLineupSettings(homeTeamData, homeTeamName);
   applyLineupSettings(awayTeamData, awayTeamName);
@@ -791,7 +787,6 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
     result = `引分 ${homeScore}-${awayScore}`;
     winner = null;
   }
-
 
   // 試合終了後、選手のシーズン成績と通算成績を更新
   const updatePlayerSeasonStats = (team) => {

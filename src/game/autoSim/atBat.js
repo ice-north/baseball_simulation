@@ -1,5 +1,10 @@
 // 自動の試合の1打席: 代打・継投の判断 → バント → 盗塁・暴投 → 1球ずつ → 結果を当てる。
 // `createAtBat(env)` が1試合ぶんの `simulateAtBat` を作る（env は `simulateGame` が組む）。
+//   env: gameState・observer・homeStarter/awayStarter（観測だけ）、選手の引き方
+//        （getCurrentBatter/Pitcher/Catcher・buildDefense・addFieldingChance）、CPU の采配
+//        （considerPinchHitter・considerMidInningPitcherChange・observeDecisions）、
+//        得点の付け方（`runScoring.js` の scoreRun・chargedPitcherOf・creditRuns・forceAdvanceOnWalk・advanceOnBuntHit）。
+//   下の場面の関数はそれぞれ env から要る分だけ取り出す。
 // ⚠ 乱数を引く順番を変えない（固定の種の検査 `check:replay` が見ている）
 import { hitByPitchFatigue } from '../pitchZone.js';
 import { resolveGroundOutAdvance } from '../baserunning.js';
@@ -473,13 +478,10 @@ export const createAtBat = (env) => {
       pitcher.currentStamina = Math.max(0, pitcher.currentStamina - 1);
       pitcher.gameStats.pitching.pitches++;
 
-      // 結果処理
-
-      {
-        const applied = applyPitchResult(env, { result, batter, pitcher, defenseTeam, defense });
-        if (applied.over) atBatOver = true;
-        atBatDamagePoints += applied.damage;
-      }
+      // 結果処理（`applyPitchResult`）
+      const applied = applyPitchResult(env, { result, batter, pitcher, defenseTeam, defense });
+      atBatOver = applied.over;
+      atBatDamagePoints += applied.damage;
       observeReplay('pitch', {
         pitchResult: result.type,
         result: result.isError && !result.hitWithError ? 'error' : result.type === 'ball' && gameState.count.balls >= 4 ? 'walk'
