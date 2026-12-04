@@ -22,7 +22,7 @@
 
 | 触った場所 | 回す検査 |
 |---|---|
-| `src/game/autoSimulation.js`・`src/simulation-logic.js`・投球判断 | `check:season`・`check:replay -- --strict`（動きを変えないつもりの整理のとき） |
+| `src/game/autoSimulation.js`（場面ごとの中身は `src/game/autoSim/`）・`src/simulation-logic.js`・投球判断 | `check:season`・`check:replay -- --strict`（動きを変えないつもりの整理のとき） |
 | ドラフト・成長・年次進行（`src/season/`） | `check:draft`・`check:progression`・`check:ui:yearend` |
 | 日程画面・大会・フェーズ（`DateProgressScreen.jsx`・`dateProgression.js`） | `check:bracket`・`check:ui` |
 | セーブ（`src/game/saveSystem.js`・`saveMigration.js`） | `check:quick`・`check:ui` |
