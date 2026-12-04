@@ -324,6 +324,39 @@ export class SupabaseStore {
       throw error;
     }
   }
+  /**
+   * 参加者の画面のエラー（リーグ管理の「画面のエラー」。`server/clientErrors.mjs`）。
+   * ⚠ 管理行の1列だけを読み書きする（`online_control.client_errors`。`202612040001_online_client_errors.sql`）。
+   *    リーグの保存一式とは別の列なので、公開（`online_publish*`）とぶつからない。
+   * ⚠ 読んでから書くので、同時に2件届くと片方が消えることがある（点検用の記録なので許す）。
+   *    列がまだ無い環境（SQL を流す前）は `{ unsupported: true }`。`selectControl` の印は立てない
+   * ⚠ 列が無いと分かったら、10分は読みに行かない（参加者の報告のたびに失敗を往復しない）。
+   *    **ずっとは覚えない**: 管理者が SQL を流した後も同じ実行環境が「準備がまだ」と言い続けるため。
+   *    管理者の画面（`force`）はいつも読みに行く
+   */
+  async readClientErrors({ force = false } = {}) {
+    if (!force && this.clientErrorMissingAt && Date.now() - this.clientErrorMissingAt < 10 * 60 * 1000)
+      return { unsupported: true };
+    try {
+      const row = (
+        await this.request('/rest/v1/online_control?id=eq.pennant&select=client_errors')
+      )?.[0];
+      this.clientErrorMissingAt = null;
+      return { stored: row?.client_errors ?? null };
+    } catch (error) {
+      if (error.storageStatus === 400) {
+        this.clientErrorMissingAt = Date.now();
+        return { unsupported: true };
+      }
+      throw error;
+    }
+  }
+  async writeClientErrors(state) {
+    await this.request('/rest/v1/online_control?id=eq.pennant', {
+      method: 'PATCH',
+      body: { client_errors: state },
+    });
+  }
   async isDue(now) {
     // ⚠ リーグ全体の進行情報（`views._meta`）で判定する。以前は管理者のビューを
     //    見ていたので、管理者がリーグに参加していないと締め切りも進行時刻も

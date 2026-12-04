@@ -5,6 +5,11 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import OnlineApp from './online/OnlineApp.jsx';
 import { forgetView } from './online/savedView.js';
+import { installErrorReporting, reportRenderError } from './online/errorReport.js';
+
+// ⚠ 画面のエラーをサーバーへ送る係は、画面より先に入れる（読み込みの途中で落ちたものも拾う。
+//    監査 2026-12-04 B5。届いた分はリーグ管理の「画面のエラー」に出る）
+installErrorReporting();
 
 class OnlineBoundary extends React.Component {
   state = { failed: false };
@@ -14,11 +19,17 @@ class OnlineBoundary extends React.Component {
   // ⚠ **残したビュー（`savedView.js`）を忘れてから再読込させる**。開いた直後は残したビューを
   //    そのまま描くので、そのビューで落ちたのなら、再読込してもまた同じビューで落ちる
   //    （閉じて開き直しても同じ）。忘れればサーバーから読み直したビューで描く。
-  componentDidCatch() {
+  componentDidCatch(error, info) {
     try {
       forgetView();
     } catch {
       // 忘れられなくても再読込の案内は出す
+    }
+    // 描画の失敗はブラウザの `error` に出ないので、ここから送る（リーグ管理の「画面のエラー」）
+    try {
+      reportRenderError(error, info?.componentStack);
+    } catch {
+      // 送れなくても画面の案内は出す
     }
   }
   render() {

@@ -1,4 +1,5 @@
 import { tickHealth } from '../src/online/tickHealth.js';
+import { cleanReport, addClientError, projectClientErrors, emptyClientErrors } from './clientErrors.mjs';
 import { isLiveSession, withLogin, withLogout } from './sessions.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { applyJoin, applyProfile } from '../src/online/membership.js';
@@ -1113,5 +1114,65 @@ export class LeagueService {
         },
       };
     }, { full: true, label: 'tick' });
+  }
+
+  // ── 参加者の画面のエラー（監査 2026-12-04 B5。`server/clientErrors.mjs`） ──────────
+  // ⚠ 保存先が列を持たない（ローカル・検査）ときは、このサービスの中に覚えておくだけ
+  async readClientErrorState(options) {
+    if (!this.store.readClientErrors)
+      return { stored: this.clientErrorMemory || emptyClientErrors() };
+    return this.store.readClientErrors(options);
+  }
+  async writeClientErrorState(state) {
+    if (!this.store.writeClientErrors) {
+      this.clientErrorMemory = state;
+      return;
+    }
+    await this.store.writeClientErrors(state);
+  }
+  /**
+   * 画面のエラーを1件受け取る（本人の確かめは窓口で済ませてある。ここではリーグの参加者・管理者かを見る）。
+   * ⚠ **失敗しても送った側にエラーを返さない**（エラーの報告がまたエラーになって、送り直しを繰り返さない）。
+   *    上限を越えた・中身が無い・列がまだ無い・参加者でない（抜けた人）は、黙って捨てる
+   * ⚠ 参加者かは芯の軽い読みで見る（世界は読まない。報告は1人1時間に20回までなので重くならない）
+   */
+  async reportClientError(userId, body) {
+    const report = cleanReport(body);
+    if (!report) return { ok: true, kept: false };
+    try {
+      const bundle = this.store.readLight
+        ? (await this.store.readLight()).bundle
+        : await this.store.read();
+      const members = bundle.league?.members || this.members;
+      if (userId !== this.adminId && !members.some((m) => m.userId === userId))
+        return { ok: true, kept: false };
+      const current = await this.readClientErrorState();
+      if (current.unsupported) return { ok: true, kept: false };
+      const { accepted, state } = addClientError(current.stored, report, {
+        userId,
+        now: this.clock(),
+      });
+      if (!accepted) return { ok: true, kept: false };
+      await this.writeClientErrorState(state);
+      return { ok: true, kept: true };
+    } catch (error) {
+      console.error('online client error note failed:', error.message);
+      return { ok: true, kept: false };
+    }
+  }
+  /** 画面のエラーの一覧（管理者だけ。リーグ管理）。`{ clear: true }` で消す */
+  async clientErrors(userId, sessionId, { clear = false } = {}) {
+    const bundle = this.store.readLight
+      ? (await this.store.readLight()).bundle
+      : await this.store.read();
+    requireOnline(userId === this.adminId, '画面のエラーは管理者だけが見られます', 403);
+    assertLiveSession(bundle, userId, sessionId);
+    let current = await this.readClientErrorState({ force: true });
+    if (current.unsupported) return { unsupported: true, total: 0, since: null, items: [] };
+    if (clear) {
+      current = { stored: emptyClientErrors() };
+      await this.writeClientErrorState(current.stored);
+    }
+    return projectClientErrors(current.stored, bundle.league?.members || this.members);
   }
 }
