@@ -49,7 +49,8 @@
 
 ## サーバーとの約束（壊さないために）
 
-- アプリは `?action=login / refresh / view / defaults / team / player / games / game / transactions / command / presence` を使う。`presence` はアプリに戻るたび（10分に1回まで）送り、最終ログインとおるすばんの解除に使う。ビューの項目名を変えるとアプリが壊れる。
+- アプリは `?action=login / refresh / view / viewPart / defaults / team / player / games / game / transactions / command / presence` を使う。`presence` はアプリに戻るたび（10分に1回まで）送り、最終ログインとおるすばんの解除に使う。ビューの項目名を変えるとアプリが壊れる。
+  - `view` と `command` には `lite=1` を付ける（軽いビュー。サーバーの `src/online/viewParts.js`）。通算成績ランキング（`careerLeaders`）・能力ランキング（`abilityLeaders`。紙面の記事のぶんだけ残る）・初期メンバー選択のセットの選手（`phase.packs[].players`・`pendingPack.packs[].players`。要約と年齢の幅 `ages` は残る）が外れ、外した名前がビューの `lazyParts` に載る。その画面を開いたときに `?action=viewPart&part=<名前>`（`careerLeaders`・`abilityLeaders`・`packs`・`pendingPacks`）で取りに行く（答えは `{ part, revision, value }`。`ui/ViewPart.kt` の `rememberViewPart`、名前と場所は `shared/.../ViewParts.kt`）。`lite` を付けない古いアプリには今までどおり全部返す。
   - `presence` の返事は `{ ok: true }`。おるすばんを解いたときは `{ ok: true, returned: true }` で、アプリはそのときもう一度ビューを読む（一緒に走らせた読み直しが解ける前のビューを読んでいて、自分が「おるすばん」のまま見えるため）。`returned` が無ければ解いていない扱い（`shared/.../OnlineApi.kt` の `presence`）。
   - 版（`revision`）は、最終ログインを書いただけなら上がらない（ほかの人の画面を読み直させない）。おるすばんを解いたときは上がる。ただしビューの世代（`viewGeneration`）は、書き込みを保存するたび（`presence` が最終ログインを書いたときも）上がる（`server/storage/supabaseStore.mjs` の `online_publish`。公開は世代を必ず1つ上げる）。なので `since` を添えた次の `view` は中身をまるごと返す。
 - ⚠ `tools/view-contract.mjs`（ビューの約束）は、下の「名前を変えると黙って出なくなる」項目のうち**主なもの**（約70項目。

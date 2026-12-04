@@ -140,6 +140,8 @@ const CHECKS = [
   { name: 'online-vision-check', group: 'check', online: true, slow: 6 },
   // アプリが読む項目（mobile/tools/view-contract.mjs）が本物のサーバーの答えにあるか。開幕直後だけ（約20秒）
   { name: 'online-view-contract-check', group: 'check', online: true, slow: 22 },
+  // 軽いビュー（lite=1）と開いたときに取りに行く部分（viewPart）。通算・能力ランキング・全国紙（約35秒。src/online/viewParts.js）
+  { name: 'online-view-parts-check', group: 'check', online: true, slow: 35 },
   // 人どうしの関わり（ひとこと・取引の記録・おるすばん・予告先発・練習試合・得点経過）
   { name: 'online-social-check', group: 'check', online: true, slow: 125 },
   { name: 'progression-check', group: 'full', slow: 38 },

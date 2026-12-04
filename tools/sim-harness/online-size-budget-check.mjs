@@ -14,6 +14,7 @@ import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '.
 import { touchPresence } from '../../server/social.mjs';
 import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
 import { splitBundle } from '../../server/storage/snapshotParts.mjs';
+import { liteView } from '../../src/online/viewParts.js';
 import { gzipSync } from 'node:zlib';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -34,8 +35,10 @@ const LABELS = {
   world: '世界',
   otherParts: 'そのほかの部分の合計',
   storedGzip: '保存の合計（gzip 後）',
-  view: 'ビュー（画面へ返す全体）',
+  view: 'ビュー（画面へ返す全体。lite を付けない古いアプリ）',
   viewGzip: 'ビュー（gzip 後・転送量）',
+  viewLite: '軽いビュー（Web・アプリ。lite=1。src/online/viewParts.js）',
+  viewLiteGzip: '軽いビュー（gzip 後・転送量）',
   teamInfo: '球団の情報',
 };
 
@@ -59,6 +62,8 @@ function measure() {
   const view = quiet(() => projectLeague(bundle(), 'a', null, null));
   sizes.view = rawKb(view);
   sizes.viewGzip = gzKb(view);
+  sizes.viewLite = rawKb(liteView(view));
+  sizes.viewLiteGzip = gzKb(liteView(view));
   sizes.teamInfo = rawKb(quiet(() => projectTeamInfo(bundle(), 'a', league.members[0].teamName)));
   return { sizes, detail };
 }

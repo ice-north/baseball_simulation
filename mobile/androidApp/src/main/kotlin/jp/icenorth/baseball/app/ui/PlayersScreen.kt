@@ -499,7 +499,13 @@ internal fun TeamLineupCard(lineup: JsonObject, roster: List<JsonObject>, onPlay
  */
 @Composable
 internal fun CareerRanking(model: AppViewModel, view: LeagueView, raw: JsonObject) {
-    val boards = raw.at("careerLeaders").list().mapNotNull { it.obj() }
+    val part = rememberViewPart(model, raw, "careerLeaders")
+    val boards = part.items
+    if (boards == null) {
+        if (part.failure != null) LoadFailed(part.failure, onRetry = part.retry, Modifier.padding(16.dp))
+        else Muted("読み込み中…", Modifier.padding(16.dp))
+        return
+    }
     if (boards.isEmpty()) {
         Muted("まだ集計がありません。", Modifier.padding(16.dp))
         return
@@ -546,7 +552,13 @@ internal fun CareerRanking(model: AppViewModel, view: LeagueView, raw: JsonObjec
 /** 能力ランキング（リーグ全球団の中の並び。球団ごとの表では作れない） */
 @Composable
 internal fun AbilityRanking(model: AppViewModel, view: LeagueView, raw: JsonObject) {
-    val boards = raw.at("abilityLeaders").list().mapNotNull { it.obj() }
+    val part = rememberViewPart(model, raw, "abilityLeaders")
+    val boards = part.items
+    if (boards == null) {
+        if (part.failure != null) LoadFailed(part.failure, onRetry = part.retry, Modifier.padding(16.dp))
+        else Muted("読み込み中…", Modifier.padding(16.dp))
+        return
+    }
     if (boards.isEmpty()) {
         Muted("まだ集計がありません。", Modifier.padding(16.dp))
         return

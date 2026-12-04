@@ -1,5 +1,6 @@
 import { isLiveSession, sessionIdsOf } from '../sessions.mjs';
 import { inviteDigest } from '../invites.mjs';
+import { viewPartPath } from '../../src/online/viewParts.js';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { randomUUID, createHash } from 'node:crypto';
 import {
@@ -373,6 +374,23 @@ export class SupabaseStore {
     // `viewGeneration` は保存の世代（公開のたびに1つ上がる）。画面はこれを `since` で送り返し、
     // 変わっていなければビューを受け取らずに済ませる（`readGeneration`）
     return { ...view, writable, viewGeneration: row.generation ?? null };
+  }
+  /**
+   * 自分のビューの1項目だけを読む（`LeagueService.viewPart`。軽いビューで外した部分）。
+   * ⚠ ビューまるごと（数百KB）を運ばずに、その項目と版の印だけを取る。
+   *    絞り込みが通らない環境・名前が式に入れられないときは null（呼ぶ側がビューまるごとで読む）
+   */
+  async readViewPart(userId, part) {
+    const path = viewPartPath(part);
+    if (!path || !/^[\w-]+$/.test(userId || '')) return null;
+    const row = await this.selectControl([
+      `value:views->"${userId}"${path.map((key) => `->"${key}"`).join('')}`,
+      `revision:views->"${userId}"->revision`,
+      `schema:views->"${userId}"->schema`,
+      `engineVersion:views->"${userId}"->engineVersion`,
+    ]);
+    if (!row || row.views) return null;
+    return row;
   }
   /**
    * 保存の世代だけを読む（ビューは読まない）。画面の定期の読み直しで「変わったか」を見るため。

@@ -366,6 +366,8 @@ export function buildNationalPage(view, raw, local) {
       );
     }
   }
+  // ⚠ 軽いビュー（lite=1）の能力ランキングは、ここが選ぶ行だけ（`viewParts.js` の `paperAbilityDigest`）。
+  //    選ぶ項目・年齢を変えたらそちらも直す
   const ability = list(raw?.abilityLeaders).map(obj).filter(Boolean);
   const scout = [
     ['velocity', '最速'],
