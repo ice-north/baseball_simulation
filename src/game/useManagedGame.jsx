@@ -101,11 +101,8 @@ export function useManagedGame(app) {
     battingApproach, pitchAim, pitchTypeIndex,
     setBattingApproach, setPitchAim, setPitchTypeIndex,
     triggerSteal, triggerHitAndRun, triggerIntentionalWalk,
-    battingApproachRef, pitchAimRef, pitchTypeIndexRef,
     batGuessType, batGuessZone, setBatGuessType, setBatGuessZone,
-    batGuessTypeRef, batGuessZoneRef,
-    forceStealRef, forceSwingRef, intentionalWalkRef,
-  } = strategy;
+  } = strategy;   // 〜Ref は managed/ の各場面が ctx.strategy から読む
   const [simMode, setSimMode] = useState(null); // 'out' | 'end' | null
   const outOccurredRef = React.useRef(false); // アウト発生フラグ
   // 打席ごとの配球メモリ（前球の位置・球速・引き出し）。自動シミュレーションと同じ
