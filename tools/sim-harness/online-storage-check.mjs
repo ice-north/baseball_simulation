@@ -802,6 +802,42 @@ assert.equal(
   rejectNarrowSelect = false;
 }
 
+// ⚠ 処理時間の記録（監査 2026-12-04 B4。`server/storage/timings.mjs`）: 公開のたびに管理行の
+//    `views._timings` に残り、次の占有で前の記録を受け取って積み足す（参加者のビューは受け取らない）。
+//    変わらなかった処理（`unchanged`）は残さない
+{
+  const timed = new SupabaseStore({ url: 'https://fixture.test', serviceKey: 'test-only', members: [{ userId: 'a' }], adminId: 'a', fetchImpl });
+  // まっさらな保存から（前の段で古い世代を消している）
+  row = { generation: row.generation, snapshot_path: null, previous_paths: [], views: {}, sessions: {} };
+  await timed.transaction((b) => {
+    b.receipts.t1 = 1;
+    return { value: { ok: true } };
+  }, { label: 'lineup' });
+  await timed.transaction(() => ({ value: { advanced: true } }), { label: 'tick' });
+  await timed.transaction(() => ({ unchanged: true, value: { advanced: false } }), { label: 'tick' });
+  // ログインなどの軽い処理は残さない（重い保存の記録を押し出さない）
+  await timed.transaction((b) => {
+    b.receipts.t2 = 1;
+    return { value: { ok: true } };
+  }, { label: 'login' });
+  const t = row.views._timings;
+  assert.ok(t, '公開しても処理時間が残っていない');
+  assert.equal(t.save.length, 1);
+  assert.equal(t.save[0].what, 'lineup');
+  assert.equal(t.tick.length, 1, '変わらなかった定期処理まで残している／定期処理が残っていない');
+  assert.equal(t.tick[0].what, 'day');
+  for (const key of ['totalMs', 'claimMs', 'readMs', 'runMs', 'viewsMs', 'archiveMs', 'writeMs', 'zipMs', 'unzipMs'])
+    assert.ok(Number.isInteger(t.tick[0][key]) && t.tick[0][key] >= 0, `内訳 ${key} が無い`);
+  assert.ok(t.tick[0].totalMs >= t.tick[0].writeMs);
+  assert.deepEqual(await timed.readTimings(), t, '点検の画面が記録を読めない');
+  assert.ok(claimSelects.at(-1).includes('timings:views->_timings'), '占有のときに前の記録を受け取っていない');
+  // 絞り込みが通らない環境でも読める
+  rejectNarrowSelect = true;
+  const wide = new SupabaseStore({ url: 'https://fixture.test', serviceKey: 'test-only', members: [{ userId: 'a' }], adminId: 'a', fetchImpl });
+  assert.deepEqual(await wide.readTimings(), t);
+  rejectNarrowSelect = false;
+}
+
 console.log(
   'online-storage-check PASS（Storage公開境界・リース失効・応答喪失・小さい閲覧・招待された人の入口・HTTP入口・定期処理の試行の印 / 外部サービスはfixture）',
 );

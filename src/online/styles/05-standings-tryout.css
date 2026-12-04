@@ -315,6 +315,38 @@
   font: 12px/1.5 ui-monospace, monospace;
   white-space: pre;
 }
+/* 自動進行の点検の「処理の時間」（`ServerTimings.jsx`） */
+.online-tick-timings {
+  margin: 4px 0 10px;
+}
+.online-tick-timings h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.online-tick-timings-scroll {
+  max-width: 100%;
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.online-tick-timings-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.online-tick-timings-table th,
+.online-tick-timings-table td {
+  padding: 3px 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  text-align: left;
+}
+.online-tick-timings-table th {
+  color: #9fb0c4;
+  font-weight: 600;
+}
+.online-tick-timings-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 .online-ready {
   display: flex;
   flex-wrap: wrap;
