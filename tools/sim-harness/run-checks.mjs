@@ -36,6 +36,8 @@ const CHECKS = [
   { name: 'managed-game-check', group: 'quick', slow: 2 },
   // 一人用の新聞1面の材料（連勝の数え方）
   { name: 'solo-newspaper-check', group: 'quick', slow: 1 },
+  // オンラインの新聞の4面「スカウト面」（長所・課題・評価の重さの表、面の作り方）
+  { name: 'online-scout-page-check', group: 'quick', slow: 1 },
   { name: 'sim-integrity-check', group: 'quick', slow: 4 },
   { name: 'season-check', group: 'quick', slow: 8 },
   { name: 'draft-check', group: 'quick', slow: 8 },

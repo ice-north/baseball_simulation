@@ -334,6 +334,8 @@ fun buildNationalPage(view: LeagueView, raw: JsonObject?, local: FrontPage): Fro
         )
     }
     val shorts = if (story == null) emptyList() else today.filter { it != story.g }.map { shortLine(view, it, latest = true) }
+    // 4面（スカウト面）。全国紙はリーグ全体の番付として
+    val scoutPage = buildScoutPage(view, raw, national = true)
     return local.copy(
         paper = FrontPage.Paper.National,
         title = "NEXT STAGE",
@@ -358,11 +360,12 @@ fun buildNationalPage(view: LeagueView, raw: JsonObject?, local: FrontPage): Fro
             articles.firstOrNull { it.kicker == "1部戦線" }?.title,
             articles.firstOrNull { it.kicker == "2部戦線" }?.title,
             articles.firstOrNull { it.kicker == "タイトル戦線" }?.let { "タイトル戦線" },
-        ),
+        ) + listOfNotNull(scoutPage?.let { SCOUT_INDEX }),
         results = if (story == null) emptyList() else today.filter { it != story.g }.map { ResultRow(view.teamShort(it.away), it.awayScore ?: 0, view.teamShort(it.home), it.homeScore ?: 0) },
         frontArticles = null,
         teamPage = null,
         recordPage = null,
+        scoutPage = scoutPage,
         scene = nationalScene,
         shots = when (nationalScene) {
             SCENE_PITCHER -> listOf(listOf("s06", "s07", "s05"))
