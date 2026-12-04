@@ -356,10 +356,13 @@ fun buildNationalPage(view: LeagueView, raw: JsonObject?, local: FrontPage): Fro
         leadHead = null,
         caption = story?.g?.let { g -> "▲${view.teamShort(g.home)}の球場の得点板" },
         hero = null,
-        index = if (review != null) review.articles.take(3).map { it.title } else listOfNotNull(
-            articles.firstOrNull { it.kicker == "1部戦線" }?.title,
-            articles.firstOrNull { it.kicker == "2部戦線" }?.title,
-            articles.firstOrNull { it.kicker == "タイトル戦線" }?.let { "タイトル戦線" },
+        // ⚠ 4面は総括号でも足す（括弧が無いと `+` が else の側にだけ掛かる。Web の national.js と同じ）
+        index = (
+            if (review != null) review.articles.take(3).map { it.title } else listOfNotNull(
+                articles.firstOrNull { it.kicker == "1部戦線" }?.title,
+                articles.firstOrNull { it.kicker == "2部戦線" }?.title,
+                articles.firstOrNull { it.kicker == "タイトル戦線" }?.let { "タイトル戦線" },
+            )
         ) + listOfNotNull(scoutPage?.let { SCOUT_INDEX }),
         results = if (story == null) emptyList() else today.filter { it != story.g }.map { ResultRow(view.teamShort(it.away), it.awayScore ?: 0, view.teamShort(it.home), it.homeScore ?: 0) },
         frontArticles = null,
