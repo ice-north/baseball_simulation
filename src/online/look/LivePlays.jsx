@@ -42,7 +42,9 @@ const Lamps = ({ n, on, kind }) =>
 
 /**
  * BSO（中継の並び。B 3つ・S 2つ・O 2つ）。`count` が無い（カウントの記録の無い古い試合・走塁だけの行）ときは O だけ。
- * 三振で S を3つ目まで灯すときは `strikes` が 3（そのときだけ S の丸を3つにする）
+ * 三振で S を3つ目まで灯すときは `strikes` が 3（そのときだけ S の丸を3つにする）。
+ * 3つ目のアウトの結果も同じで、O の丸を3つにして全部灯す（毎晩の見回り 2026-12-04。
+ * 試合終了・チェンジの打席で灯が2つのままだった）
  */
 function Bso({ count, outs }) {
   const label = `${count ? `${count.balls}ボール${count.strikes}ストライク` : ''}${outs}アウト`;
@@ -62,7 +64,7 @@ function Bso({ count, outs }) {
       )}
       <span>
         <b>O</b>
-        <Lamps n={2} on={Math.min(2, outs)} kind="out" />
+        <Lamps n={outs >= 3 ? 3 : 2} on={outs} kind="out" />
       </span>
     </div>
   );
