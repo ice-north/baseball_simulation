@@ -75,6 +75,8 @@ const CHECKS = [
   { name: 'online-edit-conflict-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-label-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-inning-plays-check', group: 'check', online: true, slow: 3 },
+  // 試合結果の図（打席ごとのマス目・打球図）の数の答え合わせ（先方 Issue #23）
+  { name: 'online-game-charts-check', group: 'check', online: true, slow: 3 },
   { name: 'online-ability-help-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-read-cache-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-stats-view-check', group: 'quick', online: true, slow: 1 },
