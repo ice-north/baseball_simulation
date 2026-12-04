@@ -1,5 +1,5 @@
 // PC のスポーツ新聞（`src/online/SportsPaper.jsx`）を実画面で開く。
-// 配布HTML（dist/index.html）を開き、通信はこの検査の中のリーグへつなぐ（`lib/serviceRoute.mjs`）。
+// オンラインの配布HTML（dist/online.html）を開き、通信はこの検査の中のリーグへつなぐ（`lib/serviceRoute.mjs`）。
 //
 // 見ること:
 //  - ホームのリーグ順位の見出しの右に「スポーツ新聞」ボタンがあり、見出しの高さが変わらない

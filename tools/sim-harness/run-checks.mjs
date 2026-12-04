@@ -161,11 +161,12 @@ const CHECKS = [
   })),
 ];
 
-// オンラインの画面検査のうち、配布HTML（dist/index.html）を開くだけでサーバーが要らないもの。
+// オンラインの画面検査のうち、オンラインの配布HTML（dist/online.html）を開くだけでサーバーが要らないもの。
 // `online-ui` で1本ずつ回す（ブラウザを開くので同時に走らせない）。1本落ちても残りは回し、
 // 最後にまとめて落ちたものを出す。CI の ui ジョブもこれを呼ぶ（`check:online:dist-ui`）。
 // ⚠ 画面検査を足したら、サーバーが要らないならここ、要るなら SEPARATE に足す
 const DIST_UI = [
+  { name: 'online-dist-split-check', slow: 1 }, // 一人用とオンラインの配布HTMLが分かれているか（ブラウザ不要）
   { name: 'online-lineup-board-ui-check', slow: 25 }, // check:online:lineup-ui
   { name: 'online-mobile-lineup-ui-check', slow: 20 }, // check:online:mobile-lineup-ui
   { name: 'online-trade-ui-check', slow: 35 }, // check:online:trade-ui

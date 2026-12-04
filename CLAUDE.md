@@ -7,7 +7,7 @@
 ## 起動と検証
 
 - `npm run dev`: 開発サーバー。保存領域のオリジンを固定するため `vite.config.js` の `strictPort` を維持する。
-- `npm run build`: 配布用の単一HTMLを生成する。
+- `npm run build`: 配布用のHTMLを2枚作る。一人用 `dist/index.html`（`src/main.jsx`）とオンライン `dist/online.html`（`online.html` → `src/onlineMain.jsx`。本番は `vercel.json` の rewrites で `/online` をここへ、開発サーバーと `vite preview` は `vite.config.js` の `onlinePath` が同じ振り分け）。オンラインの画面検査は `dist/online.html` を開く（`lib/browser.mjs` の `distHtml`）。オンラインの画面から一人用の大きなもの（選手名の表・一人用の画面）を import しない（`online-dist-split-check` が見る）。
 - `npm run lint -- --quiet`: React Hooks の呼出順と、定義の無い名前（`no-undef`。`src`・`server`・`api`・`tools`）を検査する。
 - `npm run check:quick`（約30秒）: 普段の作業で回す。lint と軽い検査。
 - `npm run check`（4コアで約6分。いちばん長い online-coach-check が約4分）: コミット前に回す。全検査を CPU の数だけ並列に走らせる。`check:full` は複数年進行も足す。
