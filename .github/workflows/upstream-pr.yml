@@ -57,6 +57,7 @@ jobs:
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
           printf 'title<<__EOF__\n%s\n__EOF__\n' "$title" >> "$GITHUB_OUTPUT"
       - name: ブランチを ice-north に push する
+        id: up
         env:
           UP_TOKEN: ${{ secrets.UPSTREAM_PR_TOKEN }}
           BRANCH: ${{ steps.req.outputs.branch }}
@@ -66,17 +67,25 @@ jobs:
           tip=$(git rev-parse FETCH_HEAD)
           # 共通の親が分かるように ice-north の main も取る（浅い取得からの push で木を丸ごと送らないため）
           git fetch --depth 200 "https://github.com/$UPSTREAM.git" main
-          # checkout が残したフォーク用の認証ヘッダーを空にして、いしだの PAT で送る
-          git -c http.https://github.com/.extraheader= push \
-            "https://x-access-token:${UP_TOKEN}@github.com/${UPSTREAM}.git" "$tip:refs/heads/$BRANCH"
+          # checkout が残したフォーク用の認証ヘッダーを空にして、いしだの PAT で送る。
+          # ワークフロー（.github/workflows/）を変えるブランチは、PAT に workflow の権限が無いので断られる。
+          # その時だけ、前のようにフォークのブランチから PR を作る（Vercel は承認待ちになる）
+          if git -c http.https://github.com/.extraheader= push \
+              "https://x-access-token:${UP_TOKEN}@github.com/${UPSTREAM}.git" "$tip:refs/heads/$BRANCH"; then
+            echo "head=${UPSTREAM%%/*}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ice-north に push できなかったので、フォークのブランチから PR を作る（ワークフローを変えるブランチは PAT の権限が足りない）"
+            echo "head=${GITHUB_REPOSITORY_OWNER}" >> "$GITHUB_OUTPUT"
+          fi
       - name: PR を作る（開いていれば書き換える）
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_PR_TOKEN }}
           BRANCH: ${{ steps.req.outputs.branch }}
           TITLE: ${{ steps.req.outputs.title }}
+          HEAD_OWNER: ${{ steps.up.outputs.head }}
         run: |
           owner="${GITHUB_REPOSITORY_OWNER}"
-          up_owner="${UPSTREAM%%/*}"
+          up_owner="${HEAD_OWNER}"
           # ⚠ `gh pr edit` は GraphQL で read:org を求め、public_repo だけの PAT では落ちる。PR は REST で扱う
           num=$(gh api "repos/$UPSTREAM/pulls?state=open&head=$up_owner:$BRANCH" --jq '.[0].number // empty')
           if [ -n "$num" ]; then
@@ -84,12 +93,13 @@ jobs:
             url="https://github.com/$UPSTREAM/pull/$num"
             echo "既存の PR を書き換えた: $url"
           else
-            num=$(gh api -X POST "repos/$UPSTREAM/pulls" -f base=main -f head="$BRANCH" \
+            num=$(gh api -X POST "repos/$UPSTREAM/pulls" -f base=main -f head="$up_owner:$BRANCH" \
                     -f title="$TITLE" -F body=@"$RUNNER_TEMP/body.md" --jq .number)
             url="https://github.com/$UPSTREAM/pull/$num"
             echo "PR を作った: $url"
             # 同じブランチの前のフォークからの PR が開いていれば、新しい PR を指して閉じる
-            old=$(gh api "repos/$UPSTREAM/pulls?state=open&head=$owner:$BRANCH" --jq '.[0].number // empty')
+            old=""
+            [ "$up_owner" = "$owner" ] || old=$(gh api "repos/$UPSTREAM/pulls?state=open&head=$owner:$BRANCH" --jq '.[0].number // empty')
             if [ -n "$old" ]; then
               gh api -X POST "repos/$UPSTREAM/issues/$old/comments" \
                 -f body="ice-north のブランチから出し直しました: #$num（フォークからの PR は Vercel が承認待ちで止まるため）" > /dev/null || true
