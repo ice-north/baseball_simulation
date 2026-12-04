@@ -132,7 +132,7 @@ private fun closeLine(r: ScoutSource, pen: Pen, salt: Int, hasWeak: Boolean): St
         "top" -> if (hasWeak) pen.pick(listOf("それでも${npb}のスカウトは「上位で消える選手」と言い切る。", "それを差し引いても、${npb}は上位指名の候補に挙げている。"), salt)
         else pen.pick(listOf("${npb}のスカウトは「上位で消える選手」と言い切る。", "${npb}は上位指名の候補に挙げている。"), salt)
         "mid" -> pen.pick(listOf("${npb}のスカウトは「中位で獲れれば面白い」と話す。", "${npb}は中位指名の候補にリストアップした。"), salt)
-        else -> pen.pick(listOf("${npb}のスカウトは「育成からでも欲しい素材」と話す。", "まずは育成枠での指名が有力か。${npb}がもう一段の成長を待っている。"), salt)
+        else -> pen.pick(listOf("${npb}のスカウトは「育成からでも欲しい素材」と話す。", "育成枠での指名も視野に入る。${npb}がもう一段の成長を待っている。"), salt)
     }
 }
 

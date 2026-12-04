@@ -211,7 +211,7 @@ function closeLine(r, pen, salt, hasWeak) {
       return pen.pick(
         [
           `${npb}のスカウトは「育成からでも欲しい素材」と話す。`,
-          `まずは育成枠での指名が有力か。${npb}がもう一段の成長を待っている。`,
+          `育成枠での指名も視野に入る。${npb}がもう一段の成長を待っている。`,
         ],
         salt,
       );
