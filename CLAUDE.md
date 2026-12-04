@@ -15,8 +15,8 @@
 - 一人用の画面確認は、日程画面の開発用の早送り（`npm run dev`、またはビルドに `?dev=1`）と、`npm run scenes` で作る場面（`npm run scene -- <名前>`）を使う。詳細は `tools/sim-harness/README.md`。
 
 - 動きを変えない整理（関数の移動・写しの片付け）は `npm run check:replay -- --strict` で確かめる（約1分半）。固定の種で一人用の試合とオンラインの開幕40回を回し、結果のハッシュを**ice-north の main との分かれ目のコミット**（`--base` で変えられる）を同じように回したものと比べる。年度更新をまたぐ分は `--year`。記録のファイルは持たない（前は `replay-hashes.json` に記録していて、動きを変える PR が毎回書き直してぶつかった）。CI は check.yml の replay ジョブで、PR の題かブランチ名に「整理」「tidy」「refactor」があるときだけ違いで落とし、ほかは知らせるだけ。
-- 取りこぼし検知: `npm run check:unmerged` で、フォークのブランチにあって ice-north の main に無いコミットが一覧になる。**PR を出す前と、総合監査の最初に回す**。直しは別のブランチに置かず、開いている PR のブランチに載せる（別のブランチに置いた直しは、PR に入らないまま忘れられたことがある）。
-- PR: 作業用のフォークから ice-north へは、題と本文だけのコミットを作業ブランチの先頭に載せて `pr/<ブランチ名>` へ push すると作られる。使い方は `.github/workflows/upstream-pr.yml` の先頭。
+- 取りこぼし検知: `npm run check:unmerged` で、作業ブランチにあって ice-north の main に無いコミットが一覧になる（手元にフォークの remote があればフォークのブランチ、無ければ ice-north のブランチを見る）。**PR を出す前と、総合監査の最初に回す**。直しは別のブランチに置かず、開いている PR のブランチに載せる（別のブランチに置いた直しは、PR に入らないまま忘れられたことがある）。
+- PR: **ice-north/baseball_simulation に直接ブランチを push して、そこから main へ PR を作る**（いしだは 2026-12-04 から Collaborator。フォークからの PR は Vercel の Git Fork Protection で毎回プレビューが承認待ちになるため。Fork Protection は切らない: 切ると誰のフォークの PR でも、承認なしで Vercel の環境変数を読めるコードが動く）。main は ruleset「main を緑に保つ」で、PR を通さないマージ・直接の push・強制の上書き・削除ができず、必須の検査（check・progression・ui・ui-yearend）が緑のときだけマージできる。ice-north へ push できないセッション（フォークしか触れない）だけ、従来の道を使う: 題と本文だけのコミットを作業ブランチの先頭に載せてフォークの `pr/<ブランチ名>` へ push すると作られる（`.github/workflows/upstream-pr.yml` の先頭）。
 
 触った場所ごとに、少なくとも回す検査:
 

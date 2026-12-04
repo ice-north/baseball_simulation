@@ -2,6 +2,9 @@ name: upstream-pr
 
 # 作業用のフォークから ice-north/baseball_simulation へ PR を作る（Claude のセッションは ice-north に
 # 直接 PR を作れず、タグも push できないため、ブランチの push で頼む）。フォークでだけ動き、ice-north では何もしない。
+# ⚠ 2026-12-04 から、いしだは ice-north の Collaborator。**ふだんは ice-north に直接ブランチを push して PR を作る**
+#   （フォークからの PR は Vercel の Git Fork Protection で毎回プレビューが承認待ちになる）。ここは ice-north へ
+#   push できないセッションのための道として残す（CLAUDE.md の「PR」）。
 #
 # 使い方: 作業ブランチ claude/foo の先頭に「題と本文だけのコミット」を1つ載せて、pr/claude/foo へ push する。
 #   git commit-tree 'claude/foo^{tree}' -p claude/foo -F 本文.txt   # 1行目が題、3行目から本文。出たコミットを
