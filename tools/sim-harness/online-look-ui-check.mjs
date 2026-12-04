@@ -264,8 +264,11 @@ await withDeadline(
         assert.equal(await motion.locator('[data-testid="live-call"]').count(), 1, '実況の一言が無い');
       // スローのリプレイは無い（先方 Issue #24）: 見どころを送っても、スローの絵・「リプレイを飛ばす」は出ない
       await motion.getByRole('button', { name: '見どころだけ' }).click();
+      // ⚠ 見どころが4つより少ない試合もある（最後の見どころで「次の打席」は押せなくなる）
       for (let i = 0; i < 4; i++) {
-        await motion.getByRole('button', { name: '次の打席 ▶' }).click();
+        const next = motion.getByRole('button', { name: '次の打席 ▶' });
+        if (await next.isDisabled()) break;
+        await next.click();
         await p.waitForTimeout(300);
         assert.equal(await motion.locator('canvas[data-replay]').count(), 0, 'スローのリプレイが流れている');
         assert.equal(await motion.getByRole('button', { name: 'リプレイを飛ばす' }).count(), 0, 'リプレイの札が残っている');
