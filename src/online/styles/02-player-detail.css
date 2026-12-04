@@ -146,3 +146,8 @@
 .online-slot-lines dd {
   margin: 0;
 }
+.online-slot-note {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #94a3b8;
+}

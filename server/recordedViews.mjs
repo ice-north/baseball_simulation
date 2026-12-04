@@ -183,8 +183,10 @@ const combinedRecord = () => ({
 function mergeSlots(target, slots) {
   if (!slots) return target;
   for (const kind of ['order', 'pos'])
-    for (const [k, n] of Object.entries(slots[kind] || {}))
-      (target[kind] ||= {})[k] = ((target[kind] || {})[k] || 0) + n;
+    for (const [k, n] of Object.entries(slots[kind] || {})) {
+      const into = (target[kind] ||= {});
+      into[k] = (into[k] || 0) + n;
+    }
   return target;
 }
 /** 期間に載せる打順・守備位置（無ければ何も足さない） */
