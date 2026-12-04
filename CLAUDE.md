@@ -2,6 +2,8 @@
 
 総合監査を頼まれたら [docs/review-routine.md](docs/review-routine.md) の手順に従い、記録は `docs/audit/` に残す。
 
+遊ぶ人向けの説明書は [docs/baseball/](docs/baseball/README.md)。**総合監査のたびに `npm run docs:sync` を流し**、合わせた版から後の見える変化を説明書へ書いて（絵は `npm run docs:shots` で撮り直す。手で撮らない）、`npm run docs:sync -- --mark` で合わせた版を進める。絵の場面と赤い枠は `docs/baseball/screens.tsv`・`marks.tsv` に書く（書き方は `tools/docs/capture-screens.mjs` の頭）。
+
 過去の設計判断・実測記録は [詳細アーカイブ](docs/archive/CLAUDE-full.md) に保存している。数値や行番号は履歴として扱い、変更時は現在のコードとハーネスで確かめる。
 
 ## 起動と検証
