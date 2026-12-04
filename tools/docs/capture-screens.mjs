@@ -134,6 +134,10 @@ async function open(browser, startSpec) {
 
 async function goToStart(page, context, st, startSpec) {
   if (st.kind.startsWith('online')) {
+    // ⚠ 字（public/fonts/）とロゴの絵（public/look/）は、`…/**` で受けた道だけ launchBrowser が public/ から返す。
+    //    受けないと localhost:3000 へ取りに行き、代わりの字で描かれる（手元で開発サーバーが動いていれば
+    //    そちらの字になり、人によって絵が変わる）。ほかは知らない道として 404。先に置く（後の道が先に当たる）
+    await context.route(`${BASE}/**`, (r) => r.fulfill({ status: 404, body: '' }));
     const fixture = await fixtureFor(st);
     await routeToService(context, fixture);
     const html = await distHtml();
@@ -261,8 +265,9 @@ async function drawOverlay(page, { marks = [], input = null }) {
         });
         const no = document.createElement('div');
         no.textContent = m.no;
-        // 番号は枠の左上の外（はみ出すなら内側）
-        const left = Math.max(0, m.x - 14), top = Math.max(0, m.y - 14);
+        // 番号は枠の左の外に置く（中の見出しを隠さない）。左に余地が無ければ上の外、それも無ければ内側
+        const left = m.x >= 30 ? m.x - 30 : Math.max(0, m.x);
+        const top = m.x >= 30 ? Math.max(0, m.y - 3) : m.y >= 28 ? m.y - 28 : m.y;
         Object.assign(no.style, {
           position: 'fixed', left: `${left}px`, top: `${top}px`, minWidth: '22px', height: '22px', padding: '0 4px',
           background: '#e00', color: '#fff', font: 'bold 14px/22px sans-serif', textAlign: 'center', borderRadius: '11px',

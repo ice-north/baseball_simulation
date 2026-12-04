@@ -3,7 +3,9 @@ file	no	where	note
 solo/title.png	1	css:text=つづきから	前のセーブから
 solo/title.png	2	css:text=はじめから	
 solo/title.png	3	css:text=オンラインペナント	
-solo/title.png	4	css:text=マニュアル	
+solo/title.png	4	css:text=箱庭モード	
+solo/title.png	5	css:text=エディット	
+solo/title.png	6	css:text=マニュアル	
 online/home-pc.png	1	css:.online-nav-clock	進行の札
 online/home-pc.png	2	cssall:.online-nav-group	左メニュー
 online/home-pc.png	3	css:.online-today-game	今日の一戦

@@ -48,6 +48,13 @@ if (args.includes('--mark')) {
   const to = args[args.indexOf('--mark') + 1];
   const sha = git('rev-parse', '--short=8', to && !to.startsWith('--') ? to : 'HEAD');
   const day = git('log', '-1', '--format=%cs', sha);
+  // 作業ブランチの先頭を書くのはよい（PR はマージのコミットで入るので、同じコミットが main に残る）。
+  // まとめて（squash）入れたり、push し直して書き換えたりすると消えるので、そのときは main の上で --mark し直す
+  try {
+    git('merge-base', '--is-ancestor', sha, 'origin/main');
+  } catch {
+    console.log(`⚠ ${sha} はまだ origin/main に無い。PR を squash せず、書き換えずに入れること（消えたら main の上で --mark し直す）。`);
+  }
   writeFileSync(README, text.replace(LINE, `合わせた版: main \`${sha}\`（${day}）`));
   console.log(`合わせた版を ${base} → ${sha}（${day}）に進めました。README.md をコミットしてください。`);
   process.exit(0);
@@ -77,6 +84,7 @@ function lintPages() {
     .slice(1)
     .map((l) => l.split('\t'));
   const problems = [];
+  const used = new Set();
   for (const page of readdirSync(dir).filter((f) => f.endsWith('.md'))) {
     const lines = readFileSync(join(dir, page), 'utf8').split('\n');
     lines.forEach((line, i) => {
@@ -88,10 +96,16 @@ function lintPages() {
       while (j < lines.length && !lines[j].trim()) j++;
       const numbers = new Set();
       for (; j < lines.length && lines[j].startsWith('|'); j++) numbers.add(lines[j].split('|')[1]?.trim());
-      for (const [file, no] of marks)
-        if (`images/${file}` === src && !numbers.has(no)) problems.push(`${page}: ${src} の枠 ${no} が絵のすぐ下の表に無い`);
+      used.add(src);
+      const mine = marks.filter(([file]) => `images/${file}` === src).map(([, no]) => no);
+      for (const no of mine) if (!numbers.has(no)) problems.push(`${page}: ${src} の枠 ${no} が絵のすぐ下の表に無い`);
+      // 逆向き: 表に番号があるのに枠が無い（見出しと --- の行は数字でないので外れる）
+      if (mine.length)
+        for (const no of numbers) if (/^\d+$/.test(no) && !mine.includes(no)) problems.push(`${page}: ${src} の表の ${no} に枠が無い（marks.tsv）`);
     });
   }
+  for (const file of new Set(marks.map(([f]) => f)))
+    if (!used.has(`images/${file}`)) problems.push(`marks.tsv: ${file} はどのページにも出ていない`);
   return problems;
 }
 
