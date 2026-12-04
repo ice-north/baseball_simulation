@@ -725,3 +725,41 @@
 .online-pager button {
   min-width: 48px;
 }
+/* 画面のエラー（リーグ管理。`ClientErrors.jsx`）。判定の帯は自動進行の点検と同じ `.online-tick-verdict` */
+.online-client-error-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.online-client-error-list > li {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 6px;
+}
+.online-client-error-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+.online-client-error-head span {
+  color: #9fb0c4;
+}
+.online-client-error-message {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.online-client-error-list pre {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.online-client-error-list button {
+  justify-self: start;
+}

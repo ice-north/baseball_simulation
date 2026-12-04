@@ -216,6 +216,13 @@ function routeSignedInFull(service, { action, method, url, body, userId, session
   // 自動進行の点検（管理者だけ。リーグ管理）
   if (action === 'tickStatus' && method === 'GET')
     return service.tickStatus(userId, sessionId);
+  // 画面のエラー（監査 2026-12-04 B5）。送るのはログインした人なら誰でも、見る・消すのは管理者だけ
+  if (action === 'clientError' && method === 'POST')
+    return service.reportClientError(userId, body);
+  if (action === 'clientErrors' && method === 'GET')
+    return service.clientErrors(userId, sessionId);
+  if (action === 'clientErrors' && method === 'POST')
+    return service.clientErrors(userId, sessionId, { clear: body?.clear === true });
   if (action === 'command' && method === 'POST')
     return service.command(userId, sessionId, body);
   throw new OnlineError('操作先が見つかりません', 404);

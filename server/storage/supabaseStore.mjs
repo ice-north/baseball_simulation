@@ -30,6 +30,9 @@ import {
   assembleLight,
   assembleWorld,
   runWithLightRead,
+  isGameBlockName,
+  gameBlocksOf,
+  joinGameBlocks,
 } from './snapshotParts.mjs';
 import { createStopwatch, pushTiming, timed } from './timings.mjs';
 /** 部分の履歴（`views._parts.history`）が指すオブジェクトのパス */
@@ -220,8 +223,11 @@ export class SupabaseStore {
     const { core, order, parts: refs } = snapshot;
     // `world`: 終わった年の試合（pastGames）だけ読まない（`assembleWorld`）
     const skipPast = world && !light && Boolean(refs.pastGames);
-    const names = Object.keys(refs).filter(
-      (name) => (light ? records && name === 'records' : !(skipPast && name === 'pastGames')),
+    // 軽い読みは記録と今季の試合の塊（`games-<年>-<塊>`）だけ読む
+    const names = Object.keys(refs).filter((name) =>
+      light
+        ? records && (name === 'records' || isGameBlockName(name))
+        : !(skipPast && name === 'pastGames'),
     );
     const data = Object.fromEntries(
       await Promise.all(
@@ -317,6 +323,39 @@ export class SupabaseStore {
       if (error.storageStatus === 400) return { lastTickAt: null, unsupported: true };
       throw error;
     }
+  }
+  /**
+   * 参加者の画面のエラー（リーグ管理の「画面のエラー」。`server/clientErrors.mjs`）。
+   * ⚠ 管理行の1列だけを読み書きする（`online_control.client_errors`。`202612040001_online_client_errors.sql`）。
+   *    リーグの保存一式とは別の列なので、公開（`online_publish*`）とぶつからない。
+   * ⚠ 読んでから書くので、同時に2件届くと片方が消えることがある（点検用の記録なので許す）。
+   *    列がまだ無い環境（SQL を流す前）は `{ unsupported: true }`。`selectControl` の印は立てない
+   * ⚠ 列が無いと分かったら、10分は読みに行かない（参加者の報告のたびに失敗を往復しない）。
+   *    **ずっとは覚えない**: 管理者が SQL を流した後も同じ実行環境が「準備がまだ」と言い続けるため。
+   *    管理者の画面（`force`）はいつも読みに行く
+   */
+  async readClientErrors({ force = false } = {}) {
+    if (!force && this.clientErrorMissingAt && Date.now() - this.clientErrorMissingAt < 10 * 60 * 1000)
+      return { unsupported: true };
+    try {
+      const row = (
+        await this.request('/rest/v1/online_control?id=eq.pennant&select=client_errors')
+      )?.[0];
+      this.clientErrorMissingAt = null;
+      return { stored: row?.client_errors ?? null };
+    } catch (error) {
+      if (error.storageStatus === 400) {
+        this.clientErrorMissingAt = Date.now();
+        return { unsupported: true };
+      }
+      throw error;
+    }
+  }
+  async writeClientErrors(state) {
+    await this.request('/rest/v1/online_control?id=eq.pennant', {
+      method: 'PATCH',
+      body: { client_errors: state },
+    });
   }
   async isDue(now) {
     // ⚠ リーグ全体の進行情報（`views._meta`）で判定する。以前は管理者のビューを
@@ -443,17 +482,25 @@ export class SupabaseStore {
           ? meta?.teams
           : meta?.games?.[year];
     if (!descriptor) return null;
-    if (this.archiveCache.has(descriptor.path))
-      return this.archiveCache.get(descriptor.path);
-    const value = JSON.parse(
-      gunzipSync(
-        await this.request(
-          `/storage/v1/object/online-world/${descriptor.path}`,
-          { raw: true },
+    // 年ごとの試合の索引は、試合 id 100 ごとの塊（`blocks`）に分けて上げている（`createArchive`）。
+    // 前の形（`path` 1つ）もそのまま読む
+    const blocks = descriptor.blocks ? Object.entries(descriptor.blocks) : null;
+    const cacheKey = blocks ? blocks.map(([, ref]) => ref.path).join('|') : descriptor.path;
+    if (this.archiveCache.has(cacheKey)) return this.archiveCache.get(cacheKey);
+    const fetchJson = async (path) =>
+      JSON.parse(
+        gunzipSync(
+          await this.request(`/storage/v1/object/online-world/${path}`, {
+            raw: true,
+          }),
         ),
-      ),
-    );
-    this.archiveCache.set(descriptor.path, value);
+      );
+    const value = blocks
+      ? joinGameBlocks(
+          await Promise.all(blocks.map(async ([block, ref]) => [block, await fetchJson(ref.path)])),
+        )
+      : await fetchJson(descriptor.path);
+    this.archiveCache.set(cacheKey, value);
     // 選手・球団・今季の試合に、前の年度を見に行ったぶんを足しても入る数
     while (this.archiveCache.size > 6)
       this.archiveCache.delete(this.archiveCache.keys().next().value);
@@ -569,7 +616,8 @@ export class SupabaseStore {
   async createArchive(bundle, previous, watch) {
     const retainedYears = Object.keys(previous?.games || {}).filter(
       (year) =>
-        previous?.version === 2 &&
+        // 2: 年ごとの試合の索引が1つ（`path`）、3: 塊ごと（`blocks`）。どちらも読める
+        (previous?.version === 2 || previous?.version === 3) &&
         Number(year) < bundle.league?.season.year &&
         bundle.league.records?.seasons?.[year]?.archiveToken &&
         previous.games[year].finalizedToken ===
@@ -582,21 +630,37 @@ export class SupabaseStore {
     const [players, teams, ...yearRefs] = await Promise.all([
       this.publishArchive(data.players, previous?.players, watch),
       this.publishArchive(data.teams, previous?.teams, watch),
-      ...Object.entries(data.games).map(async ([year, value]) => [
-        year,
-        {
-          ...(await this.publishArchive(value, previous?.games?.[year], watch)),
-          finalizedToken:
-            bundle.league.records?.seasons?.[year]?.archiveToken || null,
-        },
-      ]),
+      // ⚠ 年ごとの試合の索引は、試合 id 100 ごとの塊に分けて上げる（記録の部分と同じ分け方。
+      //    `gameBlocksOf`）。1試合足すたびに今季の索引まるごと（1年目の終盤で約17MB）を圧縮して
+      //    上げ直していた（監査 2026-12-04 B3）。中身の同じ塊は前のものを使う（`publishArchive`）
+      ...Object.entries(data.games).map(async ([year, value]) => {
+        const before = previous?.games?.[year]?.blocks || {};
+        const blocks = Object.fromEntries(
+          await Promise.all(
+            gameBlocksOf(value).map(async ([block, part]) => [
+              block,
+              await this.publishArchive(part, before[block], watch),
+            ]),
+          ),
+        );
+        return [
+          year,
+          {
+            blocks,
+            finalizedToken:
+              bundle.league.records?.seasons?.[year]?.archiveToken || null,
+          },
+        ];
+      }),
     ]);
     const games = Object.fromEntries(
       retainedYears.map((year) => [year, previous.games[year]]),
     );
     for (const [year, ref] of yearRefs) games[year] = ref;
     return {
-      version: 2,
+      // ⚠ 3: 年ごとの試合の索引を塊（`blocks`）に分けた形。上げたのは、この形を知らない古いコードに
+      //    戻したとき、前の索引を使い回さずに作り直させるため（古いコードは `version === 2` だけ使い回す）
+      version: 3,
       players,
       teams,
       games,
@@ -888,10 +952,20 @@ export class SupabaseStore {
     } else {
       core = prepared.core;
       order = prepared.order;
-      // 軽い読みで読んでいない部分（world・backup）は前のまま。記録は変わったときだけ上げ直す
+      // 軽い読みで読んでいない部分（world・backup）は前のまま。記録と今季の試合の塊は、
+      // 中身が変わったものだけ上げ直す（`publishPart` がハッシュで見分ける）
       refs = { ...previous };
+      for (const name of Object.keys(refs)) if (isGameBlockName(name)) delete refs[name];
       if (prepared.whole || prepared.records === undefined) delete refs.records;
-      else refs.records = await this.publishPart('records', prepared.records, previous.records, watch);
+      else {
+        const blocks = Object.entries(prepared.gameBlocks || {});
+        const [records, ...published] = await Promise.all([
+          this.publishPart('records', prepared.records, previous.records, watch),
+          ...blocks.map(([name, data]) => this.publishPart(name, data, previous[name], watch)),
+        ]);
+        refs.records = records;
+        blocks.forEach(([name], i) => (refs[name] = published[i]));
+      }
     }
     // ⚠ 包みの一番上に `sessions` や `league` を置かないこと。この形を知らない古いコードに
     //    戻したとき、古いコードは包みを bundle として読み、`bundle.sessions[...]` で例外になって
