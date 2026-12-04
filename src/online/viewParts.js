@@ -14,10 +14,9 @@
 //    アプリは配った後に更新されないことがあるので、外すのは「付けてきた端末だけ」にする。
 // ⚠ 外す部分を足すときは、その項目を読む画面（Web・アプリ）が全部取りに行く形になっているかを確かめる
 //    （名前を grep する。紙面のように**ホームで使う**ものは外さない。外しても開いたらすぐ取りに行くので軽くならない）。
-// ⚠ 能力ランキングは全国紙の「プロ注目」の記事も使う（`src/online/paper/national.js`、アプリの
-//    `FrontPageNational.kt`。選ぶのは最速・パワー・走力・ミートの、25歳以下でいちばん上の1人）。
-//    なので軽いビューにも**記事が選ぶ行だけ**を残す（`paperAbilityDigest`）。記事は同じものになる。
-//    紙面の名前の印（アプリの `PaperNames.kt`）も、記事に出る名前はこの行に入っている。
+// ⚠ 能力ランキングは紙面も使う（全国紙の「プロ注目」`src/online/paper/national.js`・アプリの `FrontPageNational.kt`、
+//    アプリの紙面の名前の印 `PaperNames.kt`）。なので軽いビューにも**行の名前・球団・年齢・値は全部残し**、
+//    選手の小窓に出す能力だけを外す（`paperAbilityDigest`）。紙面は同じものになる。
 // ============================================================
 
 /**
@@ -43,6 +42,11 @@ const PARTS = {
   },
 };
 export const LAZY_VIEW_PARTS = Object.freeze(Object.keys(PARTS));
+/**
+ * 中身が手続きの間は変わらない部分（セットの選手。取った人 `takenBy` は要約の方に残るので、選手は変わらない）。
+ * 画面は版が上がっても読み直さない（並んでいるセットが同じ間）。ランキングは試合が進むと変わるので入れない
+ */
+export const STABLE_VIEW_PARTS = Object.freeze(['packs', 'pendingPacks']);
 const pick = (view, path) => path.reduce((at, key) => (at && typeof at === 'object' ? at[key] : undefined), view);
 for (const part of Object.values(PARTS)) part.of = (view) => pick(view, part.path);
 
@@ -58,25 +62,28 @@ const packWithoutPlayers = (pack) => {
   return ages.length ? { ...rest, ages: [Math.min(...ages), Math.max(...ages)] } : rest;
 };
 
-// 全国紙の「プロ注目」が見る能力の項目と年齢（`national.js` の `scout`。どちらかを変えたら両方を直す）
-const PAPER_ABILITY_FIELDS = ['velocity', 'power', 'speed', 'meet'];
-const PAPER_ABILITY_AGE = 25;
-
 /**
- * 能力ランキングのうち、紙面の記事が選ぶ行だけ（項目ごとに、上から見て最初の25歳以下の1人）。
- * 形は能力ランキングと同じ（`{ id, label, side, rows }`）なので、紙面の書き手は手を入れずに読める。
- * ⚠ 能力ランキングの画面はこれを使わないこと（10人いない）。`lazyParts` に名前があれば取りに行く
- * ⚠ いまのサーバーの紙面はドラフトの気配（`proWatch`）があるのでこの記事を書かない。気配の無い古い形の
- *    ビューのときだけ使う。それでも同じ紙面になるよう残しておく（`online-view-parts-check` で照合）
+ * 能力ランキングの、紙面が読むぶん（全部の項目・全部の行。行は選手の小窓に出す能力 `batting`・`physical`・
+ * `fielding`・`pitching` を外す。約47KB→約20KB）。
+ * 使うのは全国紙の「プロ注目」（`paper/national.js`。ドラフトの気配の無いビューのときだけ）と、アプリの紙面の
+ * 名前の印（`PaperNames.kt`。全部の行の名前・球団・id から、同じ名前の人がいれば印を付けない）。
+ * ⚠ 行を減らさないこと。名前の印は「同じ名前の別人がいるか」を全部の行で見ている（減らすと別人に印が付く）
+ * ⚠ 能力ランキングの画面はこれを使わないこと（小窓の能力が無い）。`lazyParts` に名前があれば取りに行く
  */
 export function paperAbilityDigest(fields) {
   if (!Array.isArray(fields)) return fields;
-  return fields
-    .filter((f) => f && PAPER_ABILITY_FIELDS.includes(f.id))
-    .map((f) => {
-      const row = (Array.isArray(f.rows) ? f.rows : []).find((r) => (Number.isInteger(r?.age) ? r.age : 99) <= PAPER_ABILITY_AGE);
-      return { id: f.id, label: f.label, side: f.side, rows: row ? [row] : [] };
-    });
+  return fields.map((f) =>
+    f && Array.isArray(f.rows)
+      ? {
+          ...f,
+          rows: f.rows.map((r) => {
+            if (!r || typeof r !== 'object') return r;
+            const { batting: _b, physical: _p, fielding: _f, pitching: _q, ...rest } = r;
+            return rest;
+          }),
+        }
+      : f,
+  );
 }
 
 /** ビューの中のその部分（無ければ undefined） */

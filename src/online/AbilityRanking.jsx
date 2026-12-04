@@ -48,7 +48,11 @@ export default function AbilityRanking({ view }) {
           ))}
         </div>
         {boards.loading && !boards.data && <p className="online-muted">読み込んでいます…</p>}
-        {boards.error && <p className="online-error-text">{boards.error}</p>}
+        {boards.error && (
+          <p className="online-error-text">
+            {boards.error} <button onClick={boards.retry}>再取得</button>
+          </p>
+        )}
         <div className="online-leaders">
           {shown.map((field) => (
             <div key={field.id} className="online-leader-box">

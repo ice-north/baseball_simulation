@@ -353,7 +353,9 @@ export default function PackSelect({ packs: summaries, part = 'packs', plan, bus
           {shown.players ? (
             <Roster pack={shown} />
           ) : full.error ? (
-            <p className="online-error-text">{full.error}</p>
+            <p className="online-error-text">
+              {full.error} <button onClick={full.retry}>再取得</button>
+            </p>
           ) : (
             <p className="online-muted">選手を読み込んでいます…</p>
           )}

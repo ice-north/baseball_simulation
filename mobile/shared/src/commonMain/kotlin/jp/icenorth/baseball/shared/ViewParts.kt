@@ -17,6 +17,16 @@ val VIEW_PART_PATHS: Map<String, List<String>> = mapOf(
     "pendingPacks" to listOf("pendingPack", "packs"),
 )
 
+/**
+ * 中身が手続きの間は変わらない部分（セットの選手。Web 版の `STABLE_VIEW_PARTS`）。版が上がっても読み直さず、
+ * 並んでいるセット（`viewPartSignature`）が替わったときだけ読み直す。ランキングは試合が進むと変わるので入れない
+ */
+val STABLE_VIEW_PARTS: Set<String> = setOf("packs", "pendingPacks")
+
+/** 並んでいるセットの見分け（id・名前・平均年齢・点。Web 版の `partSignature` と同じ材料） */
+fun viewPartSignature(raw: JsonObject?, name: String): String =
+    viewPartIn(raw, name).list().joinToString("|") { p -> listOf("id", "name", "averageAge", "score").joinToString(":") { p.at(it).str().orEmpty() } }
+
 /** その部分が軽いビューから外されているか（`lazyParts` に名前がある）。古いサーバーは載せないので false */
 fun isLazyPart(raw: JsonObject?, name: String): Boolean = raw?.at("lazyParts").list().any { it.str() == name }
 

@@ -110,6 +110,9 @@ try {
   const replyFull = await quietAsync(() => send('step', { turns: 1 }));
   assert.ok(Array.isArray(replyFull.view?.careerLeaders), 'lite を付けない命令の返事から通算成績ランキングが消えた');
 
+  // 紙面の名前の印（アプリの PaperNames.kt）は能力ランキングの全部の行の名前・球団・id を見る。軽いビューでも同じ顔ぶれ
+  const who = (fields) => fields.map((f) => [f.id, f.rows.map((r) => [r.id, r.name, r.team, r.age, r.position, r.value])]);
+  assert.deepEqual(who(lite.abilityLeaders), who(full.abilityLeaders), '軽いビューの能力ランキングの行の顔ぶれが変わった（紙面の名前の印がずれる）');
   // 全国紙は紙面のぶんだけで同じものを作る（日付を変えて、記事の選び方のくじも何通りか見る）
   // ⚠ 能力ランキングから書く「プロ注目」は、ドラフトの気配（`proWatch`）の無いビューのときだけ出る
   //    （気配のある今のサーバーでは出ない）。なので気配を外したビューでも見る

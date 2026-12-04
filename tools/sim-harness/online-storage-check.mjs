@@ -747,6 +747,31 @@ assert.equal(
     assert.equal((await viewer.view('m0', 's0', first.viewGeneration)).unchanged, true, '絞り込みが通らない環境で世代の近道が動かない');
   }
   rejectNarrowSelect = false;
+  // ビューの「開いたときに取りに行く」部分（`viewPart`。src/online/viewParts.js）は、その項目と版の印だけを読む
+  {
+    const boards = [{ id: 'avg', rows: [{ name: '甲' }] }];
+    const packs = [{ id: 'p1', players: [{ id: 1, age: 20 }] }];
+    row = {
+      ...row,
+      views: {
+        ...row.views,
+        m0: { ...others.m0, schema: ONLINE_SCHEMA, engineVersion: ONLINE_ENGINE_VERSION, careerLeaders: boards, phase: { packs } },
+      },
+    };
+    const viewer = new LeagueService(store, { adminId: 'a', members: [] });
+    controlSelects.length = 0;
+    assert.deepEqual(await viewer.viewPart('m0', 's0', 'careerLeaders'), { part: 'careerLeaders', revision: 9, value: boards });
+    assert.deepEqual((await viewer.viewPart('m0', 's0', 'packs')).value, packs, '入れ子の部分（phase.packs）を読めない');
+    assert.ok(controlSelects.every((sel) => sel !== '*' && !sel.includes('"m1"')), 'viewPart で全員のビューを読んでいる');
+    assert.ok(controlSelects.every((sel) => !/value:views->"m0"(,|$)/.test(sel)), 'viewPart でビューまるごとを読んでいる');
+    // ⚠ この読み出しが通らない環境でも、店全体の「絞り込みが通らない」印を立てない（定期の読み直しまで全員のビューを読むようになる）
+    rejectNarrowSelect = true;
+    const narrow = new SupabaseStore({ url: 'https://fixture.test', serviceKey: 'test-only', members: [], adminId: 'a', fetchImpl });
+    assert.equal(await narrow.readViewPart('m0', 'careerLeaders'), null);
+    assert.ok(!narrow.narrowSelectUnsupported, 'viewPart が通らなかったことで、ほかの絞った読み出しまで止めた');
+    rejectNarrowSelect = false;
+    row = { ...row, views: { ...row.views, m0: others.m0 } };
+  }
 }
 
 // ⚠ 書き込みの最初（占有を取る `online_claim`）で全員のビューを受け取らない（監査 2026-11-20）。

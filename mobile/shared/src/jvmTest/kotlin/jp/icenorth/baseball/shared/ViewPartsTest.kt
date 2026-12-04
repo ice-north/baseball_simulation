@@ -41,4 +41,15 @@ class ViewPartsTest {
         assertEquals(2, merged[1].at("players").list().size)
         assertEquals(listOf(22, 21, 30), packAges(merged))
     }
+
+    @Test
+    fun packSignatureFollowsTheShownSets() {
+        val a = obj("""{"phase":{"packs":[{"id":"p1","name":"A","averageAge":23.1,"score":100}]}}""")
+        val b = obj("""{"phase":{"packs":[{"id":"p1","name":"A","averageAge":23.1,"score":100,"takenBy":"x"}]},"revision":5}""")
+        val c = obj("""{"phase":{"packs":[{"id":"p1","name":"B","averageAge":23.1,"score":100}]}}""")
+        // 取った人・版が変わっても同じセット（読み直さない）。セットが替われば別
+        assertEquals(viewPartSignature(a, "packs"), viewPartSignature(b, "packs"))
+        assertTrue(viewPartSignature(a, "packs") != viewPartSignature(c, "packs"))
+        assertTrue("packs" in STABLE_VIEW_PARTS && "careerLeaders" !in STABLE_VIEW_PARTS)
+    }
 }

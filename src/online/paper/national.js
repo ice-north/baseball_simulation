@@ -366,8 +366,8 @@ export function buildNationalPage(view, raw, local) {
       );
     }
   }
-  // ⚠ 軽いビュー（lite=1）の能力ランキングは、ここが選ぶ行だけ（`viewParts.js` の `paperAbilityDigest`）。
-  //    選ぶ項目・年齢を変えたらそちらも直す
+  // ⚠ 軽いビュー（lite=1）の能力ランキングは、行の小窓の能力が無い（`viewParts.js` の `paperAbilityDigest`）。
+  //    ここで行の `batting` などを読むようにしたら、そちらで残す
   const ability = list(raw?.abilityLeaders).map(obj).filter(Boolean);
   const scout = [
     ['velocity', '最速'],
