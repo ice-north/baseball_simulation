@@ -14,6 +14,8 @@ import kotlinx.serialization.json.jsonObject
  *    落ちた瞬間は通信できないので、**端末に1件だけ書いて（commit で書き終わるまで待つ）**、
  *    次に開いてログインしているときに送る（[AppViewModel.resumed]）。送ったら消す。
  * ⚠ 前の受け手（Android の「アプリが停止しました」）にはそのまま渡す。落ち方は変えない。
+ * ⚠ 入れるのは画面（MainActivity）と、画面を開かずに起きる裏の仕事（ResultWorker）・ウィジェット（SummaryWidget）。
+ *    どこから呼んでも1回だけ（`installed`）。
  * ⚠ 何度も落ちても残すのは最後の1件だけ（送りすぎない。サーバー側でも同じエラーはまとめる）。
  */
 object CrashLog {
