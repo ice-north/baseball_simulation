@@ -21,6 +21,7 @@ import { formatDate } from '../season/seasonManager.js';
 import { TeamMemberPanel } from '../components/GameUIComponents.jsx';
 import { useKeyAction, KEY_HINT_CLASS } from '../components/useKeyAction.js';
 import { appendGameLog } from '../game/managed/gameLog.js';
+import { takeOverFieldSpot } from '../game/managed/substitution.js';
 
 const getPositionColor = (pos) => POSITION_COLORS[pos] || 'bg-gray-700';
 const getPositionColorHighlighted = (pos, isCurrentBatter) => {
@@ -919,17 +920,15 @@ export default function ManagedGameScreen(props) {
               const benchP = players.find(p => p.id === benchId);
               if (!fieldP || !benchP) return prev;
 
-              const oldOrder = fieldP.battingOrder;
-              const oldPos = fieldP.position;
+              // 守りの場所（DH の印も）を先に渡す（位置だけ写すと本来の野手と重なる。substitution.js）
+              takeOverFieldSpot(fieldP, benchP);
+              benchP.isStarter = true;
+              benchP.battingOrder = fieldP.battingOrder;
 
               fieldP.isStarter = false;
               fieldP.hasSubbedOut = true;
               fieldP.battingOrder = 0;
               fieldP.position = getBestFitPosition(fieldP);
-
-              benchP.isStarter = true;
-              benchP.battingOrder = oldOrder;
-              benchP.position = oldPos;
 
               // 投手を代えたときのスタミナの棒は useManagedGame.jsx の effect が、計算と同じ
               // `staminaOf` から描き直す（ここで別の式で書くと、計算とずれることがあった）
