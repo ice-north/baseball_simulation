@@ -42,7 +42,7 @@ const SECRET_KEYS = new RegExp(`([?&#;\\s]|^)(${SECRET_NAMES}|code)=[^&\\s#;)'"<
 //       閉じ引用符を要る形にしていて、切れた JWT がそのまま残った。監査24）
 //    ⚠ JSON の `"code"` は隠さない（Supabase・PostgREST のエラーコード `"code":"23505"` が読めなくなる。
 //       URL の `?code=`（OAuth の合言葉）は上の SECRET_KEYS が隠す）
-const SECRET_JSON = new RegExp(`(\\\\?"(?:${SECRET_NAMES})\\\\?"\\s*:\\s*)\\\\?"(?:[^"\\\\]|\\\\[^"])*(?:\\\\?"|$)`, 'gi');
+const SECRET_JSON = new RegExp(`(\\\\?"(?:${SECRET_NAMES})\\\\?"\\s*:\\s*)\\\\?"(?:[^"\\\\]|\\\\[^"])*(?:\\\\?"|\\\\?$)`, 'gi');
 /** 名前の無い JWT（`eyJ…`。3つ目の欠けた切れ端も）。名前で見つけられない書き方（`{token: '…'}` など）の守り */
 const JWT = /\beyJ[\w-]{6,}\.[\w-]*(?:\.[\w-]*)?/g;
 const BEARER = /\b(Bearer\s+)[\w.~+/=-]+/gi;

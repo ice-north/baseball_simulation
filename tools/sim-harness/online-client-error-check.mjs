@@ -64,6 +64,8 @@ const NOW = '2026-12-04T00:00:00.000Z';
   // JSON の "code"（Supabase のエラーコード）は残す（監査24）
   const cut = cleanReport({ message: 'JSON input: .....{"access_token":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIx' });
   assert.doesNotMatch(cut.message, /hbGci|zdWIi/, '途中で切れた JSON の鍵を残している');
+  const cutEscaped = cleanReport({ message: '{\\"refresh_token\\":\\"abcdefSECRET\\' });
+  assert.doesNotMatch(cutEscaped.message, /SECRET/, '文に入れ直した JSON の、閉じの \\ で切れた鍵を残している');
   const loose = cleanReport({ message: "accessToken=ZZZ {token: 'eyJhbGciOiJI.eyJzdWIi.sig'} \"id_token\":\"QQQ\"" });
   assert.doesNotMatch(loose.message, /ZZZ|hbGci|QQQ/, '名前の無い JWT・camelCase・id_token の鍵を残している');
   const pg = cleanReport({ message: '{"code":"23505","message":"duplicate key"}' });

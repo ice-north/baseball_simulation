@@ -911,7 +911,7 @@ export default function ManagedGameScreen(props) {
             const benchPlayer = userTeam.players.find(p => p.id === benchId);
             const posLabel = { pitcher: '投手', catcher: '捕手', first: '一塁', second: '二塁', short: '遊撃', third: '三塁', left: '左翼', center: '中堅', right: '右翼', dh: 'DH' };
             setGameLog(prev => appendGameLog(prev, {
-              description: `[選手交代] ${fieldPlayer?.name} → ${benchPlayer?.name} (${posLabel[fieldPlayer?.position] || ''})`,
+              description: `[選手交代] ${fieldPlayer?.name} → ${benchPlayer?.name} (${posLabel[fieldPlayer?._isDH ? 'dh' : fieldPlayer?.position] || ''})`,
               isSpecial: true
             }));
             setUserTeam(prev => {

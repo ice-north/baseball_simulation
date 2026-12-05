@@ -49,13 +49,18 @@ if (args.includes('--mark')) {
   const sha = git('rev-parse', '--short=8', to && !to.startsWith('--') ? to : 'HEAD');
   const day = git('log', '-1', '--format=%cs', sha);
   // ⚠ 前の版より後のコミットでなければ進めない（古い checkout・別の系統で流すと、合わせた版が後ろへ戻る。監査24）
-  if (has(base) && !args.includes('--force')) {
+  //    合わせた版が書き換えで消えた（HEAD の祖先でない）ときは比べようがないので止めない（main の上で付け直す道）
+  const isAncestor = (a, b) => {
     try {
-      git('merge-base', '--is-ancestor', base, sha);
+      git('merge-base', '--is-ancestor', a, b);
+      return true;
     } catch {
-      console.error(`${sha} は今の合わせた版 ${base} より後のコミットではない（古い checkout か別の系統）。進めない。本当に書くなら --force。`);
-      process.exit(2);
+      return false;
     }
+  };
+  if (has(base) && isAncestor(base, 'HEAD') && !isAncestor(base, sha) && !args.includes('--force')) {
+    console.error(`${sha} は今の合わせた版 ${base} より後のコミットではない（古い checkout か別の系統）。進めない。本当に書くなら --force。`);
+    process.exit(2);
   }
   // 作業ブランチの先頭を書くのはよい（PR はマージのコミットで入るので、同じコミットが main に残る）。
   // まとめて（squash）入れたり、push し直して書き換えたりすると消えるので、そのときは main の上で --mark し直す
@@ -120,12 +125,11 @@ function lintPages() {
 
 // ⚠ 合わせた版が HEAD の祖先でない（作業ブランチの上で --mark した後に、そのブランチを書き換えた・squash で入れた）と、
 //    base..HEAD に反映済みの変更の書き直し版が混ざって黙って多めに出る。知らせて、main の上で --mark し直すよう促す（監査24）
-let offLine = false;
 try {
   git('merge-base', '--is-ancestor', base, 'HEAD');
 } catch {
-  offLine = true;
-  console.log(`⚠ 合わせた版 ${base} が HEAD の祖先にない（書き換えで消えた版）。下の一覧には反映済みの変更も混ざる。読んだら main の上で --mark し直す。`);
+  // stderr に出す（--count の stdout は数1つだけの約束）
+  console.error(`⚠ 合わせた版 ${base} が HEAD の祖先にない（書き換えで消えた版）。下の一覧には反映済みの変更も混ざる。読んだら main の上で --mark し直す。`);
 }
 const pathspec = [...VISIBLE, ...HIDDEN.map((p) => `:(exclude)${p}`)];
 const log = git('log', '--no-merges', '--format=%h%x09%cs%x09%s', `${base}..HEAD`, '--', ...pathspec);
@@ -134,7 +138,6 @@ const rows = log ? log.split('\n') : [];
 const problems = lintPages();
 if (args.includes('--count')) {
   for (const p of problems) console.error(`⚠ ${p}`);
-  if (offLine) console.error(`⚠ 合わせた版 ${base} が HEAD の祖先にない（数は多めに出る）`);
   console.log(rows.length);
   process.exit(problems.length ? 1 : 0);
 }

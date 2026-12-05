@@ -24,7 +24,7 @@ const jsxNoUndef = {
         let name = node.name;
         const member = name.type === 'JSXMemberExpression';
         while (name.type === 'JSXMemberExpression') name = name.object;
-        if (name.type !== 'JSXIdentifier' || (!member && !/^[A-Z]/.test(name.name))) return;
+        if (name.type !== 'JSXIdentifier' || name.name === 'this' || (!member && !/^[A-Z]/.test(name.name))) return;
         const scope = context.sourceCode.getScope(node);
         if (!defined(scope, name.name))
           context.report({ node: name, messageId: 'undef', data: { name: name.name } });
