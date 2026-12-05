@@ -2,6 +2,7 @@
 // 試合ロジック - simulation-logic.js
 // 野球シミュレーションの物理計算と判定ロジック
 // ============================================================
+import { HEAVY_BALL_TYPES } from './game/heavyBall.js';
 import { PITCHING_FORM_EFFECTS } from './utils/constants.js';
 import { BALL_EFFECTS, formPitchBonus, pitchVelocityDrop, isUnreadablePitch, KNUCKLE_TIMING } from './utils/constants.js';
 
@@ -508,8 +509,15 @@ const LOC_ANGLE_DEG = 7.5;
 
 const locAxis = (v) => Math.max(-1, Math.min(1, v - 2));
 
+// 重い球（生まれつきの低回転。`src/game/heavyBall.js`）: 直球系を打たれたとき、芯を外す
+//   ⚠ 打球の初速を下げ、角度を下げる（ゴロ・弱い打球）。空振りは変えない
+const HEAVY_BALL_EV_MULT = 0.97;
+const HEAVY_BALL_ANGLE = -4;
+
 export const calculateBattedBallPhysics = (batter, pitcher, pitch, physicsResult, pitchLoc = null, lastPitch = null) => {
-  const { exitVelocity, meetQuality } = physicsResult;
+  const { meetQuality } = physicsResult;
+  const heavy = !!pitcher.heavyBall && HEAVY_BALL_TYPES.has(pitch.type);
+  const exitVelocity = heavy ? physicsResult.exitVelocity * HEAVY_BALL_EV_MULT : physicsResult.exitVelocity;
   const locCol = pitchLoc ? locAxis(pitchLoc.col) - LOC_COL_MEAN : 0;
   const locRow = pitchLoc ? locAxis(pitchLoc.row) - LOC_ROW_MEAN : 0;
 
@@ -536,7 +544,7 @@ export const calculateBattedBallPhysics = (batter, pitcher, pitch, physicsResult
   // 低めはゴロ・高めはフライ
   const locAngleAdj = -locRow * LOC_ANGLE_DEG;
   const launchAngle = calculateLaunchAngle(meetQuality, batter)
-    + spinAngleAdj + velocityAngleAdj + ballGroundAdj + locAngleAdj;
+    + spinAngleAdj + velocityAngleAdj + ballGroundAdj + locAngleAdj + (heavy ? HEAVY_BALL_ANGLE : 0);
   // 物理シミュレーション（飛距離・滞空時間）
   const rad = launchAngle * Math.PI / 180;
   const v = exitVelocity / 3.6;  // km/h to m/s
