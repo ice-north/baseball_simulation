@@ -142,16 +142,17 @@ function swapTwoWayReliever({ players, player1, player2 }) {
 /**
  * 退く選手（out）の守りの場所を入る選手（inn）に渡す。
  * ⚠ DH は守備位置ではなく `_isDH` の印で持つ（position は本来の守備位置のまま。lineup.js）。
- *    DH に代わって入る選手は印を受け継ぎ、守備位置は自分のまま（CPU の代打 cpuTactics.js と同じ）。
- *    以前は印を渡さず position だけ写していたので、入った選手が本来の野手と同じ守備位置に重なり、
- *    守備の記録が二重に付く・捕手が二人に見える、が起きていた。
+ *    以前は position だけ写して印を渡さなかったので、DH に代わって入った選手が本来の野手と同じ守備位置に
+ *    重なり、守備の記録が二重に付く・捕手が二人に見える、が起きていた。印も渡す（監査24）。
+ *    position は今までどおり写す（控えの投手が DH に入ったとき、自分の 'pitcher' のままだと
+ *    `position === 'pitcher'` で探す所が投手を2人と見る。守備の検索はどれも `!_isDH` で DH を外す）
  */
 export function takeOverFieldSpot(out, inn) {
+  inn.position = out.position;
   if (out._isDH) {
     inn._isDH = true;
     delete out._isDH;
   } else {
-    inn.position = out.position;
     delete inn._isDH;
   }
 }

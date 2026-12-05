@@ -221,7 +221,11 @@ const applyUpdates = (team, map) => ({
   const ph = { id: 2, position: 'left', battingOrder: 0 };
   takeOverFieldSpot(dh, ph);
   assert.equal(ph._isDH, true, 'DH に代わった選手に DH の印が渡らない');
-  assert.equal(ph.position, 'left', 'DH に代わった選手が本来の野手の守備位置（一塁）に重なる');
+  // 位置は写す（守備の検索は _isDH で外れる。控えの投手が自分の 'pitcher' のまま入ると投手が2人に見える）
+  const pitcherPh = { id: 5, position: 'pitcher', battingOrder: 0 };
+  takeOverFieldSpot({ id: 6, position: 'catcher', battingOrder: 3, _isDH: true }, pitcherPh);
+  assert.equal(pitcherPh.position, 'catcher', 'DH に入った控えの投手が投手の位置のまま');
+  assert.equal(pitcherPh._isDH, true);
   assert.equal(dh._isDH, undefined, '退いた DH に印が残る');
   const fielder = { id: 3, position: 'short', battingOrder: 6 };
   const sub = { id: 4, position: 'second', battingOrder: 0, _isDH: true };
