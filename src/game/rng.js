@@ -72,3 +72,17 @@ export function hashBell(key, seed) {
   const c = unit(hash32(key, seed ^ 0x85ebca6b));
   return (a + b + c - 1.5) / 1.5;
 }
+
+/**
+ * 配列をその場で混ぜて、同じ配列を返す（Fisher–Yates。`Math.random` を要素数-1回だけ引く）。
+ * ⚠ `arr.sort(() => Math.random() - 0.5)` で混ぜないこと。並びが偏るうえ、ブラウザ（V8）では
+ *    同じ乱数列を入れても並びが回すたびに変わることがあった（2026-12-05。開幕日の早送りで、
+ *    高校生5000人の守備適性の「ユーティリティ型」の位置が入れ替わり、以後の結果がずれた）。
+ */
+export function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
