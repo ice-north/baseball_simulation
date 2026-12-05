@@ -570,7 +570,8 @@ export function useManagedGame(app) {
   useEffect(() => {
     if (!gameStarted) return;
     const p = getCurrentPitcher();
-    if (p) setCurrentStamina(staminaOf(tacticsMemoryRef.current, p));
+    // `getCurrentPitcher` は投手が見つからないと9番目の選手を返すので、投手の位置に居る選手に限る
+    if (p?.position === 'pitcher') setCurrentStamina(staminaOf(tacticsMemoryRef.current, p));
   }, [gameStarted, isTopInning, homeTeam, awayTeam]);
   useEffect(() => {
     if (!gameStarted) return;

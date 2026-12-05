@@ -23,9 +23,10 @@ export default [
     },
     rules: { 'no-undef': 'error' },
   },
-  // 乱数を返す比較関数での並べ替え（`arr.sort(() => Math.random() - 0.5)`）は混ぜ方が偏り、
-  // ブラウザでは同じ乱数列でも回すたびに並びが変わることがあった（2026-12-05、開幕日の早送りが揺れた）。
-  // 混ぜるときは src/game/rng.js の shuffleInPlace を使う。検査の道具（tools/）は Node で回すだけなので対象外
+  // 乱数を返す比較関数での並べ替え（`arr.sort(() => Math.random() - 0.5)`）は、ブラウザでは同じ乱数列でも
+  // 回すたびに並びが変わることがあった（2026-12-05、開幕日の早送りが揺れた）。混ぜるときは
+  // src/game/rng.js の shuffleInPlace（Node の並べ替えと同じ結果をどこでも同じに出す）を使う。
+  // 検査の道具（tools/）は Node で回すだけなので対象外
   {
     files: ['src/**/*.{js,jsx}', 'server/**/*.mjs', 'api/**/*.mjs'],
     rules: {
