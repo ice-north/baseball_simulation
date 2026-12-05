@@ -7,8 +7,13 @@ import globals from 'globals';
 const jsxNoUndef = {
   meta: { type: 'problem', messages: { undef: "'{{name}}' is not defined (JSX)" } },
   create(context) {
+    // ⚠ 設定の globals（Image・Map・History…）も一番外の scope の set に入るので、一番外ではファイルで
+    //    宣言した名前（defs のあるもの）だけを定義ありとする（部品の名前と同じグローバルで見落とさない）
     const defined = (scope, name) => {
-      for (let s = scope; s; s = s.upper) if (s.set.has(name)) return true;
+      for (let s = scope; s; s = s.upper) {
+        const v = s.set.get(name);
+        if (v && (s.type !== 'global' || v.defs.length > 0)) return true;
+      }
       return false;
     };
     return {
@@ -18,7 +23,7 @@ const jsxNoUndef = {
         while (name.type === 'JSXMemberExpression') name = name.object;
         if (name.type !== 'JSXIdentifier' || !/^[A-Z]/.test(name.name)) return;
         const scope = context.sourceCode.getScope(node);
-        if (!defined(scope, name.name) && !(name.name in globals.browser))
+        if (!defined(scope, name.name))
           context.report({ node: name, messageId: 'undef', data: { name: name.name } });
       },
     };

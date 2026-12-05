@@ -80,7 +80,7 @@ jobs:
               "https://x-access-token:${UP_TOKEN}@github.com/${UPSTREAM}.git" "$tip:refs/heads/$BRANCH" 2> "$RUNNER_TEMP/push.err"; then
             cat "$RUNNER_TEMP/push.err"
             echo "head=${UPSTREAM%%/*}" >> "$GITHUB_OUTPUT"
-          elif grep -qi 'workflow' "$RUNNER_TEMP/push.err"; then
+          elif grep -qiE 'refusing to allow .*workflow|without .?workflow.? scope' "$RUNNER_TEMP/push.err"; then
             cat "$RUNNER_TEMP/push.err"
             echo "::warning::ice-north に push できなかったので、フォークのブランチから PR を作る（ワークフローを変えるブランチは PAT の権限が足りない）"
             echo "head=${GITHUB_REPOSITORY_OWNER}" >> "$GITHUB_OUTPUT"

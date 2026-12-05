@@ -56,6 +56,10 @@ const NOW = '2026-12-04T00:00:00.000Z';
   const json = cleanReport({ message: 'JSON input: {"access_token":"AAA","refresh_token":"BBB","name":"ok"} Bearer eyJ.abc-def' });
   assert.doesNotMatch(json.message, /AAA|BBB|eyJ/, 'JSON・Bearer の鍵を残している');
   assert.match(json.message, /"name":"ok"/, '鍵でない項目まで消している');
+  // アプリとサーバーの書き方（accessToken）・文に入れ直した JSON
+  const camel = cleanReport({ message: 'Unexpected JSON: {"accessToken":"AAA","refreshToken":"BBB"} / {\\"token\\":\\"CCC\\",\\"x\\":\\"ok\\"}' });
+  assert.doesNotMatch(camel.message, /AAA|BBB|CCC/, 'アプリの書き方の鍵を残している');
+  assert.match(camel.message, /x\\":\\"ok/, '鍵でない項目まで消している');
 }
 
 // --- ② 送りすぎ・ためすぎ ---------------------------------------------------

@@ -859,10 +859,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.online.online-look .online-live-linescore[data-pickable] th button:disabled {
-  cursor: default;
-}
-.online.online-look .online-live-linescore[data-pickable] th button:not(:disabled):hover {
+.online.online-look .online-live-linescore[data-pickable] th button:hover {
   background: #1e293b;
 }
 .online.online-look .online-live-linescore[data-pickable] th[data-picked] button {

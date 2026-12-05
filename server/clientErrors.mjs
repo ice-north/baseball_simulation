@@ -35,7 +35,8 @@ const SECRET_KEYS = /([?&#;\s]|^)(invite|token|access_token|refresh_token|apikey
  *    書かれた鍵は、名前で見つけて値を隠す
  */
 /** JSON に書かれた鍵（`"access_token":"…"`）と `Bearer …`（アプリの JSON の読み違いの文に、元の文の抜粋が入る） */
-const SECRET_JSON = /("(?:invite|token|access_token|refresh_token|apikey|api_key|password|secret)"\s*:\s*)"[^"]*"/gi;
+//    名前はアプリとサーバーの書き方（`accessToken`・`refreshToken`）も。文に入れ直した JSON（`\"token\":\"…\"`）も
+const SECRET_JSON = /(\\?"(?:invite|token|access_?token|refresh_?token|api_?key|key|code|password|secret)\\?"\s*:\s*)\\?"(?:[^"\\]|\\[^"])*\\?"/gi;
 const BEARER = /\b(Bearer\s+)[\w.~+/=-]+/gi;
 export const stripQueries = (text) =>
   text

@@ -168,7 +168,8 @@ function Diamond({ bases, names = [] }) {
 /**
  * スコアボード（いまの打席までの点）。列は9回か、いまの回までの多いほう。
  * ⚠ 列の数を試合の最後の回にしない: 1回から12列・7列と出ると、延長・コールドが見る前に分かる（監査23）。
- *    押せるのは試合にある回（`pickMax`）まで。9回より前に終わった試合の残りの列は、押せない形で同じ見た目に。
+ *    押して効くのは試合にある回（`pickMax`）まで。9回より前に終わった試合の残りの列も同じ見た目のボタンにして、
+ *    押しても何もしない（disabled にするとスマホ幅で薄く出て、見る前にコールドと分かる）。
  */
 function LineScore({ game, line, pickMax = 0, picked = 0, onPick, testid = 'live-linescore' }) {
   const cols = Math.max(9, line.innings);
@@ -186,8 +187,7 @@ function LineScore({ game, line, pickMax = 0, picked = 0, onPick, testid = 'live
                   type="button"
                   aria-pressed={picked === k + 1}
                   aria-label={`${k + 1}回だけ見る`}
-                  disabled={k + 1 > pickMax}
-                  onClick={() => onPick(k + 1)}
+                  onClick={() => k + 1 <= pickMax && onPick(k + 1)}
                 >
                   {k + 1}
                 </button>

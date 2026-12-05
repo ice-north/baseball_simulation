@@ -279,11 +279,13 @@ await withDeadline(
       assert.equal(await topBoard.count(), 1, '見出しの上にスコアボードが無い');
       // 列は9回か今の回までの多いほう（試合の最後の回にすると、延長・コールドが見る前に分かる。監査23）
       const nowInning = parseInt(await motion.locator('.online-live-inning').first().textContent(), 10);
-      assert.equal(
-        await topBoard.locator('thead th button').count(),
-        Math.max(9, nowInning),
-        'スコアボードの列の数が、見る前に試合の長さを明かしている',
+      //    （見出しの回は打席の前の回なので、延長の頭では列が1つ少ないことがある。上限として見る）
+      const columns = await topBoard.locator('thead th button').count();
+      assert.ok(
+        columns >= 9 && columns <= Math.max(9, nowInning),
+        `スコアボードの列の数（${columns}）が、見る前に試合の長さを明かしている（いま${nowInning}回）`,
       );
+      assert.equal(await topBoard.locator('thead th button:disabled').count(), 0, '押せない回の列が薄く出て、コールドが分かる');
       const total = async () => Number((await motion.locator('.online-live-controls small').textContent()).split('/')[1]);
       const all = await total();
       await topBoard.getByRole('button', { name: '1回だけ見る' }).click();

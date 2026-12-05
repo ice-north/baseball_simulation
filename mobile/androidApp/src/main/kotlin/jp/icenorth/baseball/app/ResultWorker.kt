@@ -41,7 +41,7 @@ class ResultWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private var pendingRefresh: Deferred<*>? = null
 
     override suspend fun doWork(): Result {
-        // 画面を開かずに裏の仕事だけで起きたプロセスでも、落ちたら記録する（入れるのは1回だけ。監査23）
+        // 画面を開かずに裏の仕事だけで起きたプロセスでも、ほかのスレッドの落ちを記録する（入れるのは1回だけ。監査23）
         CrashLog.install(applicationContext)
         val store = SessionStore(applicationContext)
         if (!store.resultNotify || ResultNotifier.appVisible) return Result.success()

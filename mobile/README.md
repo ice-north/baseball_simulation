@@ -132,7 +132,7 @@
 
 ## ビルド
 
-- GitHub Actions（`.github/workflows/android.yml`）が `mobile/` の変更ごとに検査と APK のビルドをする。APK は実行結果の Artifacts から落とす。
+- GitHub Actions（`.github/workflows/android.yml`）が `mobile/`（と写し元）を触った PR と main への push で検査と APK のビルドをする（作業ブランチの push では動かない。PR の前に見たいときは Actions の「Run workflow」）。APK は実行結果の Artifacts から落とす。
 - 手元: Android Studio で `mobile/` を開く。または `./gradlew :androidApp:assembleDebug`。
 - Android SDK の無い環境では `./gradlew -PsharedOnly :shared:jvmTest` で共通部分だけ検査できる。
 - `ONLINE_TEST_ENDPOINT=http://127.0.0.1:3002/` を付けると、開発サーバー（開幕済みのリーグ）に繋いで打順の保存まで通す検査も動く。
