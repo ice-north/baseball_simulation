@@ -149,7 +149,7 @@ const CHECKS = [
   // 人どうしの関わり（ひとこと・取引の記録・おるすばん・予告先発・練習試合・得点経過）
   { name: 'online-social-check', group: 'check', online: true, slow: 125 },
   { name: 'progression-check', group: 'full', slow: 38 },
-  // 同じものを年度更新のあとのキャンプまで進めて、時期の項目も（約80秒）
+  // 同じものを年度更新のあとのキャンプまで進めて、時期の項目も（約80秒）。CI は check.yml の online-season ジョブで回す
   {
     name: 'online-view-contract-check-year',
     group: 'full',
