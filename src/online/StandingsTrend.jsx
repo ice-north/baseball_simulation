@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { TeamMark } from './look/Art.jsx';
 import { teamLook } from './look/teamLook.js';
 import { teamShort } from './gameText.js';
-import { trendLines, dayRows, dayText } from './standingsTrend.js';
+import { trendLines, dayRows, dayText, pickedDay } from './standingsTrend.js';
 import { gapText } from './standingsGap.js';
 
 // ============================================================
@@ -21,12 +21,12 @@ export default function StandingsTrend({ series, ownTeam }) {
   const lines = open ? trendLines(series, W, H, PAD) : null;
   if (!series?.days?.length) return null;
   const last = series.days.length - 1;
-  const at = pick ?? last;
+  const at = pickedDay(pick, series.days);
   const rows = open ? dayRows(series, at) : [];
   const pickFrom = (event) => {
     const box = event.currentTarget.getBoundingClientRect();
     const u = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    setPick(Math.round(u * last));
+    setPick({ first: series.days[0], i: Math.round(u * last) });
   };
   return (
     <div className="online-trend">

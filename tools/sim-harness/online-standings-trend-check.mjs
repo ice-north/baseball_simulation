@@ -13,7 +13,7 @@ import {
 } from '../../server/leagueEngine.mjs';
 import { standingsTrendOf, standingsTrendFor } from '../../server/standingsTrend.mjs';
 import { compareLeagueStanding } from '../../src/online/pyramidLeague.js';
-import { trendLines, dayRows } from '../../src/online/standingsTrend.js';
+import { trendLines, dayRows, pickedDay } from '../../src/online/standingsTrend.js';
 
 // 試合が1つも無ければ空
 assert.deepEqual(standingsTrendOf([], { A: 'A' }), {});
@@ -79,4 +79,11 @@ for (const [id, series] of Object.entries(trend)) {
     for (const p of t.points) assert.ok(p.x >= 0 && p.x <= 320 && p.y >= 0 && p.y <= 190, '点が枠の外');
 }
 assert.ok(Object.keys(trend).length >= 1, '部が無い');
+// 選んだ日: 範囲の外・年が変わった（最初の日が違う）なら右端（監査25: 前の年の100日目を選んだまま
+// 年度が変わると、新しい年の開幕日に点が無く画面ごと落ちた）
+assert.equal(pickedDay(null, [401, 402, 403]), 2);
+assert.equal(pickedDay({ first: 401, i: 1 }, [401, 402, 403]), 1);
+assert.equal(pickedDay({ first: 401, i: 100 }, [401, 402, 403]), 2, '範囲の外の日を選んだまま');
+assert.equal(pickedDay({ first: 330, i: 1 }, [401, 402, 403]), 2, '前の年に選んだ日を新しい年に使った');
+assert.equal(pickedDay({ first: 401, i: 0 }, [401]), 0);
 console.log(`online-standings-trend-check OK（${Object.keys(trend).length}部・${checked}部を順位表と照合）`);

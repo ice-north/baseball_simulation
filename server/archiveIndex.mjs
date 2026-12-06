@@ -1,5 +1,31 @@
 import { projectPlayerInfo, projectTeamInfo } from './projection.mjs';
 import { storedGame, statisticsContext, slimGame } from './recordedViews.mjs';
+import { seasonDigestOf } from './storage/seasonGuard.mjs';
+
+/**
+ * 前の索引をそのまま使う年（`buildArchiveIndex` の `retainedYears`）。本番の保存と検査用の保存で共通。
+ * - 終わった年: 記録の締めの印（`archiveToken`）が前の索引と同じなら使い回す
+ * - **今季**: 試合を読まなかった（軽い読みで番人のまま。`seasonDigestOf`）なら、命令は試合を
+ *   変えていない（変えれば番人に触れて読み直す）ので前の索引を使う。⚠ 監査25: 軽い読みで今季の試合を
+ *   読まなくした（監査23 判断1）あと、名前の変更など索引を作り直す命令は、今季の試合の索引を
+ *   作るときに番人に触れて、塊まで読んで命令をやり直していた（読み2回。検査用の保存は索引を作らず見逃した）
+ */
+export function retainedArchiveYears(bundle, previous) {
+  const league = bundle?.league;
+  if (!league || !(previous?.version === 2 || previous?.version === 3)) return [];
+  const year = league.season?.year;
+  return Object.keys(previous.games || {}).filter((key) => {
+    const season = league.records?.seasons?.[key];
+    if (Number(key) === year)
+      // ⚠ 番人かは WeakMap で見る（`games` を読むと番人に触れる）
+      return previous.version === 3 && !!seasonDigestOf(season?.games);
+    return (
+      Number(key) < year &&
+      !!season?.archiveToken &&
+      previous.games[key].finalizedToken === season.archiveToken
+    );
+  });
+}
 export function buildArchiveIndex(bundle, retainedYears = []) {
   const league = bundle.league;
   if (!league) return null;

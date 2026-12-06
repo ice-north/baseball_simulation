@@ -9,6 +9,18 @@
 export const dayText = (day) => `${Math.floor(day / 100)}/${day % 100}`;
 
 /**
+ * 押して選んだ日（`{ first, i }`。`first` は選んだときの最初の日）を、いまの日の並びの番号にする。
+ * 選んでいない・年が変わった（最初の日が違う）・並びが短くなった（範囲の外）なら右端（いま）。
+ * ⚠ 監査25: 選んだ番号を抑えずに使っていて、前の年の100日目を選んだまま年度が変わると、
+ *    新しい年の開幕日に点が無く（undefined の .x）画面ごと落ちた
+ */
+export function pickedDay(pick, days) {
+  const last = (days?.length || 0) - 1;
+  if (!pick || pick.first !== days?.[0] || !Number.isInteger(pick.i) || pick.i < 0 || pick.i > last) return last;
+  return pick.i;
+}
+
+/**
  * グラフの点。横は日の番号（0 … n-1）、縦は順位（1 が上）。
  * @returns `{ days, teams: [{ team, points: [{ x, y, rank, wins, losses }] }] }`（右端の順位の順）。
  *   日が1つも無ければ null

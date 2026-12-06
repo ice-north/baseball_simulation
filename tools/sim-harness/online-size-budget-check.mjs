@@ -12,7 +12,7 @@
 // 何が増えたかを PR に書く。上限よりずっと小さくなったら（60%未満）下げどきを知らせる。
 // ⚠ 記録（records）は軽い読みでも毎回読む。芯も毎回読み書きする。ここが増えると全員の待ち時間が延びる
 // ⚠ 今季の試合の塊（seasonGames）は、試合を足す処理と、軽い読みで要約（`gamesDigest`）で答えられない
-//    ときだけ読む（監査23 判断2）。前は記録に数えていた
+//    ときだけ読む（監査23 判断1）。前は記録に数えていた
 import { quiet } from './lib/quiet.mjs';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { touchPresence } from '../../server/social.mjs';
@@ -36,7 +36,7 @@ const gzKb = (v) => gzipSync(JSON.stringify(v ?? null)).length / 1024;
 const LABELS = {
   core: '芯（毎回読み書き）',
   records: '記録（軽い読みでも毎回読む。今季の試合の要約を含む）',
-  seasonGames: '今季の試合の塊（試合を足す処理だけ読む）',
+  seasonGames: '今季の試合の塊（試合を足す処理と、要約で答えられない問いだけ読む）',
   world: '世界',
   otherParts: 'そのほかの部分の合計',
   storedGzip: '保存の合計（gzip 後）',
@@ -60,7 +60,7 @@ function measure() {
   for (const [name, part] of Object.entries(parts)) {
     const kb = rawKb(part);
     detail[name] = kb;
-    // 今季の試合の塊（`games-<年>-<塊>`）は軽い読みでは読まない（監査23 判断2）ので、記録と分けて数える
+    // 今季の試合の塊（`games-<年>-<塊>`）は軽い読みでは読まない（監査23 判断1）ので、記録と分けて数える
     if (name === 'records') sizes.records += kb;
     else if (isGameBlockName(name)) sizes.seasonGames += kb;
     else if (name === 'world') sizes.world = kb;

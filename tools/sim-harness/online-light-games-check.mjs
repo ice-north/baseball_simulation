@@ -1,4 +1,4 @@
-// 軽い読みで今季の試合の塊を読まない（監査23 判断2、いしだ「おすすめで」2026-12-05）の検査。
+// 軽い読みで今季の試合の塊を読まない（監査23 判断1、いしだ「おすすめで」2026-12-05）の検査。
 //   1年目のシーズンを半ばまで進めてから:
 //   1. 保存の時に作った今季の試合の要約（`gamesDigest`。`server/seasonDigest.mjs`）だけで作ったビュー・
 //      球団の索引が、試合をなめて作ったものと1文字も違わない
@@ -15,7 +15,8 @@ import { buildTeamsIndex } from '../../server/archiveIndex.mjs';
 import { splitBundle, assembleLight, SEASON_GAMES } from '../../server/storage/snapshotParts.mjs';
 import { unpackRecords } from '../../server/storage/recordPacking.mjs';
 
-const store = createTestStore('light-games-check');
+// 索引も本番と同じく作る（名前の変更は索引を作り直す。作るときに今季の試合に触れると読み直しになる）
+const store = createTestStore('light-games-check', { archive: true });
 const service = new LeagueService(store, { local: true, adminId: 'p1', members: [{ userId: 'p1' }] });
 const session = (await service.login('p1')).sessionId;
 let seq = 0;
