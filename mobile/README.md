@@ -133,6 +133,7 @@
 ## ビルド
 
 - GitHub Actions（`.github/workflows/android.yml`）が `mobile/`（と写し元）を触った PR と main への push で検査と APK のビルドをする（作業ブランチの push では動かない。PR の前に見たいときは Actions の「Run workflow」）。APK は実行結果の Artifacts から落とす。
+- 画面の見回り（`.github/workflows/android-screens.yml`、約20分）も `mobile/` を触った PR と main への push で動き、エミュレーターで全画面のスクショを撮る。スクショはブランチではなく git の隠れた置き場に置く（main の分は `refs/screens/main`、PR・手動の分は `refs/screens/pr` をいちばん新しい実行で上書き。どの版かはコミットの題）。取り出し方: `git fetch --depth 1 origin refs/screens/main` → `git show FETCH_HEAD:shots/<名前>.png > x.png`（一覧は `git ls-tree --name-only FETCH_HEAD shots/`）。
 - 手元: Android Studio で `mobile/` を開く。または `./gradlew :androidApp:assembleDebug`。
 - Android SDK の無い環境では `./gradlew -PsharedOnly :shared:jvmTest` で共通部分だけ検査できる。
 - `ONLINE_TEST_ENDPOINT=http://127.0.0.1:3002/` を付けると、開発サーバー（開幕済みのリーグ）に繋いで打順の保存まで通す検査も動く。
