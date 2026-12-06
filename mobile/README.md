@@ -58,7 +58,7 @@
   画面の主な表・通知・ウィジェット・チーム分析・年代記・指導者の入口の項目）を載せた一覧で、下の文の項目を全部は載せていない
   （例: `trades[]` の中の項目・`chronicle.face` の中身・`seasonReview`・`transactions` の `items[]` の中身）。
   載っている項目は、本物のサーバーの答えにあるかを `online-view-contract-check`（`check`。開幕直後の `live`）と
-  `--year`（`check:full`。1年通して `when`）が確かめる（どちらも無い項目は検査が落とす）。サーバーで項目を足す・変えるときは、
+  `--year`（`check:full` と CI の online-season。1年通して `when`）が確かめる（どちらも無い項目は検査が落とす）。サーバーで項目を足す・変えるときは、
   載っていればそこも直し、載っていなければ下の文を正として読むところを確かめる。
 - 画面が読む項目のうち、名前を変えると黙って空になるもの（どれも無ければ出さないだけなので、画面の検査では気づきにくい）:
   - ビュー: `careerLeaders`（通算成績ランキング）、`chronicle.proDrafted`（プロ入りした選手。指名順位は `round`（数）と `ikusei`（育成指名なら true）で「4位」「育成2位」と出す）、`lastCamp`（キャンプの結果）、`stage.key`（`season` かどうかでキャンプ直後の案内を出す）、`trades[]` の `fromCpu`・`expires`（CPU球団からの提案とその期限）、`rosterLimit`・`rosterStandard`（選手枠。下の項目）、`yearSummary`（その年のまとめ。`year`・`league`・`rank`・`record`・`standings[]`（`rank`・`label`・`wins`・`losses`・`draws`・`mine`）・`joined[]`/`left[]`（`side`・`how`・`name`・`position`・`other`）・`topics[]`。`server/yearSummary.mjs`。年度更新から開幕した月の間だけ載る）、`roster[].naturalGrowth`（自球団の選手の自然成長。次の年度替わりに主な能力が1つあたり何点動くかの見込みで、選手情報の「自然成長」に `+1.20/年` の形で出す。`server/projection.mjs` の `playerViewWithGrowth`。他球団の名簿（`team`）には載らない）。

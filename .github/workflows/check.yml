@@ -90,6 +90,10 @@ jobs:
       - run: npm ci
       - name: Online actual daily season (year 1 to year 2)
         run: npm run check:online:season
+      # アプリが読む項目（mobile/tools/view-contract.mjs）が、年度更新のあとのキャンプまでの答えにもあるか（約80秒）。
+      # 開幕直後の分は check で回る。年の分は check:full にしか無く、CI のどこでも走っていなかった（監査23 判断2）
+      - name: App view contract through the year
+        run: node tools/sim-harness/online-view-contract-check.mjs --year
 
   # 保存とビューの大きさが上限（tools/sim-harness/size-budget.json）の内か。1年目の開幕から2年目まで進めて測る（約3分）。
   # 大きさの表は実行のまとめ（Summary）に出る

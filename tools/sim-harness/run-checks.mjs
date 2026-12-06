@@ -124,6 +124,8 @@ const CHECKS = [
   { name: 'online-storage-check', group: 'check', online: true, slow: 3 },
   { name: 'online-parts-check', group: 'check', online: true, slow: 45 },
   { name: 'online-past-games-check', group: 'check', online: true, slow: 200 },
+  // 軽い読みで今季の試合の塊を読まない（保存の時の要約で答える）。要約で作った答えが試合から作ったものと同じか（監査23 判断2）
+  { name: 'online-light-games-check', group: 'check', online: true, slow: 50 },
   { name: 'online-roster-recovery-check', group: 'check', online: true, slow: 27 },
   // 自由契約の選手（シーズン中の獲得・CPU の補充・その年のトレードの値段・自主トレ。先方要望 #18）
   { name: 'online-free-agent-check', group: 'check', online: true, slow: 14 },
@@ -151,7 +153,7 @@ const CHECKS = [
   // 人どうしの関わり（ひとこと・取引の記録・おるすばん・予告先発・練習試合・得点経過）
   { name: 'online-social-check', group: 'check', online: true, slow: 125 },
   { name: 'progression-check', group: 'full', slow: 38 },
-  // 同じものを年度更新のあとのキャンプまで進めて、時期の項目も（約80秒）
+  // 同じものを年度更新のあとのキャンプまで進めて、時期の項目も（約80秒）。CI は check.yml の online-season ジョブで回す
   {
     name: 'online-view-contract-check-year',
     group: 'full',
