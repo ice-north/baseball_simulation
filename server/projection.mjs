@@ -38,6 +38,7 @@ import { staffReportView } from './staffReport.mjs';
 import { teamRatings } from '../src/online/teamRatings.js';
 import { ownerRecords } from './ownerRecords.mjs';
 import { seasonReview } from './seasonReview.mjs';
+import { standingsTrendFor } from './standingsTrend.mjs';
 import { strategyStats } from '../src/online/strategyStats.js';
 import { recentGameDetail } from './recentGames.mjs';
 import { seasonDigestOf } from './storage/seasonGuard.mjs';
@@ -552,6 +553,8 @@ function leagueWideItems(l, wide, shared) {
       (l.teams || []).map((t) => [t.name, t.league]),
     ),
     teamStreaks: teamStreaks(l.season.schedule),
+    // 順位の推移（部ごと。日ごとの順位・勝・敗。順位表の下のグラフ。`standingsTrend.mjs`）
+    standingsTrend: standingsTrendFor(l),
     leaders: withPace(leagueLeaders(l, seasonStatsOf, labelOf), l, left),
     races: leagueRaces(l, left),
     seasonReview: seasonReview(l, (name) => teamLabels[name]?.short || name),
@@ -713,6 +716,7 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
     standings: l.season.standings,
     // 球団ごとの今の連勝・連敗（全国紙の「○○、5連勝」）。引き分けは続きを切る
     teamStreaks: items.teamStreaks,
+    standingsTrend: items.standingsTrend,
     // ⚠ 各項目の上位10人（Web は5人まで出す）。12球団×24人をなめるので**1回の投影で1度だけ**作る
     // ⚠ 数える項目の上位には「このままなら年間○」（`pace`）を添える
     leaders: items.leaders,
