@@ -81,9 +81,9 @@ for (const [id, series] of Object.entries(trend)) {
 assert.ok(Object.keys(trend).length >= 1, '部が無い');
 // 選んだ日: 範囲の外・年が変わった（最初の日が違う）なら右端（監査25: 前の年の100日目を選んだまま
 // 年度が変わると、新しい年の開幕日に点が無く画面ごと落ちた）
-assert.equal(pickedDay(null, [401, 402, 403]), 2);
-assert.equal(pickedDay({ first: 401, i: 1 }, [401, 402, 403]), 1);
-assert.equal(pickedDay({ first: 401, i: 100 }, [401, 402, 403]), 2, '範囲の外の日を選んだまま');
-assert.equal(pickedDay({ first: 330, i: 1 }, [401, 402, 403]), 2, '前の年に選んだ日を新しい年に使った');
-assert.equal(pickedDay({ first: 401, i: 0 }, [401]), 0);
+assert.equal(pickedDay(null, [401, 402, 403], 1), 2);
+assert.equal(pickedDay({ year: 1, i: 1 }, [401, 402, 403], 1), 1);
+assert.equal(pickedDay({ year: 1, i: 100 }, [401, 402, 403], 1), 2, '範囲の外の日を選んだまま');
+assert.equal(pickedDay({ year: 1, i: 1 }, [401, 402, 403], 2), 2, '前の年に選んだ日を新しい年に使った（開幕日は同じ）');
+assert.equal(pickedDay({ year: 2, i: 0 }, [401], 2), 0);
 console.log(`online-standings-trend-check OK（${Object.keys(trend).length}部・${checked}部を順位表と照合）`);

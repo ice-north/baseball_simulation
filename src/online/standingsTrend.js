@@ -9,14 +9,15 @@
 export const dayText = (day) => `${Math.floor(day / 100)}/${day % 100}`;
 
 /**
- * 押して選んだ日（`{ first, i }`。`first` は選んだときの最初の日）を、いまの日の並びの番号にする。
- * 選んでいない・年が変わった（最初の日が違う）・並びが短くなった（範囲の外）なら右端（いま）。
+ * 押して選んだ日（`{ year, i }`。`year` は選んだときの年）を、いまの日の並びの番号にする。
+ * 選んでいない・年が変わった・並びが短くなった（範囲の外）なら右端（いま）。
  * ⚠ 監査25: 選んだ番号を抑えずに使っていて、前の年の100日目を選んだまま年度が変わると、
- *    新しい年の開幕日に点が無く（undefined の .x）画面ごと落ちた
+ *    新しい年の開幕日に点が無く（undefined の .x）画面ごと落ちた。年は日では見分けられない
+ *    （開幕日は毎年同じ）ので、選んだときの年を持つ
  */
-export function pickedDay(pick, days) {
+export function pickedDay(pick, days, year) {
   const last = (days?.length || 0) - 1;
-  if (!pick || pick.first !== days?.[0] || !Number.isInteger(pick.i) || pick.i < 0 || pick.i > last) return last;
+  if (!pick || pick.year !== year || !Number.isInteger(pick.i) || pick.i < 0 || pick.i > last) return last;
   return pick.i;
 }
 

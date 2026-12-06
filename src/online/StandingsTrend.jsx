@@ -15,18 +15,18 @@ const W = 320;
 const H = 190;
 const PAD = { left: 8, right: 8, top: 10, bottom: 10 };
 
-export default function StandingsTrend({ series, ownTeam }) {
+export default function StandingsTrend({ series, ownTeam, year }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(null);
   const lines = open ? trendLines(series, W, H, PAD) : null;
   if (!series?.days?.length) return null;
   const last = series.days.length - 1;
-  const at = pickedDay(pick, series.days);
+  const at = pickedDay(pick, series.days, year);
   const rows = open ? dayRows(series, at) : [];
   const pickFrom = (event) => {
     const box = event.currentTarget.getBoundingClientRect();
     const u = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    setPick({ first: series.days[0], i: Math.round(u * last) });
+    setPick({ year, i: Math.round(u * last) });
   };
   return (
     <div className="online-trend">
