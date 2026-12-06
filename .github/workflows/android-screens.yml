@@ -153,6 +153,8 @@ jobs:
           fi
 
   # PR を閉じたら（マージも）その PR の置き場を消す（1回約50MB。残すと PR の数だけ溜まる）
+  # ⚠ 上の paths で絞るので、途中で mobile/ を触ってから元に戻した PR は閉じてもここが動かず置き場が残る（まれ。
+  #    消すなら git push origin :refs/screens/pull/<番号>）
   forget-pr:
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
