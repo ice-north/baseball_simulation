@@ -129,7 +129,8 @@ jobs:
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
           DEST: ${{ (github.event_name == 'push' && 'main') || 'pr' }}
-          TITLE: screens ${{ github.event.pull_request.head.sha || github.sha }} ${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}
+          # ⚠ 引用符で囲む。囲まないと「 #」から後ろが YAML の注釈になり、式が途中で切れてファイルごと読めなくなる
+          TITLE: "screens ${{ github.event.pull_request.head.sha || github.sha }} ${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}"
         run: |
           [ -d screens/shots ] || { echo "スクショが無い（見回りが撮る前に落ちた）"; exit 0; }
           cd screens
