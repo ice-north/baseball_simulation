@@ -39,6 +39,8 @@ jobs:
   pr:
     if: github.repository_owner != 'ice-north'
     runs-on: ubuntu-24.04
+    # 固まっても6時間は待たない（CLAUDE.md「どのジョブにも打ち切り時間がある」）
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
