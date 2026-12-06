@@ -1,0 +1,41 @@
+--------- beginning of main
+12-06 17:00:46.704  3602  3795 I ScreenTour: shot pack-01-login.png
+12-06 17:00:55.730  3602  3795 I ScreenTour: shot pack-02-home.png
+12-06 17:00:57.450  3602  3795 I ScreenTour: shot pack-03-home-2.png
+12-06 17:00:58.987  3602  3795 I ScreenTour: shot pack-04-home-3.png
+12-06 17:01:00.442  3602  3795 I ScreenTour: shot pack-05-home-4.png
+12-06 17:01:03.273  3602  3795 W ScreenTour: skip home-page2: Failed to inject touch input.
+12-06 17:01:03.273  3602  3795 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '2面 チーム' (ignoreCase: false)'
+12-06 17:01:03.273  3602  3795 W ScreenTour: There are no existing nodes for that selector.
+12-06 17:01:05.743  3602  3795 W ScreenTour: skip home-page3: Failed to inject touch input.
+12-06 17:01:05.743  3602  3795 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '3面 記録' (ignoreCase: false)'
+12-06 17:01:05.743  3602  3795 W ScreenTour: There are no existing nodes for that selector.
+12-06 17:01:08.403  3602  3795 W ScreenTour: skip home-page1: Failed to inject touch input.
+12-06 17:01:08.403  3602  3795 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '1面' (ignoreCase: false)'
+12-06 17:01:08.403  3602  3795 W ScreenTour: There are no existing nodes for that selector.
+12-06 17:01:13.241  3602  3795 I ScreenTour: shot pack-06-home-national.png
+12-06 17:01:14.633  3602  3795 I ScreenTour: shot pack-07-home-national-2.png
+12-06 17:01:16.031  3602  3795 I ScreenTour: shot pack-08-home-national-3.png
+12-06 17:01:24.249  3602  3795 I ScreenTour: shot pack-09-home-web.png
+12-06 17:01:25.617  3602  3795 I ScreenTour: shot pack-10-home-web-2.png
+12-06 17:01:26.984  3602  3795 I ScreenTour: shot pack-11-home-web-3.png
+12-06 17:01:31.662  3602  3795 I ScreenTour: shot pack-12-home-plain.png
+12-06 17:01:33.041  3602  3795 I ScreenTour: shot pack-13-home-plain-2.png
+12-06 17:01:34.425  3602  3795 I ScreenTour: shot pack-14-home-plain-3.png
+12-06 17:01:38.906  3602  3795 I ScreenTour: shot pack-15-home-menu.png
+12-06 17:01:46.286  3602  3795 I ScreenTour: shot pack-16-home-back-issues.png
+12-06 17:01:53.514  3602  3795 I ScreenTour: shot pack-17-home-inbox.png
+12-06 17:01:58.812  3602  3795 I ScreenTour: shot pack-18-procedures.png
+12-06 17:02:00.194  3602  3795 I ScreenTour: shot pack-19-procedures-2.png
+12-06 17:02:01.536  3602  3795 I ScreenTour: shot pack-20-procedures-3.png
+12-06 17:02:02.873  3602  3795 I ScreenTour: shot pack-21-procedures-4.png
+12-06 17:02:04.205  3602  3795 I ScreenTour: shot pack-22-procedures-5.png
+12-06 17:02:05.552  3602  3795 I ScreenTour: shot pack-23-procedures-6.png
+12-06 17:02:08.065  3602  3795 I ScreenTour: shot pack-24-procedures-pack-detail.png
+12-06 17:02:09.413  3602  3795 I ScreenTour: shot pack-25-procedures-pack-detail-2.png
+12-06 17:02:16.789  3602  3795 I ScreenTour: shot pack-26-games-news.png
+12-06 17:02:18.108  3602  3795 I ScreenTour: shot pack-27-games-news-2.png
+12-06 17:02:21.515  3602  3795 I ScreenTour: shot pack-28-plan-order.png
+12-06 17:02:25.034  3602  3795 I ScreenTour: shot pack-29-players.png
+12-06 17:02:33.675  3602  3795 I ScreenTour: shot pack-30-rename-dialog.png
+12-06 17:02:35.133  3602  3795 I ScreenTour: done pack: 30 shots
