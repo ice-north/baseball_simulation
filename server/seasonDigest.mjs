@@ -22,8 +22,14 @@ import { teamSplitsOf, movedKeysOf } from '../src/online/recordStats.js';
 import { ownGamesByDate } from './starterPicks.mjs';
 import { recentGameDetail } from './recentGames.mjs';
 
-/** 要約の形の版（形を変えたら上げる。違う版の要約は使わない） */
-export const SEASON_DIGEST_VERSION = 1;
+/**
+ * 要約の形の版。違う版の要約は使わない（使わないと試合に触れ、保存側が塊まで読んで作り直す）。
+ * ⚠ **形を変えたときだけでなく、答えを作る関数（下の `seasonDigestFor` が呼ぶ `seasonTeamTotals`・
+ *    `strategyStats`・`teamSplitsOf`・`recentGameDetail`）の答えが変わる直しをしたときも上げる**。
+ *    上げないと、次に試合を足すまで前の答えが軽い読みのビューに出る（監査25 判断1）。
+ * 2: 日程の済んだ試合の印（`stamp`）を足した（監査25 判断1）
+ */
+export const SEASON_DIGEST_VERSION = 2;
 /** 直近の試合の細目を持っておく数（球団ごと。ホームの「直近」は5試合） */
 const RECENT_KEEP = 8;
 
@@ -53,6 +59,7 @@ export function seasonDigestFor(league, season, games) {
   }
   return {
     version: SEASON_DIGEST_VERSION,
+    stamp: playedStamp(league.season),
     ids: Object.keys(games),
     teamTotals: seasonTeamTotals(games),
     strategy,
@@ -61,6 +68,27 @@ export function seasonDigestFor(league, season, games) {
   };
 }
 
-/** 保存してあった要約を使ってよいか（版が同じ形） */
-export const usableDigest = (digest) =>
-  !!digest && typeof digest === 'object' && digest.version === SEASON_DIGEST_VERSION && Array.isArray(digest.ids);
+/**
+ * 日程の済んだ試合（結果のある試合）の数と id の和。要約を作ったときと読んだときで違えば、その間に
+ * 要約を作らずに試合が足された（古いコードに戻して進めた・要約を作らない保存の道）ので要約を使わない。
+ * ⚠ 監査25 判断1（いしだ「おすすめで」2026-12-07）: 前は版の数しか見ず、古いコードで試合を足した後に
+ *    新しいコードへ戻すと、次に試合を足すまで古い要約で答えていた。日程は芯にあるので軽い読みでも見える
+ */
+export function playedStamp(season) {
+  let count = 0;
+  let sum = 0;
+  for (const g of season?.schedule || [])
+    if (g?.result) {
+      count++;
+      sum += Number(g.id) || 0;
+    }
+  return `${count}:${sum}`;
+}
+
+/** 保存してあった要約を使ってよいか（版が同じ形で、日程の済んだ試合が作ったときと同じ） */
+export const usableDigest = (digest, season) =>
+  !!digest &&
+  typeof digest === 'object' &&
+  digest.version === SEASON_DIGEST_VERSION &&
+  Array.isArray(digest.ids) &&
+  digest.stamp === playedStamp(season);

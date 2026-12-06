@@ -84,6 +84,20 @@ assert.deepEqual(again.gamesDigest, digest, '要約が保存し直しで変わ�
   assert.ok(String(stale.tracker.touched).startsWith('今季の試合'), '移った人が変わったのに要約の球団ごとの成績を使った');
 }
 
+// --- 3b. 要約を作らずに試合が足された（古いコードに戻して進めた）なら要約を使わない（監査25 判断1） ---
+{
+  const core = copy(stored.core);
+  const schedule = core.league.season.schedule;
+  const played = schedule.find((g) => g.result);
+  const next = schedule.find((g) => !g.result);
+  assert.ok(played && next, '前提: 済んだ試合とまだの試合がある');
+  next.result = copy(played.result);
+  const stale = assembleLight(core, stored.order, { records: copy(stored.parts.records) }, refs);
+  assert.throws(() => answers(stale.bundle), /今季の試合/, '日程の済んだ試合が増えたのに古い要約で答えた');
+  // 何も変えていない読みでは要約を使う（上の 1 と同じ）
+  assert.equal(lightRead().tracker.touched, null);
+}
+
 // --- 2. 編成の保存・名前の変更は、今季の試合の塊を読まない ---
 const lightOnly = async (label, fn) => {
   await fn();

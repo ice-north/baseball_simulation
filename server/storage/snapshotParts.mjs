@@ -513,7 +513,9 @@ export function assembleLight(core, order, parts, refs) {
       nextLeague.records = restoreSeasonGames(unpackRecords(parts.records), parts, (key, digest) => {
         const g = (seasonGuards[key] = { guard: guard(`${SEASON_GAMES_TOUCH} ${key}`), digest });
         // ⚠ 使う側へは写しを渡す（ビューに載った答えをどこかが書き換えても、保存し直す要約は変わらない）
-        if (usableDigest(digest)) attachSeasonDigest(g.guard, structuredClone(digest));
+        // ⚠ 今季の年で、日程の済んだ試合が要約を作ったときと同じときだけ（`usableDigest`。監査25 判断1）
+        if (Number(key) === nextLeague.season?.year && usableDigest(digest, nextLeague.season))
+          attachSeasonDigest(g.guard, structuredClone(digest));
         return g.guard;
       });
       for (const [key, season] of Object.entries(nextLeague.records?.seasons || {}))
