@@ -838,6 +838,14 @@ try {
         .slice(0, 4)
         .map((p) => p.id);
       assert.equal(wish.length, 4, '前提: 競合させる候補が4人');
+      // ⚠ 点のいちばん低い4人でも、候補の顔ぶれ（回転の作り方など）しだいで CPU が1人取ることがあった
+      //    （2026-12-07。回転の幅を変えたら、CPU が希望4位を1巡目で取って「2巡目の繰り上がり」が起きなかった）。
+      //    この検査は指名の順の決まりを見るものなので、4人の能力をはっきり下げて CPU が取らない形にする
+      for (const p of l.phase.candidates)
+        if (wish.includes(p.id)) {
+          Object.assign(p.pitching, { velocity: 105, control: 5, stamina: 20 });
+          for (const a of p.pitching.arsenal || []) a.level = 1;
+        }
       // 2球団が**同じ希望順**を出す
       for (const m of l.members)
         submitPhase(
