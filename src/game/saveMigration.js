@@ -17,7 +17,9 @@
 //         いまの回転が20以下なら付ける（`heavyBall.js` の `markHeavyBall`）。
 // 2.18.1: 2.18.0 の段が高校・大学の母集団（universityPool）の投手に付けていなかった（監査25）。
 //         母集団の回転は在学中に伸びないので、いまの回転で付ける。
-export const CURRENT_SAVE_VERSION = '2.18.1';
+// 2.19.0: 打者の型を生まれつきの個性にした（`batting.batterType`）。前からいる選手は、いまの能力で決まる
+//         型で固定する（`batterType.js` の `freezeBatterType`）。母集団も同じ。
+export const CURRENT_SAVE_VERSION = '2.19.0';
 
 // "a.b.c" を比較。a<b→-1, a>b→1, 等しい→0。数値でない部分は0扱い。
 export function compareVersions(a, b) {
@@ -34,6 +36,7 @@ import { createSeededRandom, hashSeed } from './rng.js';
 import { tryoutDraftPlayers } from '../season/tryoutDraftState.js';
 import { clampOverCap } from '../utils/constants.js';
 import { markHeavyBall } from './heavyBall.js';
+import { freezeBatterType } from './batterType.js';
 
 // 1選手に必須フィールドの既定値をバックフィルする（破壊しない・欠損のみ補う）。
 export function normalizePlayer(p) {
@@ -205,6 +208,22 @@ const MIGRATIONS = [
       for (const cohort of Object.values(university || {}))
         if (Array.isArray(cohort)) for (const entry of cohort) if (entry?.player) markHeavyBall(entry.player);
       for (const p of pool.highSchool?.players || []) if (p) markHeavyBall(p);
+    },
+  },
+  {
+    version: '2.19.0',
+    // 打者の型: 前からいる選手は、いまの能力で決まる型で固定する（何度当てても同じ）
+    apply(data) {
+      for (const team of Object.values(data.teamsData || {}))
+        for (const p of team?.players || []) freezeBatterType(p);
+      for (const p of data.releasedPlayersPool || []) freezeBatterType(p);
+      for (const p of tryoutDraftPlayers(data.seasonData?.tryoutDraft)) freezeBatterType(p);
+      const pool = data.universityPool;
+      if (!pool || typeof pool !== 'object') return;
+      const university = pool.university || pool.highSchool ? pool.university : pool;
+      for (const cohort of Object.values(university || {}))
+        if (Array.isArray(cohort)) for (const entry of cohort) if (entry?.player) freezeBatterType(entry.player);
+      for (const p of pool.highSchool?.players || []) if (p) freezeBatterType(p);
     },
   },
 ];

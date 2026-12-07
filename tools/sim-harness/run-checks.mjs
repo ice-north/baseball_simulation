@@ -58,6 +58,8 @@ const CHECKS = [
   { name: 'pitch-height-check', group: 'quick', slow: 1 },
   // 重い球（生まれつきの低回転。付ける線・効き目・移行）
   { name: 'heavy-ball-check', group: 'quick', slow: 3 },
+  // 打者の型（生まれつきの個性。割合・変わらない・移行）
+  { name: 'batter-type-check', group: 'quick', slow: 3 },
   { name: 'doc-check', group: 'quick', slow: 1 },
   // アプリが写している Web 版のファイルが android.yml の paths に入っているか（足し忘れで写しが古いまま残った）
   { name: 'app-paths-check', group: 'quick', slow: 1 },
