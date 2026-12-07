@@ -444,7 +444,12 @@ function generateHighSchoolPlayer(id) {
     },
     pitching: {
       velocity: abilities.velocity, control: abilities.control,
-      stamina: abilities.stamina, spinRate: r(20, 50),
+      // ⚠ 回転 20〜50 → **30〜60**（平均35→45。いしだ 2026-12-07「新規選手の平均スピンが45程度になるよう」）。
+      //    回転は練習（スピン解析）でしか伸びず、CPU 球団と指導者任せの球団は選ばないので、毎年入る高校・大学の
+      //    投手の回転がそのままリーグの平均になる。20〜50 のままだと10年で平均が 55→39 まで下がり、
+      //    回転の谷（40〜50 がいちばん打ちやすい。`simulation-logic.js`）の低い側＝打ちにくい投手ばかりになって
+      //    打撃が年々下がった（10年目 打率 .226→.214・得点 3.3→2.8）。乱数を引く回数は同じ（並びは変えない）
+      stamina: abilities.stamina, spinRate: r(30, 60),
       form: pitchingForm,
       arsenal: (isPitcher || isTwoWay) ? (() => { const rv = Math.random(); const ex = rv < 0.4 ? 0 : rv < 0.7 ? 1 : rv < 0.9 ? 2 : 3; return generateRandomArsenal(ex, true); })() : generateFielderArsenalBasic()
     },
