@@ -5,7 +5,10 @@ name: android-screens
 # mobile/tools/seed-league.mjs が開発サーバーの保存として作る。
 # スクショは git の隠れた置き場に置く（ブランチではないので、ふつうの clone・fetch には付いてこない）:
 #   main の分     … refs/screens/main
-#   PR・手動の分  … refs/screens/pr（いちばん新しい実行の分で上書き。どの版かはコミットの題）
+#   PR の分       … refs/screens/pull/<PR の番号>（その PR のいちばん新しい実行の分で上書き。PR を閉じたら消す）
+#   手動の分      … refs/screens/manual（いちばん新しい手動の実行の分）
+#   どの版かはコミットの題。⚠ 前は PR の分が全部の PR で1つ（refs/screens/pr）で、2つの PR の見回りが
+#   同時に走ると後に終わった方で上書きされた（監査25 判断2、いしだ「おすすめで」2026-12-07）
 # 取り出し方: git fetch --depth 1 origin refs/screens/main && git show FETCH_HEAD:shots/<名前>.png > x.png
 # 成果物（Artifacts）には落ちたときだけ出す。
 # ⚠ android.yml とは別の実行にしておく。同じ実行に入れると、見回りが終わるまで APK のリンクが出ず、
@@ -21,6 +24,8 @@ on:
       - '.github/workflows/android-screens.yml'
       - '.github/ci/gradle-retry.sh'
   pull_request:
+    # closed は PR の置き場を消すため（下の forget-pr）
+    types: [opened, synchronize, reopened, closed]
     paths:
       - 'mobile/**'
       - '.github/workflows/android-screens.yml'
@@ -36,6 +41,7 @@ permissions:
 
 jobs:
   screens:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     # ふだんは約20分。エミュレーターが固まると60分まで待ってしまっていたので打ち切る。
     # 起動に失敗したときに1回だけやり直す分（起動待ちは最大10分）を足して45分
@@ -128,7 +134,7 @@ jobs:
       - name: スクショを置く
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
-          DEST: ${{ (github.event_name == 'push' && 'main') || 'pr' }}
+          DEST: ${{ (github.event_name == 'push' && 'main') || (github.event_name == 'pull_request' && format('pull/{0}', github.event.pull_request.number)) || 'manual' }}
           # ⚠ 引用符で囲む。囲まないと「 #」から後ろが YAML の注釈になり、式が途中で切れてファイルごと読めなくなる
           TITLE: "screens ${{ github.event.pull_request.head.sha || github.sha }} ${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}"
         run: |
@@ -139,5 +145,27 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
           git commit -qm "$TITLE"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/screens/$DEST"
-          echo "置いた: refs/screens/$DEST（$TITLE）" >> "$GITHUB_STEP_SUMMARY"
+          # ⚠ 置けなくても見回りの結果は変えない（置き場の制限・権限で落ちると、見回りが緑でもジョブが赤になっていた）
+          if git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/screens/$DEST"; then
+            echo "置いた: refs/screens/$DEST（$TITLE）" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::スクショを refs/screens/$DEST に置けなかった"
+          fi
+
+  # PR を閉じたら（マージも）その PR の置き場を消す（1回約50MB。残すと PR の数だけ溜まる）
+  # ⚠ 上の paths で絞るので、途中で mobile/ を触ってから元に戻した PR は閉じてもここが動かず置き場が残る（まれ。
+  #    消すなら git push origin :refs/screens/pull/<番号>）
+  forget-pr:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: PR の置き場を消す
+        run: |
+          ref="refs/screens/pull/${{ github.event.pull_request.number }}"
+          git init -q
+          if git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ":$ref"; then
+            echo "消した: $ref" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "置き場が無い（見回りが置く前に閉じた）: $ref"
+          fi

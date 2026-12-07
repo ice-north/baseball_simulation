@@ -283,6 +283,13 @@ export function teamStreaks(schedule) {
   return streaks;
 }
 
+/** 作戦別成績。軽い読みで試合を読んでいなければ、保存の時に作った要約から（`storage/seasonGuard.mjs`） */
+function strategyStatsOf(games, teamName) {
+  const digest = seasonDigestOf(games);
+  if (digest?.strategy) return Object.hasOwn(digest.strategy, teamName) ? digest.strategy[teamName] : null;
+  return strategyStats(games, teamName);
+}
+
 /**
  * 自球団の**直近の試合**（新しい順ではなく**古い順**で返す。画面が上から並べる）。
  *
@@ -291,13 +298,6 @@ export function teamStreaks(schedule) {
  * ⚠ 通し番号の数え方は `ownUpcomingGames` と**同じ**にすること。片方だけ
  *    数え方を変えると、同じ試合が画面の左右で違う番号になる。
  */
-/** 作戦別成績。軽い読みで試合を読んでいなければ、保存の時に作った要約から（`storage/seasonGuard.mjs`） */
-function strategyStatsOf(games, teamName) {
-  const digest = seasonDigestOf(games);
-  if (digest?.strategy) return Object.hasOwn(digest.strategy, teamName) ? digest.strategy[teamName] : null;
-  return strategyStats(games, teamName);
-}
-
 export function ownRecentGames(schedule, ownTeam, size = 5, league = null) {
   const own = ownGamesByDate(schedule, ownTeam);
   const played = [];

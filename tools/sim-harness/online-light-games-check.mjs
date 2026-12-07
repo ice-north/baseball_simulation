@@ -1,4 +1,4 @@
-// 軽い読みで今季の試合の塊を読まない（監査23 判断2、いしだ「おすすめで」2026-12-05）の検査。
+// 軽い読みで今季の試合の塊を読まない（監査23 判断1、いしだ「おすすめで」2026-12-05）の検査。
 //   1年目のシーズンを半ばまで進めてから:
 //   1. 保存の時に作った今季の試合の要約（`gamesDigest`。`server/seasonDigest.mjs`）だけで作ったビュー・
 //      球団の索引が、試合をなめて作ったものと1文字も違わない
@@ -15,7 +15,8 @@ import { buildTeamsIndex } from '../../server/archiveIndex.mjs';
 import { splitBundle, assembleLight, SEASON_GAMES } from '../../server/storage/snapshotParts.mjs';
 import { unpackRecords } from '../../server/storage/recordPacking.mjs';
 
-const store = createTestStore('light-games-check');
+// 索引も本番と同じく作る（名前の変更は索引を作り直す。作るときに今季の試合に触れると読み直しになる）
+const store = createTestStore('light-games-check', { archive: true });
 const service = new LeagueService(store, { local: true, adminId: 'p1', members: [{ userId: 'p1' }] });
 const session = (await service.login('p1')).sessionId;
 let seq = 0;
@@ -81,6 +82,20 @@ assert.deepEqual(again.gamesDigest, digest, '要約が保存し直しで変わ�
   someone.teams = [...someone.teams, '移った先'];
   assert.throws(() => answers(stale.bundle), /今季の試合/);
   assert.ok(String(stale.tracker.touched).startsWith('今季の試合'), '移った人が変わったのに要約の球団ごとの成績を使った');
+}
+
+// --- 3b. 要約を作らずに試合が足された（古いコードに戻して進めた）なら要約を使わない（監査25 判断1） ---
+{
+  const core = copy(stored.core);
+  const schedule = core.league.season.schedule;
+  const played = schedule.find((g) => g.result);
+  const next = schedule.find((g) => !g.result);
+  assert.ok(played && next, '前提: 済んだ試合とまだの試合がある');
+  next.result = copy(played.result);
+  const stale = assembleLight(core, stored.order, { records: copy(stored.parts.records) }, refs);
+  assert.throws(() => answers(stale.bundle), /今季の試合/, '日程の済んだ試合が増えたのに古い要約で答えた');
+  // 何も変えていない読みでは要約を使う（上の 1 と同じ）
+  assert.equal(lightRead().tracker.touched, null);
 }
 
 // --- 2. 編成の保存・名前の変更は、今季の試合の塊を読まない ---

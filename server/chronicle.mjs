@@ -22,6 +22,12 @@ import { KOSHIEN_STAGE_LABEL } from '../src/season/koshien.js';
 import { SEASON_START_MONTH } from '../src/online/shared.js';
 import { teamSplitsOf, movedKeysOf } from '../src/online/recordStats.js';
 import { seasonDigestOf } from './storage/seasonGuard.mjs';
+import { honorTitlesOf, honorsView, titleHistory } from './seasonAwards.mjs';
+import { npbShort } from './proDraft.mjs';
+import { withProCareer, proCareersOf, rowsWithCareer, newsOfCareers } from './proCareer.mjs';
+import { teamFaceView } from './teamFace.mjs';
+import { teamLabelIn } from '../src/online/membership.js';
+import { CAREER_MILESTONES, SEASON_MILESTONES, crossedCareer, crossedSeason } from '../src/online/milestones.js';
 
 /**
  * 今季の球団ごとの成績（`teamSplitsOf`）。軽い読みで試合を読んでいなければ、保存の時に作った要約から。
@@ -33,12 +39,6 @@ function currentTeamSplits(season) {
   if (splits && JSON.stringify(splits.moved) === JSON.stringify(movedKeysOf(season))) return splits.value;
   return teamSplitsOf(season);
 }
-import { honorTitlesOf, honorsView, titleHistory } from './seasonAwards.mjs';
-import { npbShort } from './proDraft.mjs';
-import { withProCareer, proCareersOf, rowsWithCareer, newsOfCareers } from './proCareer.mjs';
-import { teamFaceView } from './teamFace.mjs';
-import { teamLabelIn } from '../src/online/membership.js';
-import { CAREER_MILESTONES, SEASON_MILESTONES, crossedCareer, crossedSeason } from '../src/online/milestones.js';
 
 export { CAREER_MILESTONES, SEASON_MILESTONES };
 

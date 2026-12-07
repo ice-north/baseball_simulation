@@ -73,7 +73,6 @@ const pitcher = (spinRate, extra = {}) => ({ position: 'pitcher', pitching: { sp
 {
   const step = MIGRATIONS.find((s) => s.from === 24 && s.to === 25);
   assert.ok(step, '版24→25の段が無い');
-  assert.equal(ONLINE_SCHEMA, 25);
   const league = {
     game: {
       teams: { A: { players: [pitcher(18), pitcher(40), { position: 'center', pitching: { spinRate: 10 } }] } },
@@ -98,6 +97,34 @@ const pitcher = (spinRate, extra = {}) => ({ position: 'pitcher', pitching: { sp
   assert.equal(data.version, CURRENT_SAVE_VERSION);
   assert.deepEqual(data.teamsData.A.players.map((p) => !!p.pitching.heavyBall), [true, false]);
   assert.equal(data.releasedPlayersPool[0].pitching.heavyBall, true);
+
+  // 監査25: 高校・大学の母集団（と保存済みの初期セット）の投手にも付ける。オンラインは版25→26、一人用は 2.18.1
+  assert.equal(ONLINE_SCHEMA, 26);
+  const step26 = MIGRATIONS.find((s) => s.from === 25 && s.to === 26);
+  assert.ok(step26, '版25→26の段が無い');
+  const pooled = {
+    game: { pools: { university: { 2: [{ player: pitcher(15) }, { player: pitcher(30) }] }, highSchool: { players: [pitcher(20), pitcher(21)] } } },
+    packs: [{ players: [pitcher(19), pitcher(60)] }],
+  };
+  step26.apply(pooled);
+  step26.apply(pooled);
+  assert.deepEqual(pooled.game.pools.university[2].map((e) => !!e.player.pitching.heavyBall), [true, false], '大学の母集団に付かない');
+  assert.deepEqual(pooled.game.pools.highSchool.players.map((p) => !!p.pitching.heavyBall), [true, false], '高校の母集団に付かない');
+  assert.deepEqual(pooled.packs[0].players.map((p) => !!p.pitching.heavyBall), [true, false], '保存済みの初期セットに付かない');
+  step26.apply({ game: {} }); // 母集団の無いリーグでも落ちない
+
+  const pooledSave = {
+    version: '2.18.0',
+    teamsData: {},
+    universityPool: { university: { 3: [{ player: pitcher(10) }] }, highSchool: { players: [pitcher(25), pitcher(5)] } },
+  };
+  const again = migrateSaveData(pooledSave);
+  assert.deepEqual(again.applied, ['2.18.1'], '2.18.0 の保存に 2.18.1 だけ当たらない');
+  assert.equal(again.data.universityPool.university[3][0].player.pitching.heavyBall, true, '一人用の大学の母集団に付かない');
+  assert.deepEqual(again.data.universityPool.highSchool.players.map((p) => !!p.pitching.heavyBall), [false, true]);
+  // 古い形（大学だけ。年 → 一覧）
+  const legacy = migrateSaveData({ version: '2.18.0', teamsData: {}, universityPool: { 4: [{ player: pitcher(8) }] } });
+  assert.equal(legacy.data.universityPool[4][0].player.pitching.heavyBall, true, '古い形の大学の母集団に付かない');
 }
 
-console.log('heavy-ball-check PASS（回転の谷40〜50・回転20以下の投手・二刀流だけ・伸ばしても消えない・直球系だけ弱く低い打球・オンライン版25と一人用2.18.0の移行）');
+console.log('heavy-ball-check PASS（回転の谷40〜50・回転20以下の投手・二刀流だけ・伸ばしても消えない・直球系だけ弱く低い打球・オンライン版25・26と一人用2.18.0・2.18.1の移行（母集団・初期セットも））');
