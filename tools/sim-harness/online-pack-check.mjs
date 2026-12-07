@@ -712,6 +712,13 @@ try {
   for (const [key, want] of Object.entries(golden)) {
     const [style, seed] = key.split(':').map(Number);
     // ⚠ 重い球の印（`pitching.heavyBall`。2026-12-06 から）は回転から決まる印で、選手は入れ替わらないので指紋から外す
+    // ⚠ 打者の型（`batting.batterType`。2026-12-07 から）も、名前と id のくじで決まる印で、選手は入れ替わらないので外す
+    const battingOf = (x) => {
+      if (!x.batting) return x.batting;
+      const { batterType, ...rest } = x.batting;
+      void batterType;
+      return rest;
+    };
     const pitchingOf = (x) => {
       if (!x.pitching) return x.pitching;
       const { heavyBall, ...rest } = x.pitching;
@@ -719,7 +726,7 @@ try {
       return rest;
     };
     const body = JSON.stringify(rosterPacksFor(seed, style).map((p) =>
-      p.players.map((x) => [x.name, x.age, x.position, x.batting, pitchingOf(x), x.physical, x.fielding])));
+      p.players.map((x) => [x.name, x.age, x.position, battingOf(x), pitchingOf(x), x.physical, x.fielding])));
     const got = createHash('sha256').update(body).digest('hex').slice(0, 16);
     assert.equal(got, want, `版${style}・種${seed} のセットの中身が前と変わった（作り直すと待っている人の選手が入れ替わる）`);
   }

@@ -14,6 +14,7 @@ import { assignHighSchool } from '../data/highSchoolData.js';
 import { getVelocityCap, getVelocityCatchupMult } from '../utils/physics.js';
 import { dexterityMult } from './growthUtils.js';
 import { markHeavyBall } from '../game/heavyBall.js';
+import { assignBatterType } from '../game/batterType.js';
 import { STAT_GROWTH, growthThreshold, growthDecayRate, stochasticRound, ceilOf, dampBreakingGain } from './growthSystem.js';
 import { generateHandedness } from '../utils/handedness.js';
 import { releasedPlayersPool, TEAMS_DATA } from '../teams-data.js';
@@ -483,6 +484,8 @@ function generateHighSchoolPlayer(id) {
   };
   // 重い球（生まれたときの回転が低い投手。`heavyBall.js`）
   markHeavyBall(player);
+  // 打者の型（生まれつきの個性。`batterType.js`）
+  assignBatterType(player);
   return player;
 }
 

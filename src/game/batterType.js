@@ -6,10 +6,15 @@
 //   C型 方向決定型         引っ張りか流しか、打つ方向を決めて待つ
 //   D型 球種ヤマ張り型     ストレートか変化球かにヤマを張る。読んで生き残る型
 //
-// 【型は選ぶものではなく能力から決まる】
-// 「イチローのように打ちたい」は誰でも思うが、それができるのはミートが
-// 突出した打者だけ。読んで生き残るのは不器用な打者。
-// だから型は `batting` の能力から導出し、選手の個性として表に出す。
+// 【型は生まれつきの個性（2026-12-07 から）】
+// ⚠ いしだ 2026-12-07「打者タイプは能力によって変わらない。その人の個性とします」
+//    「Aが10％、B～Dは30％ずつ」。生まれたときにくじで決め（`assignBatterType`。能力とは関係ない）、
+//    `batting.batterType` に持つ。能力が伸びても変わらない。
+// ⚠ くじは選手の名前と id から決まる（`Math.random` を引かない）。引くと、選手を作るときの乱数の並びが
+//    ずれて、種から作り直す初期セットの中身が入れ替わる（`online-pack-check`）。
+// ⚠ 前からいる選手（型を持たない）は、移行のときに**その時点の能力で決まる型**で固定する
+//    （`batterTypeByAbility`。前の決め方。オンライン版26・一人用 2.19.0 の段）。型を持たない選手は
+//    この決め方のまま動く（一人用の作り付けの選手など）。
 //
 // 【既存の読みモデルにそのまま乗る】
 // 段階7で「球種とコースを別々に張り、当たった数でタイミング窓が変わる」
@@ -27,11 +32,55 @@ export const BATTER_TYPE_NOTE = {
   D: '球種にヤマを張る。当たれば強く振れるが、外せば体が泳ぐ',
 };
 
-/**
- * 打者の型。ミートが突出していればA、あとは選球眼／パワーの相対的な強みで決まる。
- * どれも平凡なら「読んで生き残る」D型。
- */
+/** 生まれたときの型の割合（いしだ 2026-12-07「Aが10％、B～Dは30％ずつ」） */
+export const BATTER_TYPE_SHARE = { A: 0.10, B: 0.30, C: 0.30, D: 0.30 };
+const TYPES = ['A', 'B', 'C', 'D'];
+const isType = (t) => TYPES.includes(t);
+
+/** 選手の型（持っていればそれ。前からいて持たない選手は能力から決まる前の型） */
 export function getBatterType(player) {
+  const own = player?.batting?.batterType;
+  return isType(own) ? own : batterTypeByAbility(player);
+}
+
+/** 名前と id から決まるくじ（0〜1）。`Math.random` は引かない */
+function batterTypeDraw(player) {
+  const key = `batterType:${player?.id ?? ''}:${player?.name ?? ''}`;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 100000) / 100000;
+}
+
+/**
+ * 生まれた選手に型を付ける（持っていれば触らない）。くじは `BATTER_TYPE_SHARE` の割合。
+ * 選手を作るところ（`playerFactory.js`・`universityPool.js`）で呼ぶ
+ */
+export function assignBatterType(player) {
+  if (!player?.batting || isType(player.batting.batterType)) return false;
+  let r = batterTypeDraw(player);
+  for (const t of TYPES) {
+    if (r < BATTER_TYPE_SHARE[t]) {
+      player.batting.batterType = t;
+      return true;
+    }
+    r -= BATTER_TYPE_SHARE[t];
+  }
+  player.batting.batterType = 'D';
+  return true;
+}
+
+/** 前からいる選手の型をいまの能力で固定する（保存の移行の段だけが呼ぶ。持っていれば触らない） */
+export function freezeBatterType(player) {
+  if (!player?.batting || isType(player.batting.batterType)) return false;
+  player.batting.batterType = batterTypeByAbility(player);
+  return true;
+}
+
+/**
+ * 能力から決まる型（2026-12-07 までの決め方。いまは型を持たない選手と移行だけが使う）。
+ * ミートが突出していればA、あとは選球眼／パワーの相対的な強みで決まる。どれも平凡なら D型。
+ */
+export function batterTypeByAbility(player) {
   const b = player?.batting;
   if (!b) return 'D';
   const meet = b.meet ?? 50, eye = b.eye ?? 50, power = b.power ?? 50;
@@ -109,7 +158,7 @@ export function resolveAiBatterGuess({
 } = {}) {
   if (type === 'A') {
     // 直球に重点を置きつつ変化球にも対応する。**外し（負の値）が無いのが理想型**。
-    // ミート66以上という条件自体が厳しいので、能力の対価として素直に強くしてある。
+    // 生まれつき1割だけの型なので、希少な個性として素直に強くしてある（前はミート66以上が条件だった）。
     return { level: Math.min(2, (isBreaking ? 0 : 1) + (guessRight ? 1 : 0)), dirBias: 0, swingMult: 1 };
   }
 

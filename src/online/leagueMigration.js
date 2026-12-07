@@ -1,4 +1,5 @@
 import { markHeavyBall } from '../game/heavyBall.js';
+import { freezeBatterType } from '../game/batterType.js';
 import { generateRosterPacks, LEGACY_PACK_STYLE } from './rosterPack.js';
 import { createCoaches, upgradeCoach } from './coaches.js';
 import { nextMemberIndex } from './membership.js';
@@ -372,6 +373,22 @@ export const MIGRATIONS = [
       //    一生付かず、同じ回転で新しく生まれた高校生とだけ扱いが違った
       for (const p of poolPlayersOf(league.game?.pools)) markHeavyBall(p);
       for (const pack of league.packs || []) for (const p of pack?.players || []) markHeavyBall(p);
+    },
+  },
+  {
+    from: 26,
+    to: 27,
+    note: '打者の型を生まれつきの個性にした（前からいる選手は、いまの能力で決まる型で固定）',
+    apply(league) {
+      // ⚠ いしだ 2026-12-07「打者タイプは能力によって変わらない。その人の個性とします」「Aが10％、B～Dは30％ずつ」。
+      //    新しく生まれる選手はくじで付く（`src/game/batterType.js` の `assignBatterType`）。前からいる選手は
+      //    いまの能力で決まる型（前の決め方）を `batting.batterType` に書いて固定する（何度当てても同じ）。
+      //    球団・自由契約・高校と大学の母集団・保存済みの初期セットのすべて（版25の段の付け漏れと同じ所を見る）
+      for (const team of Object.values(league.game?.teams || {}))
+        for (const p of team?.players || []) freezeBatterType(p);
+      for (const p of league.game?.released || []) freezeBatterType(p);
+      for (const p of poolPlayersOf(league.game?.pools)) freezeBatterType(p);
+      for (const pack of league.packs || []) for (const p of pack?.players || []) freezeBatterType(p);
     },
   },
 ];

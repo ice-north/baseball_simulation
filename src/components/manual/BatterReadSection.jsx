@@ -37,18 +37,18 @@ export const BatterReadSection = () => (
     </Entry>
 
     <h3 className="text-blue-300 font-bold text-sm border-b border-blue-800 pb-1 mt-6">打者の4分類（野村克也の分類）</h3>
-    <Entry title="型は選ぶものではなく能力から決まる">
+    <Entry title="型は生まれつきの個性（能力が伸びても変わらない）">
       <div className="bg-gray-700/50 rounded-lg p-2 mt-1">
         <table className="w-full text-sm">
           <thead><tr className="text-gray-300 border-b border-gray-600">
             <th className="text-left py-1 px-2">型</th><th className="text-left py-1 px-2">張るもの</th>
-            <th className="text-left py-1 px-2">条件</th><th className="text-right py-1 px-2">割合</th>
+            <th className="text-left py-1 px-2">向き</th><th className="text-right py-1 px-2">生まれる割合</th>
           </tr></thead>
           <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2 text-pink-300 font-bold">A型 直球対応</td><td className="px-2">直球（変化球にも対応）</td><td className="px-2">ミート66以上</td><td className="text-right px-2">16%</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-300 font-bold">B型 コース狙い</td><td className="px-2">得意な側の縦列</td><td className="px-2">選球眼が強み</td><td className="text-right px-2">32%</td></tr>
-            <tr><td className="py-0.5 px-2 text-orange-300 font-bold">C型 方向決め</td><td className="px-2">引っ張り／流し</td><td className="px-2">パワーが強み</td><td className="text-right px-2">24%</td></tr>
-            <tr><td className="py-0.5 px-2 text-gray-300 font-bold">D型 ヤマ張り</td><td className="px-2">球種</td><td className="px-2">どれも平凡</td><td className="text-right px-2">27%</td></tr>
+            <tr><td className="py-0.5 px-2 text-pink-300 font-bold">A型 直球対応</td><td className="px-2">直球（変化球にも対応）</td><td className="px-2">外しがない理想型</td><td className="text-right px-2">10%</td></tr>
+            <tr><td className="py-0.5 px-2 text-blue-300 font-bold">B型 コース狙い</td><td className="px-2">得意な側の縦列</td><td className="px-2">四球で稼ぐ</td><td className="text-right px-2">30%</td></tr>
+            <tr><td className="py-0.5 px-2 text-orange-300 font-bold">C型 方向決め</td><td className="px-2">引っ張り／流し</td><td className="px-2">打球方向が寄る</td><td className="text-right px-2">30%</td></tr>
+            <tr><td className="py-0.5 px-2 text-gray-300 font-bold">D型 ヤマ張り</td><td className="px-2">球種</td><td className="px-2">当たり外れが大きい</td><td className="text-right px-2">30%</td></tr>
           </tbody>
         </table>
       </div>

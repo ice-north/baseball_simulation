@@ -99,7 +99,7 @@ const pitcher = (spinRate, extra = {}) => ({ position: 'pitcher', pitching: { sp
   assert.equal(data.releasedPlayersPool[0].pitching.heavyBall, true);
 
   // 監査25: 高校・大学の母集団（と保存済みの初期セット）の投手にも付ける。オンラインは版25→26、一人用は 2.18.1
-  assert.equal(ONLINE_SCHEMA, 26);
+  assert.ok(ONLINE_SCHEMA >= 26);
   const step26 = MIGRATIONS.find((s) => s.from === 25 && s.to === 26);
   assert.ok(step26, '版25→26の段が無い');
   const pooled = {
@@ -119,7 +119,7 @@ const pitcher = (spinRate, extra = {}) => ({ position: 'pitcher', pitching: { sp
     universityPool: { university: { 3: [{ player: pitcher(10) }] }, highSchool: { players: [pitcher(25), pitcher(5)] } },
   };
   const again = migrateSaveData(pooledSave);
-  assert.deepEqual(again.applied, ['2.18.1'], '2.18.0 の保存に 2.18.1 だけ当たらない');
+  assert.ok(again.applied.includes('2.18.1') && !again.applied.includes('2.18.0'), '2.18.0 の保存に 2.18.1 が当たらない（2.18.0 が二度当たった）');
   assert.equal(again.data.universityPool.university[3][0].player.pitching.heavyBall, true, '一人用の大学の母集団に付かない');
   assert.deepEqual(again.data.universityPool.highSchool.players.map((p) => !!p.pitching.heavyBall), [false, true]);
   // 古い形（大学だけ。年 → 一覧）
