@@ -21,7 +21,7 @@
 //                  文字にして圧縮し直して上げていた（監査 2026-12-04 B3）。塊に分けると、変わった塊
 //                  （その日の試合の入る1〜2個）だけ圧縮して上げればよい。records の中のその場所には
 //                  印（`SEASON_GAMES`）と、保存の時に作った要約（`gamesDigest`。`server/seasonDigest.mjs`）を置く。
-//                  軽い読みは塊を読まず、番人に要約を結び付ける（ビューと索引は要約で答える。監査23 判断2）。
+//                  軽い読みは塊を読まず、番人に要約を結び付ける（ビューと索引は要約で答える。監査23 判断1）。
 //                  番人に触れたら塊まで読んでやり直す（`runWithLightRead` の 'light-games'）
 //
 // 【軽い読み（light）】芯と records だけ読み、world と backup は「触ったら印を付けて
@@ -381,7 +381,7 @@ export async function runWithLightRead({ full = false, load, attempt, onEscalate
   //    終わった年の試合はまず読まない。その記録は1年で約22MB（展開後）ずつ増え、全部を読むと
   //    読み・複製・書き出し（変わっていないかの確かめに JSON にする）が年々重くなっていた
   //    （3年目で1回あたり約1.5秒、10年目で約6秒の見込み）。触ったら 'all' で読み直す
-  // ⚠ 'light' は今季の試合の塊も読まない（番人と、保存の時に作った要約。監査23 判断2）。
+  // ⚠ 'light' は今季の試合の塊も読まない（番人と、保存の時に作った要約。監査23 判断1）。
   //    今季の試合にだけ触れた（要約の無い古い保存・要約で答えられない問い）なら、塊まで読む
   //    'light-games' でやり直す（世界はまだ読まない）。ほかに触れた・複製で落ちた（軽い読みには
   //    世界の番人がいつもあるので、塊を読んでも複製できない）なら 'all'
@@ -513,7 +513,9 @@ export function assembleLight(core, order, parts, refs) {
       nextLeague.records = restoreSeasonGames(unpackRecords(parts.records), parts, (key, digest) => {
         const g = (seasonGuards[key] = { guard: guard(`${SEASON_GAMES_TOUCH} ${key}`), digest });
         // ⚠ 使う側へは写しを渡す（ビューに載った答えをどこかが書き換えても、保存し直す要約は変わらない）
-        if (usableDigest(digest)) attachSeasonDigest(g.guard, structuredClone(digest));
+        // ⚠ 今季の年で、日程の済んだ試合が要約を作ったときと同じときだけ（`usableDigest`。監査25 判断1）
+        if (Number(key) === nextLeague.season?.year && usableDigest(digest, nextLeague.season))
+          attachSeasonDigest(g.guard, structuredClone(digest));
         return g.guard;
       });
       for (const [key, season] of Object.entries(nextLeague.records?.seasons || {}))

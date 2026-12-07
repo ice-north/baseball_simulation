@@ -361,7 +361,29 @@ export const MIGRATIONS = [
       for (const p of league.game?.released || []) markHeavyBall(p);
     },
   },
+  {
+    from: 25,
+    to: 26,
+    note: '重い球の印を、高校・大学の母集団と保存済みの初期セットの投手にも付けた（版25の段の付け漏れ）',
+    apply(league) {
+      // ⚠ 監査25: 版25の段は球団と自由契約だけ見ていて、高校・大学の母集団（`game.pools`）と
+      //    保存済みの初期セット（`packs`）の投手に付けていなかった。母集団の回転は在学中に伸びない
+      //    （伸ばすのはキャンプだけ）ので、いまの回転が生まれたときの回転。付けないとドラフトで入っても
+      //    一生付かず、同じ回転で新しく生まれた高校生とだけ扱いが違った
+      for (const p of poolPlayersOf(league.game?.pools)) markHeavyBall(p);
+      for (const pack of league.packs || []) for (const p of pack?.players || []) markHeavyBall(p);
+    },
+  },
 ];
+
+/** 高校・大学の母集団（`serializeUniversityPool` の形）の選手。形が違えば空 */
+function poolPlayersOf(pools) {
+  const out = [];
+  for (const cohort of Object.values(pools?.university || {}))
+    if (Array.isArray(cohort)) for (const entry of cohort) if (entry?.player) out.push(entry.player);
+  for (const p of pools?.highSchool?.players || []) if (p) out.push(p);
+  return out;
+}
 
 // ⚠ **手順表と目標の版を差し替えられるようにしてある**。段が0本だった頃に、
 //    仕組みが一度も動かないまま「できているつもり」にならないよう付けた口で、

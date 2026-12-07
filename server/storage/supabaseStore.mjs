@@ -17,7 +17,7 @@ import {
   projectPlayerInfo,
   projectTeamInfo,
 } from '../projection.mjs';
-import { buildArchiveIndex, buildTeamsIndex, archiveReferences } from '../archiveIndex.mjs';
+import { buildArchiveIndex, buildTeamsIndex, archiveReferences, retainedArchiveYears } from '../archiveIndex.mjs';
 import {
   isCurrent,
   migrationState,
@@ -616,15 +616,7 @@ export class SupabaseStore {
     return { path, hash };
   }
   async createArchive(bundle, previous, watch) {
-    const retainedYears = Object.keys(previous?.games || {}).filter(
-      (year) =>
-        // 2: 年ごとの試合の索引が1つ（`path`）、3: 塊ごと（`blocks`）。どちらも読める
-        (previous?.version === 2 || previous?.version === 3) &&
-        Number(year) < bundle.league?.season.year &&
-        bundle.league.records?.seasons?.[year]?.archiveToken &&
-        previous.games[year].finalizedToken ===
-          bundle.league.records.seasons[year].archiveToken,
-    );
+    const retainedYears = retainedArchiveYears(bundle, previous);
     const data = buildArchiveIndex(bundle, retainedYears);
     if (!data) return null;
     // ⚠ 選手・球団・年ごとの試合の索引は互いに関係しないので並べて上げる

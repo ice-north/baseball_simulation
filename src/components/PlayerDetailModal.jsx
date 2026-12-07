@@ -371,6 +371,12 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                     <div className="mt-2 text-xs text-gray-300">
                       フォーム: <span className="text-white">{formName}</span>
                     </div>
+                    {/* 重い球（生まれつきの低回転。オンラインの「球質」と同じ。`src/game/heavyBall.js`）。監査25: 一人用だけ出ていなかった */}
+                    {player.pitching?.heavyBall && (
+                      <div className="mt-1 text-xs text-gray-300" title="生まれつき回転の少ない直球。直球・ツーシーム・カッターを打たれても芯を外し、打球が弱くゴロになりやすい（空振りは増えない）">
+                        球質: <span className="text-white">重い球</span>
+                      </div>
+                    )}
                     <div className="mt-2">
                       <div className="text-xs text-gray-400 mb-1">変化球</div>
                       {arsenal.filter(p => p.type !== 'straight').length > 0

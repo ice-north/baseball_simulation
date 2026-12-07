@@ -15,7 +15,9 @@
 //         （npbDrafted）を足した。項目を足しただけで段は無い（持たない保存は指名の欄を出さない）。
 // 2.18.0: 重い球（生まれつきの低回転の投手の印 `pitching.heavyBall`）を足した。前からいる投手は
 //         いまの回転が20以下なら付ける（`heavyBall.js` の `markHeavyBall`）。
-export const CURRENT_SAVE_VERSION = '2.18.0';
+// 2.18.1: 2.18.0 の段が高校・大学の母集団（universityPool）の投手に付けていなかった（監査25）。
+//         母集団の回転は在学中に伸びないので、いまの回転で付ける。
+export const CURRENT_SAVE_VERSION = '2.18.1';
 
 // "a.b.c" を比較。a<b→-1, a>b→1, 等しい→0。数値でない部分は0扱い。
 export function compareVersions(a, b) {
@@ -191,6 +193,18 @@ const MIGRATIONS = [
         for (const p of team?.players || []) markHeavyBall(p);
       for (const p of data.releasedPlayersPool || []) markHeavyBall(p);
       for (const p of tryoutDraftPlayers(data.seasonData?.tryoutDraft)) markHeavyBall(p);
+    },
+  },
+  {
+    version: '2.18.1',
+    // 重い球の付け漏れ: 高校・大学の母集団（`serializeUniversityPool` の形。古い形は大学だけで年 → 一覧）
+    apply(data) {
+      const pool = data.universityPool;
+      if (!pool || typeof pool !== 'object') return;
+      const university = pool.university || pool.highSchool ? pool.university : pool;
+      for (const cohort of Object.values(university || {}))
+        if (Array.isArray(cohort)) for (const entry of cohort) if (entry?.player) markHeavyBall(entry.player);
+      for (const p of pool.highSchool?.players || []) if (p) markHeavyBall(p);
     },
   },
 ];

@@ -1,5 +1,7 @@
 # 大きなデータファイル（229KB）
 src/data/playerNames.js
+# 保管した古い版の名前の表（234KB）
+docs/archive/legacy-app/js/data/playerNames.js
 
 # バックアップファイル
 *.old

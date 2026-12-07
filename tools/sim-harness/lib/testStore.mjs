@@ -23,6 +23,7 @@ import {
   keepsGameBlock,
 } from '../../../server/storage/snapshotParts.mjs';
 import { createStopwatch, pushTiming } from '../../../server/storage/timings.mjs';
+import { buildArchiveIndex, buildTeamsIndex, retainedArchiveYears } from '../../../server/archiveIndex.mjs';
 
 const memory = new Map();
 // 定期処理の試行の印（本番は管理行の `attempt_key`・`attempt_count`。`online_attempt`）。
@@ -31,9 +32,17 @@ const attemptMarks = new Map();
 const empty = () => ({ league: null, sessions: {}, receipts: {} });
 
 export class MemoryStore {
-  constructor(path) {
+  /**
+   * @param {{ archive?: boolean }} [options] `archive` … 本番（`SupabaseStore.attemptCommand`）と同じく、
+   *   命令のあと記録の索引を作る（作った中身は捨て、どの年を使い回したかだけ覚える）。索引を作るときに
+   *   読まなかった部分（今季の試合の番人）に触れると、本番と同じく読み直しになる（監査25。既定は作らない:
+   *   全試合をなめて重いので、索引の読み方を見る検査だけ付ける）
+   */
+  constructor(path, { archive = false } = {}) {
     this.path = path;
     this.queue = Promise.resolve();
+    this.archive = archive;
+    this.archiveMeta = null;
   }
   // 定期処理が届いた時刻（本番は管理行の `last_tick_at`。`SupabaseStore.noteTick`）
   async noteTick(at) {
@@ -103,7 +112,7 @@ export class MemoryStore {
         ? (touched, error) =>
             console.log(error ? 'escalate(throw)' : 'escalate', touched, error?.stack?.split('\n').slice(0, 6).join(' | ') ?? '')
         : undefined;
-      const { outcome, prepared, loaded, attempts } = await runWithLightRead({
+      const { outcome, prepared, loaded, attempts, archiveMeta } = await runWithLightRead({
         full: full || whole,
         onEscalate: debug,
         load: async (light, mode) => {
@@ -133,7 +142,31 @@ export class MemoryStore {
         },
         attempt: async ({ value, run }) => {
           const outcome = await watch.time('run', () => fn(value, control));
-          return { outcome, prepared: run && !outcome?.unchanged ? run.inspect(value) : undefined };
+          let archiveMeta;
+          if (this.archive && !outcome?.unchanged) {
+            if (outcome?.archiveUnchanged && this.archiveMeta) {
+              buildTeamsIndex(value);
+              archiveMeta = this.archiveMeta;
+            } else {
+              const retained = retainedArchiveYears(value, this.archiveMeta);
+              const data = buildArchiveIndex(value, retained);
+              const year = value.league?.season?.year;
+              archiveMeta = data && {
+                version: 3,
+                games: Object.fromEntries(
+                  [...retained, ...Object.keys(data.games)].map((key) => [
+                    key,
+                    {
+                      blocks: {},
+                      finalizedToken:
+                        Number(key) === year ? null : value.league.records?.seasons?.[key]?.archiveToken || null,
+                    },
+                  ]),
+                ),
+              };
+            }
+          }
+          return { outcome, archiveMeta, prepared: run && !outcome?.unchanged ? run.inspect(value) : undefined };
         },
       });
       if (outcome?.unchanged) return outcome.value;
@@ -170,6 +203,7 @@ export class MemoryStore {
         });
       }
       if (marks.size) attemptMarks.delete(this.path);
+      if (archiveMeta !== undefined) this.archiveMeta = archiveMeta;
       // 'world' は世界まで読んだ（終わった年の試合だけ読まない）。'full' は全部読んだ
       // 'light-games' は軽い読みで、今季の試合の塊も読んだ
       this.lastMode = loaded.world ? 'world' : run ? loaded.mode || 'light' : 'full';
@@ -190,8 +224,8 @@ export class MemoryStore {
   }
 }
 
-export function createTestStore(path) {
+export function createTestStore(path, options) {
   return process.env.SIM_HARNESS_FILE_STORE === '1'
     ? new FileStore(path)
-    : new MemoryStore(path);
+    : new MemoryStore(path, options);
 }

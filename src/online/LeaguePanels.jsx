@@ -315,7 +315,7 @@ export function Standings({ view, action = null }) {
             })}
           </tbody>
         </table>
-        <StandingsTrend series={view.standingsTrend?.[league.id]} ownTeam={view.teamName} />
+        <StandingsTrend series={view.standingsTrend?.[league.id]} ownTeam={view.teamName} year={view.year} />
         </React.Fragment>
         );
       })}
