@@ -114,7 +114,7 @@ export function callOf(scene) {
  * 勝負所の帯（無ければ null）。点差・回・走者・アウトで決める（打席の前の場面）。
  * - 8回以降で、打つ側が同点か1点差で追っていて、得点圏（二塁・三塁）に走者がいる
  * - 8回以降で、打つ側が追っていて、塁の走者とこの打者が還れば追いつく（同点の走者が打席まで来ている）
- * - 9回以降の同点（サヨナラ・勝ち越しの好機）
+ * - 9回以降の同点で、走者がいる（サヨナラ・勝ち越しの好機）
  * - 6回以降の満塁で、点差が1点以内
  * ⚠ 出しすぎると帯の意味が無くなる（サンプルの18試合で1試合に数回）
  * @param before 打席の前の塁（ビット: 1=一塁 2=二塁 4=三塁）
@@ -133,7 +133,9 @@ export function clutchOf(scene, before) {
   const hit =
     (late && (diff === 0 || diff === -1) && scoring) ||
     (late && diff < 0 && runners + 1 >= -diff && runners > 0) ||
-    (scene.inning >= 9 && diff === 0) ||
+    // ⚠ 同点の9回以降は**走者がいるときだけ**（2026-12-07）。走者なしも数えると、延長戦では毎打席が
+    //    勝負所になった（延長12回の試合で1試合35回。`online-motion-check` の1試合8回までを越えた）
+    (scene.inning >= 9 && diff === 0 && runners > 0) ||
     (scene.inning >= 6 && loaded && Math.abs(diff) <= 1);
   if (!hit) return null;
   const score = diff === 0 ? '同点の' : diff > 0 ? `${diff}点リードの` : `${-diff}点を追う`;
