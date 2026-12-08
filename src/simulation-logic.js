@@ -578,7 +578,9 @@ export const calculateBattedBallPhysics = (batter, pitcher, pitch, physicsResult
   // 低めはゴロ・高めはフライ
   const locAngleAdj = -locRow * LOC_ANGLE_DEG;
   const launchAngle = calculateLaunchAngle(meetQuality, batter)
-    + spinAngleAdj + velocityAngleAdj + ballGroundAdj + locAngleAdj + (heavy ? HEAVY_BALL_ANGLE : 0);
+    + spinAngleAdj + velocityAngleAdj + ballGroundAdj + locAngleAdj + (heavy ? HEAVY_BALL_ANGLE : 0)
+    // 打者の型の打球の角度（`batterType.js` の `typeTraitsAt`。C型のすくい上げなど）
+    + (batter.typeAngle || 0);
   // 物理シミュレーション（飛距離・滞空時間）
   const rad = launchAngle * Math.PI / 180;
   const v = exitVelocity / 3.6;  // km/h to m/s

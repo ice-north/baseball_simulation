@@ -169,11 +169,15 @@ export function resolveAiBatterGuess({
 
   if (type === 'D') {
     // 球種にヤマを張る。当たれば強く振れるが外せば泳ぐ
-    return { level: guessRight ? 2 : -1, dirBias: 0, swingMult: 1 };
+    // `guessed` … 型の長所と短所（`typeTraitsAt` の rightGuess / wrongGuess）が当たり外れで効く
+    return { level: guessRight ? 2 : -1, dirBias: 0, swingMult: 1, guessed: true, guessRight };
   }
 
   // B型・C型は「コース」を張る。待つ側は打席の頭で決め、その打席は変えない。
-  const wait = chooseWaitSide(sequence, player, batterEye);
+  // ⚠ C型は打ち分けの癖（引っ張り／流し）がその人に決まっている（`cSideOf`。2026-12-08）。
+  //    打席ごとに内外を入れ替えると、引っ張りと流しが打ち消し合って打球の向きに個性が出なかった
+  //    （全員をC型にしても 引っ張り37.8%・流し10.5% で、ほかの型と同じだった）
+  const wait = type === 'C' ? cSideOf(player) : chooseWaitSide(sequence, player, batterEye);
   const b = band(col);
   const hit = b === wait;
   const missed = b === -wait;
@@ -189,4 +193,97 @@ export function resolveAiBatterGuess({
     level: hit ? 2 : missed ? -1 : 0, dirBias: 0,
     swingMult: hit ? B_ATTACK : missed ? B_TAKE : 1,
   };
+}
+
+// ============================================================
+// 型ごとの長所と短所（いしだ 2026-12-08「それぞれ一長一短があるようにしたい」）。
+//
+// ⚠ 型をくじで決めるようにしたら（2026-12-07）、同じ能力の打者を型だけ替えて比べると
+//    A型が打率・長打・三振のすべてで1位、D型がすべてで最下位、C型（長打の型）は本塁打がいちばん少なかった
+//    （全員を1つの型にそろえて能力50で70日: OPS A .667 / B .655 / C .625 / D .629）。
+//    下の表で、長所と短所・高さの得手不得手を付け、4つの型の OPS をそろえる（測り方は `batter-type-check`）。
+//
+//   A 直球対応 … 打率が高く三振が少ない／早打ちで四球が少なく、長打も少ない。高めの直球に強く、低めに落ちる変化球に泳ぐ
+//   B コース狙い … 四球が多い／見逃し三振が多い。低めのボール球を追わないが、低めいっぱいの球に手が出ない
+//   C 方向決め … 長打が多い／三振が多く打率が低い。引っ張りか流しかはその人の癖（`cSideOf`）。
+//                低めをすくって長打にするが、高めの速い直球に振り遅れる
+//   D ヤマ張り … 読みが当たると長打、外すと凡退（当たり外れが大きい）。高めに浮いた変化球（抜け球）を逃さない
+//
+// ⚠ どれも**乱数を引かない**（振る確率・読みの点・当たりの強さ・打球の角度を動かすだけ）。
+// ⚠ 采配の試合で人が狙い球を張ったときも、ここ（打者の体質）は効く。読みの張り方（`resolveAiBatterGuess`）だけが人の指示に替わる
+// ============================================================
+
+/**
+ * 型の数の表。`all` はいつも、ほかは場面が当たったときだけ足す。
+ *   swing … 振る確率の倍率 / level … 読みの点に足す / meet・power … 当たりの強さに足す / angle … 打球の角度に足す（度）
+ */
+export const TYPE_TRAITS = {
+  A: {
+    all: { swing: 1.06, power: -4 },
+    highFastball: { meet: 4 },
+    lowBreaking: { swing: 1.15, level: -1 },
+  },
+  B: {
+    all: {},
+    lowBall: { swing: 0.75 },
+    lowEdgeStrike: { swing: 0.85 },
+  },
+  C: {
+    all: { meet: -3, power: 6 },
+    low: { power: 3, angle: 4 },
+    highFastball: { level: -1, angle: 8 },
+  },
+  D: {
+    all: {},
+    rightGuess: { power: 8 },
+    wrongGuess: { meet: -4 },
+    highBreaking: { power: 6 },
+  },
+};
+
+// 開発中の調整用（環境変数 `TYPE_TRAITS_JSON` で表を差し替える。本番では使わない）
+const overrides = (() => {
+  try {
+    return typeof process !== 'undefined' && process.env?.TYPE_TRAITS_JSON ? JSON.parse(process.env.TYPE_TRAITS_JSON) : null;
+  } catch {
+    return null;
+  }
+})();
+const traitsOf = (type) => (overrides?.[type] ?? TYPE_TRAITS[type]) || {};
+
+/** C型の打ち分けの癖（+1 引っ張り / −1 流し）。名前と id から決まる（引っ張り7割） */
+export function cSideOf(player) {
+  const key = `cSide:${player?.id ?? ''}:${player?.name ?? ''}`;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 100) < 70 ? 1 : -1;
+}
+
+/**
+ * その1球に掛かる、型の長所と短所（高さ・球種・ゾーンの内外・読みの当たり外れで決まる）。
+ * @param {{type:string, row:number, inZone:boolean, isBreaking:boolean, guessRight?:boolean, guessed?:boolean}} s
+ * @returns {{swing:number, level:number, meet:number, power:number, angle:number}}
+ */
+export function typeTraitsAt({ type, row = 2, inZone = true, isBreaking = false, guessRight = false, guessed = false }) {
+  const t = traitsOf(type);
+  const out = { swing: 1, level: 0, meet: 0, power: 0, angle: 0 };
+  const add = (x) => {
+    if (!x) return;
+    out.swing *= x.swing ?? 1;
+    out.level += x.level ?? 0;
+    out.meet += x.meet ?? 0;
+    out.power += x.power ?? 0;
+    out.angle += x.angle ?? 0;
+  };
+  const high = row <= 1;
+  const low = row >= 3;
+  add(t.all);
+  if (high && !isBreaking) add(t.highFastball);
+  if (high && isBreaking) add(t.highBreaking);
+  if (low && isBreaking) add(t.lowBreaking);
+  if (low) add(t.low);
+  if (low && !inZone) add(t.lowBall);
+  if (row === 3 && inZone) add(t.lowEdgeStrike);
+  if (guessed) add(guessRight ? t.rightGuess : t.wrongGuess);
+  return out;
 }

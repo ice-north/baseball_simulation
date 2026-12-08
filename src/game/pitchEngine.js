@@ -21,7 +21,7 @@ import { pushCall, lastCall, sequenceShift, shiftMeetAdjust, locationReadChance,
   pushSwingQuality, decayFooled, fooledLevel } from './pitchSequence.js';
 import { decidePitchObjective } from './pitchSituation.js';
 import { hitByPitchChance } from './pitchZone.js';
-import { getBatterType, resolveAiBatterGuess } from './batterType.js';
+import { getBatterType, resolveAiBatterGuess, typeTraitsAt } from './batterType.js';
 import { getDeception, deceptionAxis } from './deception.js';
 import { effectiveArsenalSize, activeArsenal } from './arsenal.js';
 
@@ -252,8 +252,9 @@ const pitchCore = ({ batterPlayer, pitcherPlayer, catcherPlayer, defense, count,
     < locationReadChance(sequence, loc.col, loc.row, isBreaking, batter.eye, loc.readSignal);
 
   // 打者の型（野村の4分類）ごとの狙い方。batterType.js
+  const batterType = getBatterType(batterPlayer);
   const aiGuess = resolveAiBatterGuess({
-    type: getBatterType(batterPlayer), player: batterPlayer,
+    type: batterType, player: batterPlayer,
     balls: count.balls, strikes: count.strikes,
     isBreaking, col: loc.col, sequence, batterEye: batter.eye,
     // ナックルは読み合いが成立しない（誰にもどこへ来るか分からない）
@@ -278,11 +279,17 @@ const pitchCore = ({ batterPlayer, pitcherPlayer, catcherPlayer, defense, count,
     ? resolveBatterGuess(isUnreadablePitch(selectedPitch.type) ? 'auto' : guessType, guessZone,
         { isBreaking, col: loc.col, row: loc.row })
     : null;
+  // 型の長所と短所（高さ・球種・ゾーンの内外・ヤマの当たり外れ。`batterType.js` の `TYPE_TRAITS`）。
+  // ⚠ 人が狙い球を張ったときもこれは効く（打者の体質）。ヤマの当たり外れだけは AI の読みのときに限る
+  const traits = typeTraitsAt({
+    type: batterType, row: loc.row, inZone: loc.inZone, isBreaking,
+    guessed: !committed && !!aiGuess.guessed, guessRight: !!aiGuess.guessRight,
+  });
   const guessLevel = committed
-    ? Math.max(-2, Math.min(2, userGuess.delta + (guessZone === 'auto' && locationRead ? 1 : 0)))
-    : Math.max(-2, Math.min(2, aiGuess.level + (locationRead ? 1 : 0)));
+    ? Math.max(-2, Math.min(2, userGuess.delta + (guessZone === 'auto' && locationRead ? 1 : 0) + traits.level))
+    : Math.max(-2, Math.min(2, aiGuess.level + (locationRead ? 1 : 0) + traits.level));
   const dirBias = committed ? 0 : aiGuess.dirBias;
-  const aiSwingMult = committed ? 1 : (aiGuess.swingMult ?? 1);
+  const aiSwingMult = (committed ? 1 : (aiGuess.swingMult ?? 1)) * traits.swing;
   pushCall(sequence, {
     col: loc.col, row: loc.row, isBreaking,
     velocity: pitchVelocityFinal, type: selectedPitch.type,
@@ -314,10 +321,12 @@ const pitchCore = ({ batterPlayer, pitcherPlayer, catcherPlayer, defense, count,
   const resolveContact = (mod) => {
     const effBatter = {
       ...batter,
-      meet: Math.max(1, Math.min(100, batter.meet + (mod?.meet || 0))),
-      power: Math.max(1, Math.min(100, batter.power + (mod?.power || 0))),
+      meet: Math.max(1, Math.min(100, batter.meet + (mod?.meet || 0) + traits.meet)),
+      power: Math.max(1, Math.min(100, batter.power + (mod?.power || 0) + traits.power)),
       // C型（方向決定型）が決めた打球方向
       dirBias,
+      // 型の打球の角度（C型は低めをすくい上げ、高めの直球はポップフライ）
+      typeAngle: traits.angle,
     };
     const pitchData = {
       type: selectedPitch.type,
