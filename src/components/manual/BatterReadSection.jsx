@@ -45,17 +45,17 @@ export const BatterReadSection = () => (
             <th className="text-left py-1 px-2">向き</th><th className="text-right py-1 px-2">生まれる割合</th>
           </tr></thead>
           <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2 text-pink-300 font-bold">A型 直球対応</td><td className="px-2">直球（変化球にも対応）</td><td className="px-2">外しがない理想型</td><td className="text-right px-2">10%</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-300 font-bold">B型 コース狙い</td><td className="px-2">得意な側の縦列</td><td className="px-2">四球で稼ぐ</td><td className="text-right px-2">30%</td></tr>
-            <tr><td className="py-0.5 px-2 text-orange-300 font-bold">C型 方向決め</td><td className="px-2">引っ張り／流し</td><td className="px-2">打球方向が寄る</td><td className="text-right px-2">30%</td></tr>
-            <tr><td className="py-0.5 px-2 text-gray-300 font-bold">D型 ヤマ張り</td><td className="px-2">球種</td><td className="px-2">当たり外れが大きい</td><td className="text-right px-2">30%</td></tr>
+            <tr><td className="py-0.5 px-2 text-pink-300 font-bold">A型 直球対応</td><td className="px-2">直球（変化球にも対応）</td><td className="px-2">打率が高く三振が少ない／四球・長打が少ない</td><td className="text-right px-2">10%</td></tr>
+            <tr><td className="py-0.5 px-2 text-blue-300 font-bold">B型 コース狙い</td><td className="px-2">得意な側の縦列</td><td className="px-2">四球が多い／見逃し三振が多い</td><td className="text-right px-2">30%</td></tr>
+            <tr><td className="py-0.5 px-2 text-orange-300 font-bold">C型 方向決め</td><td className="px-2">引っ張り／流し</td><td className="px-2">長打が多い／三振が多く打率が低い</td><td className="text-right px-2">30%</td></tr>
+            <tr><td className="py-0.5 px-2 text-gray-300 font-bold">D型 ヤマ張り</td><td className="px-2">球種</td><td className="px-2">当たれば長打・外せば凡退</td><td className="text-right px-2">30%</td></tr>
           </tbody>
         </table>
       </div>
       <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-        <li><b>A型だけ「外し」がない</b>のが理想型の定義。三振が2.1pt減る</li>
-        <li><b>B型は逆のコースを見送る</b>ので四球で稼ぐ（出塁率+.011）</li>
-        <li><b>C型は打球方向が寄る</b>（±9度）ので本塁打が増える</li>
+        <li><b>どの型も一長一短</b>。同じ能力なら4つの型の OPS はほぼ同じ（差 .010 ほど）で、稼ぎ方が違う</li>
+        <li><b>高さの得手不得手</b>: A型は高めの直球に強く低めに落ちる球に泳ぐ／B型は低めのボール球を追わないが低めいっぱいに手が出ない／C型は低めをすくって長打にし高めの速い直球に振り遅れる／D型は高めに浮いた変化球を逃さない</li>
+        <li><b>C型は打つ方向がその人の癖</b>（引っ張り7割・流し3割）で、打球がそちらへ寄る</li>
         <li>B型・C型は<b>打席の頭でどちら側を待つか決める</b>。選球眼が高いほど読み当てる</li>
         <li>型は選手詳細のコース適性の上にバッジで表示される</li>
       </ul>

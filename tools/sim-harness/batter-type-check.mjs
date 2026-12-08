@@ -2,7 +2,7 @@
 // ⚠ いしだ 2026-12-07「打者タイプは能力によって変わらない。その人の個性とします」「Aが10％、B～Dは30％ずつ」。
 //   node tools/sim-harness/batter-type-check.mjs
 import assert from 'node:assert/strict';
-import { getBatterType, assignBatterType, freezeBatterType, batterTypeByAbility, BATTER_TYPE_SHARE } from '../../src/game/batterType.js';
+import { getBatterType, assignBatterType, freezeBatterType, batterTypeByAbility, BATTER_TYPE_SHARE, typeTraitsAt, cSideOf } from '../../src/game/batterType.js';
 import { createCandidatePlayer } from '../../src/season/playerFactory.js';
 import { MIGRATIONS } from '../../src/online/leagueMigration.js';
 import { ONLINE_SCHEMA } from '../../src/online/shared.js';
@@ -71,4 +71,31 @@ import { migrateSaveData } from '../../src/game/saveMigration.js';
   assert.deepEqual(data.teamsData.A.players.map((x) => x.batting.batterType), ['A', 'B']);
 }
 
-console.log('batter-type-check PASS（生まれる割合 A1割・B〜D3割・同じ選手は同じ型・能力が伸びても変わらない・前からいる選手は能力の型で固定・オンライン版27と一人用2.19.0）');
+// 4. 型ごとの長所と短所（いしだ 2026-12-08「それぞれ一長一短」）。場面で効く向きを確かめる
+{
+  const at = (type, s) => typeTraitsAt({ type, ...s });
+  // A型: いつも早打ちで長打が少ない。高めの直球に強く、低めの変化球に泳ぐ
+  assert.ok(at('A', {}).swing > 1 && at('A', {}).power < 0);
+  assert.ok(at('A', { row: 0, isBreaking: false }).meet > at('A', { row: 2 }).meet, 'A型が高めの直球に強くない');
+  assert.ok(at('A', { row: 4, isBreaking: true }).level < 0, 'A型が低めの変化球に泳がない');
+  // B型: 低めのボール球を追わない・低めいっぱいの球に手が出ない
+  assert.ok(at('B', { row: 4, inZone: false }).swing < 1, 'B型が低めのボール球を追っている');
+  assert.ok(at('B', { row: 3, inZone: true }).swing < 1, 'B型が低めいっぱいに手を出している');
+  assert.equal(at('B', { row: 2, inZone: true }).swing, 1);
+  // C型: 長打が多く打率が低い。低めをすくい上げ、高めの直球に振り遅れる
+  assert.ok(at('C', {}).power > 0 && at('C', {}).meet < 0);
+  assert.ok(at('C', { row: 4 }).angle > 0, 'C型が低めをすくい上げない');
+  assert.ok(at('C', { row: 0, isBreaking: false }).angle > 0, 'C型が高めの直球を打ち上げない');
+  // D型: ヤマが当たれば長打、外せば凡退。高めの抜け球を逃さない
+  assert.ok(at('D', { guessed: true, guessRight: true }).power > 0);
+  assert.ok(at('D', { guessed: true, guessRight: false }).meet < 0);
+  assert.equal(at('D', { guessed: false }).meet, 0, 'D型のヤマの効きが、張らない球にも出ている');
+  assert.ok(at('D', { row: 0, isBreaking: true }).power > 0, 'D型が抜け球を逃している');
+  // C型の打ち分けの癖は選手ごとに決まっていて、引っ張りが7割ほど
+  let pull = 0;
+  for (let i = 0; i < 2000; i++) if (cSideOf({ id: i, name: `選手${i}` }) === 1) pull++;
+  assert.ok(pull / 2000 > 0.65 && pull / 2000 < 0.75, `C型の引っ張りの割合 ${(pull / 20).toFixed(1)}%`);
+  assert.equal(cSideOf({ id: 5, name: 'x' }), cSideOf({ id: 5, name: 'x' }));
+}
+
+console.log('batter-type-check PASS（長所と短所の向き・C型の打ち分けの癖・生まれる割合 A1割・B〜D3割・同じ選手は同じ型・能力が伸びても変わらない・前からいる選手は能力の型で固定・オンライン版27と一人用2.19.0）');

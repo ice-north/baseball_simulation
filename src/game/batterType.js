@@ -26,11 +26,11 @@ import { getZoneProfile } from './batterZone.js';
 
 export const BATTER_TYPE_LABEL = { A: 'A型 直球対応', B: 'B型 コース狙い', C: 'C型 方向決め', D: 'D型 ヤマ張り' };
 export const BATTER_TYPE_NOTE = {
-  A: '直球に重点を置きつつ変化球にも対応する。読み外しの代償を負わない理想型',
-  B: '内角か外角か、得意な方に絞って待つ。逆のコースは見送るので四球が増える',
-  C: '引っ張りか流しか、方向を決めて待つ。打球方向が偏る代わりに準備ができる',
-  D: '球種にヤマを張る。当たれば強く振れるが、外せば体が泳ぐ',
-};
+  A: '直球に重点を置きつつ変化球にも対応する。打率が高く三振が少ないが、早打ちで四球と長打が少ない。高めの直球に強く、低めに落ちる変化球に泳ぐ',
+  B: '内角か外角か、得意な方に絞って待つ。四球が多い代わりに見逃し三振が多い。低めのボール球は追わないが、低めいっぱいに手が出ない',
+  C: '引っ張りか流しか、打つ方向が決まっている（その人の癖）。長打が多い代わりに三振が多く打率が低い。低めをすくって長打にし、高めの速い直球に振り遅れる',
+  D: '球種にヤマを張る。当たれば長打、外せば凡退と当たり外れが大きい。高めに浮いた変化球（抜け球）を逃さない',
+}
 
 /** 生まれたときの型の割合（いしだ 2026-12-07「Aが10％、B～Dは30％ずつ」） */
 export const BATTER_TYPE_SHARE = { A: 0.10, B: 0.30, C: 0.30, D: 0.30 };
@@ -219,37 +219,37 @@ export function resolveAiBatterGuess({
  */
 export const TYPE_TRAITS = {
   A: {
-    all: { swing: 1.06, power: -4 },
+    all: { swing: 1.06, power: -5 },
     highFastball: { meet: 4 },
     lowBreaking: { swing: 1.15, level: -1 },
   },
   B: {
     all: {},
-    lowBall: { swing: 0.75 },
-    lowEdgeStrike: { swing: 0.85 },
+    lowBall: { swing: 0.9 },
+    lowEdgeStrike: { swing: 0.9 },
   },
   C: {
-    all: { meet: -3, power: 6 },
-    low: { power: 3, angle: 4 },
-    highFastball: { level: -1, angle: 8 },
+    all: { meet: -5, power: 6 },
+    low: { power: 2, angle: 4 },
+    highFastball: { angle: 8 },
   },
   D: {
     all: {},
-    rightGuess: { power: 8 },
-    wrongGuess: { meet: -4 },
-    highBreaking: { power: 6 },
+    rightGuess: { power: 3 },
+    wrongGuess: { meet: -6 },
+    highBreaking: { power: 4 },
   },
 };
+// ⚠ 実測（全員を1つの型にそろえ、ミート・パワー・選球眼50で1シーズン×種2つ、型ごとに約10万打席。2026-12-08）:
+//              打率  出塁率 長打率  OPS  長打力 三振%  四球%  本塁打%
+//    A 直球対応  .241  .324  .318  .642  .077  17.2  10.2  1.18
+//    B コース狙い .220  .333  .307  .640  .088  23.0  13.5  1.42
+//    C 方向決め  .219  .321  .325  .646  .106  23.2  12.1  1.98
+//    D ヤマ張り  .226  .325  .311  .636  .086  20.9  11.8  1.42
+//    くじの割合（1:3:3:3）で混ぜた OPS .641。直す前は A .667・B .655・C .625・D .629（打球の向きを直す前の測り方）。
+//    数を変えたら同じ測り方で、4つの OPS の差が .010 前後に収まるか確かめること（1シーズン×種2つ。70日では ±.01 ぶれる）
 
-// 開発中の調整用（環境変数 `TYPE_TRAITS_JSON` で表を差し替える。本番では使わない）
-const overrides = (() => {
-  try {
-    return typeof process !== 'undefined' && process.env?.TYPE_TRAITS_JSON ? JSON.parse(process.env.TYPE_TRAITS_JSON) : null;
-  } catch {
-    return null;
-  }
-})();
-const traitsOf = (type) => (overrides?.[type] ?? TYPE_TRAITS[type]) || {};
+const traitsOf = (type) => TYPE_TRAITS[type] || {};
 
 /** C型の打ち分けの癖（+1 引っ張り / −1 流し）。名前と id から決まる（引っ張り7割） */
 export function cSideOf(player) {
