@@ -505,7 +505,8 @@ const VEL_DIR = 0.15;
 // 旧モデルはこれを velShift の係数に混ぜ込んでいたため、係数を実データに
 // 合わせて下げるとリーグ全体の引っ張り率まで 44.8%→28.2% に落ちてしまった。
 // **「球種による差」と「そもそも引っ張り気味」は別の要素**なので分けて持つ。
-const PULL_BASE = 6.0;
+// ⚠ 6.0 → **4.0**（2026-12-08。打球の向きの見直し。下の `SPRAY_WIDE` の注）
+const PULL_BASE = 4.0;
 // **前の球からの速度差**による方向のずれ（度/km/h）。
 // 速球→遅球で早く振り出して引っ張り、遅球→速球で振り遅れて流す。
 // 絶対球速より効きを強くしてある（タイミングは相対的なものなので）。
@@ -513,7 +514,20 @@ const SEQ_DIR = 0.22;
 
 // 内角/外角いっぱいで±8度。11度では内外角の引っ張り率の差が **39.6pt** あり、
 // 実MLBの約30ptに対して効きすぎていた（8度で 29.7pt）。
-const LOC_PULL_DEG = 8;
+// ⚠ 8 → **12**（2026-12-08）。外角の球でも流し打ちが2割弱・センターが半分以上で、外角が流しに飛ばなかった。
+const LOC_PULL_DEG = 12;
+// 打球の向きのばらつきの倍率。ゴロ・ライナー（打出し角度が `SPRAY_WIDE_BELOW` 未満）は広く、フライは少しだけ広く。
+// ⚠ 2026-12-08（いしだ「インコースなら引っ張り、真ん中ならセンター、アウトコースなら流し」の確かめ）:
+//    ±15°を境に数えると 引っ張り36%・センター51%・流し13% で、流し打ちが実際（約40/35/25%）の半分しかなかった。
+//    フライを広げると両翼（フェンスが近い）へ飛んで本塁打が増える（下の `spray` の注）ので、フライは 1.2 に留め、
+//    ゴロ・ライナーを 1.8 にして、引っ張りの寄り（`PULL_BASE` 6→4）と内外角の効き（`LOC_PULL_DEG` 8→12）を合わせた。
+//    実測（400試合）: 引っ張り37%・センター39%・流し24%、外角いっぱいの流し 17→33%。打率 .222・長打率 .288・
+//    本塁打/打席 1.35→1.39% はほぼそのまま
+const SPRAY_WIDE_BELOW = 25;
+const SPRAY_WIDE = 1.8;
+const SPRAY_FLY = 1.2;
+/** ±45°（フェアゾーン）からはみ出した分は内側へ折り返す（ファウルラインちょうどに打球が溜まらないように） */
+const foldIntoFair = (deg) => (deg > 45 ? 90 - deg : deg < -45 ? -90 - deg : deg);
 // 高め/低めいっぱいで±7.5度。5度ではゴロ率の差が **14.0pt** しかなく、
 // 実MLBの約22ptに届いていなかった（7.5度で 21.6pt）。
 //
@@ -564,7 +578,9 @@ export const calculateBattedBallPhysics = (batter, pitcher, pitch, physicsResult
   // 低めはゴロ・高めはフライ
   const locAngleAdj = -locRow * LOC_ANGLE_DEG;
   const launchAngle = calculateLaunchAngle(meetQuality, batter)
-    + spinAngleAdj + velocityAngleAdj + ballGroundAdj + locAngleAdj + (heavy ? HEAVY_BALL_ANGLE : 0);
+    + spinAngleAdj + velocityAngleAdj + ballGroundAdj + locAngleAdj + (heavy ? HEAVY_BALL_ANGLE : 0)
+    // 打者の型の打球の角度（`batterType.js` の `typeTraitsAt`。C型のすくい上げなど）
+    + (batter.typeAngle || 0);
   // 物理シミュレーション（飛距離・滞空時間）
   const rad = launchAngle * Math.PI / 180;
   const v = exitVelocity / 3.6;  // km/h to m/s
@@ -606,7 +622,7 @@ export const calculateBattedBallPhysics = (batter, pitcher, pitch, physicsResult
   // 実測: |方向| の中央値 25.0度 → 実データは約15度。これが本塁打が
   // 実データの4倍出ていた最大の原因で、飛距離やEVの問題ではなかった。
   // 三角分布（一様2つの和）で SD 18.4度・範囲は±45度（フェアゾーン）ちょうど。
-  const spray = (Math.random() + Math.random() - 1) * 45;
+  const spray = foldIntoFair((Math.random() + Math.random() - 1) * 45 * (launchAngle < SPRAY_WIDE_BELOW ? SPRAY_WIDE : SPRAY_FLY));
   let direction = spray - PULL_BASE * batSide + pullTendency + velShift + seqShift + locPullAdj + dirBiasAdj;
   direction = Math.max(-45, Math.min(45, direction));
 
