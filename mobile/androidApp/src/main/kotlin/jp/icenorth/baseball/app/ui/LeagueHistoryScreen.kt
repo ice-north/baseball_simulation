@@ -249,7 +249,7 @@ private fun TransactionsPane(model: AppViewModel, view: LeagueView) {
                         else -> ""
                     }
                     val date = when (kind) {
-                        "trade" -> t.at("date").obj()?.let { "${it.at("month").int()}月${it.at("day").int()}日" }.orEmpty()
+                        "trade" -> t.at("date").obj()?.let { turnOf(it, view) }.orEmpty()
                         "release" -> "契約更改"
                         else -> "トライアウト"
                     }

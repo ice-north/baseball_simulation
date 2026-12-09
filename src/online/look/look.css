@@ -1091,6 +1091,100 @@
   aspect-ratio: 640 / 360;
   background: #040817;
 }
+/* 「動きで見る」の半透明の枠（テレビ中継風。先方 Issue #28）。打者は左下・投手は右下（右下の道具の上）。
+   球団の色の細い線は `--card-line`（`teamLook` の表から）。出るときと消えるときは短く滑る */
+.online.online-look .online-motion-card {
+  position: absolute;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(50% - 14px);
+  padding: 5px 9px 5px 6px;
+  border-left: 3px solid var(--card-line, #94a3b8);
+  border-radius: 4px;
+  background: rgba(6, 11, 24, 0.66);
+  color: #f8fafc;
+  pointer-events: none;
+  backdrop-filter: blur(2px);
+  animation: online-motion-card-in 0.28s ease-out both;
+  transition: transform 0.28s ease-in, opacity 0.28s ease-in;
+}
+.online.online-look .online-motion-card[data-side='left'] {
+  left: 8px;
+}
+.online.online-look .online-motion-card[data-side='right'] {
+  right: 8px;
+  bottom: 38px;
+  border-left: 0;
+  border-right: 3px solid var(--card-line, #94a3b8);
+  --card-from: 14px;
+}
+.online.online-look .online-motion-card[data-gone] {
+  opacity: 0;
+  transform: translateX(var(--card-from, -14px));
+}
+.online.online-look .online-motion-card > div {
+  min-width: 0;
+}
+.online.online-look .online-motion-card p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.online.online-look .online-motion-card strong {
+  font-size: 13px;
+}
+.online.online-look .online-motion-card small {
+  color: #cbd5e1;
+  font-size: 10px;
+}
+.online.online-look .online-motion-card span {
+  color: #e2e8f0;
+}
+.online.online-look .online-motion-card-no {
+  font-family: LookNum, 'Arial Narrow', Arial, sans-serif;
+  color: #fde68a;
+}
+@keyframes online-motion-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--card-from, -14px));
+  }
+}
+/* スマホの狭い幅: 絵が小さく、下に置くと本塁の打者・投手が隠れるので、上（スタンド・外野の奥）へ。顔を外して詰める */
+@media (max-width: 480px) {
+  .online.online-look .online-motion-card {
+    padding: 3px 6px 3px 5px;
+    top: 4px;
+    bottom: auto;
+  }
+  .online.online-look .online-motion-card[data-side='right'] {
+    bottom: auto;
+  }
+  .online.online-look .online-motion-card .online-face {
+    display: none;
+  }
+  .online.online-look .online-motion-card p {
+    font-size: 9.5px;
+  }
+  .online.online-look .online-motion-card strong {
+    font-size: 11px;
+  }
+  .online.online-look .online-motion-card small {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .online.online-look .online-motion-card {
+    animation: none;
+    transition: none;
+  }
+}
 .online.online-look .online-motion-tools {
   position: absolute;
   right: 8px;

@@ -120,7 +120,8 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     }
     const height = Math.round((width * VIEW_H) / VIEW_W);
     const { motion } = stage;
-    const [from, to] = replay ? replayWindow(motion) : [0, motion.duration];
+    // ふだんは切れるファウル（あれば `stage.lead` 秒）から決着の終わりまで。リプレイは決着の打球だけ
+    const [from, to] = replay ? replayWindow(motion) : [0, stage.length];
     const fresh = clock.current.stage !== stage || clock.current.replay !== replayKey || clock.current.slow !== replay;
     // 前の打席（・前のリプレイ）の最後の絵を写しておく（大きさが変わるときは写さない）
     let fadeFrom = null;
@@ -135,15 +136,27 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       canvas.width = width;
       canvas.height = height;
     }
-    if (fresh) clock.current = { stage, replay: replayKey, slow: replay, t: from, done: false, fadeFrom };
+    if (fresh) clock.current = { stage, replay: replayKey, slow: replay, t: from, done: false, fadeFrom, fadeAt: from, leadFaded: false };
     // ⚠ 溶かしている途中で大きさが変わったら（窓の大きさ・スマホの向き）、前の絵は古い大きさなので捨てる。
     //    残すと左上にずれた絵が重なる（監査 2026-12-03）
     else if (resized) clock.current.fadeFrom = null;
     const c = clock.current;
     const paint = (t) => {
+      // 切れるファウルから決着の動きへ移るところも溶かしてつなぐ（野手・走者・カメラが元の位置へ跳ぶのを見せない）
+      if (!replay && stage.foul && !c.leadFaded && t >= stage.lead) {
+        c.leadFaded = true;
+        if (canvas.width === width && canvas.height === height) {
+          const snap = document.createElement('canvas');
+          snap.width = width;
+          snap.height = height;
+          snap.getContext('2d')?.drawImage(canvas, 0, 0);
+          c.fadeFrom = snap;
+          c.fadeAt = stage.lead;
+        }
+      }
       paintFrame(ctx, stage, stadium, t, width, { replay });
       // 前の絵を重ねて薄くしていく（動きの時間で数えるので、×2 のときは速く溶ける）
-      const k = c.fadeFrom ? 1 - (t - from) / CROSSFADE : 0;
+      const k = c.fadeFrom ? 1 - (t - c.fadeAt) / CROSSFADE : 0;
       if (k > 0) {
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -160,9 +173,10 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       // 動かさない: 結果の文字が出ている所を1枚（溶かすつなぎもしない）
       c.fadeFrom = null;
+      c.leadFaded = true;
       const last = motion.marks[motion.marks.length - 1];
       // ⚠ リプレイも流さない（同じ絵になるので、すぐ終わったことにする）
-      paint(last ? Math.min(motion.duration, last.t + 0.6) : motion.duration);
+      paint((replay ? 0 : stage.lead || 0) + (last ? Math.min(motion.duration, last.t + 0.6) : motion.duration));
       finish();
       return undefined;
     }

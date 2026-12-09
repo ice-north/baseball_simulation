@@ -459,7 +459,9 @@ const pitchCore = ({ batterPlayer, pitcherPlayer, catcherPlayer, defense, count,
     if (!swung) { decayFooled(sequence); return { type: 'called_strike' }; }
     const q = combineBatterEffects(getPitchQualityEffect(loc.quality), matchup);
     const breakingPenalty = isBreaking ? (selectedPitch.level || 50) * 0.12 : 0;
-    const contactChance = 82 + (batter.meet + q.meet) * 0.45
+    // 基準 86: 打者の型の長所と短所（`TYPE_TRAITS`）を入れて三振率が約1ポイント上がり、
+    // シーズン集計の上限 23.5% の際で揺れていたので 82 から上げて約22.4%へ戻した（2026-12-09）
+    const contactChance = 86 + (batter.meet + q.meet) * 0.45
       + (handEffect.meetBonus || handEffect.meetPenalty || 0) - breakingPenalty - speedDiffPenalty;
     if (Math.random() * 100 >= contactChance) { pushSwingQuality(sequence, null); return { type: 'swinging_strike' }; }
     return resolveContact(q);

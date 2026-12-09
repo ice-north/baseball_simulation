@@ -64,6 +64,7 @@ import jp.icenorth.baseball.shared.sinceLabel
 import jp.icenorth.baseball.shared.str
 import jp.icenorth.baseball.shared.teamLabel
 import jp.icenorth.baseball.shared.teamShort
+import jp.icenorth.baseball.shared.turnLabel
 import jp.icenorth.baseball.shared.turnOfDate
 import kotlinx.coroutines.delay
 import kotlinx.serialization.builtins.ListSerializer
@@ -167,7 +168,7 @@ fun QuickReplayCard(model: AppViewModel, view: LeagueView) {
     val unseen = view.recentGames.count { it.lineScore != null && quickKey(view, it) !in seen }
     Section("速報", modifier = Modifier.testTag("quick-replay")) {
         Text(
-            "${latest.date?.let { "${it.month}/${it.day} " } ?: ""}${view.teamShort(opponent)}戦の結果が届いています" +
+            "${latest.date?.let { turnLabel(it, view.seasonTurns) + " " } ?: ""}${view.teamShort(opponent)}戦の結果が届いています" +
                 if (unseen > 1) "（ほか${unseen - 1}試合）" else "",
             style = MaterialTheme.typography.bodyMedium,
         )

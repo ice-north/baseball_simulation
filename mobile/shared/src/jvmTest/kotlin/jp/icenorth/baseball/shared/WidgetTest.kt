@@ -20,10 +20,10 @@ class WidgetTest {
     @Test
     fun threeLines() {
         val w = widgetSummary(view(g42))!!
-        assertEquals("津田沼 6/3", w.title)
+        assertEquals("津田沼 第64ターン", w.title)
         assertEquals("30勝20敗 1部2位（首位と1差）", w.standing)
         assertEquals("前の試合 ○ 5-3 美瑛（第42戦）", w.last)
-        assertEquals("次 6/4 美瑛（敵地）", w.next)
+        assertEquals("次 第65ターン 美瑛（敵地）", w.next)
     }
 
     @Test

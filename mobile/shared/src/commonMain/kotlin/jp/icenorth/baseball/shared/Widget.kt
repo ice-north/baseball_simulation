@@ -12,7 +12,8 @@ data class WidgetSummary(val title: String, val standing: String, val last: Stri
 
 fun widgetSummary(view: LeagueView?, quickSeen: Set<String>? = null): WidgetSummary? {
     val team = view?.teamName ?: return null
-    val title = view.teamShort(team) + (view.currentDate?.let { " ${it.month}/${it.day}" } ?: "")
+    // 日付はターンで出す（いしだ 2026-12-09。Web とそろえる）
+    val title = view.teamShort(team) + (view.currentDate?.let { " " + turnLabel(it, view.seasonTurns) } ?: "")
     val lastGame = view.recentGames.lastOrNull { it.homeScore != null && it.awayScore != null }
     val sealed = quickSeen != null && lastGame?.lineScore != null && quickKey(view, lastGame) !in quickSeen
     val standing = if (sealed) "結果はアプリの速報で" else placeText(view, team)?.takeIf { view.leagueTable(view.teamLeagues[team]).any { it.gamesPlayed > 0 } }
@@ -22,7 +23,7 @@ fun widgetSummary(view: LeagueView?, quickSeen: Set<String>? = null): WidgetSumm
     val next = view.nextGames.firstOrNull()?.let { g ->
         val opp = view.teamShort(if (g.home == team) g.away else g.home)
         val where = if (g.home == team) "本拠地" else "敵地"
-        val date = g.date?.let { "${it.month}/${it.day} " }.orEmpty()
+        val date = g.date?.let { turnLabel(it, view.seasonTurns) + " " }.orEmpty()
         "次 ${date}${opp}（${where}）"
     } ?: "次の試合 —"
     return WidgetSummary(title, standing, last, next)

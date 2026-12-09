@@ -17,14 +17,15 @@
 //    `situational` として添える）、本塁打の「今季N号」、試合終了のまとめ（勝敗投手・セーブ・決勝打・本塁打）。
 //    客席の応援と花火は絵の側（`motionPaint.js`）。
 // ============================================================
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayField, TeamMark, PlayerFace } from './Art.jsx';
 import { liveScenes, highlightIndexes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
-import { basesBeforeOf } from './playMotion.js';
+import { basesBeforeOf, foulMotionOf, CONTACT } from './playMotion.js';
 import { callOf, clutchOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
 import { situationalAt, rispText, vsText } from './situational.js';
-import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText } from './liveBoard.js';
+import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay } from './liveBoard.js';
+import { teamLook } from './teamLook.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
 import { GameSpray } from '../GameCharts.jsx';
@@ -147,6 +148,92 @@ function Board({ scene, state, upcoming }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** 枠を出しておく長さ（秒。動きの時間。×2 のときは半分） */
+const CARD_SECONDS = 3.4;
+/** 1つの枠。`hideAt` 秒（動きの時間）で滑って消える */
+function MotionCard({ side, hideAt, speed, line, testid, children }) {
+  const [gone, setGone] = useState(false);
+  // 過ぎた動きの時間を覚えておき、×2 を押しても残りだけ待つ（頭から数え直すと、打球の側の枠が打った後も残る）
+  const spent = useRef({ t: 0, at: null, speed });
+  useEffect(() => {
+    const s = spent.current;
+    const now = performance.now();
+    if (s.at != null) s.t += ((now - s.at) / 1000) * s.speed;
+    s.at = now;
+    s.speed = speed;
+    const timer = setTimeout(() => setGone(true), (Math.max(0, hideAt - s.t) * 1000) / speed);
+    return () => clearTimeout(timer);
+  }, [hideAt, speed]);
+  return (
+    <div className="online-motion-card" data-side={side} data-gone={gone || undefined} style={{ '--card-line': line }} data-testid={testid}>
+      {children}
+    </div>
+  );
+}
+/**
+ * 「動きで見る」の半透明の枠（テレビ中継風。先方 Issue #28）。球場の絵の上に重ねる:
+ *   打者（左下。打席に入ったとき）… 顔・背番号・打順と守備位置・名前・打席の左右・今季・今日・打者の型
+ *   投手（右下。代わったとき・登板して最初の打者・球数の節目）… 顔・名前・左右と投げ方・今日の投球・今季の防御率
+ * 打席の結果が出たら閉じる。打球が枠の側へ飛ぶときは打った時に消す（プレイを隠さない）。
+ * 球団の色の細い線は `teamLook` の表から（色を新しく書かない）
+ */
+function MotionCards({ game, scene, state, showPitcher, before, speed }) {
+  // 打つ時（切れるファウルがあれば、その後の決着の打球）
+  const contact = (foulMotionOf(scene, before)?.duration || 0) + CONTACT;
+  const until = (side) => (cardInTheWay(scene, side) ? Math.min(CARD_SECONDS, contact) : CARD_SECONDS);
+  const offenseTeam = scene.offense === 'home' ? game.home : game.away;
+  const defenseTeam = scene.offense === 'home' ? game.away : game.home;
+  const lineOf = (team) => teamLook(team)?.c1 || '#94a3b8';
+  const b = scene.batter;
+  const p = scene.pitcher;
+  const number = b?.id != null ? game.numbers?.[b.id] : null;
+  const type = b?.id != null ? game.batterTypes?.[b.id] : null;
+  const form = p && scene.pitcherForm && scene.pitcherForm !== 'threeQuarter' ? FORM_SHORT[scene.pitcherForm] : '';
+  const era = seasonEraText(p?.season);
+  const season = seasonBatText(b?.season);
+  const today = batterLine(state.batter, false);
+  return (
+    <>
+      {b && (
+        <MotionCard side="left" hideAt={until('left')} speed={speed} line={lineOf(offenseTeam)} testid="motion-batter-card">
+          <PlayerFace player={b} team={scene.team} size={34} />
+          <div>
+            <p>
+              {number != null && <b className="online-motion-card-no">{number}</b>}
+              <strong>{b.name}</strong>
+              <small>
+                {[orderText(b), scene.batterBats === 'L' ? '左打席' : '右打席', type ? `${type}型` : ''].filter(Boolean).join('・')}
+              </small>
+            </p>
+            <p>
+              {season && <span>今季 {season}</span>}
+              <span>今日 {today || '第1打席'}</span>
+            </p>
+          </div>
+        </MotionCard>
+      )}
+      {p && showPitcher && (
+        <MotionCard side="right" hideAt={until('right')} speed={speed} line={lineOf(defenseTeam)} testid="motion-pitcher-card">
+          <PlayerFace player={p} team={defenseTeam} size={34} />
+          <div>
+            <p>
+              <strong>{p.name}</strong>
+              <small>
+                {scene.pitcherThrows === 'L' ? '左投' : '右投'}
+                {form ? `・${form}` : ''}
+              </small>
+            </p>
+            <p>
+              <span>今日 {pitcherTodayText(state.pitcher)}</span>
+              {era && <span>今季 {era}</span>}
+            </p>
+          </div>
+        </MotionCard>
+      )}
+    </>
   );
 }
 
@@ -420,7 +507,8 @@ export default function LivePlays({ game, motion = false }) {
           {clutch.text}
         </div>
       )}
-      <Board scene={scene} state={state} upcoming={!revealed} />
+      {/* 動きで見るときは、投手・打者の成績は球場の上の枠に出す（上の帯はスコアボードだけ。先方 Issue #28） */}
+      {!motion && <Board scene={scene} state={state} upcoming={!revealed} />}
       {motion ? (
         <div className="online-motion">
           <PlayMotion
@@ -435,6 +523,17 @@ export default function LivePlays({ game, motion = false }) {
               setRested(now);
             }}
           />
+          {!revealed && (
+            <MotionCards
+              key={`${now}:${replay}`}
+              game={game}
+              scene={scene}
+              state={board[now].before}
+              showPitcher={pitcherCardDue(scenes, board, now)}
+              before={before}
+              speed={speed}
+            />
+          )}
           <div className="online-motion-tools">
             <button
               type="button"

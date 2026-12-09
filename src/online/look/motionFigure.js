@@ -42,6 +42,21 @@ const bezier = (p0, p1, p2, u) => [
   (1 - u) * (1 - u) * p0[1] + 2 * (1 - u) * u * p1[1] + u * u * p2[1],
 ];
 
+/**
+ * 投球の段の進み（0〜1）。`liftU` 足を上げる・`load` 溜め・`stride` 踏み出し・`arm` 腕を振る（手を離れる時に 1）・
+ * `follow` 投げ終わり。腕を振る段は短く（速く見える）、足を上げる段は少し長く（間）
+ */
+export function pitchPhases(t) {
+  const R = PITCH_RELEASE;
+  return {
+    liftU: ease((t - 0.04) / 0.32),
+    load: ease((t - 0.34) / 0.14) * (1 - ease((t - (R - 0.4)) / 0.2)),
+    stride: ease((t - (R - 0.42)) / 0.28),
+    arm: clamp01((t - (R - 0.15)) / 0.15),
+    follow: ease((t - R) / 0.45),
+  };
+}
+
 /** 色が緑っぽいか（芝に沈む） */
 function greenish(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -133,26 +148,32 @@ export function skeleton(pose) {
       break;
     }
     case 'pitch': {
-      // 構え → 足を上げる → 踏み出して投げる → 投げ終わり（投げ方で腕の通り道・沈み方を変える。`PITCH_ARMS`）
+      // 投球の段（先方 Issue #28「しっかり投げているように」）。手を離れる時 R は前と同じ:
+      //   セット → 足を高く上げる（膝を胸まで。間を作るので少し長く） → 後ろに溜める → 大きく踏み出す
+      //   （腰が先に前へ出て、肩は遅れて残る＝ひねりの差） → 腕を短く鋭く振り切る → グラブを体へ引きつけ、
+      //   投げ終わりに体が前へ流れて軸足が前に出る。投げ方ごとの腕の通り道・沈み方は `PITCH_ARMS`
       const t = pose.t || 0;
       const R = PITCH_RELEASE;
       const formKey = PITCH_ARMS[pose.form] ? pose.form : 'threeQuarter';
       const A = PITCH_ARMS[formKey];
       const rel = PITCH_FORMS[formKey];
-      const liftU = ease((t - 0.18) / 0.36);
-      const stride = ease((t - (R - 0.34)) / 0.34);
-      const follow = ease((t - R) / 0.4);
-      S.c = 0.02 + (0.3 + A.sink) * stride + 0.12 * follow;
-      S.lean = A.lean * stride - 0.04 * follow;
+      const { liftU, load, stride, arm, follow } = pitchPhases(t);
+      const knee = (1 - stride) * (1 - stride);
+      S.c = 0.02 + 0.05 * load + (0.3 + A.sink) * stride + 0.12 * follow;
+      // 腰が先: 踏み出しで腰が投げる方（絵の左）へ出る。肩は腕を振るまで後ろに残り、振ると前へ追い越す
+      S.hipX = -0.07 * stride - 0.05 * follow;
+      S.lean = 0.035 * load * (1 - stride) + 0.05 * stride * (1 - arm) + A.lean * arm - 0.1 * follow;
       S.headDrop = 0.06 * A.sink * stride;
-      S.footA = [-0.04 - A.stride * stride, 0.27 * liftU * (1 - stride) * (1 - stride)];
-      S.footB = [0.05 + 0.07 * follow, 0.16 * Math.sin(Math.PI * follow)];
-      fx = 0.35 * liftU * (1 - stride);
+      S.footA = [-0.02 + 0.03 * liftU * knee - A.stride * 1.45 * stride, 0.4 * liftU * knee];
+      // 軸足（後ろの足）: 投げ終わりに前へ出て着く
+      S.footB = [0.05 + 0.03 * stride - 0.27 * follow, 0.2 * Math.sin(Math.PI * Math.min(1, follow * 1.15))];
+      fx = 0.4 * liftU * (1 - stride);
       S.ball = t < R ? 'B' : null;
       S.reach = formKey === 'submarine' || formKey === 'sidearm' ? 1.2 : 1.12;
       hands = (b) => {
         const y = ([x, base, dy]) => [x, (base === 'abs' ? 0 : base === 'hip' ? b.hip[1] : b.sh[1]) + dy];
-        const set = [0.02, b.sh[1] - 0.1 + 0.2 * liftU];
+        // 足を上げると両手を胸の前で合わせたまま少し上へ
+        const set = [0.02, b.sh[1] - 0.1 + 0.16 * liftU];
         const back = y(A.back);
         const top = y(A.top);
         // 手を離れる所: 球の表の横・高さを身長の単位に（球と手の先がずれないように）
@@ -160,9 +181,13 @@ export function skeleton(pose) {
         const down = y(A.down);
         let throwing;
         if (stride <= 0) throwing = set;
-        else if (follow <= 0) throwing = stride < 0.45 ? bezier(set, [0.2, b.sh[1] - 0.1], back, stride / 0.45) : bezier(back, top, out, (stride - 0.45) / 0.55);
+        else if (arm <= 0) throwing = bezier(set, [0.2, b.sh[1] - 0.1], back, stride);
+        else if (follow <= 0) throwing = bezier(back, top, out, arm);
         else throwing = bezier(out, y(A.follow), down, follow);
-        const glove = stride <= 0 ? [-0.02, set[1]] : [lerp(-0.02, -0.17, Math.min(1, stride * 2)), lerp(set[1], b.sh[1] - 0.13, stride)];
+        // グラブ: 踏み出しで前へ伸ばして狙いを付け、腕を振るときに体へ引きつける
+        const aim = [lerp(-0.02, -0.24, stride), lerp(set[1], b.sh[1] - 0.04, stride)];
+        const tuck = [b.sh[0] - 0.06, b.sh[1] - 0.12];
+        const glove = stride <= 0 ? [-0.02, set[1]] : [lerp(aim[0], tuck[0], Math.max(arm, follow)), lerp(aim[1], tuck[1], Math.max(arm, follow))];
         return [glove, throwing];
       };
       break;
@@ -415,6 +440,15 @@ export function skeleton(pose) {
         [0.19, lerp(b.hip[1], b.sh[1] + 0.2, ease(u))],
       ];
       break;
+    case 'call-foul':
+      // ファウル: 両手を頭の上へ高く上げる
+      S.reach = 1.15;
+      S.glove = null;
+      hands = (b) => [
+        [lerp(-0.185, -0.1, ease(u)), lerp(b.hip[1] + 0.02, b.sh[1] + 0.3, ease(u))],
+        [lerp(0.185, 0.1, ease(u)), lerp(b.hip[1] + 0.02, b.sh[1] + 0.3, ease(u))],
+      ];
+      break;
     case 'call-safe':
       S.c = 0.12;
       S.reach = 1.15;
@@ -610,6 +644,22 @@ export function drawFigure(ctx, x, y, h, kit, pose, opt = {}) {
   };
   const bt = bat();
 
+  // 腕を振る一瞬だけ、腕の通り道に薄い残像（流し撮りのぶれ。先方 Issue #28）。少し前の時の腕を3本、古いほど薄く
+  if (pose.kind === 'pitch' && fine) {
+    const tt = pose.t || 0;
+    if (tt > PITCH_RELEASE - 0.13 && tt < PITCH_RELEASE + 0.08) {
+      for (let k = 3; k >= 1; k--) {
+        const g = skeleton({ ...pose, t: tt - 0.03 * k });
+        const gsh = [g.sh[0] + sw, g.sh[1] - 0.015];
+        const ga = joint(gsh, g.handB, armL, armL * 0.96, g.handB[1] > gsh[1] ? [1, 0.2] : [0.8, -0.6]);
+        ctx.save();
+        ctx.globalAlpha = alpha * (0.32 - 0.08 * k);
+        stroke(ctx, [gsh, ga.mid, ga.end], armW * 1.5, kit.sleeve);
+        dot(ctx, ga.end, armW * 0.9, SKIN);
+        ctx.restore();
+      }
+    }
+  }
   // ---- 縁（濃い色で一回り太く） ----
   const E = 0.024;
   stroke(ctx, [hipA, legA.mid, legA.end], legW + E * 2, OUTLINE);
