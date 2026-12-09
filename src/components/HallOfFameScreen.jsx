@@ -183,8 +183,12 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
           const cpitch = p.careerStats.pitching || {};
           const combinedBatting = {};
           const combinedPitching = {};
-          Object.keys(cb).forEach(k => { combinedBatting[k] = (cb[k] || 0) + (sb[k] || 0); });
-          Object.keys(cpitch).forEach(k => { combinedPitching[k] = (cpitch[k] || 0) + (sp[k] || 0); });
+          // 数の項目だけ足す（打順・守備位置 `slots` は形が違う。完投・完封は付いた選手にだけある。`gameSlots.js`）
+          const sum = (c, s, out) => new Set([...Object.keys(c), ...Object.keys(s)]).forEach(k => {
+            if (typeof (c[k] ?? s[k]) === 'number') out[k] = (c[k] || 0) + (s[k] || 0);
+          });
+          sum(cb, sb, combinedBatting);
+          sum(cpitch, sp, combinedPitching);
           players.push({
             name: p.name, position: p.position, teamName,
             careerStats: { batting: combinedBatting, pitching: combinedPitching }, status: '現役',

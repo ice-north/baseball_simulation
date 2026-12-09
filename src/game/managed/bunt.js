@@ -16,6 +16,7 @@ import { forceAdvance, isUnearnedRunner, unearnedAt } from '../baseState.js';
 import { conditionBattingMod } from '../condition.js';
 import { noteAtBatEnd, noteHalfInningEnd, staminaOf, setStamina } from '../managedTactics.js';
 import { appendGameLog } from './gameLog.js';
+import { noteManagedSlots } from './throwPitch.js';
 
 export function executeBunt(ctx) {
   const {
@@ -28,6 +29,7 @@ export function executeBunt(ctx) {
   // CPU の采配は throwPitch と同じく打席の頭（0-0）で先に走らせる。交代したらこのバントはしない
   // ⚠ 以前は初球のバントだと CPU の継投・守備固め・代打が飛ばされていた
   if (count.balls === 0 && count.strikes === 0 && applyCpuTactics()) return;
+  noteManagedSlots(ctx);   // 打順・守備位置の帳簿（throwPitch.js と同じ）
 
   const currentBatter = getCurrentBatter();
   const currentPitcher = getCurrentPitcher();

@@ -14,6 +14,8 @@ import { getDeception, describeDeception } from '../game/deception.js';
 import { getBatterType, BATTER_TYPE_LABEL, BATTER_TYPE_NOTE } from '../game/batterType.js';
 import { naturalGrowthOf, naturalGrowthText, naturalGrowthColor, naturalGrowthTitle } from '../utils/naturalGrowth.js';
 import { formatEra } from '../utils/pitchingRates.js';
+import { slotLinesOf, SLOT_NOTE } from '../online/playerInfo.js';
+import { sumSlots } from '../game/gameSlots.js';
 
 // コース適性のヒートマップ（5×5）。内側の3×3がストライクゾーン。
 // 色はパワプロ等と同じ慣習で 赤=得意（ホットゾーン） / 青=苦手（コールドゾーン）。
@@ -140,9 +142,15 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
   const pitching = player.seasonStats?.pitching || {};
   const careerBase = isPitcher ? player.careerStats?.pitching : player.careerStats?.batting;
   const seasonCurrent = isPitcher ? pitching : batting;
+  // ⚠ 数の項目だけ足す（打順・守備位置 `slots` は形が違う。完投・完封は付いた選手にだけ項目がある）
   const career = careerBase ? Object.fromEntries(
-    Object.keys(careerBase).map(key => [key, (careerBase[key] || 0) + (seasonCurrent[key] || 0)])
+    [...new Set([...Object.keys(careerBase), ...Object.keys(seasonCurrent)])]
+      .filter(key => typeof (careerBase[key] ?? seasonCurrent[key]) === 'number')
+      .map(key => [key, (careerBase[key] || 0) + (seasonCurrent[key] || 0)])
   ) : null;
+  // 打順・守備位置ごとの試合数（一人用。先方 Issue #32。文はオンラインの選手の詳細と同じ `slotLinesOf`）
+  const seasonSlots = slotLinesOf(batting.slots);
+  const careerSlots = slotLinesOf(sumSlots(player.careerStats?.batting?.slots, batting.slots));
   const arsenal = player.pitching?.arsenal || [];
   const formName = PITCHING_FORM_EFFECTS[player.pitching?.form]?.name || player.pitching?.form || '-';
   const catcherLead = player.catching?.lead;
@@ -500,7 +508,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
             if (history.length === 0 && (!batting.games && !pitching.games)) {
               return <div className="text-gray-300 text-sm text-center py-8">まだシーズン成績がありません</div>;
             }
-            return isPitcher ? (
+            return (<>{isPitcher ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-gray-300">
                   <thead>
@@ -516,6 +524,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                       <th className="px-2 py-1 text-center">奪三振</th>
                       <th className="px-2 py-1 text-center">与四球</th>
                       <th className="px-2 py-1 text-center">失点</th>
+                      <th className="px-2 py-1 text-center">完投</th>
+                      <th className="px-2 py-1 text-center">完封</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -535,6 +545,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                           <td className="px-2 py-1 text-center">{p.strikeouts || 0}</td>
                           <td className="px-2 py-1 text-center">{p.walks || 0}</td>
                           <td className="px-2 py-1 text-center">{p.runsAllowed || 0}</td>
+                          <td className="px-2 py-1 text-center">{p.completeGames || 0}</td>
+                          <td className="px-2 py-1 text-center">{p.shutouts || 0}</td>
                         </tr>
                       );
                     })}
@@ -551,6 +563,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                         <td className="px-2 py-1 text-center">{pitching.strikeouts || 0}</td>
                         <td className="px-2 py-1 text-center">{pitching.walks || 0}</td>
                         <td className="px-2 py-1 text-center">{pitching.runsAllowed || 0}</td>
+                        <td className="px-2 py-1 text-center">{pitching.completeGames || 0}</td>
+                        <td className="px-2 py-1 text-center">{pitching.shutouts || 0}</td>
                       </tr>
                     )}
                     {career && (
@@ -566,6 +580,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                         <td className="px-2 py-1 text-center">{career.strikeouts || 0}</td>
                         <td className="px-2 py-1 text-center">{career.walks || 0}</td>
                         <td className="px-2 py-1 text-center">{career.runsAllowed || 0}</td>
+                        <td className="px-2 py-1 text-center">{career.completeGames || 0}</td>
+                        <td className="px-2 py-1 text-center">{career.shutouts || 0}</td>
                       </tr>
                     )}
                   </tbody>
@@ -646,7 +662,20 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                   </tbody>
                 </table>
               </div>
-            );
+            )}
+            {(seasonSlots || careerSlots) && (
+              <div className="mt-3 text-xs text-gray-300 space-y-1" data-testid="solo-slot-lines">
+                {[['今季', seasonSlots], ['通算', careerSlots]].filter(([, s]) => s).map(([label, s]) => (
+                  <div key={label}>
+                    <span className="text-cyan-400 font-bold mr-2">{label}</span>
+                    {s.order && <div className="ml-4">打順　{s.order}</div>}
+                    {s.pos && <div className="ml-4">守備　{s.pos}</div>}
+                  </div>
+                ))}
+                <div className="text-gray-400">{SLOT_NOTE}</div>
+              </div>
+            )}
+            </>);
           })()}
 
           {/* 年度別能力値タブ */}

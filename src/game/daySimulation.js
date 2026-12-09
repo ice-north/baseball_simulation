@@ -21,7 +21,8 @@ export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDr
     if (!homeTeam || !awayTeam) return;
     const seed = scheduledGameSeed(game);
     const observer = recording?.begin(game);
-    const result = autoSimulateGame(game.home, game.away, false, seed, observer);
+    // 一人用（記録を取らない）だけ、完投・完封と打順・守備位置を数える（`gameSlots.js`。オンラインは記録から数える）
+    const result = autoSimulateGame(game.home, game.away, false, seed, observer, { soloStats: !recording });
     recording?.finish(game, result, observer);
     const decisions = result.decisions || decisionsFromResult(result);
     const isHomeWin = result.homeScore > result.awayScore;

@@ -14,7 +14,11 @@ const W = 320;
 const H = 190;
 const PAD = { left: 8, right: 8, top: 10, bottom: 10 };
 
-export default function StandingsTrend({ series, ownTeam, year }) {
+// 一人用の順位表も借りる（先方 Issue #32 の3。`dateProgress/LeagueStandings.jsx`）。一人用の球団は
+// 見た目の表（`teamLook`）に無いので、線の色（`colorOf`）と短い名前（`shortOf`）を渡す
+const lookColor = (team) => teamLook(team)?.c1 || '#64748b';
+
+export default function StandingsTrend({ series, ownTeam, year, colorOf = lookColor, shortOf = teamShort, testId }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(null);
   const lines = open ? trendLines(series, W, H, PAD) : null;
@@ -28,7 +32,7 @@ export default function StandingsTrend({ series, ownTeam, year }) {
     setPick({ year, i: Math.round(u * last) });
   };
   return (
-    <div className="online-trend">
+    <div className="online-trend" data-testid={testId}>
       <div className="online-actions">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? '順位の推移を閉じる' : '順位の推移を見る'}
@@ -50,7 +54,7 @@ export default function StandingsTrend({ series, ownTeam, year }) {
                 <polyline
                   key={team}
                   fill="none"
-                  stroke={teamLook(team)?.c1 || '#64748b'}
+                  stroke={colorOf(team)}
                   strokeWidth={own ? 3.2 : 1.4}
                   strokeOpacity={own ? 1 : 0.75}
                   strokeLinejoin="round"
@@ -75,7 +79,7 @@ export default function StandingsTrend({ series, ownTeam, year }) {
               <li key={row.team} data-own={row.team === ownTeam || undefined}>
                 <b>{row.rank}</b>
                 <TeamMark team={row.team} size={16} />
-                <span>{teamShort(row.team)}</span>
+                <span>{shortOf(row.team)}</span>
                 <small>
                   {row.wins}勝{row.losses}敗　差{gapText(row.gap)}
                 </small>

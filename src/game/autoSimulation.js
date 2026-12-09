@@ -12,6 +12,7 @@ import { bestFieldAssignment, applyBattingOrderEntries } from './lineup.js';
 import { PITCHER_REST_FATIGUE_THRESHOLD, selectStarterFromRotation, createAutoGameState } from './autoSim/pregame.js';
 import { createRunScoring } from './autoSim/runScoring.js';
 import { createAtBat } from './autoSim/atBat.js';
+import { createSlotLog, slotsPlayedBy, addGameSlots, pitchersUsedOf } from './gameSlots.js';
 
 // CPU の打順作りで、守備の適性がこれ未満の守備に就けるときの減点の境（オンラインの代役の下限と同じ値）
 const AI_LINEUP_MIN_FITNESS = 60;
@@ -303,8 +304,10 @@ export function accruePitcherExperience(playerData, outs) {
  *   pitching: outs・pitches・runsAllowed…（自動の gameStats.pitching の形）
  *   fielding: chances（失策を含む）・errors・assists
  *   wasStarter: この試合の先発だったか
+ *   completeGame: 先発が最後まで1人で投げたか（一人用の日程の試合と采配の試合だけが渡す。`gameSlots.js`）
+ *   slots: その試合の打順・守備位置（`gameSlots.js` の `slotsPlayedBy`。数えない試合は null）
  */
-export function writeBackGameStats(playerData, teamData, player, { batting = {}, pitching = {}, fielding = null, wasStarter = false }) {
+export function writeBackGameStats(playerData, teamData, player, { batting = {}, pitching = {}, fielding = null, wasStarter = false, completeGame = false, slots = null }) {
   // seasonStats が未初期化の場合（新加入選手など）に安全に初期化
   if (!playerData.seasonStats) playerData.seasonStats = { batting: {}, pitching: {} };
   if (!playerData.seasonStats.batting) playerData.seasonStats.batting = {};
@@ -439,10 +442,19 @@ export function writeBackGameStats(playerData, teamData, player, { batting = {},
       if (innings >= 21 && earnedRuns <= 2) {
         season.highQualityStarts = (season.highQualityStarts || 0) + 1;
       }
+      // 完投・完封（先方 Issue #32。オンラインの `recordedStats.mjs` と同じ決まり）。
+      // 付いた投手にだけ項目を足す（保存を膨らませない。読む側は無ければ 0）
+      if (completeGame) {
+        season.completeGames = (season.completeGames || 0) + 1;
+        if (!((p.runsAllowed || 0) > 0)) season.shutouts = (season.shutouts || 0) + 1;
+      }
     }
 
     // 勝敗・セーブ・ホールドは試合の最後に `recordDecisions` がまとめて記録する
   }
+
+  // 打順・守備位置ごとの試合数（先方 Issue #32。打席が無い守備固めも数える）
+  addGameSlots(playerData.seasonStats.batting, slots);
 
   // 守備成績の集計
   if (fielding) {
@@ -579,7 +591,7 @@ const applyLineupSettings = (teamData, teamName) => {
   applyBattingOrderEntries(teamData.players, settings.battingOrder);
 };
 
-const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = null) => {
+const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = null, { soloStats = false } = {}) => {
 
   // TEAMS_DATAからチームデータを取得
   if (!TEAMS_DATA || !TEAMS_DATA[homeTeamName] || !TEAMS_DATA[awayTeamName]) {
@@ -615,6 +627,8 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
 
   // 試合状態の初期化（`autoSim/pregame.js`）
   const gameState = createAutoGameState(homeTeamData, awayTeamData, homeStarter, awayStarter);
+  // 一人用の日程の試合だけ、打順・守備位置を打席ごとに控える（`gameSlots.js`。数えるだけ）
+  gameState.slotLog = soloStats ? createSlotLog() : null;
   observer?.start?.({ homeTeam: gameState.homeTeam, awayTeam: gameState.awayTeam });
   const observeDecisions = () => observeDecisionLog(gameState.decisionLog, {
     score: gameState.score, pitcherIds: gameState.currentPitcherId,
@@ -797,6 +811,8 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
     // リリーフリストに含まれない＆投球イニングがある投手＝先発投手）
     const teamKey = team === gameState.homeTeam ? 'home' : 'away';
     const reliefIds = new Set(gameState.pitcherAppearances[teamKey].map(a => a.id));
+    // 投げた投手が1人なら先発の完投（一人用の日程の試合だけ数える）
+    const oneArm = soloStats && pitchersUsedOf(team.players, p => p.gameStats?.pitching) === 1;
 
     team.players.forEach(player => {
       if (!player.gameStats) return;
@@ -815,6 +831,8 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
         fielding: player.gameStats.fielding || null,
         // 先発かどうかはリリーフリストに含まれないかで判定（投球回数ではなく登板種別）
         wasStarter: !reliefIds.has(player.id),
+        completeGame: oneArm && !reliefIds.has(player.id),
+        slots: slotsPlayedBy(gameState.slotLog, team.name, player.id),
       });
     });
   };
@@ -850,7 +868,8 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
   };
 };
 
-export const autoSimulateGame = (homeTeamName, awayTeamName, isCupGame = false, seed = null, observer = null) =>
-  seed === null ? simulateGame(homeTeamName, awayTeamName, isCupGame, observer)
-    : withSeededRandom(seed, () => ({ ...simulateGame(homeTeamName, awayTeamName, isCupGame, observer), rngSeed: seed }));
+// options.soloStats: 一人用の日程の試合（完投・完封と打順・守備位置を数える。`gameSlots.js`）
+export const autoSimulateGame = (homeTeamName, awayTeamName, isCupGame = false, seed = null, observer = null, options = {}) =>
+  seed === null ? simulateGame(homeTeamName, awayTeamName, isCupGame, observer, options)
+    : withSeededRandom(seed, () => ({ ...simulateGame(homeTeamName, awayTeamName, isCupGame, observer, options), rngSeed: seed }));
 

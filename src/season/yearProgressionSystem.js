@@ -31,6 +31,7 @@ import { extractTournamentSeeds } from '../corporate/toshitaikou.js';
 import { advanceStaffYear } from '../corporate/staffData.js';
 import { generateRandomPlayerName } from '../data/playerNames.js';
 import { eraOf, formatRate } from '../utils/pitchingRates.js';
+import { sumSlots } from '../game/gameSlots.js';
 export { TRAINING_MENUS, SUB_TRAINING_MENUS, executeTeamCampTraining, executeSubTraining, executeCampTraining, ALL_PITCH_TYPES, getPitchTypeName, FORM_PITCH_AFFINITY, calcSecondAffinity, calculateSeasonExperience, updateAllPlayersExperience, applyMotivationEffect, applyBatteryMentalEffect } from './campTraining.js';
 export { DISPATCH_DESTINATIONS, DISPATCH_LIMITS, calcPlayerOverall, checkDispatchEligibility, executeDispatchTraining, resolveDispatchTraining, getUniversityDispatchOptions, getAvailableDispatchKeys } from './dispatchSystem.js';
 
@@ -776,6 +777,14 @@ export function finalizePlayerSeason(player, year) {
     qualityStarts: (cp.qualityStarts || 0) + (sp.qualityStarts || 0),
     highQualityStarts: (cp.highQualityStarts || 0) + (sp.highQualityStarts || 0)
   };
+  // 完投・完封と打順・守備位置（一人用。先方 Issue #32。`gameSlots.js`）は、付いた選手にだけ足す
+  // （世界の全選手に0の項目を足すと保存が膨らむ。読む側は無ければ 0・空）
+  for (const key of ['completeGames', 'shutouts']) {
+    const n = (cp[key] || 0) + (sp[key] || 0);
+    if (n) updatedCareerPitching[key] = n;
+  }
+  const careerSlots = sumSlots(cb.slots, sb.slots);
+  if (careerSlots) updatedCareerBatting.slots = careerSlots;
 
   // ⚠ **出ていない側の成績（0ばかり）は書かない**。年度別の記録は世界の全選手（約16,000人）に
   //    毎年たまり、10年で世界の保存の半分になって毎日の進行も倍に重くなった（10年の長期シミュ）。

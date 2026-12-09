@@ -24,6 +24,16 @@ import { applyPitchResult } from './pitchResult.js';
 import { rollWildPitch, rollSteals } from './wildPitchSteal.js';
 import { endHalfInningAfterPitch, checkWalkOffAfterPitch } from './pitchInningEnd.js';
 import { appendGameLog } from './gameLog.js';
+import { noteAtBatSlots, fieldersOf } from '../gameSlots.js';
+
+/** 打席の頭（交代の後）に、打者の打順と守っている野手を帳簿に控える。バントの入口も呼ぶ */
+export function noteManagedSlots(ctx) {
+  const offense = ctx.isTopInning ? ctx.awayTeam : ctx.homeTeam;
+  const defense = ctx.getDefenseTeam();
+  noteAtBatSlots(ctx.slotLogRef?.current, {
+    offense: offense?.name, batter: ctx.getCurrentBatter(), defense: defense?.name, defenders: fieldersOf(defense),
+  });
+}
 
 export function executeThrowPitch(ctx) {
   const {
@@ -49,6 +59,8 @@ export function executeThrowPitch(ctx) {
   // CPU の采配（打席の頭の代打・継投、半イニングの後の継投・守備固め）。
   // 交代したらこの球は投げない（次の球は交代した後の選手で投げる）
   if (count.balls === 0 && count.strikes === 0 && applyCpuTactics()) return;
+  // 一人用の打順・守備位置の帳簿（`gameSlots.js`。同じ打席で何度控えても1回）
+  noteManagedSlots(ctx);
 
   // 現在の選手データを取得（チーム対応）
   const currentBatter = getCurrentBatter();

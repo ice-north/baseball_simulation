@@ -48,6 +48,7 @@ const CHECKS = [
   { name: 'base-state-check', group: 'quick', slow: 1 },
   // 安打の打席で走者が消えない・三塁打の打者が三塁に残る（自動試合）
   { name: 'runner-count-check', group: 'quick', slow: 3 },
+  { name: 'solo-parity-check', group: 'quick', slow: 3 },   // 一人用の完投・完封・打順と守備位置・順位の推移（先方 Issue #32）
   { name: 'bunt-check', group: 'quick', slow: 1 },
   { name: 'growth-cap-check', group: 'quick', slow: 1 },
   // 自然成長（表示＝実際・係数1.0で平均+1・衰え始めの年齢・衰えの緩さ）
