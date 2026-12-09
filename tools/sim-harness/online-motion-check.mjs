@@ -15,10 +15,10 @@ import assert from 'node:assert/strict';
 import { assignRunners, motionOf, basesBeforeOf, sample, PITCH_RELEASE, PITCH_FORMS, CONTACT, slicedBow, foulOf, foulMotionOf, FOUL_LENGTH, at as fieldAt } from '../../src/online/look/playMotion.js';
 import { liveScenes } from '../../src/online/look/playByPlay.js';
 import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M, figureM } from '../../src/online/look/motionCamera.js';
-import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf } from '../../src/online/look/playCall.js';
+import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf, finePlay } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
-import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB } from '../../src/online/look/motionPose.js';
-import { makeStage, withHomerCaption, withWalkOff, WALK_OFF_HOLD, CONFETTI } from '../../src/online/look/motionPaint.js';
+import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB, holderAt } from '../../src/online/look/motionPose.js';
+import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, CONFETTI } from '../../src/online/look/motionPaint.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
@@ -699,6 +699,58 @@ const checkWalkOff = (scene, before, where) => {
   }
 }
 
+// ⑨ 好守の演出（Issue #28 の4段目）: 全力で追って捕った外野フライは、飛びついて捕る形・芝のしぶき・「ファインプレー」の文字。
+//    捕る時・場所は変えない。すぐ投げる野手は飛びつかない（文字だけ）。好守でない場面には何も足さない
+let fines = 0;
+let dives = 0;
+for (const game of games) {
+  const list = liveScenes(game);
+  list.forEach((scene, i) => {
+    const before = basesBeforeOf(list, i);
+    const m = motionOf(scene, before);
+    const where = `${game.date} ${game.away}-${game.home} ${scene.inning}${scene.half} ${scene.code}`;
+    const f = withFinePlay(m, scene);
+    if (!finePlay(scene, m)) {
+      assert.equal(f, m, `好守でない場面に好守の飾りが付く: ${where}`);
+      return;
+    }
+    fines++;
+    const { fielder, t } = m.main;
+    assert.ok(f.finePlay?.fielder === fielder && f.finePlay.t === t, `好守の印が無い: ${where}`);
+    const mark = f.marks.find((x) => x.tone === 'fine');
+    assert.ok(mark?.text === 'ファインプレー' && mark.t > t, `「ファインプレー」の文字が無い・捕る前に出る: ${where}`);
+    assert.equal(f.duration, m.duration, `好守で動きの長さが変わる: ${where}`);
+    assert.deepEqual(f.main, m.main, `好守で捕る時・場所が変わる: ${where}`);
+    assert.ok(mark.t + 0.3 < f.duration, `「ファインプレー」が終わり際で見えない: ${where}`);
+    if (!f.finePlay.dive) {
+      assert.ok(f.acts.some((a) => a.who === fielder && a.kind === 'throw' && a.t < t + 1.3), `投げないのに飛びつかない: ${where}`);
+      return;
+    }
+    dives++;
+    const pose = actorsAt(f, t, { offenseHome: scene.offense === 'home' }).find((a) => a.key === `f${fielder}`)?.pose;
+    assert.equal(pose?.kind, 'dive', `捕る時に飛びついていない（${pose?.kind}）: ${where}`);
+    const body = skeleton(pose);
+    for (const key of ['hip', 'sh', 'head', 'handA', 'handB']) assert.ok(body[key].every(Number.isFinite), `飛びつく姿勢が数でない ${key}`);
+    assert.ok(sample(f.ball, t)[2] <= 0.5, `飛びついて捕る球が高い: ${where}`);
+    assert.ok(holderAt(f, t - 0.05) !== fielder, `飛びつく野手が捕る前から球を持っている（球が消える）: ${where}`);
+    // 倒れている間は動かない・最後に起き上がる（チェンジで地面を滑ってベンチへ向かっていた）
+    const hold = f.finePlay.hold;
+    assert.ok(hold >= 0.75 && hold <= 1.2 + 1e-9, `倒れている長さ ${hold}: ${where}`);
+    for (let s = t; s <= t + hold; s += 0.05) {
+      const a = actorsAt(f, s, { offenseHome: scene.offense === 'home' }).find((x) => x.key === `f${fielder}`);
+      assert.equal(a.pose.kind, 'dive', `倒れている間に姿勢が変わる（${a.pose.kind}）: ${where}`);
+      assert.ok(Math.hypot(a.pos[0] - m.main.at[0], a.pos[1] - m.main.at[1]) < 0.2, `倒れたまま動く ${s.toFixed(2)}: ${where}`);
+    }
+    const risen = actorsAt(f, t + hold, { offenseHome: scene.offense === 'home' }).find((x) => x.key === `f${fielder}`).pose;
+    assert.ok(risen.up > 0.95, `起き上がらないまま立つ: ${where}`);
+    assert.equal(holderAt(f, t + hold + 0.05), fielder, `起き上がった後に球が野手の手に無い（地面に残る）: ${where}`);
+    const divot = f.events.find((e) => e.kind === 'divot');
+    assert.ok(divot && divot.t > t && Math.hypot(divot.x - m.main.at[0], divot.y - m.main.at[1]) < 2, `芝のしぶきが無い・捕った所から遠い: ${where}`);
+    assert.ok(ballInView(cameraAt(cameraTrack(f), t), [m.main.at[0], m.main.at[1], 0]), `飛びつく所が窓の外: ${where}`);
+  });
+}
+assert.ok(fines >= 5 && dives >= 3, `好守の場面が少なすぎる（${fines}・飛びつき ${dives}）`);
+
 console.log(
-  `online-motion-check PASS（サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );
