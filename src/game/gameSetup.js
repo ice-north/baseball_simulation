@@ -8,6 +8,7 @@ import { generateAILineup, writeBackGameStats } from './autoSimulation.js';
 import { applyBattingOrderEntries } from './lineup.js';
 import { recordGameResult } from '../season/dateProgression.js';
 import { decidePitchers, recordDecisions } from './pitcherDecisions.js';
+import { slotsPlayedBy, pitchersUsedOf } from './gameSlots.js';
 
 import { advanceQualifierWithResult, autoPlayBracket, isBracketComplete, getBracketRankings, buildLosersBracket, recordResult } from '../corporate/toshitaikou.js';
 
@@ -243,7 +244,7 @@ export function executeSetupManagedGame(ctx, gameInfo) {
  */
 export function executeHandleManagedGameEnd(ctx) {
   const {
-    managedGameInfoRef, score, homeTeam, awayTeam, decisionLog,
+    managedGameInfoRef, score, homeTeam, awayTeam, decisionLog, slotLog = null,
     seasonData, setSeasonData, selectedMonth, setSelectedMonth,
     setManagedGameInfo, setScreenMode, setManagementView
   } = ctx;
@@ -304,18 +305,23 @@ export function executeHandleManagedGameEnd(ctx) {
       ?? decisionLog?.appearances?.[side]?.[0]?.id ?? null;
 
     const starterIds = new Set(teamData.pitchingRotation?.starters || []);
+    // 投げた投手が1人なら先発の完投（`gameSlots.js`。自動の試合と同じ決まり）
+    const oneArm = pitchersUsedOf(teamState.players, p => p.stats?.pitching) === 1;
     teamState.players.forEach(p => {
       const playerData = teamData.players.find(pl => pl.id === p.id);
       if (!playerData) return;
 
       const gs = p.gameStats || {};
+      const wasStarter = gameStarterId != null ? p.id === gameStarterId : starterIds.has(p.id);
       // 書き戻しは自動の試合と同じ関数（autoSimulation.js の writeBackGameStats）。
       // 采配の試合は打撃と守備を gameStats に平らに、投手を stats.pitching に持つので形をそろえて渡す
       writeBackGameStats(playerData, teamData, p, {
         batting: gs,
         pitching: p.stats?.pitching || {},
         fielding: { chances: gs.fieldingChances || 0, errors: gs.fieldErrors || 0, assists: gs.assists || 0 },
-        wasStarter: gameStarterId != null ? p.id === gameStarterId : starterIds.has(p.id),
+        wasStarter,
+        completeGame: oneArm && wasStarter,
+        slots: slotsPlayedBy(slotLog, teamName, p.id),
       });
     });
   };

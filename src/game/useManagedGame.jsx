@@ -10,6 +10,7 @@
 // ============================================================
 import React, { useState, useEffect, useRef } from 'react';
 import { createDecisionLog, observeDecisionLog } from './pitcherDecisions.js';
+import { createSlotLog } from './gameSlots.js';
 import { BALL_EFFECTS } from '../utils/constants.js';
 import { TEAMS_DATA, LEAGUE_SETTINGS, normalizeMaxExtraInnings } from '../teams-data.js';
 import { useGameStrategy } from './useGameStrategy.js';
@@ -78,6 +79,8 @@ export function useManagedGame(app) {
     : normalizeMaxExtraInnings(seasonData?.settings?.maxExtraInnings ?? 12);
   // 勝敗・セーブ・ホールドの判定用（登板順とリードの移り変わり。自動シミュと同じ帳簿）
   const decisionLogRef = useRef(createDecisionLog());
+  // 打順・守備位置の帳簿（一人用の通算。`gameSlots.js`。打席の頭に throwPitch・バントが控える）
+  const slotLogRef = useRef(createSlotLog());
   // イニングごとの得点（9回まで）
   const [inningScores, setInningScores] = useState({
     away: [null, null, null, null, null, null, null, null, null],
@@ -429,7 +432,7 @@ export function useManagedGame(app) {
     setGameLog, setLastResult, setHomeTeam, setAwayTeam, setCurrentStamina,
     setSelectedSubstituteHome, setSelectedSubstituteAway,
     // ref と采配（useGameStrategy）
-    strategy, pitchSeqRef, tacticsMemoryRef, outOccurredRef, inningErrorOutsRef,
+    strategy, pitchSeqRef, tacticsMemoryRef, outOccurredRef, inningErrorOutsRef, slotLogRef,
     // フックの中の手続き（この描画の state を閉じ込めたもの）
     getCurrentBatter, getCurrentPitcher, getCurrentCatcher, getDefenseTeam, batterAsRunner,
     applyCpuTactics, advanceBatter,
@@ -461,6 +464,7 @@ export function useManagedGame(app) {
     tacticsMemoryRef.current = createManagedTacticsMemory();
     inningErrorOutsRef.current = 0;
     pitchSeqRef.current = { key: null, seq: createSequence() };
+    slotLogRef.current = createSlotLog();
   };
   const resetGame = () => {
     resetPerGameRefs();
@@ -524,6 +528,7 @@ export function useManagedGame(app) {
     //    setGameStarted(false) とこの true が同じ描画にまとまり、値が変わらないので effect が走らない
     //    （前の試合の投手・先発の印・リードが残り、勝敗投手を誤った。監査16）
     decisionLogRef.current = createDecisionLog();
+    slotLogRef.current = createSlotLog();
     setGameStarted(true);
     setSelectedBatterAway(null);
     setSelectedBatterHome(null);
@@ -581,7 +586,7 @@ export function useManagedGame(app) {
   }, [gameStarted, score.home, score.away, homeTeam, awayTeam]);
 
   const handleManagedGameEnd = () => executeHandleManagedGameEnd({
-    managedGameInfoRef, score, homeTeam, awayTeam, decisionLog: decisionLogRef.current,
+    managedGameInfoRef, score, homeTeam, awayTeam, decisionLog: decisionLogRef.current, slotLog: slotLogRef.current,
     seasonData, setSeasonData, selectedMonth, setSelectedMonth,
     setManagedGameInfo, setScreenMode, setManagementView
   });

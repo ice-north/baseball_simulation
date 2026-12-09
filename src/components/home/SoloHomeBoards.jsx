@@ -36,7 +36,7 @@ const rateText = (v) => (v == null ? '—' : v.toFixed(3).replace(/^0\./, '.'));
  * @param withRates チーム打率・防御率の列を出す
  * @param tabs 見出しの下に置く切り替え（大学の春季・秋季）
  */
-export function SoloStandings({ title, rows, userTeamName, gapOf, tagOf = () => null, withRates = true, showGap = true, tabs = null, testId }) {
+export function SoloStandings({ title, rows, userTeamName, gapOf, tagOf = () => null, withRates = true, showGap = true, tabs = null, footer = null, testId }) {
   const rates = withRates ? Object.fromEntries(rows.map((r) => [r.team, teamRates(r.team)])) : {};
   const best = (pick, lower) => {
     const list = rows.map((r) => pick(rates[r.team])).filter((v) => v != null);
@@ -94,6 +94,8 @@ export function SoloStandings({ title, rows, userTeamName, gapOf, tagOf = () => 
           })}
         </tbody>
       </table>
+      {/* 表の下（日程画面の順位の推移。オンラインの順位表と同じくカードの中に置く） */}
+      {footer}
     </section>
   );
 }
