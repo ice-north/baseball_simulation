@@ -60,6 +60,9 @@ const ACT_WINDOW = {
   receive: [0.2, 0.35],
 };
 
+/** 好守で飛びついた野手が起き上がる時間（秒） */
+export const DIVE_RISE = 0.35;
+
 /** 野手のいまのしぐさ（重なったら後から始まった方） */
 function actOf(motion, who, t) {
   let found = null;
@@ -67,7 +70,8 @@ function actOf(motion, who, t) {
     if (a.who !== who) continue;
     const w = ACT_WINDOW[a.kind];
     if (!w) continue;
-    if (t >= a.t - w[0] && t <= a.t + w[1]) found = a;
+    // `hold` はそのしぐさを続ける長さ（好守の飛びつきは、野手が次に動きだす前に起き上がる。`motionPaint.js` の `withFinePlay`）
+    if (t >= a.t - w[0] && t <= a.t + (a.hold ?? w[1])) found = a;
   }
   return found;
 }
@@ -86,7 +90,9 @@ function fielderPose(motion, n, t, ball) {
     const dir = aim[0] >= 0 ? 1 : -1;
     // 捕るしぐさは球の方を、投げるしぐさは投げる先を向く
     const face = act.kind === 'throw' ? aim : n === 2 && act.kind === 'receive' ? [0, -1] : act.from ? aim : toBall;
-    return { pos, pose: { kind: act.kind, u, face, dir, t0: act.t, squat: n === 2 && act.kind === 'receive' } };
+    // 起き上がる（`hold` の終わりの `DIVE_RISE` 秒で体を起こす。好守の飛びつきだけ）
+    const up = act.hold != null ? clamp01((t - (act.t + act.hold - DIVE_RISE)) / DIVE_RISE) : 0;
+    return { pos, pose: { kind: act.kind, u, face, dir, t0: act.t, squat: n === 2 && act.kind === 'receive', up } };
   }
   if (v.speed > 0.9) return { pos, pose: { kind: 'run', phase: t * 13 + n, face: screenDir(v.from, v.to) } };
   // ⚠ 投げる形は左投げで作ってある（こちらを向いて投げる手が画面の右）。右投げは左右を返す
@@ -347,11 +353,14 @@ export function mobAt(motion, t) {
 /** 球を持っている野手の番号（球が手の中にある間は球を描かない）。持っていなければ 0 */
 export function holderAt(motion, t) {
   if (t < PITCH_RELEASE - 0.02) return 1;
+  // 好守で飛びつく野手は、グラブに入るまで球を隠さない（足元の近くを通る球が、捕る前に消えて見えた）
+  const fine = motion.finePlay?.dive && t < motion.finePlay.t ? motion.finePlay.fielder : 0;
   const ball = sample(motion.ball, t);
   const a = sample(motion.ball, t - 0.08);
   const b = sample(motion.ball, t + 0.08);
   // 球が動いていない・野手と一緒に動いている
   for (let n = 1; n <= 9; n++) {
+    if (n === fine) continue;
     const p = sample(motion.fielders[n], t);
     if (Math.hypot(p[0] - ball[0], p[1] - ball[1]) < 1.1 && ball[2] < 2.6 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 1.6) return n;
   }

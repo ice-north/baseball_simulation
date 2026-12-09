@@ -322,8 +322,8 @@ export function skeleton(pose) {
       break;
     }
     case 'dive': {
-      // 頭から飛びつく（そのまま倒れている）
-      const down = ease(u / 0.155);
+      // 頭から飛びつく（そのまま倒れている。好守は最後に起き上がる `pose.up`）
+      const down = ease(u / 0.155) * (1 - ease(pose.up || 0));
       S.tilt = d * 1.38 * down;
       S.reach = 1.3;
       S.glove = d > 0 ? 'B' : 'A';
