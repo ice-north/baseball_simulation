@@ -216,7 +216,7 @@ private fun TradeHistoryDialog(model: AppViewModel, view: LeagueView, onClose: (
                                     t.at("cpu").bool() == true -> "（相手はCPU）"
                                     else -> ""
                                 }
-                                val date = t.at("date").obj()?.let { "${it.at("month").int()}月${it.at("day").int()}日　" }.orEmpty()
+                                val date = t.at("date").obj()?.let { turnOf(it, view) + "　" }.orEmpty()
                                 Text("$date$teams$who", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                 t.at("moves").list().mapNotNull { it.obj() }.forEach { m ->
                                     Muted("${m.at("name").str().orEmpty()}（${positionLabel(m.at("position").str())}）　${m.at("from").str()?.let { view.teamShort(it) } ?: ""} → ${m.at("to").str()?.let { view.teamShort(it) } ?: ""}")
@@ -362,7 +362,7 @@ private fun TradeCard(model: AppViewModel, view: LeagueView, raw: JsonObject, tr
         },
     ) {
         val cpuNote = if (trade.at("fromCpu").bool() == true)
-            "（CPU球団からの提案" + (trade.at("expires").obj()?.let { "・${it.at("month").int()}月${it.at("day").int()}日まで" } ?: "") + "）"
+            "（CPU球団からの提案" + (trade.at("expires").obj()?.let { "・${turnOf(it, view)}まで" } ?: "") + "）"
         else ""
         Text(
             (if (myTurn) "あなたの返事待ち" else "相手の返事待ち") + (if (countered) "（逆提案あり）" else "") + cpuNote,
