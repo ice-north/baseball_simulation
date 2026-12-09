@@ -298,3 +298,21 @@ fun teamFitRank(candidate: JsonObject, roster: List<JsonObject>, weights: Map<St
     val same = roster.filter { rosterGroup(it.at("position").str()) == group }
     return TeamFit(group, 1 + same.count { weightedScore(it, weights) > score }, same.size)
 }
+
+// ---- 自由契約の選手（シーズン中の獲得。手続きの「現在の手続き」。先方 Issue #29 の1） ----
+// Web 版 src/online/tryoutPlan.js の `freeAgentBlock`・`freeAgentOrder` の写し（答え合わせは `RecordsWebTest`）。
+// 決めるのはサーバーの次の定期進行。画面は申し込み・取り下げを送るだけ
+
+/** 押せない理由（無ければ null）。`fa` はビューの `freeAgents`。サーバーも同じことを確かめる */
+fun freeAgentBlock(fa: JsonObject, player: JsonObject?): String? = when {
+    fa.at("blocked").bool() == true -> "初期メンバーへ入れ替わるまでは申し込めません"
+    player?.at("ownRelease")?.bool() == true -> "自分で解雇した選手は、その年は獲れません"
+    fa.at("weekUsed").bool() == true -> "今週はもう1人獲得しています（週に1人まで）"
+    fa.at("rosterFull").bool() == true -> "名簿が上限なので獲得できません"
+    else -> null
+}
+
+/** 一覧の並び: 標準の重みの評価の高い順、同じなら id の小さい順（評価と組で返す） */
+fun freeAgentOrder(players: List<JsonObject>): List<Pair<JsonObject, Double>> =
+    players.map { it to weightedScore(it, DEFAULT_WEIGHTS) }
+        .sortedWith(compareByDescending<Pair<JsonObject, Double>> { it.second }.thenBy { it.first.at("id").num() ?: 0.0 })

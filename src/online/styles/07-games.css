@@ -254,10 +254,16 @@
   margin-bottom: 8px;
   padding: 6px 8px 4px;
 }
+/* ⚠ スマホの盤は列の幅を表の幅で割る（`table-layout: fixed`）。中身の幅で決めると、
+   字の形が違う環境（CI）で安打が2桁の試合が 320px から7pxはみ出した（2026-12-09）。
+   球団名の列だけ幅を決め、回と R H E は残りを等分する */
+.online-scoreboard.is-compact table {
+  table-layout: fixed;
+}
 .online-scoreboard.is-compact th,
 .online-scoreboard.is-compact td {
-  min-width: 16px;
-  padding: 1px 2px;
+  min-width: 0;
+  padding: 1px 0;
 }
 .online-scoreboard.is-compact tbody td {
   font-size: 14px;
@@ -276,8 +282,14 @@
   font-size: 12px;
   border-width: 1px;
 }
+/* R H E は2桁が入る幅（等分だと「13」と「2」が「132」に見えた） */
+.online-scoreboard.is-compact .online-scoreboard-total {
+  width: 9%;
+}
 .online-scoreboard.is-compact .online-scoreboard-team {
-  min-width: 40px;
+  width: 22%;
+  min-width: 0;
+  padding-right: 4px;
   font-size: 12px;
 }
 .online-scoreboard.is-compact figcaption {
@@ -949,6 +961,29 @@
 .online-spray-fence {
   stroke: #fbbf24;
   stroke-width: 1.4;
+}
+/* 選手の打球方向の区画（`SprayZoneChart`）。塗りは区画ごとに style で（安打の割合の色・打球の数の濃さ） */
+.online-spray-zone {
+  fill: transparent;
+  stroke: rgba(244, 241, 222, 0.35);
+  stroke-width: 0.6;
+  cursor: pointer;
+}
+.online-spray-zone[data-picked] {
+  stroke: #ffd84d;
+  stroke-width: 1.6;
+}
+/* 内野の区画の色が見えるよう、塁の四角は枠だけ */
+.online-spray-zones .online-spray-diamond {
+  fill: none;
+  pointer-events: none;
+}
+.online-spray-zones .online-spray-line,
+.online-spray-zones .online-spray-fence {
+  pointer-events: none;
+}
+.online-chart-legend span {
+  white-space: nowrap;
 }
 .online-spray-ball {
   cursor: pointer;

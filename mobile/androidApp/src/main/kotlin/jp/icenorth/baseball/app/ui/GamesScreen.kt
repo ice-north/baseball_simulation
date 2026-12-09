@@ -275,6 +275,8 @@ private fun GameDetail(model: AppViewModel, view: LeagueView, id: String, year: 
                     val players = g.at("teams", team).list().mapNotNull { it.obj() }
                     if (players.isNotEmpty()) BoxScore(view, team, players) { p -> model.openPlayerOf(team, p.at("id").num()?.toLong(), p.at("name").str()) }
                 }
+                // 打席ごとの結果のマス目と、この試合の打球図（押して開く。記録の無い古い試合では出さない）
+                GameChartsSection(view, g)
                 val changes = g.at("pitcherChanges").list().mapNotNull { it.obj() }
                 if (changes.isNotEmpty()) {
                     Section("継投") {

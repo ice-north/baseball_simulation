@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,10 @@ import jp.icenorth.baseball.shared.signTotal
 import jp.icenorth.baseball.shared.str
 import jp.icenorth.baseball.shared.weightedRanked
 import jp.icenorth.baseball.shared.weightedScore
+import jp.icenorth.baseball.shared.freeAgentBlock
+import jp.icenorth.baseball.shared.freeAgentOrder
+import jp.icenorth.baseball.shared.int
+import jp.icenorth.baseball.shared.positionLabel
 import jp.icenorth.baseball.shared.wishLimit
 import jp.icenorth.baseball.shared.fillsAutomatically
 import jp.icenorth.baseball.shared.wishedCount
@@ -417,3 +422,74 @@ private fun WeightsSection(model: AppViewModel, candidates: List<JsonObject>, ro
 
 /** 候補の行の操作（「交渉」「やめる」）の欄の幅 */
 private val ActionWidth = 84.dp
+
+/**
+ * 自由契約の選手（シーズン中の獲得。手続きの「現在の手続き」。先方 Issue #29 の1）。公式戦の間だけ（ビューの `freeAgents`）。
+ * Web 版の手続きの「自由契約の選手」と同じ形: 1人だけ申し込め、出し直すと差し替え。決まるのは次の定期進行で、
+ * 同じ選手に重なったら前年の順位が下の球団が獲る。押せない理由と並びは共通部の `freeAgentBlock`・`freeAgentOrder`
+ * （Web の src/online/tryoutPlan.js の写し）。行はトライアウトの候補と同じ部品（[PlayerSummary]・評価・番手）
+ */
+@Composable
+fun FreeAgentPanel(model: AppViewModel, raw: JsonObject) {
+    val fa = raw["freeAgents"].obj() ?: return
+    val roster = remember(raw) { raw.at("roster").list().mapNotNull { it.obj() } }
+    val all = remember(fa) { freeAgentOrder(fa.at("players").list().mapNotNull { it.obj() }) }
+    val claim = fa.at("claim").long()
+    val claimed = claim?.let { id -> all.firstOrNull { it.first.pid == id }?.first }
+    var group by rememberSaveable { mutableStateOf("all") }
+    var shownCount by rememberSaveable { mutableStateOf(PAGE) }
+    val send: (Long?) -> Unit = { id ->
+        model.command("freeAgentClaim", Commands.freeAgentClaim(id), done = if (id == null) "申し込みを取り下げました" else "申し込みました")
+    }
+    Section(
+        "自由契約の選手",
+        Modifier.testTag("free-agents"),
+        trailing = {
+            InfoButton(
+                "自由契約の選手",
+                listOf(
+                    "解雇された元プロの選手を、公式戦の間に獲得できます。",
+                    "申し込みは次のターンの進行でまとめて決まり、同じ選手に申し込みが重なったら前年の順位が下の球団が獲ります。結果は「あなたへのお知らせ」に届きます。",
+                    "獲った選手はその年はトレードの価値がありません（CPU球団は対価として数えません）。",
+                ),
+            )
+        },
+    ) {
+        Text(
+            "今週の獲得 ${if (fa.at("weekUsed").bool() == true) 1 else 0}/1 · " +
+                (claimed?.let { "申し込み中: ${it.at("name").str()}（${positionLabel(it.at("position").str()).ifEmpty { "?" }}）" } ?: "申し込みはありません（1人だけ申し込めます。出し直すと差し替え）"),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (claimed != null) OutlinedButton(onClick = { send(null) }, enabled = !model.busy) { Text("取り下げる") }
+        if (all.isEmpty()) {
+            Muted("いま獲得できる自由契約の選手はいません。")
+            return@Section
+        }
+        ChoiceRow(listOf("all" to "すべて", "pitcher" to "投手", "fielder" to "野手"), group) { group = it; shownCount = PAGE }
+        val pool = all.filter { (p, _) -> group == "all" || (if (p.at("position").str() == "pitcher") "pitcher" else "fielder") == group }
+        pool.take(shownCount).forEach { (p, score) ->
+            val mine = claim == p.pid
+            val blocked = freeAgentBlock(fa, p)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    PlayerSummary(p, { model.openPlayer = it }) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Score(score)
+                            Fit(teamFitRank(p, roster, DEFAULT_WEIGHTS))
+                            Text("自由契約${p.at("yearsFree").int() ?: 1}年目", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (blocked != null && !mine) Text(blocked, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Box(Modifier.width(ActionWidth), contentAlignment = Alignment.CenterEnd) {
+                    if (mine) TextButton(onClick = { send(null) }, enabled = !model.busy) { Text("申し込み中") }
+                    else TextButton(onClick = { send(p.pid) }, enabled = !model.busy && blocked == null) { Text("申し込む") }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        if (pool.size > shownCount) {
+            OutlinedButton(onClick = { shownCount += PAGE }, modifier = Modifier.fillMaxWidth()) { Text("続きを表示（残り${pool.size - shownCount}人）") }
+        }
+    }
+}

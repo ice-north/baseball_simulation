@@ -137,7 +137,10 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
     const season = p.seasonStats?.[type] || {};
     const combined = {};
     const keys = new Set([...Object.keys(career), ...Object.keys(season)]);
-    keys.forEach(key => { combined[key] = (career[key] || 0) + (season[key] || 0); });
+    // 数の項目だけ足す（打順・守備位置 `slots` は形が違う。`gameSlots.js`）
+    keys.forEach(key => {
+      if (typeof (career[key] ?? season[key]) === 'number') combined[key] = (career[key] || 0) + (season[key] || 0);
+    });
     return combined;
   };
 
@@ -499,6 +502,8 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                   <SortableHeader label="K/BB" sortKey="kbb" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="QS" sortKey="qualityStarts" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="HQS" sortKey="highQualityStarts" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
+                  <SortableHeader label="完投" sortKey="completeGames" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
+                  <SortableHeader label="完封" sortKey="shutouts" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                 </tr>
               </thead>
               <tbody>
@@ -528,12 +533,15 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                       <td className="py-1.5 px-1.5 text-right">{player.kbb >= 99 ? '-' : player.kbb.toFixed(2)}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.qualityStarts || 0}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.highQualityStarts || 0}</td>
+                      {/* 完投・完封（先方 Issue #32。付いていない選手・前の保存は項目が無いので 0） */}
+                      <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.completeGames || 0}</td>
+                      <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.shutouts || 0}</td>
                     </tr>
                   );
                 })}
                 {pitchingStats.length === 0 && (
                   <tr>
-                    <td colSpan="17" className="py-6 text-center text-gray-400 text-sm">
+                    <td colSpan="19" className="py-6 text-center text-gray-400 text-sm">
                       まだ投手成績がありません。試合を進行してください。
                     </td>
                   </tr>

@@ -19,7 +19,11 @@
 //         母集団の回転は在学中に伸びないので、いまの回転で付ける。
 // 2.19.0: 打者の型を生まれつきの個性にした（`batting.batterType`）。前からいる選手は、いまの能力で決まる
 //         型で固定する（`batterType.js` の `freezeBatterType`）。母集団も同じ。
-export const CURRENT_SAVE_VERSION = '2.19.0';
+// 2.20.0: 一人用の成績に完投・完封（`pitching.completeGames`・`shutouts`）と、打順・守備位置ごとの試合数
+//         （`batting.slots` = { order: {'1': 試合数}, pos: {short: 試合数} }）を足した（先方 Issue #32。
+//         `gameSlots.js`）。項目を足しただけで段は無い（前の保存は数え始める前なので 0・空。付いた選手に
+//         だけ項目がある。読む側は無ければ 0・空）。
+export const CURRENT_SAVE_VERSION = '2.20.0';
 
 // "a.b.c" を比較。a<b→-1, a>b→1, 等しい→0。数値でない部分は0扱い。
 export function compareVersions(a, b) {

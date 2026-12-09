@@ -48,6 +48,7 @@ const CHECKS = [
   { name: 'base-state-check', group: 'quick', slow: 1 },
   // 安打の打席で走者が消えない・三塁打の打者が三塁に残る（自動試合）
   { name: 'runner-count-check', group: 'quick', slow: 3 },
+  { name: 'solo-parity-check', group: 'quick', slow: 3 },   // 一人用の完投・完封・打順と守備位置・順位の推移（先方 Issue #32）
   { name: 'bunt-check', group: 'quick', slow: 1 },
   { name: 'growth-cap-check', group: 'quick', slow: 1 },
   // 自然成長（表示＝実際・係数1.0で平均+1・衰え始めの年齢・衰えの緩さ）
@@ -81,6 +82,8 @@ const CHECKS = [
   { name: 'online-inning-plays-check', group: 'check', online: true, slow: 3 },
   // 試合結果の図（打席ごとのマス目・打球図）の数の答え合わせ（先方 Issue #23）
   { name: 'online-game-charts-check', group: 'check', online: true, slow: 3 },
+  // 選手ごとの打球方向の数（区画の合計＝打球のある打席・C型の打ち分け・通算＝年の和・移行。先方 Issue #31）
+  { name: 'online-player-spray-check', group: 'check', online: true, slow: 30 },
   // 順位の推移グラフの右端が今の順位表と一致するか（先方 Issue #26 の5）
   { name: 'online-standings-trend-check', group: 'check', online: true, slow: 3 },
   { name: 'online-ability-help-check', group: 'quick', online: true, slow: 1 },
@@ -167,7 +170,7 @@ const CHECKS = [
   },
   // アプリの共通部（mobile/shared）に写した表と計算の期待値が、Web 版と食い違っていないか（どれも0.2秒未満）。
   // ⚠ 写し元（src/）だけを変えたときに気づくため、mobile を触らなくても毎回回す（android.yml は paths で絞っている）
-  ...['gen-tables', 'expect-logic', 'expect-social', 'expect-chronicle', 'expect-paper', 'expect-look', 'expect-stats'].map((tool) => ({
+  ...['gen-tables', 'expect-logic', 'expect-social', 'expect-chronicle', 'expect-paper', 'expect-look', 'expect-stats', 'expect-records'].map((tool) => ({
     name: `app-${tool}`,
     group: 'quick',
     slow: 1,
@@ -193,6 +196,7 @@ const DIST_UI = [
   { name: 'online-replay-ui-check', slow: 21 }, // check:online:replay-ui
   { name: 'online-mobile-gameplay-ui-check', slow: 33 }, // check:online:mobile-gameplay-ui
   { name: 'online-paper-ui-check', slow: 12 }, // check:online:paper-ui
+  { name: 'online-player-spray-ui-check', slow: 20 }, // check:online:spray-ui（選手の打球方向。先方 Issue #31）
   { name: 'online-look-ui-check', slow: 20 }, // check:online:look-ui
   { name: 'online-logo-ui-check', slow: 20 }, // check:online:logo-ui
 ];

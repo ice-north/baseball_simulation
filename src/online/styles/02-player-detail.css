@@ -151,3 +151,15 @@
   font-size: 11px;
   color: #94a3b8;
 }
+/* 打球方向（先方 Issue #31。`PlayerSpray`）。図は試合の打球図と同じ `.online-spray`（07-games.css） */
+.online-player-spray {
+  margin-top: 6px;
+}
+.online-player-spray .online-segments {
+  margin: 4px 0;
+}
+.online-spray-summary {
+  margin: 4px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}

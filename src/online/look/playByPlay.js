@@ -12,6 +12,7 @@
 //    `node mobile/tools/expect-look.mjs > mobile/shared/src/jvmTest/resources/look-expected.json`
 //    で期待値を書き出し直す（答え合わせはアプリの `LookTest`）。
 // ============================================================
+import { SPRAY_DIRS, sprayDirOf } from '../sprayZones.js';
 
 /** 守備位置の番号（1 投手 … 9 ライト）→ 実況の呼び方 */
 export const FIELDERS = ['', 'ピッチャー', 'キャッチャー', 'ファースト', 'セカンド', 'サード', 'ショート', 'レフト', 'センター', 'ライト'];
@@ -42,14 +43,11 @@ function fieldOf(dir) {
   if (dir > 11) return 'ライト';
   return 'センター';
 }
-/** 長打の向き（左中間・右中間は間を抜けた打球） */
-function gapOf(dir) {
-  if (dir <= -26) return 'レフト線';
-  if (dir < -8) return '左中間';
-  if (dir <= 8) return 'センター';
-  if (dir < 26) return '右中間';
-  return 'ライト線';
-}
+/**
+ * 長打の向き（左中間・右中間は間を抜けた打球）。区切りは選手ごとの打球方向の図と同じ
+ * （正本は `sprayZones.js`。アプリの `LookPlay.kt` の写しは同じ境目 -26・-8・8・26）
+ */
+const gapOf = (dir) => SPRAY_DIRS[sprayDirOf(dir)];
 export const HOMERS = ['', 'ソロ', 'ツーラン', 'スリーラン', '満塁'];
 
 /**

@@ -15,6 +15,7 @@ import { attemptStolenBase } from './steal.js';
 import { decideBunt, executeBunt } from './bunt.js';
 import { buntFielderOf, BUNT_POPUP_FIELDER } from '../bunting.js';
 import { watchAtBat, basesMask } from './atBatObserver.js';
+import { noteAtBatSlots, fieldersOf } from '../gameSlots.js';
 
 // バントを決めた打席: 1球目に転がす（ファウルなら 0-1 から普通の打席に戻る）。
 // 戻り値: over＝打席が終わったか、damage＝先発のダメージポイント
@@ -407,6 +408,8 @@ export const createAtBat = (env) => {
     // 対人版から明示的に指定された時だけ観測する（`atBatObserver.js`）
     const { observed, observeReplay, observeSituation, finish: finishObserving } = watchAtBat(env,
       { batter, pitcher, catcher, offenseTeam, defenseTeam, scheduledBatterId });
+    // 一人用の打順・守備位置（`gameSlots.js`。帳簿があるときだけ。数えるだけ）
+    if (gameState.slotLog) noteAtBatSlots(gameState.slotLog, { offense: offenseTeam.name, batter, defense: defenseTeam.name, defenders: fieldersOf(defenseTeam) });
 
     let atBatOver = false;
     let pitchCount = 0;

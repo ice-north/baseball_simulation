@@ -34,6 +34,11 @@ data class LeagueView(
     /** 人が持っている球団 → その人の呼び名（球団名と同じときは空。CPUの球団は載らない） */
     val teamOwners: Map<String, String> = emptyMap(),
     val standings: List<Standing> = emptyList(),
+    /**
+     * 順位の推移（部ごと。`{ 部: { days, teams } }`。サーバーの standingsTrendOf）。形を決めて読まない
+     * （`StandingsTrend.kt` の [trendSeriesOf] がゆるく読む）。古いサーバーには無い
+     */
+    val standingsTrend: JsonElement? = null,
     /** 球団ごとの今の連勝・連敗（server/projection.mjs teamStreaks）。古いサーバーには無い */
     val teamStreaks: Map<String, TeamStreak> = emptyMap(),
     val results: List<GameResult> = emptyList(),

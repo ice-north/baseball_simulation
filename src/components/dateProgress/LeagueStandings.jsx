@@ -8,6 +8,24 @@ import { SEASON_PHASES } from '../../season/seasonManager.js';
 import { WORLD_DATA } from '../../corporate/worldData.js';
 import { INDEPENDENT_LEAGUES } from '../../corporate/independentLeagueData.js';
 import { UNIVERSITY_REGIONS } from '../../university/universityTeamsData.js';
+import { useMemo } from 'react';
+import StandingsTrend from '../../online/StandingsTrend.jsx';
+import { standingsTrendOf } from '../../season/standingsTrend.js';
+
+// 順位の推移（先方 Issue #32 の3。オンラインの順位表の下と同じ部品・同じ計算 `standingsTrend.js`）。
+// 一人用の球団は見た目の表に色が無いので、リーグの中の並び順で色を振る（球団ごとに毎回同じ色）
+const TREND_COLORS = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0891b2', '#65a30d', '#4f46e5', '#ea580c', '#0d9488', '#a16207'];
+const trendColorOf = (teams) => {
+  const index = new Map([...teams].sort().map((t, i) => [t, i]));
+  return (team) => TREND_COLORS[(index.get(team) ?? 0) % TREND_COLORS.length];
+};
+const SoloTrend = ({ series, userTeamName, year }) => {
+  const colorOf = useMemo(() => trendColorOf(Object.keys(series?.teams || {})), [series]);
+  return (
+    <StandingsTrend series={series} ownTeam={userTeamName} year={year} colorOf={colorOf}
+      shortOf={getTeamAbbreviation} testId="solo-standings-trend" />
+  );
+};
 
 // プレーオフ成績表示コンポーネント
 // （順位表の下に出す。日程の中のプレーオフの試合だけを読む）
@@ -170,8 +188,36 @@ const renderPlayoffBracket = (seasonData) => {
 };
 
 const LeagueStandings = ({ seasonData, currentDate, standings, userTeamName, totalGames, headToHeadLeft, isTwoLeague, league1Teams, league2Teams, leagueNamesList, uniStandingsTab, setUniStandingsTab }) => {
+  const year = seasonData?.settings?.year || 1;
+  // 推移のまとまり: 2リーグ制はリーグごと、ほかは順位表の球団ひとまとめ（大学は春季・秋季で試合を分ける）
+  // ⚠ 並びは順位表の並び（standings）から作る。並べ方に名前の決め手が無いので、同率のときに
+  //    グラフの右端と順位表がずれないよう、元の並びも順位表に合わせる
+  //    （league1Teams などは描くたびに新しい配列なので、中身の文字で覚える）
+  const groupKey = isTwoLeague ? `${league1Teams.join(',')}|${league2Teams.join(',')}` : '';
+  const trendGroups = useMemo(() => {
+    const rows = standings || [];
+    if (isTwoLeague) {
+      const l1 = new Set(league1Teams), l2 = new Set(league2Teams);
+      return Object.fromEntries(rows.filter((s) => l1.has(s.team) || l2.has(s.team)).map((s) => [s.team, l1.has(s.team) ? 'l1' : 'l2']));
+    }
+    return Object.fromEntries(rows.map((s) => [s.team, 'all']));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTwoLeague, groupKey, standings]);
+  const universityMode = !!seasonData?.settings?.universityMode;
+  const springRows = seasonData?.springStandings;
+  const trend = useMemo(() => {
+    const schedule = seasonData?.schedule;
+    if (!universityMode) return standingsTrendOf(schedule, trendGroups);
+    // 大学は春季と秋季で順位表を作り直す（秋季の試合は `season: 'fall'`。`dayEvents.js`）。
+    // 春季の球団は春季の最終の順位表（秋季が始まる前は今の順位表）
+    const groupOf = (rows) => Object.fromEntries((rows || []).map((s) => [s.team, 'all']));
+    return {
+      spring: standingsTrendOf(schedule, groupOf(springRows || standings), { anyPhase: true, include: (g) => g.season !== 'fall' }).all,
+      fall: springRows ? standingsTrendOf(schedule, groupOf(standings), { anyPhase: true, include: (g) => g.season === 'fall' }).all : null,
+    };
+  }, [seasonData?.schedule, trendGroups, universityMode, springRows, standings]);
   // ⚠ 見た目はオンラインのホームの順位表と同じ（#14。`home/SoloHomeBoards.jsx`）
-  const renderStandingsTable = (leagueStandings, title) => {
+  const renderStandingsTable = (leagueStandings, title, trendSeries = null) => {
     const lLeader = leagueStandings[0];
     const lLeaderWins = lLeader?.wins || 0;
     const lLeaderLosses = lLeader?.losses || 0;
@@ -188,6 +234,7 @@ const LeagueStandings = ({ seasonData, currentDate, standings, userTeamName, tot
             return d === 0 ? '—' : d.toFixed(1);
           }}
           tagOf={(team, index) => (index !== 0 ? null : isLChampionDecided ? '優勝' : lMagic ? `M${lMagic}` : null)}
+          footer={<SoloTrend series={trendSeries} userTeamName={userTeamName} year={year} />}
         />
       </div>
     );
@@ -198,8 +245,8 @@ const LeagueStandings = ({ seasonData, currentDate, standings, userTeamName, tot
     const l2 = standings.filter(s => league2Teams.includes(s.team)).sort((a, b) => b.winRate - a.winRate || b.wins - a.wins);
     return (
       <div className="space-y-3">
-        {renderStandingsTable(l1, `${leagueNamesList[0]} 順位表`)}
-        {renderStandingsTable(l2, `${leagueNamesList[1]} 順位表`)}
+        {renderStandingsTable(l1, `${leagueNamesList[0]} 順位表`, trend.l1)}
+        {renderStandingsTable(l2, `${leagueNamesList[1]} 順位表`, trend.l2)}
         {renderPlayoffBracket(seasonData)}
       </div>
     );
@@ -218,7 +265,7 @@ const LeagueStandings = ({ seasonData, currentDate, standings, userTeamName, tot
   if (!isUniversityMode) {
     return (
       <div className="space-y-3">
-        {renderStandingsTable(standings, userLeagueName ? `${userLeagueName}　順位` : '順位表')}
+        {renderStandingsTable(standings, userLeagueName ? `${userLeagueName}　順位` : '順位表', trend.all)}
         {renderPlayoffBracket(seasonData)}
       </div>
     );
@@ -264,6 +311,7 @@ const LeagueStandings = ({ seasonData, currentDate, standings, userTeamName, tot
               items={[{ id: 'spring', label: springLabel }, { id: 'fall', label: fallLabel }]}
             />
           ) : null}
+          footer={<SoloTrend key={activeTab} series={activeTab === 'fall' ? trend.fall : trend.spring} userTeamName={userTeamName} year={year} />}
         />
       </div>
       {renderPlayoffBracket(seasonData)}

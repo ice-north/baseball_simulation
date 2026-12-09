@@ -23,6 +23,7 @@ import {
   decisionRefs,
 } from './recordedStats.mjs';
 import { situationalCandidates } from './situationalLabels.mjs';
+import { mergeSpray } from '../src/online/sprayZones.js';
 const clone = (value) => structuredClone(value);
 export const emptyStats = () => ({
   batting: { ...zeroLine(BATTING_KEYS), measured: true },
@@ -194,6 +195,22 @@ const slotsLine = (records) => {
   const slots = records.reduce((t, r) => mergeSlots(t, r?.slots), {});
   return slots.order || slots.pos ? { slots } : {};
 };
+/**
+ * 期間に載せる打球方向（先方 Issue #31。`record.spray`・`record.sprayAllowed`。版28より前の試合には無い）。
+ * `sprayFrom` は数え始めた日（期間の中でいちばん早い年の）。記録が無ければ日だけ載せる（画面の「○月○日から」）
+ */
+const sprayLine = (records, seasons) => {
+  const out = {};
+  for (const name of ['spray', 'sprayAllowed']) {
+    const merged = records.reduce((t, r) => mergeSpray(t, r?.[name]), null);
+    if (merged) out[name] = merged;
+  }
+  const from = seasons
+    .filter((s) => s?.sprayFrom)
+    .sort((a, b) => a.year - b.year)[0];
+  if (from) out.sprayFrom = { ...from.sprayFrom, year: from.year };
+  return out;
+};
 function mergeRecord(target, record) {
   addCounts(target.stats.batting, record.stats.batting, BATTING_KEYS);
   addCounts(target.stats.pitching, record.stats.pitching, PITCHING_KEYS);
@@ -306,6 +323,7 @@ export function playerPeriods(
       ...current,
       splits: currentRecord?.splits || null,
       ...slotsLine([currentRecord]),
+      ...sprayLine([currentRecord], [currentSeason]),
       battery: currentRecord
         ? battery([observedSeason(league)], currentRecord.key)
         : null,
@@ -327,6 +345,7 @@ export function playerPeriods(
         : comparisonForSeason(season);
     entries.push({
       record,
+      season,
       comparison,
       complete: completeCoverage(league, season),
     });
@@ -341,6 +360,7 @@ export function playerPeriods(
       seasonStats: stats,
       ...caughtLine([record]),
       ...slotsLine([record]),
+      ...sprayLine([record], [season]),
       splits: record.splits,
       battery: battery([season], record.key),
       performance: performanceFor(
@@ -365,6 +385,10 @@ export function playerPeriods(
       seasonStats: stats,
       ...caughtLine(entries.map((e) => e.record)),
       ...slotsLine(entries.map((e) => e.record)),
+      ...sprayLine(
+        entries.map((e) => e.record),
+        entries.map((e) => e.season),
+      ),
       splits: career.splits,
       battery: battery(
         Object.values(league.records?.seasons || {}),
