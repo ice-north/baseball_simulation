@@ -164,3 +164,5 @@ PCで保存済みの提出が別タブから変更された場合は「最新の
 成績ラベル: [対人版だけの基本ラベル・表示・検証と後続範囲](PERFORMANCE_LABELS.md)。PCは「選手」、スマホは「打順」の選手名または「選手成績」から確認できる。
 
 スマホの省スペース化: [1080×1920縦持ちの表示・下部操作・オーバーレイ](MOBILE_LAYOUT.md)。
+
+采配・編成の判断の効き目: [判断ごとに何勝ぶん効くかの計測と測り方](DECISION_IMPACT.md)（道具は `tools/sim-harness/probe/decision-impact-probe.mjs`）。
