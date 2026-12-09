@@ -66,7 +66,10 @@ fun GamesScreen(model: AppViewModel, section: String, onSection: (String) -> Uni
     // ⚠ 一覧の選択（年度・自球団/リーグ・区分・ページ）は詳細を開く分岐より**前に**置く。後ろに置くと、
     //    詳細を開いている間は構成から外れて捨てられ、戻ると初期値（1ページ目など）に戻っていた
     val years = raw.at("seasonYears").list().mapNotNull { it.int() }.ifEmpty { listOfNotNull(view.year) }
-    var year by rememberSaveable { mutableStateOf(years.lastOrNull() ?: 1) }
+    // ⚠ **最初は今のシーズン**（いしだ 2026-12-09「成績を確認すると、必ず１年目の成績になってしまう」）。
+    //    サーバーの `seasonYears` は新しい順（[2, 1]）なので、`lastOrNull()` ではいちばん古い年を選んでいた。
+    //    年度が替わったら新しいシーズンに戻す（`view.year` を鍵にする）。Web の試合記録も `view.year` が最初
+    var year by rememberSaveable(view.year) { mutableStateOf(view.year ?: years.maxOrNull() ?: 1) }
     var scope by rememberSaveable { mutableStateOf("own") }
     // ⚠ ページ送り（6試合ずつ）はやめ、下の「続きを表示」で足していく（1シーズンを見返すのに何十回も押していた）
     var pages by rememberSaveable { mutableStateOf(1) }
