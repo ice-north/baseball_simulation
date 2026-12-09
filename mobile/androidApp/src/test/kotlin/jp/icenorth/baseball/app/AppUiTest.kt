@@ -99,6 +99,7 @@ class AppUiTest {
         client = HttpClient(MockEngine { request ->
             val action = request.url.parameters["action"].orEmpty()
             if (action == "command") commands += (request.body as TextContent).text
+            if (action == "games") gamesYears += request.url.parameters["year"].orEmpty()
             if (action == "team") gate?.await()
             val text = if (action == "login")
                 """{"userId":"a","accessToken":"token","sessionId":"session"}"""
@@ -123,6 +124,8 @@ class AppUiTest {
     private var back: OnBackPressedDispatcher? = null
     /** 送った指示（本文） */
     private val commands: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    /** 試合の一覧を読んだときの年度（`games` の `year`） */
+    private val gamesYears: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     @Test fun tradeNoticeIsOnlyOnHomeAndProcedureNoticeOnOtherTabs() {
         open(""""pendingPack":{"chosen":null,"packs":[]},"trades":[{"id":"t1","myTurn":true,"mine":false,"fromTeam":"other"}]""")
@@ -231,6 +234,18 @@ class AppUiTest {
         rule.runOnIdle { back!!.onBackPressed() }
         // ⚠ 以前は一覧とスクロールの位置が詳細の分岐の後ろにあり、戻ると一覧の先頭に戻っていた
         rule.onNodeWithText("5/25").assertIsDisplayed()
+    }
+
+    @Test fun gamesOpenOnTheCurrentSeason() {
+        // ⚠ いしだ 2026-12-09「成績を確認すると、必ず１年目の成績になってしまう」。`seasonYears` は新しい順で、
+        //    以前は一覧の最後（いちばん古い年）を最初に選んでいた
+        open(""""roster":[],"seasonYears":[2,1],"year":2""", answer = { action -> if (action == "games") """{"year":2,"count":0,"games":[]}""" else null })
+        rule.onNodeWithTag("tab-Games").performClick()
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            gamesYears.isNotEmpty()
+        }
+        assertEquals("2", gamesYears.first())
     }
 
     @Test fun newLookIsAlwaysOn() {
