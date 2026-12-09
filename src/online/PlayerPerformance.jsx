@@ -418,6 +418,9 @@ function Detail({ player, close, lookTeam }) {
         seasonStats: period.seasonStats,
         performance: period.performance,
         slots: period.slots || null,
+        spray: period.spray || null,
+        sprayAllowed: period.sprayAllowed || null,
+        sprayFrom: period.sprayFrom || null,
       }
     : player;
   useEffect(() => {

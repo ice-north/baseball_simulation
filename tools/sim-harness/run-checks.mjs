@@ -81,6 +81,8 @@ const CHECKS = [
   { name: 'online-inning-plays-check', group: 'check', online: true, slow: 3 },
   // 試合結果の図（打席ごとのマス目・打球図）の数の答え合わせ（先方 Issue #23）
   { name: 'online-game-charts-check', group: 'check', online: true, slow: 3 },
+  // 選手ごとの打球方向の数（区画の合計＝打球のある打席・C型の打ち分け・通算＝年の和・移行。先方 Issue #31）
+  { name: 'online-player-spray-check', group: 'check', online: true, slow: 30 },
   // 順位の推移グラフの右端が今の順位表と一致するか（先方 Issue #26 の5）
   { name: 'online-standings-trend-check', group: 'check', online: true, slow: 3 },
   { name: 'online-ability-help-check', group: 'quick', online: true, slow: 1 },
@@ -193,6 +195,7 @@ const DIST_UI = [
   { name: 'online-replay-ui-check', slow: 21 }, // check:online:replay-ui
   { name: 'online-mobile-gameplay-ui-check', slow: 33 }, // check:online:mobile-gameplay-ui
   { name: 'online-paper-ui-check', slow: 12 }, // check:online:paper-ui
+  { name: 'online-player-spray-ui-check', slow: 20 }, // check:online:spray-ui（選手の打球方向。先方 Issue #31）
   { name: 'online-look-ui-check', slow: 20 }, // check:online:look-ui
   { name: 'online-logo-ui-check', slow: 20 }, // check:online:logo-ui
 ];

@@ -8,6 +8,9 @@ import { teamLabelText } from './gameText.js';
 import { withoutPlaceholderHighSchool } from '../utils/careerHistory.js';
 import { useLook } from './look/LookContext.jsx';
 import { StatWithGrade } from './look/Parts.jsx';
+import { SprayZoneChart } from './GameCharts.jsx';
+import { sprayView } from './sprayZones.js';
+import { getBatterType, cSideOf } from '../game/batterType.js';
 
 // ============================================================
 // 選手の詳細（1画面）。
@@ -224,6 +227,7 @@ export default function PlayerDetailBody({ player, shown, periodLabel, lookTeam 
           ? [pitchingStats, battingStats]
           : [battingStats, pitchingStats]}
         <SlotLines slots={shown?.slots} />
+        <PlayerSpray player={player} shown={shown} periodLabel={periodLabel} />
       </section>
 
       <section className="online-detail-section">
@@ -316,6 +320,75 @@ export function SlotLines({ slots }) {
       {/* ⚠ 数え始めたのは 2026-12-03 の更新から。上の「試合」はそれより前も数えるので、合わなく見えないように断る */}
       <p className="online-slot-note">打順・守備は数え始めてからの試合だけ</p>
     </>
+  );
+}
+
+/** 打球方向を数え始めた日（「○月○日から」。通算は年も） */
+function sprayFromText(from, withYear) {
+  if (!from?.month) return '';
+  return `${withYear ? `${from.year}年` : ''}${from.month}月${from.day}日から`;
+}
+/**
+ * 打球方向（先方 Issue #31）。成績の下に、押して開く（場面別の成績と同じく小窓を長くしない）。
+ * 打者は打った打球（`spray`）、投手は打たれた打球（`sprayAllowed`）。両方ある人（二刀流）は切り替え。
+ * C型の打者は打ち分けの癖（`cSideOf`）を「引っ張り型」「流し型」で添える。区画の中身は `sprayZones.js`
+ */
+export function PlayerSpray({ player, shown, periodLabel }) {
+  const [open, setOpen] = useState(false);
+  const isPitcher = player.position === 'pitcher';
+  // 本職を先に（投手は打たれた打球）
+  const hit = ['spray', '打った打球'],
+    allowed = ['sprayAllowed', '打たれた打球'];
+  const sides = (isPitcher ? [allowed, hit] : [hit, allowed]).filter(([key]) => shown?.[key]);
+  const [side, setSide] = useState(null);
+  const key = sides.some(([k]) => k === side)
+    ? side
+    : sides[0]?.[0] || (isPitcher ? 'sprayAllowed' : 'spray');
+  const view = open ? sprayView(shown?.[key]) : null;
+  const from = sprayFromText(shown?.sprayFrom, periodLabel === '対人通算');
+  const cType = key === 'spray' && getBatterType(player) === 'C';
+  return (
+    <div className="online-player-spray">
+      <div className="online-actions">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? '打球方向を閉じる' : '打球方向を見る'}
+        </button>
+      </div>
+      {open && (
+        <>
+          {sides.length > 1 && (
+            <div className="online-segments" role="group" aria-label="打球方向の種類">
+              {sides.map(([k, text]) => (
+                <button key={k} type="button" aria-pressed={k === key} onClick={() => setSide(k)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          )}
+          {view ? (
+            <>
+              <p className="online-spray-summary">
+                {key === 'sprayAllowed' ? '打たれた打球' : '打球'} {view.total}球・{view.hits}安打
+                {cType && <b>（{cSideOf(player) > 0 ? '引っ張り型' : '流し型'}）</b>}
+                {/* 向きと打球の種類は行を分ける（320px で「ゴロ」と数が別の行に折れた） */}
+                {view.line.split('／').map((part) => (
+                  <React.Fragment key={part}>
+                    <br />
+                    {part}
+                  </React.Fragment>
+                ))}
+              </p>
+              <SprayZoneChart view={view} label={key === 'sprayAllowed' ? '打たれた打球の方向' : '打球方向'} />
+              {from && <p className="online-slot-note">打球は{from}数えています</p>}
+            </>
+          ) : (
+            <p className="online-muted">
+              この期間は打球の記録がありません{from ? `（${from}）` : ''}
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

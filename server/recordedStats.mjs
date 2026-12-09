@@ -1,4 +1,5 @@
 import { strategyMark } from '../src/online/strategyStats.js';
+import { addSprayBall, batterSideOf } from '../src/online/sprayZones.js';
 import { createHash } from 'node:crypto';
 import { seasonDigestOf } from './storage/seasonGuard.mjs';
 import {
@@ -339,6 +340,23 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
             e.inning <= 2 ? 'early' : e.inning <= 5 ? 'middle' : 'late';
           splitAdd(pitcher.record.splits.pitching, stage, line);
           addCounts(starterStages.get(pitcher.record.key)[stage], line);
+        }
+        // 打球方向（先方 Issue #31。版28から）: 前へ飛んだ打席を、向き×深さの区画・打球の種類・
+        // 引っ張り／流しで数える。打者は `spray`、投手は打たれた打球 `sprayAllowed`。区画の決め方は `sprayZones.js`
+        const ball = e.result?.batted;
+        // ⚠ `e.bunt` では外さない（バントを空振り・ファウルした後に打った打席も印が残る）。バントの打球には
+        //    `batted` が無いので、ここで数えるのは打席速報の行に向きのある打席と同じになる
+        if (ball && Number.isFinite(ball.direction)) {
+          const bats = teams[e.offense].players.find((p) => p.id === e.batterId)?.batting?.bats;
+          const how = {
+            hit: (e.delta?.hits || 0) > 0,
+            homerun: (e.delta?.homeruns || 0) > 0,
+            side: batterSideOf(bats, e.throws),
+          };
+          batter.record.spray = addSprayBall(batter.record.spray, ball, how);
+          pitcher.record.sprayAllowed = addSprayBall(pitcher.record.sprayAllowed, ball, how);
+          // 数え始めた日（「○月○日から」。移行した年は途中から、新しいリーグは開幕から）
+          season.sprayFrom ||= clone(game.date);
         }
       }
       const box = {

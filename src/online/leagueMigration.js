@@ -391,6 +391,18 @@ export const MIGRATIONS = [
       for (const pack of league.packs || []) for (const p of pack?.players || []) freezeBatterType(p);
     },
   },
+  {
+    from: 27,
+    to: 28,
+    note: '選手ごとの打球方向（打者の spray・投手の sprayAllowed）と、年の記録に数え始めた日（sprayFrom）を足した',
+    apply() {
+      // ⚠ **足す方向だけの変更**（先方 Issue #31。`src/online/sprayZones.js`・`server/recordedStats.mjs`）。
+      //    - 選手の年の記録の `spray`・`sprayAllowed` … 無ければ「打球の記録なし」
+      //    - 年の記録の `sprayFrom`（最初に数えた試合の日）… 移行の後の最初の試合で付く
+      //    前の試合から作り直すことはできない（試合の記録の打球は打席速報の行にあるが、
+      //    打者の左右・安打かどうかが行に無い）ので、ここで作るものは無い（数え始めた日からの数）
+    },
+  },
 ];
 
 /** 高校・大学の母集団（`serializeUniversityPool` の形）の選手。形が違えば空 */
