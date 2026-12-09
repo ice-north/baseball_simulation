@@ -179,7 +179,9 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       // ⚠ リプレイも流さない（同じ絵になるので、すぐ終わったことにする）
       // still: 止めた1枚には紙吹雪を描かない（舞う物が宙で止まって見える）
       // サヨナラは集まり終えた所（動きの最後）
-      paint((replay ? 0 : stage.lead || 0) + (last && !motion.walkOff ? Math.min(motion.duration, last.t + 0.6) : motion.duration), true);
+      // 好守は飛びついて倒れている所
+      const at = motion.finePlay?.dive ? motion.finePlay.t + 0.5 : last && !motion.walkOff ? Math.min(motion.duration, last.t + 0.6) : motion.duration;
+      paint((replay ? 0 : stage.lead || 0) + at, true);
       finish();
       return undefined;
     }

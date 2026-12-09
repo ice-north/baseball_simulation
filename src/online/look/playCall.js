@@ -163,7 +163,7 @@ export const FINE_PLAY_SPEED = 8.8;
  * ⚠ 長く走っただけでは選ばない（深い外野フライは滞空が長く、ゆっくり追いつく）。追いつくのに全力が要った打球だけ
  *    （サンプルの18試合で20件ほど、1試合に1件くらい）
  */
-const finePlay = (scene, motion) => {
+export const finePlay = (scene, motion) => {
   if (['安', '二', '三', '本', '失', '振', '四', '死', '犠', '走', '刺'].includes(scene.code)) return false;
   const main = motion?.main;
   const home = main && FIELDER_HOME[main.fielder];
