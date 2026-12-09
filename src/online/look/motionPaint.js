@@ -16,6 +16,7 @@ import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H,
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
 import { paintStadium, scoreboardRect } from './motionStadium.js';
+import { isWalkOff } from './playCall.js';
 
 const HEAD_FONT = 'LookHead, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
 const BODY_FONT = 'LookJP, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
@@ -69,7 +70,7 @@ export function stadiumOf({ home, away, scene, scale, tag = '' }) {
  * @param homerNo 本塁打なら今季何号か（`playCall.js` の `homerNumberOf`。記録の無い試合は null）
  */
 export function makeStage({ scene, before, home, away, names, numbers = null, homerNo = null }) {
-  const motion = withHomerCaption(motionOf(scene, before), scene, homerNo);
+  const motion = withWalkOff(withHomerCaption(motionOf(scene, before), scene, homerNo), scene);
   const offenseHome = scene.offense === 'home';
   const off = offenseHome ? home : away;
   const def = offenseHome ? away : home;
@@ -96,9 +97,11 @@ export function makeStage({ scene, before, home, away, names, numbers = null, ho
   // 紙吹雪（本塁打。先方 Issue #28 の4段目）: 窓の上から舞い落ちる紙。数を絞る（スマホで重くしない）
   // ⚠ 乱数は花火・観客とは別の列から引く（前からの花火の場所・色を変えない）
   const rc = rng(hash(`confetti:${scene.inning}${scene.half}:${scene.batter?.name || ''}`));
-  const confetti = homer
+  // サヨナラ（本塁打でない）は、決勝点が入ったところで舞う
+  const burst = homer ? homer.t : motion.walkOff ? motion.walkOff.t : null;
+  const confetti = burst != null
     ? Array.from({ length: CONFETTI }, (_, i) => ({
-        t: homer.t + 0.1 + rc() * 0.9,
+        t: burst + 0.1 + rc() * 0.9,
         x: rc() * VIEW_W,
         fall: 34 + rc() * 30,
         sway: 6 + rc() * 10,
@@ -135,6 +138,32 @@ export function withHomerCaption(motion, scene, homerNo) {
       : m,
   );
   return { ...motion, marks };
+}
+
+/** サヨナラで決まった後に見せる長さ（秒。集まる人と大きな文字） */
+export const WALK_OFF_HOLD = 3.6;
+// 大きな文字の上の小さな行（「サヨナラ」は大きな文字にあるので、何で決まったかだけ）
+const WALK_OFF_SUB = { 本: 'ホームラン', 安: 'タイムリー', 二: 'タイムリーツーベース', 三: 'タイムリースリーベース', 四: '押し出し', 死: '押し出し' };
+
+/**
+ * サヨナラ（先方 Issue #28 の4段目）の印を動きに足す: `walkOff` `{ t: 決勝点が入る時, side: 攻める側のベンチ（本拠地 +1） }`、
+ * 「サヨナラ！」の大きな文字、決まった後に見せる長さ。サヨナラでなければそのまま。
+ * ⚠ 動きの計算（`playMotion.js`）は場面の点差を見ない。サヨナラかどうかは実況と同じ `isWalkOff` で決める
+ */
+export function withWalkOff(motion, scene) {
+  if (!scene || !isWalkOff(scene) || !motion.scoreTimes?.length) return motion;
+  const off = scene.offense;
+  const def = off === 'home' ? 'away' : 'home';
+  // 決勝点 = 前に出た点（同点から1点目・1点差から2点目…）
+  // ⚠ 本塁打は走者が打った直後から本塁へ向かうので、走者の生還は球がスタンドに入る前になる。
+  //    本塁打は打者が本塁を踏む時（いちばん後に入る点）を決勝点の時にする
+  const need = Math.max(1, scene.scoreBefore[def] - scene.scoreBefore[off] + 1);
+  const t = scene.code === '本' ? motion.scoreTimes[motion.scoreTimes.length - 1] : motion.scoreTimes[Math.min(need, motion.scoreTimes.length) - 1];
+  const side = off === 'home' ? 1 : -1;
+  const sub = WALK_OFF_SUB[scene.code] || null;
+  // 「タイムリー」「n点」の帯は外す（何で決まったかは「サヨナラ！」の上の行に出す。帯が後から出てサヨナラの文字を隠さない）
+  const marks = [...motion.marks.filter((m) => m.tone !== 'run'), { t: t + 0.25, text: 'サヨナラ！', tone: 'walkoff', sub }].sort((a, b) => a.t - b.t);
+  return { ...motion, marks, walkOff: { t, side }, duration: Math.max(motion.duration, t + WALK_OFF_HOLD) };
 }
 
 /** 紙吹雪（窓に貼る。本塁打のあと3秒ほど） */
@@ -257,16 +286,20 @@ function paintCheer(ctx, stage, spots, t) {
     if (e.kind === 'homer' && t >= e.t) power = Math.max(power, clamp01((t - e.t) / 0.4) * (1 - clamp01((t - e.t - 3.2) / 1.2)));
     if (e.kind === 'score' && t >= e.t) power = Math.max(power, 0.75 * clamp01((t - e.t) / 0.3) * (1 - clamp01((t - e.t - 1.4) / 0.9)));
   }
+  // サヨナラ（先方 Issue #28 の4段目）: 打った瞬間から客席がざわめき、決まったら最後まで総立ちで揺れる
+  const walkOff = motion.walkOff;
+  if (walkOff && t >= CONTACT) power = Math.max(power, t < walkOff.t ? 0.55 * clamp01((t - CONTACT) / 0.5) : 1);
   if (power <= 0 || !spots.length) return;
   const r = rng(stage.seed + 104729);
   const colors = [stage.off.c1, stage.off.c2, '#ffffff'];
-  const n = Math.min(spots.length, 160);
+  const big = walkOff && t >= walkOff.t ? 1.6 : 1;
+  const n = Math.min(spots.length, walkOff ? 240 : 160);
   ctx.save();
   for (let i = 0; i < n; i++) {
     const [x, y] = spots[Math.floor(r() * spots.length)];
     const phase = r() * Math.PI * 2;
     const c = colors[Math.floor(r() * colors.length)];
-    const lift = Math.abs(Math.sin(t * 9 + phase)) * 2.2 * power;
+    const lift = Math.abs(Math.sin(t * 9 + phase)) * 2.2 * power * big;
     const sway = Math.sin(t * 6 + phase) * 0.8 * power;
     ctx.globalAlpha = 0.85 * power;
     ctx.fillStyle = c;
@@ -477,19 +510,24 @@ function ribbonColors(tone, stage) {
 
 /** 大きな文字（斜めの帯が左から入る。本塁打は中央に大きく） */
 function paintMarks(ctx, stage, t) {
-  const live = stage.motion.marks.filter((m) => m.text && t >= m.t && t < m.t + (m.tone === 'homer' ? 3 : 1.5));
+  const loud = (m) => m.tone === 'homer' || m.tone === 'walkoff';
+  const live = stage.motion.marks.filter((m) => m.text && t >= m.t && t < m.t + (m.tone === 'walkoff' ? WALK_OFF_HOLD : loud(m) ? 3 : 1.5));
   if (!live.length) return;
-  const m = live[live.length - 1];
+  // サヨナラの文字は、後から出た印（アウトなど）があっても出したまま
+  const m = live.find((x) => x.tone === 'walkoff') || live[live.length - 1];
   const age = t - m.t;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (m.tone === 'homer') {
+  if (loud(m)) {
+    const walkOff = m.tone === 'walkoff';
     const pop = backOut(age / 0.35);
-    const out = 1 - clamp01((age - 2.6) / 0.4);
+    // サヨナラは決まった後の見せる長さの終わりまで出したまま（動きの終わりで止まった絵にも残す）
+    const out = walkOff ? 1 : 1 - clamp01((age - 2.6) / 0.4);
     ctx.globalAlpha = clamp01(age / 0.12) * out;
-    // ⚠ 球場全体が映る場面。上のスコアボードに重ねない
-    ctx.translate(VIEW_W / 2, VIEW_H * 0.62);
+    // ⚠ 本塁打は球場全体が映る場面。上のスコアボードに重ねない。
+    //    サヨナラは本塁に寄った場面で、下に集まる人がいるので上に出す
+    ctx.translate(VIEW_W / 2, VIEW_H * (walkOff ? 0.27 : 0.62));
     ctx.rotate(-0.05);
     ctx.scale(pop, pop);
     // 後ろの光の筋
@@ -498,8 +536,8 @@ function paintMarks(ctx, stage, t) {
     for (let i = 0; i < 12; i++) {
       const a = (i * Math.PI) / 6 + age * 0.5;
       const g = ctx.createLinearGradient(0, 0, Math.cos(a) * 190, Math.sin(a) * 190);
-      g.addColorStop(0, 'rgba(253,224,71,0.34)');
-      g.addColorStop(1, 'rgba(253,224,71,0)');
+      g.addColorStop(0, walkOff ? 'rgba(255,255,255,0.3)' : 'rgba(253,224,71,0.34)');
+      g.addColorStop(1, walkOff ? 'rgba(255,255,255,0)' : 'rgba(253,224,71,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -508,7 +546,7 @@ function paintMarks(ctx, stage, t) {
       ctx.fill();
     }
     ctx.restore();
-    ctx.font = `900 50px ${HEAD_FONT}`;
+    ctx.font = `900 ${walkOff ? 56 : 50}px ${HEAD_FONT}`;
     ctx.lineJoin = 'round';
     ctx.lineWidth = 12;
     ctx.strokeStyle = '#0b1220';
@@ -517,9 +555,10 @@ function paintMarks(ctx, stage, t) {
     ctx.strokeStyle = stage.off.c1;
     ctx.strokeText(m.text, 0, 0);
     const gold = ctx.createLinearGradient(0, -26, 0, 26);
-    gold.addColorStop(0, '#fffbeb');
-    gold.addColorStop(0.5, '#fde047');
-    gold.addColorStop(1, '#f59e0b');
+    // サヨナラは白から赤（本塁打の金と見分ける）
+    gold.addColorStop(0, walkOff ? '#ffffff' : '#fffbeb');
+    gold.addColorStop(0.5, walkOff ? '#fecaca' : '#fde047');
+    gold.addColorStop(1, walkOff ? '#ef4444' : '#f59e0b');
     ctx.fillStyle = gold;
     ctx.fillText(m.text, 0, 0);
     if (m.sub) {

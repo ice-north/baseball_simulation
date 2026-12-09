@@ -96,6 +96,8 @@ function fielderPose(motion, n, t, ball) {
     const gone = motion.events.find((e) => e.kind === 'homer');
     if (gone && t > gone.t + 0.3) return { pos, pose: { kind: 'slump', face: [0.3, 1] } };
   }
+  // サヨナラ（先方 Issue #28 の4段目）: 決まった後、止まっている野手はうなだれる
+  if (motion.walkOff && t > motion.walkOff.t + 0.4) return { pos, pose: { kind: 'slump', face: [0.3, 1] } };
   if (n === 2) {
     // 捕手: 投球まではしゃがむ。打球が出たら立つ
     const up = clamp01((t - (CONTACT + 0.15)) / 0.3);
@@ -147,6 +149,10 @@ function runnerPose(motion, r, t, ball) {
     return { pos, alpha, pose: { kind: 'slide', u: clamp01((t - r.slide[0]) / (r.slide[1] - r.slide[0])), face: d, dir: d[0] >= 0 ? 1 : -1, up: clamp01((t - r.slide[1] - 0.15) / 0.3) } };
   }
   if (r.homeAt != null && t >= r.homeAt) return { pos, alpha, pose: { kind: 'cheer', phase: (t - r.homeAt) * 10, face: [0, 1] } };
+  // サヨナラが決まったら、塁で止まった打者・走者も両手を上げる
+  // ⚠ 動きを終えた人だけ（一塁を回って戻る間の止まりで手を上げない）
+  if (motion.walkOff && t >= motion.walkOff.t + 0.2 && r.outAt == null && t >= r.track[r.track.length - 1][0])
+    return { pos, alpha, pose: { kind: 'cheer', phase: (t - motion.walkOff.t) * 10 + r.start, face: [0, 1] } };
   if (r.outAt != null && t >= r.outAt + 0.3 && v.speed < 2) return { pos, alpha, pose: { kind: 'slump', face: face || [0, 1] } };
   const jog = motion.code === '本' || motion.code === '四' || motion.code === '死';
   if (v.speed > 0.9) return { pos, alpha, pose: { kind: jog ? 'trot' : 'run', phase: t * (jog ? 11 : 14) + r.start, face } };
@@ -236,10 +242,15 @@ export function actorsAt(motion, t, info = {}) {
   // 本塁打の出迎え（先方 Issue #28 の4段目）: 球がスタンドに入ったらベンチから3人が本塁のそばへ出て、
   // 打者が本塁を踏むところで両手を上げて迎える（ハイタッチ）
   for (const g of greetersAt(motion, t, info)) out.push(g);
+  // サヨナラ: ベンチから全員が飛び出して、ベンチ前（本塁のそば）に集まる
+  for (const g of mobAt(motion, t)) out.push(g);
   // 次の打者（自軍のベンチの前で素振り）
   if (motion.batter) {
     const side = info.offenseHome ? 1 : -1;
-    out.push({ key: 'deck', pos: [side * 11, -6.5], kit: 'off', role: 'runner', pose: { kind: 'deck', phase: t * 1.4, face: [-side * 0.5, -0.8] }, alpha: 1 });
+    // サヨナラが決まったら、次の打者も素振りをやめて両手を上げる
+    const won = motion.walkOff && t >= motion.walkOff.t + 0.3;
+    const pose = won ? { kind: 'cheer', phase: t * 10, face: [-side * 0.6, 0.6] } : { kind: 'deck', phase: t * 1.4, face: [-side * 0.5, -0.8] };
+    out.push({ key: 'deck', pos: [side * 11, -6.5], kit: 'off', role: 'runner', pose, alpha: 1 });
   }
   return out;
 }
@@ -262,7 +273,8 @@ const GREET_WALK = 2.2;
  */
 export function greetersAt(motion, t, info = {}) {
   const homer = motion.code === '本' ? motion.events.find((e) => e.kind === 'homer') : null;
-  if (!homer) return [];
+  // ⚠ サヨナラの本塁打は、ベンチの全員が出てくる（`mobAt`）。3人の出迎えは出さない
+  if (!homer || motion.walkOff) return [];
   const t0 = homer.t + 0.5;
   if (t < t0) return [];
   const batter = motion.runners.find((r) => r.start === 0);
@@ -285,6 +297,49 @@ export function greetersAt(motion, t, info = {}) {
           ? { kind: 'cheer', phase: t * 9 + i, face: screenDir(pos, BASES[0]) }
           : { kind: 'stand', face: screenDir(pos, BASES[0]), phase: t * 2 + i },
       alpha: clamp01((t - t0 - i * 0.12) / 0.3),
+    };
+  });
+}
+
+/** サヨナラでベンチから出てくる人の数・集まる所（本塁の自軍のベンチ側） */
+export const MOB = 8;
+/** 集まる輪の中心（`side` は自軍のベンチの側。本拠地は +1） */
+export const mobCenter = (side) => [side * 2.8, -2.3];
+const mobSpots = (side) => {
+  const [cx, cy] = mobCenter(side);
+  return Array.from({ length: MOB }, (_, i) => {
+    const a = (i / MOB) * Math.PI * 2 + 0.3;
+    const r = 1.1 + (i % 2) * 0.5;
+    return {
+      // ⚠ 次の打者（[±11, −6.5]）より本塁寄りから出る
+      from: [side * (8.4 + (i % 4) * 0.8), -4.3 - Math.floor(i / 4) * 0.9],
+      to: [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.6],
+    };
+  });
+};
+/** ベンチから輪まで走る時間（秒） */
+const MOB_RUN = 1.1;
+
+/**
+ * サヨナラで集まる人（`actorsAt` が足す。`motion.walkOff` は `motionPaint.js` の `withWalkOff` が付ける）。
+ * 決勝点が入る少し前（本塁打は打者が本塁を踏む前に間に合うよう早め）にベンチを飛び出し、走って輪に集まり、
+ * あとは最後まで両手を上げて跳ねる
+ */
+export function mobAt(motion, t) {
+  const w = motion.walkOff;
+  if (!w) return [];
+  const t0 = w.t - (motion.code === '本' ? 1.3 : 0.2);
+  if (t < t0) return [];
+  return mobSpots(w.side).map(({ from, to }, i) => {
+    const u = clamp01((t - t0 - i * 0.07) / MOB_RUN);
+    const pos = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u];
+    return {
+      key: `w${i}`,
+      pos,
+      kit: 'off',
+      role: 'runner',
+      pose: u < 1 ? { kind: 'run', phase: t * 14 + i, face: screenDir(from, to) } : { kind: 'cheer', phase: t * 11 + i * 0.9, face: screenDir(pos, mobCenter(w.side)) },
+      alpha: clamp01((t - t0 - i * 0.07) / 0.25),
     };
   });
 }

@@ -17,8 +17,8 @@ import { liveScenes } from '../../src/online/look/playByPlay.js';
 import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M, figureM } from '../../src/online/look/motionCamera.js';
 import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
-import { actorsAt, batterBoxOf, greetersAt, GREETERS } from '../../src/online/look/motionPose.js';
-import { makeStage, withHomerCaption, CONFETTI } from '../../src/online/look/motionPaint.js';
+import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB } from '../../src/online/look/motionPose.js';
+import { makeStage, withHomerCaption, withWalkOff, WALK_OFF_HOLD, CONFETTI } from '../../src/online/look/motionPaint.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
@@ -619,6 +619,86 @@ let greeted = 0;
   assert.equal(makeStage({ scene: single, before: 0, home: { c1: '#123456', c2: '#abcdef' }, away: { c1: '#654321', c2: '#fedcba' }, names: {} }).confetti.length, 0, '本塁打でないのに紙吹雪');
 }
 
+// ⑧ サヨナラの演出（Issue #28 の4段目）: 決勝点の時に印が付く・ベンチから全員が出てベンチ前に集まる（窓の中）・
+//    野手はうなだれる・「サヨナラ！」の大きな文字・決まった後も見せる。サヨナラでない場面には何も足さない
+let walkOffs = 0;
+const looks = { home: { c1: '#123456', c2: '#abcdef' }, away: { c1: '#654321', c2: '#fedcba' }, names: { home: 'H', away: 'A' } };
+const checkWalkOff = (scene, before, where) => {
+  const m = withWalkOff(motionOf(scene, before), scene);
+  const w = m.walkOff;
+  assert.ok(w && Number.isFinite(w.t) && w.side === (scene.offense === 'home' ? 1 : -1), `サヨナラの印が無い: ${where}`);
+  assert.ok(m.scoreTimes.includes(w.t), `決勝点の時が点の入る時と合わない: ${where}`);
+  assert.ok(m.duration >= w.t + WALK_OFF_HOLD - 1e-9, `決まった後を見せる長さが足りない: ${where}`);
+  const mark = m.marks.find((x) => x.tone === 'walkoff');
+  assert.ok(mark?.text === 'サヨナラ！' && mark.t > w.t, `「サヨナラ！」の文字が無い: ${where}`);
+  assert.ok(!m.marks.some((x) => x.tone === 'run'), `サヨナラにタイムリーの帯も出る: ${where}`);
+  const homer = m.events.find((e) => e.kind === 'homer');
+  if (homer) {
+    assert.ok(w.t > homer.t + 2.6, `サヨナラの本塁打で、球が入る所を映し終える前に決まる: ${where}`);
+    assert.equal(w.t, m.runners.find((r) => r.start === 0)?.homeAt, `サヨナラの本塁打の決勝点が打者の生還でない: ${where}`);
+  }
+  assert.equal(mobAt(m, w.t - 1.5).length, 0, `決まる前から集まっている: ${where}`);
+  assert.equal(greetersAt(m, m.duration, { offenseHome: true }).length, 0, `サヨナラで本塁打の出迎えも出る: ${where}`);
+  const track = cameraTrack(m);
+  const center = mobCenter(w.side);
+  for (const t of [w.t + 1.6, m.duration]) {
+    const mob = mobAt(m, t);
+    assert.equal(mob.length, MOB, `集まる人が ${mob.length} 人: ${where}`);
+    const cam = cameraAt(track, t);
+    for (const g of mob) {
+      assert.equal(g.pose.kind, 'cheer', `集まった人が手を上げていない（${g.pose.kind}）: ${where}`);
+      assert.ok(Math.hypot(g.pos[0] - center[0], g.pos[1] - center[1]) < 2.2, `輪から離れている ${g.pos}: ${where}`);
+      assert.ok(ballInView(cam, [g.pos[0], g.pos[1], 0]) && ballInView(cam, [g.pos[0], g.pos[1], figureM(g.pos[1])]), `集まる人が窓の外 ${g.pos}: ${where}`);
+      const body = skeleton(g.pose);
+      for (const key of ['hip', 'sh', 'head', 'handA', 'handB']) assert.ok(body[key].every(Number.isFinite), `集まる人の姿勢が数でない ${key}`);
+    }
+    const actors = actorsAt(m, t, { offenseHome: scene.offense === 'home' });
+    assert.equal(actors.filter((a) => a.key.startsWith('w')).length, MOB, 'actorsAt に集まる人が入っていない');
+  }
+  // 止まった野手はうなだれる
+  const end = actorsAt(m, m.duration, { offenseHome: scene.offense === 'home' }).filter((a) => a.role !== 'runner' && a.role !== 'coach' && a.kit !== 'ump' && a.kit !== 'off');
+  assert.ok(end.some((a) => a.pose.kind === 'slump'), `決まった後に野手がうなだれない: ${where}`);
+  const stage = makeStage({ scene, before, ...looks });
+  assert.equal(stage.confetti.length, CONFETTI, `サヨナラの紙吹雪: ${where}`);
+  assert.ok(stage.length >= stage.lead + w.t + WALK_OFF_HOLD - 1e-9, `流す長さにサヨナラの後が入っていない: ${where}`);
+  walkOffs++;
+};
+{
+  const base = { inning: 9, half: 'b', offense: 'home', team: 'H', batter: { id: 1, name: 'x' }, outsBefore: 1, outs: 1, batterBats: 'R', pitcherThrows: 'R' };
+  const cases = [
+    ['単打で三塁から', { code: '安', runs: 1, basesAfter: 1, scoreBefore: { away: 2, home: 2 }, score: { away: 2, home: 3 }, batted: { pos: 8, dir: 4, dist: 66, la: 12 } }, 4],
+    ['二塁打で2点（1点差から）', { code: '二', runs: 2, basesAfter: 2, scoreBefore: { away: 3, home: 2 }, score: { away: 3, home: 4 }, batted: { pos: 7, dir: -30, dist: 88, la: 18 } }, 3],
+    ['押し出し', { code: '四', runs: 1, basesAfter: 7, scoreBefore: { away: 1, home: 1 }, score: { away: 1, home: 2 }, batted: null }, 7],
+    ['2ランの本塁打（1点差から）', { code: '本', runs: 2, basesAfter: 0, scoreBefore: { away: 3, home: 2 }, score: { away: 3, home: 4 }, batted: { pos: 8, dir: 10, dist: 128, la: 30 } }, 1],
+    ['延長12回のスクイズ', { code: '犠', inning: 12, runs: 1, outs: 2, basesAfter: 0, scoreBefore: { away: 5, home: 5 }, score: { away: 5, home: 6 }, batted: null }, 4],
+    ['同点で三塁走者ありの2ラン', { code: '本', runs: 2, basesAfter: 0, scoreBefore: { away: 2, home: 2 }, score: { away: 2, home: 4 }, batted: { pos: 8, dir: 0, dist: 128, la: 30 } }, 4],
+    ['同点の満塁本塁打', { code: '本', runs: 4, basesAfter: 0, scoreBefore: { away: 2, home: 2 }, score: { away: 2, home: 6 }, batted: { pos: 8, dir: 0, dist: 128, la: 30 } }, 7],
+    ['同点で二塁打2点', { code: '二', runs: 2, basesAfter: 2, scoreBefore: { away: 2, home: 2 }, score: { away: 2, home: 4 }, batted: { pos: 7, dir: -30, dist: 88, la: 18 } }, 6],
+  ];
+  for (const [name, row, before] of cases) checkWalkOff({ ...base, ...row }, before, name);
+  // サヨナラでない場面（表・8回・同点に追いついただけ）は何も足さない
+  const single = { ...base, code: '安', runs: 1, basesAfter: 1, batted: { pos: 8, dir: 4, dist: 66, la: 12 } };
+  for (const [name, row] of [
+    ['9回表', { half: 't', offense: 'away', scoreBefore: { away: 2, home: 2 }, score: { away: 3, home: 2 } }],
+    ['8回裏', { inning: 8, scoreBefore: { away: 2, home: 2 }, score: { away: 2, home: 3 } }],
+    ['同点止まり', { scoreBefore: { away: 3, home: 2 }, score: { away: 3, home: 3 } }],
+  ]) {
+    const scene = { ...single, ...row };
+    const m = motionOf(scene, 4);
+    assert.equal(withWalkOff(m, scene), m, `サヨナラでないのに印が付く: ${name}`);
+    assert.equal(mobAt(m, m.duration).length, 0, `サヨナラでないのに集まる: ${name}`);
+  }
+  // 本物の試合のサヨナラも同じに
+  for (const game of games) {
+    const list = liveScenes(game);
+    list.forEach((scene, i) => {
+      if (scene.half !== 'b' || scene.inning < 9 || !scene.runs) return;
+      const m = withWalkOff(motionOf(scene, basesBeforeOf(list, i)), scene);
+      if (m.walkOff) checkWalkOff(scene, basesBeforeOf(list, i), `${game.date} ${game.away}-${game.home} ${scene.inning}${scene.half} ${scene.code}`);
+    });
+  }
+}
+
 console.log(
-  `online-motion-check PASS（本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );
