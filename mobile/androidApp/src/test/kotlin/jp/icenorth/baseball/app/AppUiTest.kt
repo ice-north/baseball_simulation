@@ -452,9 +452,9 @@ class AppUiTest {
         rule.onNodeWithTag("tab-Games").performClick()
         rule.waitUntil(10_000) {
             shadowOf(Looper.getMainLooper()).idle()
-            rule.onAllNodesWithText("5/3").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("第33ターン").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("5/3").performScrollTo().performClick()
+        rule.onNodeWithText("第33ターン").performScrollTo().performClick()
         rule.waitUntil(10_000) {
             shadowOf(Looper.getMainLooper()).idle()
             rule.onAllNodesWithTag("game-charts-toggle").fetchSemanticsNodes().isNotEmpty()

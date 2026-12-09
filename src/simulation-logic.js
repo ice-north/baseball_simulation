@@ -546,6 +546,8 @@ const locAxis = (v) => Math.max(-1, Math.min(1, v - 2));
 const HEAVY_BALL_EV_MULT = 0.97;
 const HEAVY_BALL_ANGLE = -4;
 
+const C_DIR_DEG = 14;
+
 export const calculateBattedBallPhysics = (batter, pitcher, pitch, physicsResult, pitchLoc = null, lastPitch = null) => {
   const { meetQuality } = physicsResult;
   const heavy = !!pitcher.heavyBall && HEAVY_BALL_TYPES.has(pitch.type);
@@ -615,8 +617,9 @@ export const calculateBattedBallPhysics = (batter, pitcher, pitch, physicsResult
   const pullTendency = ((batter.power || 50) - (batter.meet || 50)) * -0.12 * batSide;
   // 内角は引っ張り、外角は流し打ち（引っ張り＝右打者は負・左打者は正）
   const locPullAdj = -locCol * LOC_PULL_DEG * batSide;
-  // C型（方向決定型）: 引っ張ると決めていれば引っ張り方向へ寄る（batterType.js）
-  const dirBiasAdj = -(batter.dirBias || 0) * 9 * batSide;
+  // C型（方向決定型）: 引っ張ると決めていれば引っ張り方向へ寄る（batterType.js）。
+  // ⚠ 9度では流し型の C 型がリーグ平均より流さなかった（C 型はパワー寄りの補正で引っ張りに寄るため。2026-12-09 に 14 度へ）
+  const dirBiasAdj = -(batter.dirBias || 0) * C_DIR_DEG * batSide;
   // 打球方向は**ベル型**にする。以前は ±45度の一様分布だったため、
   // フライの半分が両翼寄り（フェンスが100mと短い側）へ飛んでいた。
   // 実測: |方向| の中央値 25.0度 → 実データは約15度。これが本塁打が
