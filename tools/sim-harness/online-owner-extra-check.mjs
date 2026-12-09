@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ownerRecords } from '../../server/ownerRecords.mjs';
 import { seasonReview, nearMilestones } from '../../server/seasonReview.mjs';
-import { strategyStats, strategyMark } from '../../src/online/strategyStats.js';
+import { strategyStats, strategyMark, strategyNote } from '../../src/online/strategyStats.js';
 import { CITY_PREFS, localPlayers, alumniPairs, tiesArticles } from '../../src/online/hometown.js';
 import { soloSeasonEnd, slimHonors, isSoloRookie } from '../../src/season/soloChronicle.js';
 import { diagnoseTeam, DIAGNOSIS_MIN_GAMES, DIAGNOSIS_MAX_ITEMS } from '../../src/online/teamDiagnosis.js';
@@ -232,6 +232,42 @@ import { diagnoseTeam, DIAGNOSIS_MIN_GAMES, DIAGNOSIS_MAX_ITEMS } from '../../sr
   assert.equal(batting.rows[0].avg, '.250', '攻めの方針は自球団の打率（15/60）');
   assert.equal(batting.rows[0].cells.length, batting.columns.length);
   assert.equal(strategyStats({ 3: games[3] }, 'X'), null, '印のある試合が無ければ出さない');
+  // 確かさ（Issue #30 の B）: 1試合の得失点差と幅。2試合未満は幅を出さない
+  assert.equal(shift.diff, '+3.00', '1試合だけなら幅を出さない');
+  assert.equal(def.columns.length, def.rows[0].cells.length);
+  assert.match(def.note, /「標準」で戦った試合がまだ1試合で、比べられません/);
+  assert.match(batting.note, /ずっと「バランス」/);
+  // 差が幅より大きい・小さい
+  const many = (n, plan) => {
+    const out = {};
+    for (let i = 0; i < n; i++) {
+      const [mark, us, them] = plan(i);
+      out[`m${i}`] = { home: 'X', away: 'Y', homeScore: us, awayScore: them, strategy: { X: mark, Y: {} }, teams: { X: [bat(30, 8)], Y: [bat(30, 8)] } };
+    }
+    return out;
+  };
+  // 前進守備はいつも3点ほど勝ち、標準はいつも1点ほど負ける（ぶれ小）→ はっきりした差
+  const clear = strategyStats(many(40, (i) => (i % 2 ? [{ defense: 'infield_in' }, 4 + (i % 3 === 0), 1] : [{}, 2, 3 + (i % 3 === 0)])), 'X');
+  const cd = clear.fields.find((f) => f.key === 'defense');
+  assert.match(cd.note, /「前進守備」（20試合）は「標準」（20試合）より1試合の得失点差が\+[0-9.]+。ぶれ（±[0-9.]+）より大きな差です/, cd.note);
+  assert.ok(cd.rows.every((r) => !('diffVar' in r)), '分散をビューに載せない');
+  // 少ない試合では比べない・ぶれ0でも矛盾した文を出さない
+  const few = strategyStats(many(12, (i) => [i < 9 ? {} : { defense: 'shift' }, 3, 1]), 'X');
+  assert.match(few.fields.find((f) => f.key === 'defense').note, /「守備シフト」はまだ3試合で、比べられません/);
+  assert.match(cd.rows.find((r) => r.value === 'infield_in').diff, /^\+[0-9.]+ ±[0-9.]+$/);
+  // 同じくらいでぶれが大きい → まだはっきりしない
+  const fuzzy = strategyStats(many(20, (i) => [i % 2 ? { defense: 'shift' } : {}, [9, 0, 5, 1, 7, 2][Math.floor(i / 2) % 6], [0, 8, 2, 6, 1, 6][Math.floor(i / 2) % 6] + (i % 4 === 1)]), 'X');
+  assert.match(fuzzy.fields.find((f) => f.key === 'defense').note, /まだはっきりしません（(この方針をあと\d+試合ほど続けると、はっきりしそうです|差が小さく、今季のうちにははっきりしそうにありません)）/);
+  // あと何試合: その方針だけを足して幅を越える数（標準の側のぶれが差より大きければ、はっきりしない）
+  assert.match(strategyNote('defense', [
+    { value: 'normal', label: '標準', games: 40, diffMean: 0, diffVar: 4 },
+    { value: 'shift', label: '守備シフト', games: 10, diffMean: 1, diffVar: 4 },
+  ], 80), /あと(\d+)試合ほど続けると/);
+  assert.match(strategyNote('defense', [
+    { value: 'normal', label: '標準', games: 10, diffMean: 0, diffVar: 16 },
+    { value: 'shift', label: '守備シフト', games: 10, diffMean: 0.5, diffVar: 4 },
+  ], 80), /今季のうちにははっきりしそうにありません/);
+  console.log(`作戦別成績の確かさ: ${cd.note}`);
   console.log(`作戦別成績: ${def.rows.map((r) => `${r.label} ${r.record} 被打率${r.avg}`).join(' / ')}`);
 }
 // ---------- C3 ----------

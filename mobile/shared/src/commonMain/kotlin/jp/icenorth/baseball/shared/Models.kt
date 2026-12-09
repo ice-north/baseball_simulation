@@ -410,6 +410,8 @@ data class StrategyStatField(
     val side: String = "",
     val columns: List<String> = emptyList(),
     val rows: List<StrategyStatRow> = emptyList(),
+    /** 確かさのひとこと（標準の方針との得失点差がぶれより大きいか。src/online/strategyStats.js の strategyNote）。古いサーバーは空 */
+    val note: String = "",
 )
 
 @Serializable

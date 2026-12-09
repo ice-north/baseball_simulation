@@ -82,7 +82,7 @@
   - `teamName`・`teamLabels`・`currentDate`（`month`・`day`）・`recentGames`（`home`・`away`・`homeScore`・`awayScore`・`lineScore`）・`nextGames`（`home`・`away`）・`teamLeagues`・`standings`・`phase.label`。
 - 今季総括号・作戦別成績・縁・球団の顔で読むビューの項目。どれも古いサーバーには無く、無ければ出さない（版は上げていない）。名前を変えると黙って出なくなる:
   - `seasonReview`（`server/seasonReview.mjs`）の `year`・`headline`・`lead`・`articles[]`（`kicker`・`title`・`body`）。
-  - `strategyStats`（`src/online/strategyStats.js`）の `games`・`fields[]`（`key`・`label`・`side`・`columns`・`rows[]` の `value`・`label`・`games`・`cells`）。
+  - `strategyStats`（`src/online/strategyStats.js`）の `games`・`fields[]`（`key`・`label`・`side`・`columns`・`rows[]` の `value`・`label`・`games`・`cells`・確かさのひとこと `note`）。
   - `ties[]`（地元・同窓の縁の記事。`kicker`・`title`・`body`）。
   - 球団の窓口（`team`）の `chronicle.face`（`server/teamFace.mjs`）の `captain`・`captains[]`（`id`・`name`・`number`・`year`）・`retiredNumbers[]`（`number`・`name`・`year`・`position`）・`tenure[]`（`id`・`name`・`number`・`years`・`homegrown`）。主将・永久欠番を決める命令 `teamFace`（`{ captain }`・`{ retire: { name, year } }`・`{ unretire }`）は PC の球団史からだけ送り、アプリは表示だけ。
 - 裏の確認でトークンの更新を断られた（400 / 401）ら、ログアウトはせず、アプリでログインし直す（または画面が更新できる）まで裏の確認を休む（`SessionStore.authBroken`）。更新は画面と同じ鍵を持って行い、裏の確認が待つのは20秒まで（`ResultWorker.REFRESH_TIMEOUT_MS`）。待つのをやめても更新の通信は取り消さず、答えが遅れて届いたらそれも残す（サーバーはもう更新トークンを入れ替えているため）。その間も鍵は持ったままで、画面は期限が近いときだけ鍵を待つ。更新したログイン情報は書き終わるまで待って残す（`SessionStore.commitAuth`。更新トークンは1回きり）。端末の設定で通知を切られている間も読まない。

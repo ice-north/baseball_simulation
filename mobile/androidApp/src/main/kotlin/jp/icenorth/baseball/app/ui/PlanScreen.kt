@@ -939,7 +939,7 @@ private fun TacticsEditor(view: LeagueView, draft: PlanDraft, edit: Edit) {
             val stats = view.strategyStats
             if (stats == null || stats.fields.isEmpty()) Muted("まだありません。方針を敷いて試合をすると、方針ごとの勝敗・得点・打率がここにたまります。")
             else {
-                Muted("今季${stats.games}試合。攻めの方針は自球団の打撃、守りの方針は相手の打撃の数字です。")
+                Muted("今季${stats.games}試合。攻めの方針は自球団の打撃、守りの方針は相手の打撃の数字です。得失点差の「±」はぶれの幅で、差がこれより小さいうちは、方針の違いか運かはまだ分かりません。")
                 stats.fields.forEach { f -> StrategyStatTable(f) }
             }
         }
@@ -961,6 +961,7 @@ private fun StrategyStatTable(f: StrategyStatField) {
             }
         }
     }
+    if (f.note.isNotEmpty()) Muted(f.note)
 }
 
 /** スタメンの説明（画面には出さず ⓘ に詰める。いしだ指定） */

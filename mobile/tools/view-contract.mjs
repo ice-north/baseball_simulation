@@ -73,6 +73,7 @@ export const VIEW_CONTRACT = {
     { path: 'lastOffseason.departed', when: 'offseason', why: '年度更新の結果の通知' },
     // 今季総括号・作戦別成績・縁
     { path: 'strategyStats.fields[].rows[].cells', when: 'late', why: '作戦別成績の表' },
+    { path: 'strategyStats.fields[].note', when: 'late', why: '作戦別成績の確かさのひとこと' },
     { path: 'ties', live: true, why: '地元・同窓の縁の記事' },
     // 年間表彰・プロのその後・年齢構成・はじめての1週間
     { path: 'chronicle.honors.titles[].line', when: 'offseason', why: '年間表彰の行（Chronicle.kt の honorRows）' },

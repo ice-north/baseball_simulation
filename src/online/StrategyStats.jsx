@@ -15,7 +15,7 @@ export default function StrategyStats({ stats, compact = false }) {
   return (
     <div className={`online-strategy-stats${compact ? ' is-compact' : ''}`}>
       <p className="online-muted">
-        今季{stats.games}試合。攻めの方針は自球団の打撃、守りの方針は相手の打撃の数字です。
+        今季{stats.games}試合。攻めの方針は自球団の打撃、守りの方針は相手の打撃の数字です。得失点差の「±」はぶれの幅で、差がこれより小さいうちは、方針の違いか運かはまだ分かりません。
       </p>
       {stats.fields.map((f) => (
         <div key={f.key} className="online-table-wrap">
@@ -40,6 +40,7 @@ export default function StrategyStats({ stats, compact = false }) {
               ))}
             </tbody>
           </table>
+          {f.note && <p className="online-muted online-strategy-note">{f.note}</p>}
         </div>
       ))}
     </div>

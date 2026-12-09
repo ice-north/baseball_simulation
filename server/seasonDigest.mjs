@@ -28,8 +28,9 @@ import { recentGameDetail } from './recentGames.mjs';
  *    `strategyStats`・`teamSplitsOf`・`recentGameDetail`）の答えが変わる直しをしたときも上げる**。
  *    上げないと、次に試合を足すまで前の答えが軽い読みのビューに出る（監査25 判断1）。
  * 2: 日程の済んだ試合の印（`stamp`）を足した（監査25 判断1）
+ * 3: 作戦別成績に得失点差の確かさ（列 `diff` とひとこと `note`）を足した（先方 Issue #30 の B）
  */
-export const SEASON_DIGEST_VERSION = 2;
+export const SEASON_DIGEST_VERSION = 3;
 /** 直近の試合の細目を持っておく数（球団ごと。ホームの「直近」は5試合） */
 const RECENT_KEEP = 8;
 
