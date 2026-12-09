@@ -94,6 +94,16 @@ export function poisAt(motion, t) {
   }
   const live = t < motion.settle + 0.3;
   const ball = sample(motion.ball, t);
+  // サヨナラ（先方 Issue #28 の4段目）: 決勝点が入ったら、本塁とベンチ前に集まる人へ寄る
+  // （`motion.walkOff` は `motionPaint.js` の `withWalkOff`。集まる所は `motionPose.js` の `mobCenter` と同じ辺り）
+  const walkOff = motion.walkOff;
+  if (walkOff && t >= walkOff.t + 0.3) {
+    person(0, 0);
+    person(walkOff.side * 2.8, -3.6);
+    person(walkOff.side * 6, -2);
+    person(-walkOff.side * 1.5, 1);
+    return { pts, ball: null };
+  }
   const homer = motion.events.find((e) => e.kind === 'homer');
   if (homer && t >= homer.t) {
     // 本塁打: 入った所と夜空（花火）をしばらく映し、あとは塁を回る走者へ寄る

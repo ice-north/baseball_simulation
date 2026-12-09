@@ -178,7 +178,8 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       const last = motion.marks[motion.marks.length - 1];
       // ⚠ リプレイも流さない（同じ絵になるので、すぐ終わったことにする）
       // still: 止めた1枚には紙吹雪を描かない（舞う物が宙で止まって見える）
-      paint((replay ? 0 : stage.lead || 0) + (last ? Math.min(motion.duration, last.t + 0.6) : motion.duration), true);
+      // サヨナラは集まり終えた所（動きの最後）
+      paint((replay ? 0 : stage.lead || 0) + (last && !motion.walkOff ? Math.min(motion.duration, last.t + 0.6) : motion.duration), true);
       finish();
       return undefined;
     }
