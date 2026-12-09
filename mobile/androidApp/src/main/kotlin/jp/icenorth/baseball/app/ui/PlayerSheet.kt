@@ -63,6 +63,9 @@ import jp.icenorth.baseball.shared.formatStat
 import jp.icenorth.baseball.shared.int
 import jp.icenorth.baseball.shared.list
 import jp.icenorth.baseball.shared.localPeriods
+import jp.icenorth.baseball.shared.SLOT_NOTE
+import jp.icenorth.baseball.shared.SlotLines
+import jp.icenorth.baseball.shared.slotLinesOf
 import jp.icenorth.baseball.shared.num
 import jp.icenorth.baseball.shared.obj
 import jp.icenorth.baseball.shared.overviewGroup
@@ -294,6 +297,8 @@ private fun PlayerDetail(model: AppViewModel, p: JsonObject) {
                             }
                         }
                     }
+                    // 打順・守備位置ごとの試合数（Web 版の選手の詳細と同じ2行。記録の無い年・古いサーバーでは出さない）
+                    slotLinesOf(period.at("slots"))?.let { SlotSection(it) }
                     batteryOf(period)?.let { BatterySection(it) }
                     period.at("source").str()?.let { Muted(it) }
                 }
@@ -316,6 +321,20 @@ private fun SheetHeading(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun SheetSubHeading(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = modifier)
+}
+
+/** 打順・守備位置ごとの試合数（Web 版の選手の詳細の `SlotLines` と同じ2行。文は src/online/playerInfo.js の `slotLinesOf` の写し） */
+@Composable
+private fun SlotSection(lines: SlotLines) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp).testTag("player-slot-lines"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        listOfNotNull(lines.order?.let { "打順" to it }, lines.pos?.let { "守備" to it }).forEach { (label, text) ->
+            Row {
+                Text("$label ", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.alignByBaseline())
+                Text(text, fontSize = 13.sp, modifier = Modifier.alignByBaseline().weight(1f))
+            }
+        }
+        Text(SLOT_NOTE, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /**

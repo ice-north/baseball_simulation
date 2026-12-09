@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import { TeamMark } from './look/Art.jsx';
 import { teamLook } from './look/teamLook.js';
 import { teamShort } from './gameText.js';
-import { trendLines, dayRows, dayText, pickedDay } from './standingsTrend.js';
-import { gapText } from './standingsGap.js';
+import { trendLines, dayRows, dayText, pickedDay, gapText } from './standingsGap.js';
 
 // ============================================================
 // 順位の推移（先方 Issue #26 の5）。順位表の部ごとの下に、押して開く折れ線を出す。
-// 計算は `standingsTrend.js`（順位はサーバーが今の順位表と同じ関数で決めたもの）。ここは描くだけ。
+// 計算は `standingsGap.js`（順位はサーバーが今の順位表と同じ関数で決めたもの）。ここは描くだけ。
 // ⚠ 押して開く（順位表の高さを動かさない。スマホ 320px でも横にはみ出さない viewBox で縮める）。
 // ============================================================
 

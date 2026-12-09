@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -407,6 +410,82 @@ class AppUiTest {
             model.openPlayer != null
         }
         rule.runOnIdle { assertNull(model.openingPlayer) }
+    }
+
+    @Test fun playerSheetShowsGamesByBattingOrderAndPosition() {
+        // 先方 Issue #29 の2: 選手の期間の `slots` から、Web 版と同じ「打順」「守備」の2行
+        val period = """{"id":"current","label":"今季","seasonStats":{"batting":{"plateAppearances":12}},"slots":{"order":{"1":3,"2":1},"pos":{"third":3,"dh":1}}}"""
+        open(""""roster":[],"standings":[{"team":"team","wins":2},{"team":"rival","wins":1}]""") { action ->
+            if (action == "team") """{"revision":1,"teamName":"rival","roster":[{"id":7,"name":"相手の三塁手","position":"third","periods":[$period]}]}""" else null
+        }
+        rule.runOnIdle { model.openPlayerOf("rival", 7, "相手の三塁手") }
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            model.openPlayer != null
+        }
+        rule.onNodeWithTag("player-slot-lines", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("1番 3試合・2番 1試合", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("三塁 3試合・指名打者 1試合", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun standingsShowTheTrendWhenOpened() {
+        // 先方 Issue #29 の3: 順位表の部の下に、押して開く順位の推移（その日の順位とゲーム差の一覧つき）
+        val trend = """{"A":{"days":[403,404],"teams":{"team":{"r":[2,1],"w":[0,2],"l":[1,1]},"rival":{"r":[1,2],"w":[1,1],"l":[0,2]}}}}"""
+        open(""""roster":[],"teamLeagues":{"team":"A","rival":"A"},"standings":[{"team":"team","wins":2,"losses":1},{"team":"rival","wins":1,"losses":2}],"standingsTrend":$trend""")
+        rule.onNodeWithTag("tab-Games").performClick()
+        rule.onNodeWithTag("chip-standings").performClick()
+        rule.onNodeWithTag("standings-trend-chart").assertDoesNotExist()
+        rule.onNodeWithTag("standings-trend-toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("standings-trend-chart").assertExists()
+        rule.onNodeWithText("4/4の順位（いま）", substring = true).assertExists()
+        rule.onNodeWithText("2勝1敗　差—").assertExists()
+        rule.onNodeWithText("1勝2敗　差1.0").assertExists()
+    }
+
+    @Test fun gameDetailOpensThePlateGridAndSprayChart() {
+        // 先方 Issue #29 の4: 試合の詳細の下に、押して開く「打席ごとの結果のマス目」と「この試合の打球図」
+        val list = """{"year":1,"count":1,"games":[{"gameId":3,"date":{"month":5,"day":3},"home":"team","away":"other","homeScore":2,"awayScore":0}]}"""
+        val game = """{"gameId":3,"date":{"month":5,"day":3},"home":"team","away":"other","homeScore":2,"awayScore":0,
+            "teams":{"other":[{"name":"相手の一番","battingOrder":1}],"team":[{"name":"うちの一番","battingOrder":1}]},
+            "plays":{"1t":[[0,"振",0,1,0]],"1b":[[0,"本",2,0,0,8,3.2,131,31,"1-1"]]}}"""
+        open(""""roster":[],"seasonYears":[1],"year":1""", answer = { action -> when (action) { "games" -> list; "game" -> game; else -> null } })
+        rule.onNodeWithTag("tab-Games").performClick()
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.onAllNodesWithText("5/3").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("5/3").performScrollTo().performClick()
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.onAllNodesWithTag("game-charts-toggle").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag("game-charts-toggle").performScrollTo().performClick()
+        // 自球団（後攻）のマス目から。本塁打で2点のマス
+        rule.onNodeWithTag("plate-grid").assertExists()
+        rule.onNodeWithContentDescription("1打席目 1回 ホームラン（2点）").assertExists()
+        rule.onNodeWithTag("game-spray").assertExists()
+        rule.onNodeWithText("点を押すと打者と結果が出ます。").assertExists()
+    }
+
+    @Test fun freeAgentsCanBeClaimedFromTheProcedures() {
+        // 先方 Issue #29 の1: 公式戦の間、手続きの「現在の手続き」に自由契約の選手。申し込むと freeAgentClaim を送る。自分で解雇した選手は押せず、理由が出る
+        val fa = """{"claim":null,"weekUsed":false,"rosterFull":false,"blocked":false,"players":[""" +
+            """{"id":31,"name":"元プロの投手","position":"pitcher","age":29,"yearsFree":1},""" +
+            """{"id":32,"name":"出した野手","position":"short","age":27,"yearsFree":1,"ownRelease":true}]}"""
+        open(""""roster":[],"stage":{"key":"season"},"freeAgents":$fa""")
+        rule.onNodeWithTag("tab-Procedures").performClick()
+        rule.onNodeWithTag("free-agents").performScrollTo().assertExists()
+        rule.onNodeWithText("自分で解雇した選手は、その年は獲れません").performScrollTo().assertExists()
+        rule.onAllNodesWithText("申し込む").assertCountEquals(2)
+        // 並びは点の順なので、押せる方（自分で解雇していない投手）を押す
+        rule.onNode(hasText("申し込む") and isEnabled()).performScrollTo().performClick()
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            commands.isNotEmpty()
+        }
+        val sent = commands.single()
+        assertTrue(sent, sent.contains("\"type\":\"freeAgentClaim\""))
+        assertTrue(sent, sent.contains("\"playerId\":31"))
     }
 
     @Test fun situationTipsCanBeReadAgainFromTheMenu() {

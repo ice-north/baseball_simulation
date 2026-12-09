@@ -13,7 +13,7 @@ import {
 } from '../../server/leagueEngine.mjs';
 import { standingsTrendOf, standingsTrendFor } from '../../server/standingsTrend.mjs';
 import { compareLeagueStanding } from '../../src/online/pyramidLeague.js';
-import { trendLines, dayRows, pickedDay } from '../../src/online/standingsTrend.js';
+import { trendLines, dayRows, pickedDay } from '../../src/online/standingsGap.js';
 
 // 試合が1つも無ければ空
 assert.deepEqual(standingsTrendOf([], { A: 'A' }), {});

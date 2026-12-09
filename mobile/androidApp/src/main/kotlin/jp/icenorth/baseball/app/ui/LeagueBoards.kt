@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,13 +42,14 @@ import jp.icenorth.baseball.shared.RELEGATION_FROM_BOTTOM
 import jp.icenorth.baseball.shared.Standing
 import jp.icenorth.baseball.shared.teamLabel
 import jp.icenorth.baseball.shared.teamShort
+import jp.icenorth.baseball.shared.trendSeriesOf
 
 
 
 // 試合タブの「順位表・タイトル争い・リーグ便り」（以前はホームにあった。ホームは新聞の紙面にした）
 
 /** 順位表の1つの表（2部制なら部ごと）。`promotes` / `relegates` はその部に昇格・降格があるか */
-internal data class StandingGroup(val title: String, val rows: List<Standing>, val promotes: Boolean, val relegates: Boolean)
+internal data class StandingGroup(val title: String, val rows: List<Standing>, val promotes: Boolean, val relegates: Boolean, val id: String? = null)
 
 /**
  * 順位表を部ごとに分けて並べる（Web 版 LeaguePanels.jsx の Standings と同じ決まり）。
@@ -65,12 +67,13 @@ internal fun standingGroups(view: LeagueView): List<StandingGroup> {
             view.standings.filter { view.teamLeagues[it.team] == league.id }.sortedWith(order),
             league.promotes,
             league.relegates,
+            league.id,
         )
     }
     // 表に無い部（古い保存など）も落とさない
     val others = view.standings.filter { s -> PYRAMID_LEAGUES.none { it.id == view.teamLeagues[s.team] } }
         .groupBy { view.teamLeagues[it.team].orEmpty() }.toSortedMap()
-        .map { (id, rows) -> StandingGroup("${LEAGUE_NAMES[id] ?: id} 順位", rows.sortedWith(order), promotes = false, relegates = false) }
+        .map { (id, rows) -> StandingGroup("${LEAGUE_NAMES[id] ?: id} 順位", rows.sortedWith(order), promotes = false, relegates = false, id = id) }
     return (known + others).filter { it.rows.isNotEmpty() }
 }
 
@@ -142,6 +145,9 @@ fun StandingsBoard(view: LeagueView, onTeam: ((String) -> Unit)? = null) {
                     Text(if (i == 0) "-" else "%.1f".format(gap + 0.0), modifier = Modifier.width(44.dp), textAlign = TextAlign.End)
                 }
             }
+            // 順位の推移（押して開く折れ線。Web 版と同じ。古いサーバー・試合の前は出さない）
+            // ⚠ 部ごとに key で分ける（開いた・選んだ日を回転でも残すので、部どうしで取り違えない）
+            group.id?.let { id -> trendSeriesOf(view.standingsTrend.at(id))?.let { series -> key(id) { StandingsTrendChart(series, view.teamName, view.year) { team -> view.teamShort(team) } } } }
         }
     }
     }

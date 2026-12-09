@@ -4,6 +4,7 @@ import { teamLabel } from './gameText.js';
 import { getDeception } from '../game/deception.js';
 import { describeBatterShape } from '../game/batterZone.js';
 import { getBatterType, BATTER_TYPE_LABEL } from '../game/batterType.js';
+import { POS_FULL } from './api.js';
 const n = (value) =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 /** 選手の詳細の「球種」で使う短い名前（項目名の欄に収まらない球種だけ） */
@@ -198,4 +199,35 @@ export function abilityRows(player, group) {
     ]),
   };
   return rows[group] || [];
+}
+
+// ---- 打順・守備位置ごとの試合数（先方 Issue #29 でアプリへ写すために、画面から出した） ----
+/**
+ * 打順・守備位置ごとの試合数の2行（期間ごと。サーバーの `slots`。いしだ 2026-12-03「どの打順で試合したか、
+ * どのポジションを守ったかも、通算成績として残して」）。選手の詳細（`PlayerDetailBody.jsx` の `SlotLines`）と、
+ * アプリの選手シート（`SlotLines.kt` の写し。答え合わせは `mobile/tools/expect-records.mjs`）が使う。
+ * 多い順に並べ、同じ数なら打順は若い順・守備は捕手から右翼、最後に指名打者。0 の項目は出さない
+ */
+
+// 守備位置の並び（捕手から右翼、最後に DH）
+export const SLOT_POS = ['catcher', 'first', 'second', 'third', 'short', 'left', 'center', 'right', 'dh'];
+export const slotPosName = (pos) => (pos === 'dh' ? '指名打者' : POS_FULL[pos] || pos);
+/** ⚠ 数え始めたのは 2026-12-03 の更新から。成績の「試合」はそれより前も数えるので、合わなく見えないように断る */
+export const SLOT_NOTE = '打順・守備は数え始めてからの試合だけ';
+
+/** `{ order: '1番 3試合・2番 1試合' | null, pos: '三塁 3試合・…' | null }`。どちらも無ければ null */
+export function slotLinesOf(slots) {
+  if (!slots) return null;
+  const orders = Object.entries(slots.order || {})
+    .map(([k, n]) => [Number(k), n])
+    .filter(([k, n]) => k >= 1 && k <= 9 && n > 0)
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const positions = Object.entries(slots.pos || {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1] || SLOT_POS.indexOf(a[0]) - SLOT_POS.indexOf(b[0]));
+  if (!orders.length && !positions.length) return null;
+  return {
+    order: orders.length ? orders.map(([k, n]) => `${k}番 ${n}試合`).join('・') : null,
+    pos: positions.length ? positions.map(([k, n]) => `${slotPosName(k)} ${n}試合`).join('・') : null,
+  };
 }
