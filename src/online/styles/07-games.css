@@ -254,10 +254,11 @@
   margin-bottom: 8px;
   padding: 6px 8px 4px;
 }
+/* ⚠ 横の余白は 1px（2px だと安打が2桁の試合で 320px から7pxはみ出した。2026-12-09） */
 .online-scoreboard.is-compact th,
 .online-scoreboard.is-compact td {
   min-width: 16px;
-  padding: 1px 2px;
+  padding: 1px 1px;
 }
 .online-scoreboard.is-compact tbody td {
   font-size: 14px;
