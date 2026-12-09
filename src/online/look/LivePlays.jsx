@@ -517,6 +517,7 @@ export default function LivePlays({ game, motion = false }) {
             before={before}
             runners={board[now].before.runners}
             speed={speed}
+            homerNo={homerNumberOf(scenes, now)}
             replayKey={replay}
             onDone={() => {
               setFinished(now);
