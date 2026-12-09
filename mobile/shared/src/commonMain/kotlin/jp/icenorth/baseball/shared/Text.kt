@@ -41,6 +41,20 @@ fun turnOfDate(date: GameDate?, turns: Int = SEASON_TURNS): Int? {
     return if (turn in 1..turns) turn else null
 }
 
+/**
+ * 一覧に出すターンの表記（「第23ターン」）。範囲の外なら「開幕前」「シーズン終了」（Web の shared.js の turnLabel）。
+ * ⚠ アプリの日付の表示は、新聞の紙面（日付とターンを並べる）のほかはこれにそろえる（いしだ 2026-12-09「アプリ版の日付表示をターン表示に」）
+ */
+fun turnLabel(date: GameDate?, turns: Int = SEASON_TURNS): String {
+    date ?: return ""
+    val turn = turnOfDate(date, turns)
+    return when {
+        turn != null -> "第${turn}ターン"
+        date.month < SEASON_START_MONTH -> "開幕前"
+        else -> "シーズン終了"
+    }
+}
+
 /** 見出し用（「第23ターン / 160」「開幕前」「シーズン終了」） */
 fun formatTurn(date: GameDate?, turns: Int = SEASON_TURNS): String {
     date ?: return ""
