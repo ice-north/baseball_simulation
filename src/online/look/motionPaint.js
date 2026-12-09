@@ -11,7 +11,7 @@
 // ============================================================
 import { hash, rng } from './rng.js';
 import { shade } from './art.js';
-import { motionOf, sample, CONTACT, PITCH_RELEASE } from './playMotion.js';
+import { motionOf, foulMotionOf, sample, CONTACT, PITCH_RELEASE } from './playMotion.js';
 import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
@@ -92,7 +92,12 @@ export function makeStage({ scene, before, home, away, names, numbers = null }) 
         seed: Math.floor(r() * 1e6),
       }))
     : [];
-  return { scene, motion, camera: cameraTrack(motion), kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, seed: Math.floor(r() * 1e6) };
+  // 切れるファウル（ファウルのあった打席だけ。決着の打席の前に1本。先方 Issue #28）。`lead` 秒ぶん先に流し、
+  // そのあと決着の動きを頭から流す（動きの時間は打席ごとに 0 から数える作りなので、2つをつなぐ）
+  const foulMotion = foulMotionOf(scene, before);
+  const foul = foulMotion ? { motion: foulMotion, camera: cameraTrack(foulMotion) } : null;
+  const lead = foul ? foulMotion.duration : 0;
+  return { scene, motion, camera: cameraTrack(motion), foul, lead, length: lead + motion.duration, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, seed: Math.floor(r() * 1e6) };
 }
 
 /** 絵の座標 → 画面（窓）の座標 */
@@ -647,6 +652,12 @@ function paintReplayBadge(ctx, reason, t) {
  * @param replay リプレイ（スロー）で描くなら理由の文字（`playCall.js` の `replayReasonOf`）。カメラを寄せ、帯を出す
  */
 export function paintFrame(ctx, stage, stadium, t, width, { replay = null } = {}) {
+  // 切れるファウルを流している間は、その動きで描く（ファウルの後は決着の動きの頭から）
+  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, { ...stage, motion: stage.foul.motion, camera: stage.foul.camera, fireworks: [] }, stadium, t, width, {});
+  return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay });
+}
+
+function paintMotion(ctx, stage, stadium, t, width, { replay = null } = {}) {
   const { motion } = stage;
   const S = width / VIEW_W;
   // ⚠ リプレイのカメラは流すときに1度だけ作る（ふだんは作らない）

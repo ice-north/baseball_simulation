@@ -201,14 +201,39 @@ export function sample(track, t) {
   return track[track.length - 1].slice(1);
 }
 
-/** 空を飛ぶ球の軌跡（放物線を細かく区切る） */
-function flightTrack(from, to, t0, dur, peak, z0 = 1, z1 = 0, n = 14) {
+/**
+ * 空を飛ぶ球の軌跡（放物線を細かく区切る）。
+ * @param bow 横へのふくらみ `[x, y]`（m。途中でいちばん離れ、両端は `from`・`to` のまま）。ライン際で切れる打球（`slicedBow`）
+ */
+function flightTrack(from, to, t0, dur, peak, z0 = 1, z1 = 0, n = 14, bow = null) {
   const out = [];
   for (let i = 0; i <= n; i++) {
     const u = i / n;
-    out.push([t0 + dur * u, lerp(from[0], to[0], u), lerp(from[1], to[1], u), lerp(z0, z1, u) + 4 * peak * u * (1 - u)]);
+    const k = bow ? 4 * u * (1 - u) : 0;
+    out.push([t0 + dur * u, lerp(from[0], to[0], u) + (bow ? bow[0] * k : 0), lerp(from[1], to[1], u) + (bow ? bow[1] * k : 0), lerp(z0, z1, u) + 4 * peak * u * (1 - u)]);
   }
   return out;
+}
+
+/** ライン際の打球が切れはじめる向き（度。|向き| がこれより大きい外野への打球） */
+export const SLICE_FROM = 25;
+/**
+ * ライン際で切れる打球のふくらみ（先方 Issue #28「ライン際の打球もまっすぐ飛ぶ」）。
+ * 打球は途中でフェアの側（センター寄り）へふくらみ、そこからファウルの側へ曲がって記録どおりの点に落ちる
+ * （引っ張りはフック、流しはスライス。どちらもラインの外へ逃げる向き）。ライン寄りなほど・高く上がった打球ほど大きく。
+ * ゴロ（10° 未満）と内野の打球は曲げない。曲がらなければ null
+ * @param dir 向き（度。左が負）、`dist` 飛距離（m）、`la` 打ち出しの角度（度）
+ */
+export function slicedBow(dir, dist, la) {
+  const side = Math.abs(dir);
+  if (side < SLICE_FROM || la < 10 || dist < 45) return null;
+  const line = clamp((side - SLICE_FROM) / 20, 0, 1);
+  const high = clamp(la / 35, 0.45, 1.2);
+  const amount = dist * 0.07 * (0.35 + 0.65 * line) * high;
+  const rad = (dir * Math.PI) / 180;
+  // 向きが増える方の横（`at` を向きで微分した向き）。センターへ向けるので、右（正）の打球は負の向きへ
+  const s = dir > 0 ? -1 : 1;
+  return [s * Math.cos(rad) * amount, -s * Math.sin(rad) * amount];
 }
 
 /** 地面を弾みながら転がる球（弾みはだんだん低く） */
@@ -566,7 +591,7 @@ export function motionOf(scene, before = 0) {
       const land = at(dir, wall + 15);
       const dur = clamp(2.3 + batted.dist / 85, 3, 4.6);
       const peak = clamp((batted.dist * Math.tan((clamp(batted.la, 18, 40) * Math.PI) / 180)) / 4, 16, 34);
-      ball.push(...flightTrack(plate, land, CONTACT, dur, peak, 1, 9, 24));
+      ball.push(...flightTrack(plate, land, CONTACT, dur, peak, 1, 9, 24, slicedBow(dir, batted.dist, batted.la)));
       const chaser = fielder >= LF ? fielder : dir < -15 ? 7 : dir > 15 ? 9 : 8;
       runTo(chaser, at(dir, wall - 2.5), CONTACT + 0.25, FIELD_SPRINT);
       roles[chaser] = 'field';
@@ -640,7 +665,7 @@ export function motionOf(scene, before = 0) {
         // 追いつける長さにする
         dur = Math.max(dur, gap / FIELD_SPRINT + 0.25);
         const high = batted.la >= 25;
-        ball.push(...flightTrack(plate, landing, CONTACT, dur, peak, 1, high ? 2.3 : 1.3, 18));
+        ball.push(...flightTrack(plate, landing, CONTACT, dur, peak, 1, high ? 2.3 : 1.3, 18, slicedBow(dir, dist, batted.la)));
         fieldTime = CONTACT + dur;
         // 余裕があれば先に着いて待つ
         move(fielder, landing, CONTACT + 0.15, Math.min(fieldTime - 0.1, CONTACT + 0.2 + gap / FIELD_SPEED));
@@ -665,7 +690,7 @@ export function motionOf(scene, before = 0) {
         }
       } else {
         // 安打: 落ちて弾む。長打は奥まで転がる（三塁打はフェンスに当たって戻る）
-        ball.push(...flightTrack(plate, landing, CONTACT, dur, peak, 1, 0.05, 18));
+        ball.push(...flightTrack(plate, landing, CONTACT, dur, peak, 1, 0.05, 18, slicedBow(dir, dist, batted.la)));
         const landT = CONTACT + dur;
         events.push({ t: landT, kind: 'bounce', x: landing[0], y: landing[1] });
         hitT = landT;
@@ -1064,4 +1089,107 @@ export function basesBeforeOf(scenes, i) {
   //（以前は空の塁から始めて、走者が無い所から現れていた）
   if (prev.basesAfter == null) return basesBeforeOf(scenes, i - 1);
   return prev.basesAfter;
+}
+
+/**
+ * その打席にファウルがあったと記録から分かるか、分かればその打席の前に見せる「切れるファウル」の形（先方 Issue #28）。
+ * ⚠ 記録にあるのは最後の1球の前のカウントと球数だけ（`liveFields` の10個目）。ボール・ストライクに数えない球が
+ *    最後の1球のほかにあれば、それは2ストライクの後のファウル（球数 − ボール − ストライク − 1 > 0）。
+ * ⚠ 打球は記録に無いので見せ方として作る（`buntBall` と同じ扱い）。三塁線か一塁線かは打者の打席と場面の種
+ *    （4本に3本は引っ張り）で決める。`Math.random` は引かない。
+ * @returns `{ dir, dist, la }`（落ちる向きはいつもファウルゾーン＝|向き| が 45 より大きい）| null
+ */
+export function foulOf(scene) {
+  const c = scene?.count;
+  if (!scene?.batter || !c || !Number.isInteger(scene.pitches)) return null;
+  if (scene.pitches - c.balls - c.strikes - 1 <= 0) return null;
+  const seed = hash(`foul:${scene.inning}${scene.half}${scene.outsBefore}${scene.pitches}${scene.batter?.name || ''}`) >>> 0;
+  const pull = seed % 4 !== 0;
+  const left = scene.batterBats === 'L';
+  // 右打者の引っ張り・左打者の流しは三塁線（負）
+  const side = pull !== left ? -1 : 1;
+  return { dir: side * (48 + ((seed >>> 4) % 8)), dist: 48 + ((seed >>> 8) % 26), la: 20 + ((seed >>> 14) % 16) };
+}
+/** 切れるファウルの長さの上限（秒）。打席の流れが延びすぎないように1本だけ */
+export const FOUL_LENGTH = 4.2;
+
+/**
+ * 切れるファウルの動き（`motionOf` と同じ形。決着の打席の前に1本だけ流す）。ファウルの無い打席は null。
+ * 打球はラインの内側（フェア）へふくらんで飛び、ラインの外へ切れてファウルゾーンに落ちる。近くの内野手・外野手が
+ * 数歩追って止まり、その線の塁審が両手を上げてファウルの合図（`events` の `foul`）。走者は数歩出て戻る
+ */
+export function foulMotionOf(scene, before = 0) {
+  const foul = foulOf(scene);
+  if (!foul) return null;
+  const fielders = FIELDER_HOME.map((p) => (p ? [[0, p[0], p[1], 0]] : null));
+  const mound = FIELDER_HOME[P];
+  const arm = scene.pitcherThrows === 'L' ? 1 : -1;
+  const form = PITCH_FORMS[scene.pitcherForm] || PITCH_FORMS.threeQuarter;
+  const release = [form.side * arm, mound[1] - 1.5];
+  const plate = [0, 0.6];
+  const ball = [[0, mound[0] + 0.3 * arm, mound[1], 1.3], [PITCH_RELEASE - 0.02, release[0], release[1], form.z]];
+  ball.push(...flightTrack(release, plate, PITCH_RELEASE, CONTACT - PITCH_RELEASE, form.peak, form.z, 0.9, 6));
+  const land = at(foul.dir, foul.dist);
+  const peak = clamp((foul.dist * Math.tan((foul.la * Math.PI) / 180)) / 4, 6, 26);
+  // 落ちてから合図・走者が戻るまで（1.1秒）が上限に入る長さ
+  const dur = clamp(0.5 + Math.sqrt(peak / 4.9) * 2, 1.4, FOUL_LENGTH - CONTACT - 1.1);
+  // ラインの内側へふくらむ（向きの真ん中がフェアに入る大きさ）。打者から見て外へ切れていく
+  const s = foul.dir > 0 ? -1 : 1;
+  const rad = (foul.dir * Math.PI) / 180;
+  const amount = foul.dist * 0.2;
+  const bow = [s * Math.cos(rad) * amount, -s * Math.sin(rad) * amount];
+  ball.push(...flightTrack(plate, land, CONTACT, dur, peak, 1, 0.05, 20, bow));
+  const landT = CONTACT + dur;
+  const rest = at(foul.dir + Math.sign(foul.dir) * 2, foul.dist + 6);
+  ball.push(...hopTrack(land, rest, landT, 0.7, 0.05, 0.9).slice(1));
+  // 近くの野手が数歩追って止まる（内野手はライン際まで、外野手は落ちる方へ）
+  const chase = (n, to, t0, t1) => {
+    const from = FIELDER_HOME[n];
+    fielders[n].push([t0, from[0], from[1], 0], [t1, to[0], to[1], 0]);
+  };
+  const third = foul.dir < 0;
+  const corner = third ? B3 : B1;
+  const outfielder = third ? LF : 9;
+  chase(corner, toward(FIELDER_HOME[corner], at(third ? -45 : 45, 30), 6), CONTACT + 0.15, CONTACT + 1.1);
+  chase(outfielder, toward(FIELDER_HOME[outfielder], land, 9), CONTACT + 0.2, CONTACT + 1.4);
+  const events = [
+    { t: CONTACT, kind: 'contact', x: plate[0], y: plate[1], big: false },
+    { t: landT, kind: 'bounce', x: land[0], y: land[1] },
+    // 線の塁審（三塁線は三塁、一塁線は一塁）が両手を上げる
+    { t: landT - 0.25, kind: 'foul', base: third ? 3 : 1 },
+  ];
+  const marks = [{ t: landT + 0.05, text: 'ファウル', tone: 'walk' }];
+  // 走者: 塁を離れて構え、打った後に数歩出て戻る
+  const runners = [{ start: 0, target: 0, track: [[0, BASES[0][0], BASES[0][1], 0]], outAt: null, homeAt: null, slide: null }];
+  for (let b = 1; b <= 3; b++) {
+    if (!(before & (1 << (b - 1)))) continue;
+    const lead = leadPoint(b);
+    const go = [lerp(BASES[b][0], lead[0], 2), lerp(BASES[b][1], lead[1], 2)];
+    runners.push({ start: b, target: b, track: [[0, lead[0], lead[1], 0], [CONTACT + 0.1, lead[0], lead[1], 0], [CONTACT + 0.7, go[0], go[1], 0], [landT + 0.9, BASES[b][0], BASES[b][1], 0]], outAt: null, homeAt: null, slide: null });
+  }
+  const umpires = UMPIRE_HOME.map((home, i) => [[0, ...(i === 0 ? plateUmpireSpot(scene.batterBats) : home), 0]]);
+  const duration = Math.min(FOUL_LENGTH, landT + 1.1);
+  return {
+    duration,
+    // 落ちた後はカメラが球を追わない（ファウルゾーンの奥は世界の絵の端に近い）
+    settle: landT,
+    ball: cutTrack(ball, duration),
+    fielders,
+    umpires,
+    runners,
+    batter: { swingAt: CONTACT - 0.07, bunt: false, walk: false, hbp: false, whiff: false },
+    hands: { bats: scene.batterBats === 'L' ? 'L' : 'R', throws: scene.pitcherThrows === 'L' ? 'L' : 'R' },
+    form: PITCH_FORMS[scene.pitcherForm] ? scene.pitcherForm : 'threeQuarter',
+    acts: [],
+    events,
+    marks,
+    throws: [],
+    roles: Array(10).fill(null),
+    backups: [],
+    scoreTimes: [],
+    main: null,
+    code: 'ファ',
+    foul,
+    guessed: false,
+  };
 }

@@ -1252,6 +1252,13 @@ export function projectGameInfo(bundle, userId, id, year) {
   const inBox = new Set(Object.values(game.teams || {}).flatMap((list) => (list || []).map((e) => e.id)));
   for (const id of Object.keys(numbers)) if (!inBox.has(id) && !inBox.has(Number(id))) delete numbers[id];
   if (Object.keys(numbers).length) result.numbers = numbers;
+  // 打者の型（「動きで見る」の打者の枠に「C型」と出す。先方 Issue #28）。背番号と同じく、いまの名簿から引く。
+  // 投手は載せない（打者の枠にだけ出す）。`{ 選手の id: 'A' | 'B' | 'C' | 'D' }`
+  const batterTypes = {};
+  for (const name of Object.keys(game.teams || {}))
+    for (const p of l.game?.teams?.[name]?.players || [])
+      if (p.position !== 'pitcher' && (inBox.has(p.id) || inBox.has(String(p.id)))) batterTypes[p.id] = getBatterType(p);
+  if (Object.keys(batterTypes).length) result.batterTypes = batterTypes;
   if (result.replay?.appliedPlans) {
     const ownTeam = l.members.find((m) => m.userId === userId).teamName;
     result.replay.appliedPlan = result.replay.appliedPlans[ownTeam] || null;
