@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { teamLook, NEUTRAL_LOOK } from './teamLook.js';
 import { stadiumScene } from './sceneArt.js';
-import { makeStage, stadiumOf, paintFrame } from './motionPaint.js';
+import { makeStage, stadiumOf, paintFrame, playClock } from './motionPaint.js';
 import { VIEW_W, VIEW_H, replayWindow } from './motionCamera.js';
 import { teamCity, teamShort } from '../gameText.js';
 
@@ -142,6 +142,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     //    残すと左上にずれた絵が重なる（監査 2026-12-03）
     else if (resized) clock.current.fadeFrom = null;
     const c = clock.current;
+    // t は流す時計（きわどい判定で止める間も進む）。描くのは動きの時間（`playClock`）。止めた1枚（still）は動きの時間のまま
     const paint = (t, still = false) => {
       // 切れるファウルから決着の動きへ移るところも溶かしてつなぐ（野手・走者・カメラが元の位置へ跳ぶのを見せない）
       if (!replay && stage.foul && !c.leadFaded && t >= stage.lead) {
@@ -155,7 +156,8 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
           c.fadeAt = stage.lead;
         }
       }
-      paintFrame(ctx, stage, stadium, t, width, { replay, still });
+      const clockAt = still ? { t, frozen: null } : playClock(stage, t, !!replay);
+      paintFrame(ctx, stage, stadium, clockAt.t, width, { replay, still, frozen: clockAt.frozen });
       // 前の絵を重ねて薄くしていく（動きの時間で数えるので、×2 のときは速く溶ける）
       const k = c.fadeFrom ? 1 - (t - c.fadeAt) / CROSSFADE : 0;
       if (k > 0) {

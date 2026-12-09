@@ -116,7 +116,10 @@ export function makeStage({ scene, before, home, away, names, numbers = null, ho
   const foulMotion = foulMotionOf(scene, before);
   const foul = foulMotion ? { motion: foulMotion, camera: cameraTrack(foulMotion) } : null;
   const lead = foul ? foulMotion.duration : 0;
-  return { scene, motion, camera: cameraTrack(motion), foul, lead, length: lead + motion.duration, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, confetti, seed: Math.floor(r() * 1e6) };
+  // きわどい判定で一瞬止める（流す時計だけ長くなる）
+  const closeCall = closeCallOf(motion, scene);
+  const freeze = closeCall ? { at: lead + closeCall.t, hold: FREEZE_HOLD, call: closeCall } : null;
+  return { scene, motion, camera: cameraTrack(motion), foul, lead, length: lead + motion.duration + (freeze ? freeze.hold : 0), freeze, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, confetti, seed: Math.floor(r() * 1e6) };
 }
 
 /** 紙吹雪の枚数（本塁打だけ） */
@@ -164,6 +167,52 @@ export function withWalkOff(motion, scene) {
   // 「タイムリー」「n点」の帯は外す（何で決まったかは「サヨナラ！」の上の行に出す。帯が後から出てサヨナラの文字を隠さない）
   const marks = [...motion.marks.filter((m) => m.tone !== 'run'), { t: t + 0.25, text: 'サヨナラ！', tone: 'walkoff', sub }].sort((a, b) => a.t - b.t);
   return { ...motion, marks, walkOff: { t, side }, duration: Math.max(motion.duration, t + WALK_OFF_HOLD) };
+}
+
+/** きわどい判定とみなす、走者の滑りこみと送球の着く時の差（秒） */
+export const CLOSE_GAP = 0.2;
+/** きわどい判定で止めている長さ（秒。流す時計で数える。動きの時間は止まる） */
+export const FREEZE_HOLD = 0.6;
+
+/**
+ * きわどい判定（先方 Issue #28 の4段目「走塁」）: 本塁への滑りこみと返球・盗塁を刺す送球が、ほぼ同時に塁へ着く場面。
+ * `{ t: 止める時, base, out, x, y }`、無ければ null。止める時は、滑りこみと球の真ん中で、アウトなら球が着く前（タッチ・審判のしぐさ・「アウト」の文字の前）、
+ * セーフなら走者が着く前（点が入る前）。結果が出る前の一瞬で止める。
+ * ⚠ スローのリプレイには戻さない（#147 でやめた）。止めるのは流す側の時計だけ（`playClock`）で、動きの時間は変えない
+ */
+export function closeCallOf(motion, scene) {
+  let best = null;
+  for (const th of motion.throws || []) {
+    if (th.wild || !th.base || th.base === 1) continue;
+    // 本塁と、盗塁を刺す送球だけ（ほかの塁の刺殺は数が多いので、見どころに絞る）
+    if (th.base !== 4 && scene?.code !== '刺') continue;
+    for (const r of motion.runners) {
+      if (!r.slide) continue;
+      const arrive = r.slide[1];
+      const p = sample(r.track, arrive);
+      if (Math.hypot(p[0] - th.to[0], p[1] - th.to[1]) > 3) continue;
+      const gap = Math.abs(arrive - th.end);
+      if (gap > CLOSE_GAP || (best && best.gap <= gap)) continue;
+      const out = r.outAt != null;
+      const mid = (arrive + th.end) / 2;
+      // ⚠ アウトは球が着く直前（着いた時に捕手のタッチと審判のしぐさが始まる）、セーフは走者が着く直前（点が入る前）
+      best = { gap, t: Math.min(mid, (out ? th.end : arrive) - 0.02), base: th.base, out, x: th.to[0], y: th.to[1] };
+    }
+  }
+  if (!best) return null;
+  const { gap, ...call } = best;
+  return call;
+}
+
+/**
+ * 流す時計 `t`（`stage.length` まで）を、描く動きの時間へ写す。きわどい判定の所で `FREEZE_HOLD` 秒だけ止める。
+ * `{ t: 描く時, frozen: 止めている割合 0〜1 | null }`。リプレイは止めない
+ */
+export function playClock(stage, t, replay = false) {
+  const f = stage.freeze;
+  if (replay || !f || t < f.at) return { t, frozen: null };
+  if (t < f.at + f.hold) return { t: f.at, frozen: (t - f.at) / f.hold };
+  return { t: t - f.hold, frozen: null };
 }
 
 /** 好守で飛びついて捕るとき、球を捕る高さ（m。腹ばいのグラブの高さ）と、足元からグラブまでの横の長さ（m） */
@@ -381,6 +430,9 @@ function paintCheer(ctx, stage, spots, t) {
   ctx.restore();
 }
 
+/** 本塁への滑りこみの土煙: 長さ（秒）・粒の数・広がり・舞い上がる高さの倍率 */
+const HOME_DUST = { life: 1.3, n: 16, spread: 2.3, rise: 2 };
+
 /** 土ぼこり（弾んだ所・滑りこんだ塁）と、好守で飛びついた所の芝のしぶき */
 function paintDust(ctx, stage, t) {
   for (const e of stage.motion.events) {
@@ -389,20 +441,23 @@ function paintDust(ctx, stage, t) {
       continue;
     }
     if (e.kind !== 'bounce' && e.kind !== 'slide') continue;
-    const life = e.kind === 'slide' ? 0.85 : 0.5;
+    // 本塁への滑りこみは土煙を大きく・長く（先方 Issue #28 の4段目「走塁」）
+    const home = e.kind === 'slide' && Math.hypot(e.x, e.y) < 1.5;
+    const life = home ? HOME_DUST.life : e.kind === 'slide' ? 0.85 : 0.5;
     const age = t - e.t;
     if (age < 0 || age > life) continue;
     const u = age / life;
     const r = rng(hash(`dust:${e.t}:${e.x}`));
-    const n = e.kind === 'slide' ? 9 : 5;
+    const n = home ? HOME_DUST.n : e.kind === 'slide' ? 9 : 5;
     const [sx, sy, s] = project(e.x, e.y, 0);
     for (let i = 0; i < n; i++) {
       const a = r() * Math.PI * 2;
-      const d = (0.3 + r() * 1.3) * (e.kind === 'slide' ? 1.5 : 0.8) * easeOut(u);
-      const rise = (0.2 + r() * 0.9) * u * (e.kind === 'slide' ? 1.3 : 0.7);
-      ctx.fillStyle = `rgba(226,196,160,${0.55 * (1 - u)})`;
+      const d = (0.3 + r() * 1.3) * (home ? HOME_DUST.spread : e.kind === 'slide' ? 1.5 : 0.8) * easeOut(u);
+      const rise = (0.2 + r() * 0.9) * u * (home ? HOME_DUST.rise : e.kind === 'slide' ? 1.3 : 0.7);
+      // 本塁の土煙は土より明るい色（土の上でも煙と分かる）
+      ctx.fillStyle = home ? `rgba(246,232,210,${0.78 * (1 - u)})` : `rgba(226,196,160,${0.55 * (1 - u)})`;
       ctx.beginPath();
-      ctx.arc(sx + Math.cos(a) * d * s, sy + Math.sin(a) * d * s * 0.4 - rise * s, s * (0.25 + 0.55 * u) * (0.6 + r() * 0.7), 0, Math.PI * 2);
+      ctx.arc(sx + Math.cos(a) * d * s, sy + Math.sin(a) * d * s * 0.4 - rise * s, s * (home ? 0.5 + 0.8 * u : 0.25 + 0.55 * u) * (0.6 + r() * 0.7) * (home ? 1.4 : 1), 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -869,18 +924,35 @@ function paintReplayBadge(ctx, reason, t) {
  * 時間 t の1コマを描く。
  * @param replay リプレイ（スロー）で描くなら理由の文字（`playCall.js` の `replayReasonOf`）。カメラを寄せ、帯を出す
  */
-export function paintFrame(ctx, stage, stadium, t, width, { replay = null, still = false } = {}) {
+export function paintFrame(ctx, stage, stadium, t, width, { replay = null, still = false, frozen = null } = {}) {
   // 切れるファウルを流している間は、その動きで描く（ファウルの後は決着の動きの頭から）
   if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, { ...stage, motion: stage.foul.motion, camera: stage.foul.camera, fireworks: [], confetti: [] }, stadium, t, width, {});
-  return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay, still });
+  return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay, still, frozen: replay ? null : frozen });
 }
 
-function paintMotion(ctx, stage, stadium, t, width, { replay = null, still = false } = {}) {
+/** きわどい判定で止めている間に寄る強さ（窓の倍率に掛ける分）と、塁の方へ寄せる割合 */
+const FREEZE_ZOOM = 0.16;
+const FREEZE_PULL = 0.35;
+
+/**
+ * きわどい判定で止めている間のカメラ: 塁の方へ少し寄る。前半で寄り、終わり際に戻る（動きだす時にカメラが跳ばない）。
+ * `frozen` は止めている割合（0〜1）
+ */
+export function freezeCamera(cam, call, frozen) {
+  const k = easeOut(frozen / 0.45) * (1 - easeOut((frozen - 0.75) / 0.25));
+  const [bx, by] = project(call.x, call.y, 0);
+  return { ...cam, zoom: cam.zoom * (1 + FREEZE_ZOOM * k), x: cam.x + (bx - cam.x) * FREEZE_PULL * k, y: cam.y + (by - 6 - cam.y) * FREEZE_PULL * k };
+}
+
+function paintMotion(ctx, stage, stadium, t, width, { replay = null, still = false, frozen = null } = {}) {
   const { motion } = stage;
   const S = width / VIEW_W;
   // ⚠ リプレイのカメラは流すときに1度だけ作る（ふだんは作らない）
   if (replay && !stage.replayCamera) stage.replayCamera = replayTrack(motion);
-  const cam = cameraAt(replay ? stage.replayCamera : stage.camera, t);
+  let cam = cameraAt(replay ? stage.replayCamera : stage.camera, t);
+  // きわどい判定で止めている間: 塁の方へ少し寄る（止まった絵に寄っていく）
+  const call = frozen != null ? stage.freeze?.call : null;
+  if (call) cam = freezeCamera(cam, call, frozen);
   // 強い当たりで画面が少しゆれる
   let shakeX = 0;
   let shakeY = 0;
@@ -937,9 +1009,41 @@ function paintMotion(ctx, stage, stadium, t, width, { replay = null, still = fal
     ctx.fillStyle = `rgba(255,250,220,${0.4 * (1 - (t - homer.t) / 0.35)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+  if (call) paintFreeze(ctx, frozen);
   paintNameTag(ctx, stage, cam, t);
   paintScorePops(ctx, stage, cam, t);
   if (!replay && !still) paintConfetti(ctx, stage, t);
   paintMarks(ctx, stage, t);
   if (replay) paintReplayBadge(ctx, replay, t);
+}
+
+/**
+ * きわどい判定で止めている間の絵: 止めた瞬間の白い光と、四隅のかぎの枠（カメラの止め絵の印）。
+ * 文字は出さない（判定はこの後のしぐさと「アウト」・点で見せる）
+ */
+function paintFreeze(ctx, frozen) {
+  if (frozen < 0.2) {
+    ctx.fillStyle = `rgba(255,255,255,${0.42 * (1 - frozen / 0.2)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+  const a = Math.min(1, frozen / 0.15) * (frozen > 0.85 ? (1 - frozen) / 0.15 : 1);
+  const m = 14;
+  const len = 26;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,255,255,${0.85 * a})`;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'square';
+  ctx.beginPath();
+  for (const [x, y, dx, dy] of [
+    [m, m, 1, 1],
+    [VIEW_W - m, m, -1, 1],
+    [m, VIEW_H - m, 1, -1],
+    [VIEW_W - m, VIEW_H - m, -1, -1],
+  ]) {
+    ctx.moveTo(x, y + dy * len);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + dx * len, y);
+  }
+  ctx.stroke();
+  ctx.restore();
 }

@@ -18,7 +18,7 @@ import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, W
 import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf, finePlay } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
 import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB, holderAt } from '../../src/online/look/motionPose.js';
-import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, CONFETTI } from '../../src/online/look/motionPaint.js';
+import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, CONFETTI, closeCallOf, playClock, freezeCamera, FREEZE_HOLD, CLOSE_GAP } from '../../src/online/look/motionPaint.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
@@ -751,6 +751,60 @@ for (const game of games) {
 }
 assert.ok(fines >= 5 && dives >= 3, `好守の場面が少なすぎる（${fines}・飛びつき ${dives}）`);
 
+// ⑩ きわどい判定（Issue #28 の4段目「走塁」）: 本塁と盗塁を刺す送球で、滑りこみと球がほぼ同時なら一瞬止める。
+//    止めるのは流す時計だけで、動きの時間は変えない。止める時は結果（「アウト」・点）が出る前。止めている間も塁と走者は窓の中
+let closeCalls = 0;
+let closeOuts = 0;
+for (const game of games) {
+  const list = liveScenes(game);
+  list.forEach((scene, i) => {
+    const before = basesBeforeOf(list, i);
+    const m = motionOf(scene, before);
+    const where = `${game.date} ${game.away}-${game.home} ${scene.inning}${scene.half} ${scene.code}`;
+    const call = closeCallOf(m, scene);
+    const stage = makeStage({ scene, before, ...looks });
+    if (!call) {
+      assert.equal(stage.freeze, null, `きわどくないのに止める: ${where}`);
+      assert.ok(Math.abs(stage.length - (stage.lead + stage.motion.duration)) < 1e-9, `止めないのに流す長さが変わる: ${where}`);
+      return;
+    }
+    closeCalls++;
+    if (call.out) closeOuts++;
+    assert.ok(call.base === 4 || scene.code === '刺', `本塁でも盗塁でもない所で止める（${call.base}）: ${where}`);
+    const th = m.throws.find((x) => x.base === call.base && Math.hypot(x.to[0] - call.x, x.to[1] - call.y) < 1e-9);
+    assert.ok(th, `止める塁に送球が無い: ${where}`);
+    assert.ok(call.t > CONTACT && call.t < m.duration, `止める時が動きの外 ${call.t}: ${where}`);
+    // 結果が出る前に止める
+    const after = (x) => x > call.t;
+    assert.ok(after(th.end) || !call.out, `止める前に球が着く（タッチが始まる）: ${where}`);
+    if (call.out) {
+      assert.ok(m.marks.filter((x) => x.tone === 'out' && x.t >= th.end - 1e-9).every((x) => after(x.t)), `止める前に「アウト」が出る: ${where}`);
+      assert.ok(m.events.filter((e) => e.kind === 'out' && e.t >= th.end - 1e-9).every((e) => after(e.t)), `止める前に審判がアウトのしぐさを始める: ${where}`);
+    } else {
+      const runner = m.runners.find((r) => r.slide && Math.abs(r.slide[1] - th.end) <= CLOSE_GAP + 1e-9 && r.outAt == null);
+      assert.ok(runner && after(runner.slide[1]), `止める前に走者が着く（審判がセーフのしぐさを始める）: ${where}`);
+      assert.ok(m.scoreTimes.filter((x) => Math.abs(x - call.t) < CLOSE_GAP + 0.1).every(after), `止める前に点が入る: ${where}`);
+    }
+    // 流す時計: 止めている間は同じ時、前後はつながる・長さは止める分だけ伸びる
+    const f = stage.freeze;
+    assert.ok(f && Math.abs(f.at - (stage.lead + call.t)) < 1e-9 && f.hold === FREEZE_HOLD, `止める印が合わない: ${where}`);
+    assert.ok(Math.abs(stage.length - (stage.lead + stage.motion.duration + FREEZE_HOLD)) < 1e-9, `流す長さに止める分が入っていない: ${where}`);
+    assert.equal(playClock(stage, f.at - 0.01).frozen, null);
+    assert.equal(playClock(stage, f.at + FREEZE_HOLD / 2).t, f.at);
+    assert.ok(Math.abs(playClock(stage, f.at + FREEZE_HOLD + 0.2).t - (f.at + 0.2)) < 1e-9, `止めた後の時がずれる: ${where}`);
+    assert.equal(playClock(stage, f.at + FREEZE_HOLD / 2, true).frozen, null, `リプレイでも止める: ${where}`);
+    const track = cameraTrack(stage.motion);
+    for (const k of [0, 0.3, 0.6, 0.9, 1]) {
+      const cam = freezeCamera(cameraAt(track, call.t), f.call, k);
+      assert.ok(ballInView(cam, [call.x, call.y, 0]) && ballInView(cam, [call.x, call.y, 2]), `止めて寄ると塁が窓の外: ${where}`);
+      assert.ok(ballInView(cam, sample(stage.motion.ball, call.t)), `止めて寄ると球が窓の外: ${where}`);
+    }
+    assert.deepEqual(freezeCamera(cameraAt(track, call.t), f.call, 1), cameraAt(track, call.t), `止め終わりにカメラが戻っていない: ${where}`);
+  });
+}
+assert.ok(closeCalls >= 10 && closeOuts >= 3 && closeCalls - closeOuts >= 3, `きわどい判定が少なすぎる（${closeCalls}・アウト ${closeOuts}）`);
+assert.ok(closeCalls <= games.length * 4, `きわどい判定で止める回数が多すぎる（${closeCalls} / ${games.length}試合）`);
+
 console.log(
-  `online-motion-check PASS（好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );
