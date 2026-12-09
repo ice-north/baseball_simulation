@@ -1,8 +1,10 @@
-// アプリの共通部（Kotlin の SlotLines.kt・StandingsTrend.kt・GameCharts.kt）に写した、オンラインの記録の見せ方が Web 版と同じ答えを出すかの
+// アプリの共通部（Kotlin の SlotLines.kt・StandingsTrend.kt・GameCharts.kt・Tryout.kt の自由契約）に写した、オンラインの記録の見せ方が Web 版と同じ答えを出すかの
 // 検査用に、期待値を書き出す（先方 Issue #29）。
 //   node mobile/tools/expect-records.mjs > mobile/shared/src/jvmTest/resources/records-expected.json
 // CI は `--check`（Web 版だけ直したときに気づく）。答え合わせは `RecordsWebTest`。
 import { emitExpected } from './expected.mjs';
+import fs from 'node:fs';
+import { freeAgentBlock, freeAgentOrder } from '../../src/online/tryoutPlan.js';
 import { slotLinesOf, SLOT_NOTE } from '../../src/online/playerInfo.js';
 import { trendLines, dayRows, dayText, pickedDay, gapText } from '../../src/online/standingsGap.js';
 import { plateGrid, hasPlateGrid, battedBalls, placeOf, ballsOf, SPRAY_REACH, PLAY_TEXT } from '../../src/online/gamePlays.js';
@@ -95,8 +97,18 @@ const charts = {
   playText: PLAY_TEXT,
 };
 
-emitExpected(JSON.stringify({ slots, slotNote: SLOT_NOTE, trend, charts }), {
+// 自由契約の選手（手続きの「自由契約の選手」）: 一覧の並び（標準の重みの評価の高い順）と、押せない理由の順番。
+// 選手は見本のビューの名簿から（評価が同じ人が並ぶように1人を写して id だけ変える）
+const viewRoster = JSON.parse(fs.readFileSync(new URL('../shared/src/jvmTest/resources/view-running.json', import.meta.url))).roster;
+const faPlayers = [...viewRoster.slice(0, 10), { ...viewRoster[3], id: 9001 }];
+const faCases = [{}, { blocked: true, weekUsed: true }, { weekUsed: true, rosterFull: true }, { rosterFull: true }];
+const freeAgents = {
+  order: freeAgentOrder(faPlayers).map(({ p, s }) => [p.id, Math.round(s * 1e6) / 1e6]),
+  blocks: faCases.flatMap((fa) => [null, {}, { ownRelease: true }].map((player) => ({ fa, player, block: freeAgentBlock(fa, player) }))),
+};
+
+emitExpected(JSON.stringify({ slots, slotNote: SLOT_NOTE, trend, charts, freeAgents }), {
   script: 'expect-records.mjs',
   file: 'records-expected.json',
-  also: 'アプリの共通部（SlotLines.kt・StandingsTrend.kt・GameCharts.kt）も揃えること',
+  also: 'アプリの共通部（SlotLines.kt・StandingsTrend.kt・GameCharts.kt・Tryout.kt の自由契約）も揃えること',
 });

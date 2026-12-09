@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -463,6 +465,27 @@ class AppUiTest {
         rule.onNodeWithContentDescription("1打席目 1回 ホームラン（2点）").assertExists()
         rule.onNodeWithTag("game-spray").assertExists()
         rule.onNodeWithText("点を押すと打者と結果が出ます。").assertExists()
+    }
+
+    @Test fun freeAgentsCanBeClaimedFromTheProcedures() {
+        // 先方 Issue #29 の1: 公式戦の間、手続きの「現在の手続き」に自由契約の選手。申し込むと freeAgentClaim を送る。自分で解雇した選手は押せず、理由が出る
+        val fa = """{"claim":null,"weekUsed":false,"rosterFull":false,"blocked":false,"players":[""" +
+            """{"id":31,"name":"元プロの投手","position":"pitcher","age":29,"yearsFree":1},""" +
+            """{"id":32,"name":"出した野手","position":"short","age":27,"yearsFree":1,"ownRelease":true}]}"""
+        open(""""roster":[],"stage":{"key":"season"},"freeAgents":$fa""")
+        rule.onNodeWithTag("tab-Procedures").performClick()
+        rule.onNodeWithTag("free-agents").performScrollTo().assertExists()
+        rule.onNodeWithText("自分で解雇した選手は、その年は獲れません").performScrollTo().assertExists()
+        rule.onAllNodesWithText("申し込む").assertCountEquals(2)
+        // 並びは点の順なので、押せる方（自分で解雇していない投手）を押す
+        rule.onNode(hasText("申し込む") and isEnabled()).performScrollTo().performClick()
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            commands.isNotEmpty()
+        }
+        val sent = commands.single()
+        assertTrue(sent, sent.contains("\"type\":\"freeAgentClaim\""))
+        assertTrue(sent, sent.contains("\"playerId\":31"))
     }
 
     @Test fun situationTipsCanBeReadAgainFromTheMenu() {

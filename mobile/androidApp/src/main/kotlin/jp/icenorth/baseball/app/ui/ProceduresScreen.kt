@@ -144,6 +144,8 @@ private fun CurrentProcedure(model: AppViewModel, raw: JsonObject, onHome: () ->
             val head = stageHeadText(raw)
             val inSeason = raw.at("stage", "key").str() == "season"
             Section("手続き") { Text(if (head != null && !inSeason) "いま決めることはありません。$head。" else "現在、決定待ちの手続きはありません。") }
+            // 自由契約の選手（公式戦の間だけ。Web 版の「現在の手続き」と同じ並び。先方 Issue #29 の1）
+            FreeAgentPanel(model, raw)
             raw["lastCamp"].obj()?.let { camp ->
                 Caption("${camp.at("year").int() ?: ""}年目のキャンプ結果")
                 // ⚠ 済んだキャンプの結果は畳んで出す（シーズン中ずっと、24人の一覧がこのタブの大半を占めていた）

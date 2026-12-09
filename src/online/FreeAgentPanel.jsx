@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { POS } from "./api.js";
 import { ShowMore } from "./PageNav.jsx";
 import { kindOf } from "./playerColumns.js";
-import { DEFAULT_WEIGHTS, weightedScore, teamFitRank } from "./tryoutPlan.js";
+import { DEFAULT_WEIGHTS, teamFitRank, freeAgentBlock, freeAgentOrder } from "./tryoutPlan.js";
 import { PoolTable, Line } from "./TryoutPlanner.jsx";
 
 // ============================================================
@@ -12,7 +12,7 @@ import { PoolTable, Line } from "./TryoutPlanner.jsx";
 //    スマホはトライアウトと同じくカードの行（320px に能力の列が入らない）。
 // ⚠ 決めるのはサーバーの次の定期進行（`server/freeAgents.mjs` の `resolveFreeAgents`）。
 //    画面は申し込み・取り下げを送るだけ。同じ選手に重なったら前年の順位が下の球団が獲る。
-// ⚠ アプリにはまだ無い（申し込みの画面は別のイシューで写す）
+// ⚠ アプリも同じ形（手続きの「現在の手続き」。押せない理由と並びは `tryoutPlan.js` の写し。先方 Issue #29）
 // ============================================================
 
 const PAGE = 20;
@@ -32,15 +32,6 @@ const YEARS = {
   get: (p) => `${p.yearsFree}年目`,
 };
 
-/** 押せない理由（無ければ null）。サーバーも同じことを確かめる（`claimFreeAgent`） */
-export function freeAgentBlock(fa, player) {
-  if (fa.blocked) return "初期メンバーへ入れ替わるまでは申し込めません";
-  if (player?.ownRelease) return "自分で解雇した選手は、その年は獲れません";
-  if (fa.weekUsed) return "今週はもう1人獲得しています（週に1人まで）";
-  if (fa.rosterFull) return "名簿が上限なので獲得できません";
-  return null;
-}
-
 export default function FreeAgentPanel({
   view,
   busy,
@@ -52,13 +43,7 @@ export default function FreeAgentPanel({
   const [shown, setShown] = useState(mobile ? MOBILE_PAGE : PAGE);
   const [group, setGroup] = useState("all");
   const roster = view.roster || [];
-  const players = useMemo(
-    () =>
-      [...(fa?.players || [])]
-        .map((p) => ({ p, s: weightedScore(p, DEFAULT_WEIGHTS) }))
-        .sort((a, b) => b.s - a.s || a.p.id - b.p.id),
-    [fa],
-  );
+  const players = useMemo(() => freeAgentOrder(fa?.players), [fa]);
   if (!fa) return null;
   const scores = new Map(players.map(({ p, s }) => [p.id, s]));
   const fitOf = (p) => teamFitRank(p, roster, DEFAULT_WEIGHTS);

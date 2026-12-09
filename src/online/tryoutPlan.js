@@ -556,3 +556,22 @@ export function tryoutInterest({ ownTeam, order, humanLists = {}, cpuLists = {} 
   for (const rows of out.values()) rows.sort((a, b) => (at.get(a.team) ?? 99) - (at.get(b.team) ?? 99));
   return out;
 }
+
+// ---- 自由契約の選手（シーズン中の獲得。先方要望 #18）。画面は `FreeAgentPanel.jsx`、アプリは `Tryout.kt` の写し ----
+// （先方 Issue #29 でアプリへ写すために、画面から出した。答え合わせは mobile/tools/expect-records.mjs）
+
+/** 押せない理由（無ければ null）。サーバーも同じことを確かめる（`claimFreeAgent`） */
+export function freeAgentBlock(fa, player) {
+  if (fa.blocked) return '初期メンバーへ入れ替わるまでは申し込めません';
+  if (player?.ownRelease) return '自分で解雇した選手は、その年は獲れません';
+  if (fa.weekUsed) return '今週はもう1人獲得しています（週に1人まで）';
+  if (fa.rosterFull) return '名簿が上限なので獲得できません';
+  return null;
+}
+
+/** 一覧の並び: 標準の重みの評価（`weightedScore`）の高い順、同じなら id の小さい順。`{ p, s }` の並び */
+export function freeAgentOrder(players) {
+  return [...(players || [])]
+    .map((p) => ({ p, s: weightedScore(p, DEFAULT_WEIGHTS) }))
+    .sort((a, b) => b.s - a.s || a.p.id - b.p.id);
+}

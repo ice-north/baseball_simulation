@@ -110,6 +110,11 @@ object Commands {
         }
     }
 
+    /** 自由契約の選手の獲得の申し込み（1人だけ。出し直すと差し替え）。`playerId` が null なら取り下げ（Web 版 FreeAgentPanel と同じ形） */
+    fun freeAgentClaim(playerId: Long?): JsonObject = buildJsonObject {
+        if (playerId == null) put("withdraw", true) else put("playerId", playerId)
+    }
+
     /** 予告先発の指名（playerId が null なら指名を外して、ローテの順に戻す） */
     fun starterPick(gameId: Long, playerId: Long?): JsonObject = buildJsonObject {
         put("gameId", gameId)

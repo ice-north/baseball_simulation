@@ -93,4 +93,20 @@ class RecordsWebTest {
         assertEquals(c.at("reach").num(), SPRAY_REACH)
         assertEquals(c.at("playText").obj()!!.mapValues { it.value.str() }, PLAY_TEXT)
     }
+
+    @Test
+    fun freeAgentsMatchWeb() {
+        val f = expected.at("freeAgents")!!
+        val roster = OnlineJson.parseToJsonElement(RecordsWebTest::class.java.getResource("/view-running.json")!!.readText()).at("roster").list().mapNotNull { it.obj() }
+        val players = roster.take(10) + kotlinx.serialization.json.JsonObject(roster[3] + ("id" to kotlinx.serialization.json.JsonPrimitive(9001)))
+        val got = freeAgentOrder(players)
+        val want = f.at("order").list()
+        assertEquals(want.map { it.list()[0].num()!!.toLong() }, got.map { it.first.at("id").num()!!.toLong() })
+        want.zip(got).forEach { (w, g) -> assertEquals(w.list()[1].num()!!, g.second, 0.00001) }
+        for (c in f.at("blocks").list()) {
+            assertEquals(c.at("block").str(), freeAgentBlock(c.at("fa").obj()!!, c.at("player").obj()), "${c.at("fa")} ${c.at("player")}")
+        }
+        assertEquals("""{"playerId":12}""", Commands.freeAgentClaim(12).toString())
+        assertEquals("""{"withdraw":true}""", Commands.freeAgentClaim(null).toString())
+    }
 }
