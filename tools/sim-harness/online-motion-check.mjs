@@ -17,7 +17,8 @@ import { liveScenes } from '../../src/online/look/playByPlay.js';
 import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M, figureM } from '../../src/online/look/motionCamera.js';
 import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
-import { actorsAt, batterBoxOf } from '../../src/online/look/motionPose.js';
+import { actorsAt, batterBoxOf, greetersAt, GREETERS } from '../../src/online/look/motionPose.js';
+import { makeStage, withHomerCaption, CONFETTI } from '../../src/online/look/motionPaint.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
@@ -578,6 +579,46 @@ assert.ok(clutches > 0 && clutches / games.length <= 8, `勝負所の数 ${clutc
   assert.equal(pitcherCardDue(scenes, board, 3), true, '球数の節目で投手の枠が出ない');
 }
 
+// ⑦ 本塁打の演出（Issue #28 の4段目）: 出迎えの3人が本塁のそばで打者を迎える（窓の中）・紙吹雪は本塁打だけで数を絞る・
+//    大きな文字の下に今季何号と飛距離
+let greeted = 0;
+{
+  const base = { inning: 5, half: 'b', offense: 'home', team: 'H', batter: { id: 1, name: 'x' }, outsBefore: 1, outs: 1, basesAfter: 0, scoreBefore: { away: 0, home: 0 }, score: { away: 0, home: 1 }, batterBats: 'R', pitcherThrows: 'R' };
+  for (const offense of ['home', 'away'])
+    for (const [dir, dist, before, runs] of [[-38, 112, 0, 1], [0, 135, 3, 3], [30, 121, 7, 4]]) {
+      const scene = { ...base, offense, code: '本', runs, batted: { pos: 8, dir, dist, la: 30 } };
+      const m = motionOf(scene, before);
+      const homer = m.events.find((e) => e.kind === 'homer');
+      const batter = m.runners.find((r) => r.start === 0);
+      assert.ok(homer && batter?.homeAt != null, `本塁打の動きに入る時・本塁を踏む時が無い: ${dir}`);
+      const info = { offenseHome: offense === 'home' };
+      assert.equal(greetersAt(m, homer.t + 0.4, info).length, 0, '入る前から出迎えが出ている');
+      const at = greetersAt(m, batter.homeAt, info);
+      assert.equal(at.length, GREETERS, `本塁を踏む時に出迎えが ${at.length} 人`);
+      const cam = cameraAt(cameraTrack(m), batter.homeAt);
+      for (const g of at) {
+        assert.equal(g.pose.kind, 'cheer', `本塁を踏む時に出迎えが手を上げていない: ${g.pose.kind}`);
+        assert.ok(Math.hypot(g.pos[0], g.pos[1]) < 6, `出迎えが本塁から遠い: ${g.pos}`);
+        assert.ok(ballInView(cam, [g.pos[0], g.pos[1], 0]), `出迎えが窓の外: ${offense} ${dir} ${g.pos}`);
+        const body = skeleton(g.pose);
+        for (const key of ['hip', 'sh', 'head', 'handA', 'handB']) assert.ok(body[key].every(Number.isFinite), `出迎えの姿勢が数でない ${key}`);
+      }
+      assert.ok(actorsAt(m, batter.homeAt, info).filter((a) => a.key.startsWith('g')).length === GREETERS, 'actorsAt に出迎えが入っていない');
+      greeted++;
+      // 号数と飛距離
+      const note = withHomerCaption(m, scene, 12).marks.find((x) => x.tone === 'homer').note;
+      assert.equal(note, `今季12号　飛距離${dist}m`, `本塁打の下の行: ${note}`);
+      assert.equal(withHomerCaption(m, scene, null).marks.find((x) => x.tone === 'homer').note, `飛距離${dist}m`, '号数の無い試合に号が出る');
+      const stage = makeStage({ scene, before, home: { c1: '#123456', c2: '#abcdef' }, away: { c1: '#654321', c2: '#fedcba' }, names: { home: 'H', away: 'A' }, homerNo: 3 });
+      assert.equal(stage.confetti.length, CONFETTI, '本塁打の紙吹雪の数');
+      assert.ok(stage.confetti.every((c) => c.t >= homer.t && c.x >= 0 && c.x <= VIEW_W), '紙吹雪が入る前に出る・窓の外から出る');
+    }
+  const single = { ...base, code: '安', runs: 0, basesAfter: 1, batted: { pos: 8, dir: 0, dist: 70, la: 10 } };
+  const plain = motionOf(single, 0);
+  assert.equal(greetersAt(plain, plain.duration, { offenseHome: true }).length, 0, '本塁打でないのに出迎えが出る');
+  assert.equal(makeStage({ scene: single, before: 0, home: { c1: '#123456', c2: '#abcdef' }, away: { c1: '#654321', c2: '#fedcba' }, names: {} }).confetti.length, 0, '本塁打でないのに紙吹雪');
+}
+
 console.log(
-  `online-motion-check PASS（投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );

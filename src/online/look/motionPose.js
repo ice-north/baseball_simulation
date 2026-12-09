@@ -233,12 +233,60 @@ export function actorsAt(motion, t, info = {}) {
       alpha: 1,
     });
   });
+  // 本塁打の出迎え（先方 Issue #28 の4段目）: 球がスタンドに入ったらベンチから3人が本塁のそばへ出て、
+  // 打者が本塁を踏むところで両手を上げて迎える（ハイタッチ）
+  for (const g of greetersAt(motion, t, info)) out.push(g);
   // 次の打者（自軍のベンチの前で素振り）
   if (motion.batter) {
     const side = info.offenseHome ? 1 : -1;
     out.push({ key: 'deck', pos: [side * 11, -6.5], kit: 'off', role: 'runner', pose: { kind: 'deck', phase: t * 1.4, face: [-side * 0.5, -0.8] }, alpha: 1 });
   }
   return out;
+}
+
+/** 出迎えの人の数・出てくる所と並ぶ所（本塁の自軍のベンチ側。次の打者の素振りの場所より本塁寄り） */
+export const GREETERS = 3;
+const greetSpots = (side) => Array.from({ length: GREETERS }, (_, i) => ({
+  // ⚠ 次の打者（[±11, −6.5] で素振り）の前を通らないよう、それより本塁寄りから出る
+  from: [side * (8.6 + i * 0.7), -4.4 - i * 0.35],
+  to: [side * (2.3 + i * 1.25), -1.3 - i * 0.55],
+}));
+
+/** 出迎えの人が本塁のそばまで歩く時間（秒） */
+const GREET_WALK = 2.2;
+
+/**
+ * 本塁打の出迎えの人（`actorsAt` が足す）。本塁打でなければ空。
+ * 球がスタンドに入った 0.5 秒後に出て、歩いて本塁のそばへ。着いた後に本塁を踏む人（走者も打者も）ごとに、
+ * 踏む 0.5 秒前から 1.4 秒後まで両手を上げる（打者の後は最後まで）
+ */
+export function greetersAt(motion, t, info = {}) {
+  const homer = motion.code === '本' ? motion.events.find((e) => e.kind === 'homer') : null;
+  if (!homer) return [];
+  const t0 = homer.t + 0.5;
+  if (t < t0) return [];
+  const batter = motion.runners.find((r) => r.start === 0);
+  const home = batter?.homeAt ?? motion.duration;
+  const scored = motion.runners.filter((r) => r.start !== 0 && r.homeAt != null).map((r) => r.homeAt);
+  const side = info.offenseHome ? 1 : -1;
+  return greetSpots(side).map(({ from, to }, i) => {
+    const u = clamp01((t - t0 - i * 0.12) / GREET_WALK);
+    const pos = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u];
+    const walking = u > 0 && u < 1;
+    const five = (t >= home - 0.5 && t <= home + 1.4) || scored.some((s) => t >= s - 0.5 && t <= s + 1.4);
+    return {
+      key: `g${i}`,
+      pos,
+      kit: 'off',
+      role: 'runner',
+      pose: walking
+        ? { kind: 'trot', phase: t * 10 + i, face: screenDir(from, to) }
+        : five
+          ? { kind: 'cheer', phase: t * 9 + i, face: screenDir(pos, BASES[0]) }
+          : { kind: 'stand', face: screenDir(pos, BASES[0]), phase: t * 2 + i },
+      alpha: clamp01((t - t0 - i * 0.12) / 0.3),
+    };
+  });
 }
 
 /** 球を持っている野手の番号（球が手の中にある間は球を描かない）。持っていなければ 0 */

@@ -63,7 +63,8 @@ const CROSSFADE = 0.45;
  * @param replay リプレイ（スロー）で流すなら理由の文字（「ホームラン」など）。`replayWindow` の区間だけを、
  *   寄ったカメラ（`replayTrack`）でゆっくり流す。null ならふだんの動き
  */
-export default function PlayMotion({ game, scene, before, runners = null, speed = 1, replayKey = 0, replay = null, onDone }) {
+// homerNo: 本塁打なら今季何号か（大きな文字の下の行に出す。記録の無い試合は null）
+export default function PlayMotion({ game, scene, before, runners = null, speed = 1, replayKey = 0, replay = null, homerNo = null, onDone }) {
   const canvasRef = useRef(null);
   const fonts = useMotionFonts();
   const home = teamLook(game.home) || NEUTRAL_LOOK;
@@ -78,8 +79,8 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     return [of(scene.batter), of(runners?.[1]), of(runners?.[2]), of(runners?.[3])];
   }, [game.numbers, scene.batter, runners]);
   const stage = useMemo(
-    () => makeStage({ scene, before, home, away, names: { home: homeName, away: awayName }, numbers }),
-    [scene, before, home, away, homeName, awayName, numbers],
+    () => makeStage({ scene, before, home, away, names: { home: homeName, away: awayName }, numbers, homerNo }),
+    [scene, before, home, away, homeName, awayName, numbers, homerNo],
   );
   // 絵の幅（画素）。窓の幅に合わせる
   const [width, setWidth] = useState(0);
@@ -141,7 +142,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     //    残すと左上にずれた絵が重なる（監査 2026-12-03）
     else if (resized) clock.current.fadeFrom = null;
     const c = clock.current;
-    const paint = (t) => {
+    const paint = (t, still = false) => {
       // 切れるファウルから決着の動きへ移るところも溶かしてつなぐ（野手・走者・カメラが元の位置へ跳ぶのを見せない）
       if (!replay && stage.foul && !c.leadFaded && t >= stage.lead) {
         c.leadFaded = true;
@@ -154,7 +155,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
           c.fadeAt = stage.lead;
         }
       }
-      paintFrame(ctx, stage, stadium, t, width, { replay });
+      paintFrame(ctx, stage, stadium, t, width, { replay, still });
       // 前の絵を重ねて薄くしていく（動きの時間で数えるので、×2 のときは速く溶ける）
       const k = c.fadeFrom ? 1 - (t - c.fadeAt) / CROSSFADE : 0;
       if (k > 0) {
@@ -176,7 +177,8 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       c.leadFaded = true;
       const last = motion.marks[motion.marks.length - 1];
       // ⚠ リプレイも流さない（同じ絵になるので、すぐ終わったことにする）
-      paint((replay ? 0 : stage.lead || 0) + (last ? Math.min(motion.duration, last.t + 0.6) : motion.duration));
+      // still: 止めた1枚には紙吹雪を描かない（舞う物が宙で止まって見える）
+      paint((replay ? 0 : stage.lead || 0) + (last ? Math.min(motion.duration, last.t + 0.6) : motion.duration), true);
       finish();
       return undefined;
     }

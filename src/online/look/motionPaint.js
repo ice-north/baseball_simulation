@@ -66,9 +66,10 @@ export function stadiumOf({ home, away, scene, scale, tag = '' }) {
  * 場面の用意。
  * @param scene `liveScenes` の1つ、`before` その前の塁
  * @param home, away 球団の見た目（`teamLook`）。`names` は `{ home, away }` スコアボードの短い名前
+ * @param homerNo 本塁打なら今季何号か（`playCall.js` の `homerNumberOf`。記録の無い試合は null）
  */
-export function makeStage({ scene, before, home, away, names, numbers = null }) {
-  const motion = motionOf(scene, before);
+export function makeStage({ scene, before, home, away, names, numbers = null, homerNo = null }) {
+  const motion = withHomerCaption(motionOf(scene, before), scene, homerNo);
   const offenseHome = scene.offense === 'home';
   const off = offenseHome ? home : away;
   const def = offenseHome ? away : home;
@@ -92,12 +93,69 @@ export function makeStage({ scene, before, home, away, names, numbers = null }) 
         seed: Math.floor(r() * 1e6),
       }))
     : [];
+  // 紙吹雪（本塁打。先方 Issue #28 の4段目）: 窓の上から舞い落ちる紙。数を絞る（スマホで重くしない）
+  // ⚠ 乱数は花火・観客とは別の列から引く（前からの花火の場所・色を変えない）
+  const rc = rng(hash(`confetti:${scene.inning}${scene.half}:${scene.batter?.name || ''}`));
+  const confetti = homer
+    ? Array.from({ length: CONFETTI }, (_, i) => ({
+        t: homer.t + 0.1 + rc() * 0.9,
+        x: rc() * VIEW_W,
+        fall: 34 + rc() * 30,
+        sway: 6 + rc() * 10,
+        spin: 4 + rc() * 8,
+        w: 2.4 + rc() * 2.2,
+        color: [off.c1, off.c2, '#fde047', '#ffffff'][i % 4],
+        seed: rc() * 6.28,
+      }))
+    : [];
   // 切れるファウル（ファウルのあった打席だけ。決着の打席の前に1本。先方 Issue #28）。`lead` 秒ぶん先に流し、
   // そのあと決着の動きを頭から流す（動きの時間は打席ごとに 0 から数える作りなので、2つをつなぐ）
   const foulMotion = foulMotionOf(scene, before);
   const foul = foulMotion ? { motion: foulMotion, camera: cameraTrack(foulMotion) } : null;
   const lead = foul ? foulMotion.duration : 0;
-  return { scene, motion, camera: cameraTrack(motion), foul, lead, length: lead + motion.duration, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, seed: Math.floor(r() * 1e6) };
+  return { scene, motion, camera: cameraTrack(motion), foul, lead, length: lead + motion.duration, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, confetti, seed: Math.floor(r() * 1e6) };
+}
+
+/** 紙吹雪の枚数（本塁打だけ） */
+export const CONFETTI = 56;
+/** 紙吹雪が舞う長さ（秒） */
+const CONFETTI_LIFE = 3.4;
+
+/**
+ * 本塁打の大きな文字の下に、今季何号と飛距離の行（`note`）を足す（先方 Issue #28 の4段目「今季○号」「飛距離○m」）。
+ * ⚠ 上の行（ツーランなど）に足すと横に長くなり、右上のスコアボードに重なる。下に別の行で出す。
+ * 号数は記録のある試合だけ、飛距離は記録の打球（`batted.dist`）。どちらも無ければそのまま
+ */
+export function withHomerCaption(motion, scene, homerNo) {
+  const dist = Number.isFinite(scene?.batted?.dist) ? Math.round(scene.batted.dist) : null;
+  if (!homerNo && !dist) return motion;
+  const marks = motion.marks.map((m) =>
+    m.tone === 'homer'
+      ? { ...m, note: [homerNo ? `今季${homerNo}号` : null, dist ? `飛距離${dist}m` : null].filter(Boolean).join('　') }
+      : m,
+  );
+  return { ...motion, marks };
+}
+
+/** 紙吹雪（窓に貼る。本塁打のあと3秒ほど） */
+function paintConfetti(ctx, stage, t) {
+  if (!stage.confetti?.length) return;
+  for (const c of stage.confetti) {
+    const age = t - c.t;
+    if (age < 0 || age > CONFETTI_LIFE) continue;
+    const y = -6 + age * c.fall;
+    if (y > VIEW_H + 6) continue;
+    const x = c.x + Math.sin(age * 2.4 + c.seed) * c.sway;
+    const flip = Math.cos(age * c.spin + c.seed);
+    const h = c.w * 0.6 * Math.abs(flip) + 0.3;
+    ctx.save();
+    ctx.globalAlpha = 1 - clamp01((age - CONFETTI_LIFE + 0.6) / 0.6);
+    ctx.fillStyle = c.color;
+    ctx.translate(x, y);
+    ctx.rotate(age * c.spin * 0.4 + c.seed);
+    ctx.fillRect(-c.w / 2, -h / 2, c.w, h);
+    ctx.restore();
+  }
 }
 
 /** 絵の座標 → 画面（窓）の座標 */
@@ -472,6 +530,14 @@ function paintMarks(ctx, stage, t) {
       ctx.fillStyle = '#ffffff';
       ctx.fillText(m.sub, 0, -48);
     }
+    if (m.note) {
+      ctx.font = `900 18px ${HEAD_FONT}`;
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#0b1220';
+      ctx.strokeText(m.note, 0, 46);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(m.note, 0, 46);
+    }
     ctx.restore();
     return;
   }
@@ -651,13 +717,13 @@ function paintReplayBadge(ctx, reason, t) {
  * 時間 t の1コマを描く。
  * @param replay リプレイ（スロー）で描くなら理由の文字（`playCall.js` の `replayReasonOf`）。カメラを寄せ、帯を出す
  */
-export function paintFrame(ctx, stage, stadium, t, width, { replay = null } = {}) {
+export function paintFrame(ctx, stage, stadium, t, width, { replay = null, still = false } = {}) {
   // 切れるファウルを流している間は、その動きで描く（ファウルの後は決着の動きの頭から）
-  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, { ...stage, motion: stage.foul.motion, camera: stage.foul.camera, fireworks: [] }, stadium, t, width, {});
-  return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay });
+  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, { ...stage, motion: stage.foul.motion, camera: stage.foul.camera, fireworks: [], confetti: [] }, stadium, t, width, {});
+  return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay, still });
 }
 
-function paintMotion(ctx, stage, stadium, t, width, { replay = null } = {}) {
+function paintMotion(ctx, stage, stadium, t, width, { replay = null, still = false } = {}) {
   const { motion } = stage;
   const S = width / VIEW_W;
   // ⚠ リプレイのカメラは流すときに1度だけ作る（ふだんは作らない）
@@ -721,6 +787,7 @@ function paintMotion(ctx, stage, stadium, t, width, { replay = null } = {}) {
   }
   paintNameTag(ctx, stage, cam, t);
   paintScorePops(ctx, stage, cam, t);
+  if (!replay && !still) paintConfetti(ctx, stage, t);
   paintMarks(ctx, stage, t);
   if (replay) paintReplayBadge(ctx, replay, t);
 }
