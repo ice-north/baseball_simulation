@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.icenorth.baseball.app.AppViewModel
+import jp.icenorth.baseball.shared.GameDate
 import jp.icenorth.baseball.shared.LeagueView
 import jp.icenorth.baseball.shared.at
 import jp.icenorth.baseball.shared.bool
@@ -50,6 +51,7 @@ import jp.icenorth.baseball.shared.scoreBoardTotals
 import jp.icenorth.baseball.shared.str
 import jp.icenorth.baseball.shared.teamLabel
 import jp.icenorth.baseball.shared.teamShort
+import jp.icenorth.baseball.shared.turnLabel
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -161,7 +163,16 @@ private val GAMES_SECTIONS = listOf("results" to "試合結果", "standings" to 
 /** 試合結果を1回に読む数（「続きを表示」で足す数） */
 private const val GAMES_CHUNK = 20
 
-private fun dateText(g: JsonObject) = g.at("date").let { d -> "${d.at("month").int() ?: ""}/${d.at("day").int() ?: ""}" }
+// 日付はターンで出す（いしだ 2026-12-09「アプリ版の日付表示をターン表示に」。Web の turnLabel と同じ「第23ターン」）。
+// 年の無い日付は今のシーズンの年で数える（4月1日からの日数で決まるので、年は曜日にしか効かない）
+private fun dateText(g: JsonObject, view: LeagueView) = g.at("date").obj()?.let { turnOf(it, view) }.orEmpty()
+
+/** JSON の日付（{year?, month, day}）をターンの表記に。年の無いものは今のシーズンの年で数える（4月1日からの日数で決まる） */
+fun turnOf(d: JsonObject, view: LeagueView): String {
+    val month = d.at("month").int() ?: return ""
+    val day = d.at("day").int() ?: return ""
+    return turnLabel(GameDate(d.at("year").int() ?: view.year ?: 1, month, day), view.seasonTurns)
+}
 
 @Composable
 private fun GameRow(view: LeagueView, g: JsonObject, onOpen: () -> Unit) {
@@ -176,7 +187,7 @@ private fun GameRow(view: LeagueView, g: JsonObject, onOpen: () -> Unit) {
         if (own == null || their == null) null else if (own > their) "勝" to WinColor else if (own < their) "負" to LoseColor else "分" to MaterialTheme.colorScheme.onSurfaceVariant
     } else null
     Row(Modifier.fillMaxWidth().testTag("game-row").clickable(onClick = onOpen).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(dateText(g), modifier = Modifier.width(44.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        Text(dateText(g, view), modifier = Modifier.width(84.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         Text(result?.first ?: "", color = result?.second ?: MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, modifier = Modifier.width(20.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -223,7 +234,7 @@ private fun GameDetail(model: AppViewModel, view: LeagueView, id: String, year: 
                 val home = g.at("home").str().orEmpty()
                 val away = g.at("away").str().orEmpty()
                 Section {
-                    Muted("${dateText(g)} · ${view.teamLabel(home)}の主催")
+                    Muted("${dateText(g, view)} · ${view.teamLabel(home)}の主催")
                     // 新しい見た目では両球団のマークを名前の上に
                     if (LocalLook.current.on) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
