@@ -326,7 +326,7 @@ const BUNT_CODES = new Set(['犠', '安', '凡', '失']);
  *   - `batter` `{ swingAt, bunt, walk, hbp }` | null
  *   - `acts` 野手のしぐさ `[{ t, who, kind, to, until }]`（kind: receive・scoop・catch・catch-high・throw・tag・stretch・dive）
  *   - `events` 絵の効果 `[{ t, kind, x, y, z, base }]`（kind: contact・bounce・catch・slide・out・score・homer・punch・hbp）
- *   - `marks` 大きな文字 `[{ t, text, tone, sub, flip }]`（flip は字を左右に返す。見逃し三振の逆 K）（tone: out・hit・run・homer・walk・error）
+ *   - `marks` 大きな文字 `[{ t, text, tone, sub, flip, note }]`（flip は字を左右に返す。見逃し三振の逆 K。note は本塁打の下の行で、`motionPaint.js` の `withHomerCaption` が足す）（tone: out・hit・run・homer・walk・error）
  *   - `throws` 送球 `[{ from, to, base, by, who, t0, end }]`（`base` は塁への送球だけ。`who` は受ける野手）
  *   - `roles` 野手の役（1〜9。field 打球を捕る・cover 塁に入る・relay 中継・cut 本塁への返球の間・backup 逸れに備える）
  *   - `backups` 送球の逸れに備えた野手 `[{ n, base, from, to }]`
