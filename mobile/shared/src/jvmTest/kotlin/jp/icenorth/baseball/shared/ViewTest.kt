@@ -58,6 +58,10 @@ class ViewTest {
     fun texts() {
         assertEquals("第4ターン / 160", formatTurn(GameDate(2024, 4, 4)))
         assertEquals("開幕前", formatTurn(GameDate(2024, 1, 1)))
+        assertEquals("第55ターン", turnLabel(GameDate(2024, 5, 25)))
+        assertEquals("開幕前", turnLabel(GameDate(2024, 3, 31)))
+        assertEquals("シーズン終了", turnLabel(GameDate(2024, 10, 1), turns = 160))
+        assertEquals("", turnLabel(null))
         assertEquals('S', abilityRank(152, velocity = true))
         assertEquals('C', abilityRank(126, stamina = true).let { abilityRank(60) })
         assertEquals(".200", rate3(0.2))

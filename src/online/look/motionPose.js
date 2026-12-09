@@ -202,12 +202,16 @@ export function actorsAt(motion, t, info = {}) {
     const call = motion.events.find((e) => e.kind === 'out' && e.base === b && t >= e.t + 0.05 && t <= e.t + 1);
     const base = BASES[b];
     const safe = motion.runners.find((r) => r.slide && r.outAt == null && r.target === b && t >= r.slide[1] && t <= r.slide[1] + 0.9);
+    // ファウルの合図（切れるファウル。`foulMotionOf`）: 線の塁審が両手を上げる
+    const foulCall = motion.events.find((e) => e.kind === 'foul' && e.base === b && t >= e.t && t <= e.t + 1.4);
     out.push({
       key: `u${b}`,
       pos,
       kit: 'ump',
       role: 'umpire',
-      pose: call
+      pose: foulCall
+        ? { kind: 'call-foul', u: clamp01((t - foulCall.t) / 0.25), face: [0, -1] }
+        : call
         ? { kind: 'call-out', u: clamp01((t - call.t - 0.05) / 0.25), face: screenDir(pos, base) }
         : safe
           ? { kind: 'call-safe', u: clamp01((t - safe.slide[1]) / 0.2), face: screenDir(pos, base) }

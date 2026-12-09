@@ -207,3 +207,42 @@ export function battedText(scene) {
   if (!scene?.batted || !['本', '二', '三'].includes(scene.code)) return '';
   return `飛距離 ${Math.round(scene.batted.dist)}m　打球角度 ${Math.round(scene.batted.la)}°`;
 }
+
+// ---- 「動きで見る」の半透明の枠（テレビ中継風。先方 Issue #28） ----
+/** 投手の枠を出す球数の節目 */
+export const PITCH_MILESTONE = 25;
+/**
+ * その場面の頭で投手の枠を出すか: 投手が代わった・登板して最初の打者・球数が節目（25球ごと）を越えた。
+ * 打者の居ない場面（盗塁など）は出さない
+ */
+export function pitcherCardDue(scenes, board, i) {
+  const s = scenes[i];
+  if (!s?.pitcher || !hasBatterOf(s) || !board[i]) return false;
+  if (board[i].change?.kind === 'pitcher') return true;
+  const p = board[i].before.pitcher;
+  if (!p || (!p.faced && !p.outs)) return true;
+  const key = pitcherKey(s);
+  for (let j = i - 1; j >= 0; j--) {
+    if (pitcherKey(scenes[j]) !== key || !hasBatterOf(scenes[j])) continue;
+    const a = board[j].before.pitcher?.pitches;
+    const b = p.pitches;
+    return Number.isFinite(a) && Number.isFinite(b) && Math.floor(b / PITCH_MILESTONE) > Math.floor(a / PITCH_MILESTONE);
+  }
+  // この投手が打者に投げるのは初めて（代わった直後の場面が盗塁死などで、打者の居ない場面に交代の印が付いた）
+  return true;
+}
+/** 投手の今日の成績（「5回⅓ 87球 被安打6 奪三振4 2失点」）。登板したばかりなら「この打者から登板」 */
+export function pitcherTodayText(p) {
+  if (!p) return '';
+  if (!p.faced && !p.outs) return 'この打者から登板';
+  return [inningsText(p.outs), p.pitches ? `${p.pitches}球` : '', `被安打${p.hits}`, `奪三振${p.strikeouts}`, `${p.runs}失点`].filter(Boolean).join(' ');
+}
+/**
+ * 打球が枠の側へ飛ぶか（枠を先に消す）。打者の枠は左下・投手の枠は右下なので、左（三塁側）へ飛ぶ打球は打者の枠、
+ * 右（一塁側）へ飛ぶ打球は投手の枠を、打った時に消す
+ */
+export function cardInTheWay(scene, side) {
+  const dir = scene?.batted?.dir;
+  if (!Number.isFinite(dir)) return false;
+  return side === 'left' ? dir < -12 : dir > 12;
+}
