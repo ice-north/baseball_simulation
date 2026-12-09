@@ -1,9 +1,10 @@
-// アプリの共通部（Kotlin の SlotLines.kt）に写した、オンラインの記録の見せ方が Web 版と同じ答えを出すかの
+// アプリの共通部（Kotlin の SlotLines.kt・StandingsTrend.kt）に写した、オンラインの記録の見せ方が Web 版と同じ答えを出すかの
 // 検査用に、期待値を書き出す（先方 Issue #29）。
 //   node mobile/tools/expect-records.mjs > mobile/shared/src/jvmTest/resources/records-expected.json
 // CI は `--check`（Web 版だけ直したときに気づく）。答え合わせは `RecordsWebTest`。
 import { emitExpected } from './expected.mjs';
 import { slotLinesOf, SLOT_NOTE } from '../../src/online/playerInfo.js';
+import { trendLines, dayRows, dayText, pickedDay, gapText } from '../../src/online/standingsGap.js';
 
 // 打順・守備位置ごとの試合数（選手の期間の `slots`）: 多い順・同じ数の並び・0 や範囲外の打順・指名打者・片方だけ・無い
 const slotCases = [
@@ -18,8 +19,42 @@ const slotCases = [
 ];
 const slots = slotCases.map((s) => ({ slots: s, lines: slotLinesOf(s) }));
 
-emitExpected(JSON.stringify({ slots, slotNote: SLOT_NOTE }), {
+// 順位の推移（ビューの `standingsTrend[部]`）: 線の点（画面の大きさは Web の StandingsTrend.jsx と同じ 320×190）・
+// その日の順位とゲーム差・日の書き方・選んだ日（年が変わった・範囲の外・選んでいない）
+const series = {
+  days: [403, 404, 405, 410, 411, 418],
+  teams: {
+    佐世保: { r: [1, 2, 2, 1, 1, 3], w: [1, 1, 2, 3, 4, 4], l: [0, 1, 1, 1, 1, 3] },
+    瀬戸内: { r: [2, 1, 1, 2, 3, 1], w: [0, 1, 2, 2, 2, 5], l: [1, 0, 0, 1, 2, 2] },
+    安芸: { r: [3, 3, 3, 3, 2, 2], w: [0, 0, 1, 2, 3, 4], l: [1, 1, 1, 2, 2, 2] },
+    八戸: { r: [3, 3, 4, 4, 4, 4], w: [0, 0, 0, 1, 1, 2], l: [1, 1, 2, 2, 3, 3] },
+  },
+};
+const single = { days: [1012], teams: { 佐世保: { r: [1], w: [10], l: [2] } } };
+const PAD = { left: 8, right: 8, top: 10, bottom: 10 };
+const round = (v) => Math.round(v * 1000) / 1000;
+const linesOf = (s) => {
+  const l = trendLines(s, 320, 190, PAD);
+  return l && { days: l.days, teams: l.teams.map((t) => ({ team: t.team, points: t.points.map((p) => [round(p.x), round(p.y), p.rank, p.wins, p.losses]) })) };
+};
+const trend = {
+  series,
+  single,
+  lines: [linesOf(series), linesOf(single), linesOf({ days: [], teams: {} }), linesOf(null)],
+  rows: series.days.map((_, i) => dayRows(series, i).map((r) => [r.team, r.rank, r.wins, r.losses, gapText(r.gap)])),
+  dayText: [403, 1012, 930, 1101].map(dayText),
+  picked: [
+    [null, 2026],
+    [{ year: 2026, i: 2 }, 2026],
+    [{ year: 2025, i: 2 }, 2026],
+    [{ year: 2026, i: 9 }, 2026],
+    [{ year: 2026, i: -1 }, 2026],
+    [{ year: 2026, i: 0 }, 2026],
+  ].map(([pick, year]) => ({ pick, year, at: pickedDay(pick, series.days, year) })),
+};
+
+emitExpected(JSON.stringify({ slots, slotNote: SLOT_NOTE, trend }), {
   script: 'expect-records.mjs',
   file: 'records-expected.json',
-  also: 'アプリの共通部（SlotLines.kt）も揃えること',
+  also: 'アプリの共通部（SlotLines.kt・StandingsTrend.kt）も揃えること',
 });

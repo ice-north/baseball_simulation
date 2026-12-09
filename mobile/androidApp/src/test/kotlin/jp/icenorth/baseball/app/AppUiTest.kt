@@ -425,6 +425,20 @@ class AppUiTest {
         rule.onNodeWithText("三塁 3試合・指名打者 1試合", useUnmergedTree = true).assertExists()
     }
 
+    @Test fun standingsShowTheTrendWhenOpened() {
+        // 先方 Issue #29 の3: 順位表の部の下に、押して開く順位の推移（その日の順位とゲーム差の一覧つき）
+        val trend = """{"A":{"days":[403,404],"teams":{"team":{"r":[2,1],"w":[0,2],"l":[1,1]},"rival":{"r":[1,2],"w":[1,1],"l":[0,2]}}}}"""
+        open(""""roster":[],"teamLeagues":{"team":"A","rival":"A"},"standings":[{"team":"team","wins":2,"losses":1},{"team":"rival","wins":1,"losses":2}],"standingsTrend":$trend""")
+        rule.onNodeWithTag("tab-Games").performClick()
+        rule.onNodeWithTag("chip-standings").performClick()
+        rule.onNodeWithTag("standings-trend-chart").assertDoesNotExist()
+        rule.onNodeWithTag("standings-trend-toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("standings-trend-chart").assertExists()
+        rule.onNodeWithText("4/4の順位（いま）", substring = true).assertExists()
+        rule.onNodeWithText("2勝1敗　差—").assertExists()
+        rule.onNodeWithText("1勝2敗　差1.0").assertExists()
+    }
+
     @Test fun situationTipsCanBeReadAgainFromTheMenu() {
         open(""""roster":[{"id":1,"name":"疲れた人","position":"first","fatigue":85}],"lineup":{"battingOrder":[{"playerId":1,"position":"first","battingOrder":1}],"starters":[]}""")
         // 未読なので左下に印が出る
