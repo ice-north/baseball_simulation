@@ -1,10 +1,11 @@
-// アプリの共通部（Kotlin の SlotLines.kt・StandingsTrend.kt）に写した、オンラインの記録の見せ方が Web 版と同じ答えを出すかの
+// アプリの共通部（Kotlin の SlotLines.kt・StandingsTrend.kt・GameCharts.kt）に写した、オンラインの記録の見せ方が Web 版と同じ答えを出すかの
 // 検査用に、期待値を書き出す（先方 Issue #29）。
 //   node mobile/tools/expect-records.mjs > mobile/shared/src/jvmTest/resources/records-expected.json
 // CI は `--check`（Web 版だけ直したときに気づく）。答え合わせは `RecordsWebTest`。
 import { emitExpected } from './expected.mjs';
 import { slotLinesOf, SLOT_NOTE } from '../../src/online/playerInfo.js';
 import { trendLines, dayRows, dayText, pickedDay, gapText } from '../../src/online/standingsGap.js';
+import { plateGrid, hasPlateGrid, battedBalls, placeOf, ballsOf, SPRAY_REACH, PLAY_TEXT } from '../../src/online/gamePlays.js';
 
 // 打順・守備位置ごとの試合数（選手の期間の `slots`）: 多い順・同じ数の並び・0 や範囲外の打順・指名打者・片方だけ・無い
 const slotCases = [
@@ -53,8 +54,49 @@ const trend = {
   ].map(([pick, year]) => ({ pick, year, at: pickedDay(pick, series.days, year) })),
 };
 
-emitExpected(JSON.stringify({ slots, slotNote: SLOT_NOTE, trend }), {
+// 試合結果の図（打席ごとのマス目・打球図）: 行の形は [打者の番号, 記号, 点, アウト, 塁, 守備位置, 向き, 飛距離, 角度, カウント]。
+// 延長の回の並び・打者の居ない行（走・刺）・途中で退いた選手（打順 0）と代打・古い3要素の行・打球の記録の無い行・
+// 本塁打（フェンスの外）・フェンスを越えるアウト・おかしな鍵を混ぜる
+const chartGame = {
+  away: '佐世保',
+  home: '瀬戸内',
+  teams: {
+    佐世保: [
+      { name: '一番', battingOrder: 1 }, { name: '二番', battingOrder: 2 }, { name: '三番', battingOrder: 3 },
+      { name: '四番', battingOrder: 0 }, { name: '代打', battingOrder: 0 },
+    ],
+    瀬戸内: [{ name: '先頭', battingOrder: 1 }, { name: '二人目', battingOrder: 2 }],
+  },
+  plays: {
+    '10t': [[0, '本', 1, 0, 0, 8, 3.2, 131, 31, '1-1']],
+    '1t': [
+      [0, '安', 0, 0, 1, 7, -28.5, 61.2, 12, '2-1'],
+      [1, '振', 0, 1, 1],
+      [null, '走', 1, 0],
+      [2, '凡', 0, 1, 0, 6, -12, 38, -8, '0-0'],
+      [3, '失', 0, 0, 1, 5, -40, 25, 5, '1-2'],
+      [4, '飛', 0, 1, 1, 9, 30, 140, 40, '3-2'],
+    ],
+    '1b': [[0, '四', 0, 0, 1], [1, '併', 0, 2, 0, 4, 10, 30, -5, '1-0']],
+    '2t': [[3, '二', 2, 0, 2, 9, 41, 105, 22, '0-1'], [4, '死', 0, 0, 1], [0, '犠', 0, 1, 2], 'x'],
+    '2b': [[0, '三', 1, 0, 3, 8, 0, 118, 25, '2-2'], [7, '安', 0, 0, 1, 3, 44, 20, 10, '0-0']],
+    x1: [[0, '安', 0, 0, 1]],
+  },
+};
+const balls = battedBalls(chartGame);
+const charts = {
+  game: chartGame,
+  grid: plateGrid(chartGame),
+  hasGrid: [hasPlateGrid(chartGame), hasPlateGrid({ ...chartGame, plays: {} }), hasPlateGrid({ ...chartGame, plays: null })],
+  balls,
+  places: balls.map((b) => placeOf(b).map((v) => Math.round(v * 1000) / 1000)),
+  counts: ['all', '佐世保', '瀬戸内'].map((t) => ballsOf(balls, t).length),
+  reach: SPRAY_REACH,
+  playText: PLAY_TEXT,
+};
+
+emitExpected(JSON.stringify({ slots, slotNote: SLOT_NOTE, trend, charts }), {
   script: 'expect-records.mjs',
   file: 'records-expected.json',
-  also: 'アプリの共通部（SlotLines.kt・StandingsTrend.kt）も揃えること',
+  also: 'アプリの共通部（SlotLines.kt・StandingsTrend.kt・GameCharts.kt）も揃えること',
 });

@@ -57,4 +57,40 @@ class RecordsWebTest {
             assertEquals(c.at("at").num()!!.toInt(), pickedDay(p, series.days.size, c.at("year").num()?.toInt()), "選んだ日 $p")
         }
     }
+
+    @Test
+    fun gameChartsMatchWeb() {
+        val c = expected.at("charts")!!
+        val game = c.at("game").obj()!!
+        val grid = plateGrid(game)
+        val want = c.at("grid").obj()!!
+        assertEquals(want.keys.toList(), grid.keys.toList())
+        for ((team, rows) in want) {
+            val got = grid.getValue(team)
+            assertEquals(rows.list().size, got.size, "打者の数 $team")
+            rows.list().zip(got).forEach { (w, g) ->
+                assertEquals(listOf(w.at("index").num()!!.toInt(), w.at("order").num()!!.toInt(), w.at("first").num()!!.toInt()), listOf(g.index, g.order, g.first), "打者 ${g.name}")
+                assertEquals(w.at("name").str(), g.name)
+                val cells = w.at("cells").list().map { x -> listOf(x.at("inning").num()!!.toInt().toString(), x.at("code").str(), x.at("text").str(), x.at("label").str(), x.at("tone").str(), x.at("runs").num()!!.toInt().toString()) }
+                assertEquals(cells, g.cells.map { listOf(it.inning.toString(), it.code, it.text, it.label, it.tone, it.runs.toString()) }, "マス ${g.name}")
+            }
+        }
+        val has = c.at("hasGrid").list().map { it.bool() }
+        assertEquals(has, listOf(hasPlateGrid(game), hasPlateGrid(kotlinx.serialization.json.JsonObject(game + ("plays" to kotlinx.serialization.json.JsonObject(emptyMap())))), hasPlateGrid(kotlinx.serialization.json.JsonObject(game + ("plays" to kotlinx.serialization.json.JsonNull)))))
+        val balls = battedBalls(game)
+        val wantBalls = c.at("balls").list()
+        assertEquals(wantBalls.size, balls.size, "打球の数")
+        wantBalls.zip(balls).forEach { (w, b) ->
+            assertEquals(listOf(w.at("team").str(), w.at("name").str(), w.at("code").str(), w.at("text").str(), w.at("kind").str(), w.at("half").str()), listOf(b.team, b.name, b.code, b.text, b.kind, b.half.toString()))
+            assertEquals(listOf(w.at("dir").num(), w.at("dist").num(), w.at("la").num(), w.at("inning").num()), listOf(b.dir, b.dist, b.la, b.inning.toDouble()))
+        }
+        c.at("places").list().zip(balls).forEach { (w, b) ->
+            val (x, y) = placeOf(b)
+            assertEquals(w.list()[0].num()!!, x, 0.001, "x ${b.name}")
+            assertEquals(w.list()[1].num()!!, y, 0.001, "y ${b.name}")
+        }
+        assertEquals(c.at("counts").list().map { it.num()!!.toInt() }, listOf("all", "佐世保", "瀬戸内").map { ballsOf(balls, it).size })
+        assertEquals(c.at("reach").num(), SPRAY_REACH)
+        assertEquals(c.at("playText").obj()!!.mapValues { it.value.str() }, PLAY_TEXT)
+    }
 }

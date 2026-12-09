@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -437,6 +438,31 @@ class AppUiTest {
         rule.onNodeWithText("4/4の順位（いま）", substring = true).assertExists()
         rule.onNodeWithText("2勝1敗　差—").assertExists()
         rule.onNodeWithText("1勝2敗　差1.0").assertExists()
+    }
+
+    @Test fun gameDetailOpensThePlateGridAndSprayChart() {
+        // 先方 Issue #29 の4: 試合の詳細の下に、押して開く「打席ごとの結果のマス目」と「この試合の打球図」
+        val list = """{"year":1,"count":1,"games":[{"gameId":3,"date":{"month":5,"day":3},"home":"team","away":"other","homeScore":2,"awayScore":0}]}"""
+        val game = """{"gameId":3,"date":{"month":5,"day":3},"home":"team","away":"other","homeScore":2,"awayScore":0,
+            "teams":{"other":[{"name":"相手の一番","battingOrder":1}],"team":[{"name":"うちの一番","battingOrder":1}]},
+            "plays":{"1t":[[0,"振",0,1,0]],"1b":[[0,"本",2,0,0,8,3.2,131,31,"1-1"]]}}"""
+        open(""""roster":[],"seasonYears":[1],"year":1""", answer = { action -> when (action) { "games" -> list; "game" -> game; else -> null } })
+        rule.onNodeWithTag("tab-Games").performClick()
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.onAllNodesWithText("5/3").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("5/3").performScrollTo().performClick()
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.onAllNodesWithTag("game-charts-toggle").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag("game-charts-toggle").performScrollTo().performClick()
+        // 自球団（後攻）のマス目から。本塁打で2点のマス
+        rule.onNodeWithTag("plate-grid").assertExists()
+        rule.onNodeWithContentDescription("1打席目 1回 ホームラン（2点）").assertExists()
+        rule.onNodeWithTag("game-spray").assertExists()
+        rule.onNodeWithText("点を押すと打者と結果が出ます。").assertExists()
     }
 
     @Test fun situationTipsCanBeReadAgainFromTheMenu() {
