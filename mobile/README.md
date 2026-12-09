@@ -127,6 +127,7 @@
 | `logic-expected.json` | Web 版の計算の答え（`view-running.json` の名簿から） | 上の `expect-logic.mjs`。CI は `--check` | `LogicTest` |
 | `social-expected.json` | Web 版の得点経過・時刻・最終ログイン・留守中のまとめの答え（`view-running.json` の要点から） | `node mobile/tools/expect-social.mjs > mobile/shared/src/jvmTest/resources/social-expected.json`。CI は `--check` | `SocialTest` |
 | `stats-expected.json` | Web 版の成績の列・能力の絞り込みの値と文字、段位・疲労の段・調子の顔の答え（`view-running.json` の名簿と、名簿に出てこない形の選手から） | `node mobile/tools/expect-stats.mjs > mobile/shared/src/jvmTest/resources/stats-expected.json`。CI は `--check` | `StatsWebTest` |
+| `records-expected.json` | Web 版のオンラインの記録の見せ方（選手の打順・守備位置ごとの試合数の2行。先方 Issue #29）の答え（手で作った `slots` の形から） | `node mobile/tools/expect-records.mjs > mobile/shared/src/jvmTest/resources/records-expected.json`。CI は check の quick の `--check` | `RecordsWebTest` |
 
 - ⚠ 試合の結果は命令の `requestId` で決まる（同じコードなら同じ答え）。`ViewTest` の紙面の検査は「4月4日の自球団の最新の試合が負け」を前提にしているので、`view-fixture.mjs` はその形になる回まで `requestId` を変えて作り直す。試合の計算を変えて30回で合わなくなったら、検査の期待値をビューの中身から作る形に直すかを決める（`docs/audit/2026-11-08.md` の判断待ち 2）。
 

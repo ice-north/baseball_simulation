@@ -409,6 +409,22 @@ class AppUiTest {
         rule.runOnIdle { assertNull(model.openingPlayer) }
     }
 
+    @Test fun playerSheetShowsGamesByBattingOrderAndPosition() {
+        // 先方 Issue #29 の2: 選手の期間の `slots` から、Web 版と同じ「打順」「守備」の2行
+        val period = """{"id":"current","label":"今季","seasonStats":{"batting":{"plateAppearances":12}},"slots":{"order":{"1":3,"2":1},"pos":{"third":3,"dh":1}}}"""
+        open(""""roster":[],"standings":[{"team":"team","wins":2},{"team":"rival","wins":1}]""") { action ->
+            if (action == "team") """{"revision":1,"teamName":"rival","roster":[{"id":7,"name":"相手の三塁手","position":"third","periods":[$period]}]}""" else null
+        }
+        rule.runOnIdle { model.openPlayerOf("rival", 7, "相手の三塁手") }
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            model.openPlayer != null
+        }
+        rule.onNodeWithTag("player-slot-lines", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("1番 3試合・2番 1試合", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("三塁 3試合・指名打者 1試合", useUnmergedTree = true).assertExists()
+    }
+
     @Test fun situationTipsCanBeReadAgainFromTheMenu() {
         open(""""roster":[{"id":1,"name":"疲れた人","position":"first","fatigue":85}],"lineup":{"battingOrder":[{"playerId":1,"position":"first","battingOrder":1}],"starters":[]}""")
         // 未読なので左下に印が出る
