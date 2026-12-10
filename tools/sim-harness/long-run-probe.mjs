@@ -59,7 +59,8 @@ function invariants(label) {
     const drafted = label.endsWith('終わり')
       ? (league.chronicle?.proDrafted || []).filter((r) => r.year === league.season.year && r.team === name).length
       : 0;
-    if (ps.length + drafted < 20) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
+    //    （指名で抜けても15人を切るのは別の不具合として出す）
+    if (ps.length + drafted < 20 || ps.length < 15) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
     const pitchers = ps.filter(isP).length;
     if (pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
     if (!ps.some((p) => p.position === 'catcher')) note('invariant', `${label} 捕手なし ${name}`);

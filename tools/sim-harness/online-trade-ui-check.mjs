@@ -697,20 +697,28 @@ try {
     }
     // ⚠ 2026-12-10 毎晩チェック: 負荷の高い晩に、ここで候補の表が消えて30秒待ちで落ちた（2回に1回。手元では
     //    再現せず）。落ちたときの画面は持ち場が選ばれておらず、上の成立の文も消え、提案の相手が最初の球団に
-    //    戻っていた＝トレード画面がまるごと作り直されていた。作り直された理由は突き止められていないので、
-    //    選んだ持ち場が外れていたら知らせてから選び直す（その後の「考える」→提案の欄を見る検査は続ける）
+    //    戻っていた＝トレード画面がまるごと作り直されていた。理由は突き止められていないので、選んだ持ち場が
+    //    外れていたら**知らせて**（毎晩チェックが拾えるよう console.warn）選び直す。2回続いたら落とす
     const sp = panel.locator('button[data-slot="sp"]');
-    if ((await sp.getAttribute('aria-pressed')) !== 'true') {
-      console.warn('⚠ online-trade-ui-check: 補強から探すの持ち場が外れていた（トレード画面が作り直された）。選び直して続ける');
-      await sp.click();
-    }
-    await cand.first().waitFor();
-    const firstName = (await cand.first().locator('.online-player-name').innerText()).trim();
-    await cand.first().getByRole('button', { name: /でトレードを考える$/ }).click();
     const seeded = p.locator('.online-trade-composer').last();
-    await seeded
-      .locator('.online-trade-deal-side.is-get .online-trade-deal-name b', { hasText: firstName })
-      .waitFor();
+    for (let attempt = 1; ; attempt++) {
+      if ((await sp.getAttribute('aria-pressed')) !== 'true') {
+        console.warn(`⚠ online-trade-ui-check: 補強から探すの持ち場が外れていた（トレード画面が作り直された・${attempt}回目）。選び直す`);
+        assert.ok(attempt <= 2, 'トレード画面が続けて作り直され、補強から探すの持ち場が外れる');
+        await sp.click();
+      }
+      try {
+        await cand.first().waitFor({ timeout: 20000 });
+        const firstName = (await cand.first().locator('.online-player-name').innerText({ timeout: 5000 })).trim();
+        await cand.first().getByRole('button', { name: /でトレードを考える$/ }).click({ timeout: 5000 });
+        await seeded
+          .locator('.online-trade-deal-side.is-get .online-trade-deal-name b', { hasText: firstName })
+          .waitFor({ timeout: 20000 });
+        break;
+      } catch (e) {
+        if (attempt >= 2 || (await sp.getAttribute('aria-pressed')) === 'true') throw e;
+      }
+    }
     // 余りを出す
     await panel.getByRole('button', { name: /^余りを出す/ }).click();
     await panel.locator('.online-trade-surplus tbody tr').first().waitFor();
