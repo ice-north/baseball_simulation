@@ -19,7 +19,7 @@ online/lineup-pc.png	3	css:.online-lineup-row	1行
 online/lineup-pc.png	4	css:.online-lineup-bench	控え
 online/moves-pc.png	1	css:.online-season-flow	1年の流れ
 online/moves-pc.png	2	css:.online-next-procedure	次の手続き
-online/moves-pc.png	3	css:.online-free-agents	自由契約
+online/free-agent-pc.png	1	css:.online-free-agents	自由契約
 online/trade-pc.png	1	css:.online-trade-search	補強から探す
 online/trade-pc.png	2	css:.online-trade-partners	相手の球団
 solo/modes.png	1	css:.lift-card >> nth=0	大学

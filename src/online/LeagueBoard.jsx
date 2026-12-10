@@ -1,7 +1,8 @@
 import { LeagueTopics, SeasonReview } from './Chronicle.jsx';
 import React from 'react';
 import { teamShort, ownOutcome } from './gameText.js';
-import { Standings } from './LeaguePanels.jsx';
+import { Notices, Standings } from './LeaguePanels.jsx';
+import { Page, PageTabs, usePageTab } from './Page.jsx';
 import { SportsPaperButton } from './SportsPaper.jsx';
 import { GameRecordButton } from './GameHistory.jsx';
 import { TeamPlayerButton } from './PlayerPerformance.jsx';
@@ -364,11 +365,11 @@ const SECTIONS = [
 /** 個人成績ランキングの1つの箱に出す人数 */
 const LEADERS_SHOWN = 5;
 
-function Leaders({ view }) {
+function Leaders({ view, count = LEADERS_SHOWN, empty = null }) {
   const leaders = view.leaders;
   const ownTeam = view.teamName;
   const shown = (leaders || []).filter((c) => c.rows.length);
-  if (!shown.length) return null;
+  if (!shown.length) return empty;
   return (
     <section className="online-card">
       <h2>個人成績ランキング</h2>
@@ -383,8 +384,8 @@ function Leaders({ view }) {
                 <div key={category.id} className="online-leader-box">
                   <h4>{category.label}</h4>
                   <ol>
-                    {/* ⚠ サーバーは10人まで返す（アプリ用）。Web の箱は5人に揃える */}
-                    {category.rows.slice(0, LEADERS_SHOWN).map((row, i) => (
+                    {/* ⚠ サーバーは10人まで返す。ホームの箱は5人、「順位・タイトル」のページは10人 */}
+                    {category.rows.slice(0, count).map((row, i) => (
                       <li
                         key={`${row.team}:${row.id ?? row.name}`}
                         /* ⚠ 自球団の選手は黄色で強調する */
@@ -460,5 +461,35 @@ export default function LeagueBoard({ view }) {
         <OwnersCard view={view} />
       </div>
     </div>
+  );
+}
+
+/** 「順位・タイトル」の面（アプリの「試合」の順位表・タイトル・リーグ便りと同じ並び） */
+const STANDINGS_FACES = [
+  ['standings', '順位表'],
+  ['leaders', 'タイトル'],
+  ['news', 'リーグ便り'],
+];
+/**
+ * PC の左メニュー「順位・タイトル」（「試合」のまとまり）。
+ * ⚠ 前は順位表とタイトル争いがホームの下にしか無く（タイトルは5位まで）、リーグ便りは
+ *    「試合結果」のページの横にあった。アプリの「試合」の面とそろえて1ページにした（2026-12-10）
+ */
+export function StandingsPage({ view, initial = null }) {
+  const [face, setFace] = usePageTab('standings', STANDINGS_FACES.map(([id]) => id), initial);
+  return (
+    <PageTabs title="順位・タイトル" tabs={STANDINGS_FACES} current={face} onChange={setFace}>
+      <Page>
+        {face === 'standings' && <Standings view={view} action={<SportsPaperButton view={view} />} />}
+        {face === 'leaders' && (
+          <Leaders
+            view={view}
+            count={10}
+            empty={<p className="online-muted">公式戦が始まると、個人成績の上位が出ます。</p>}
+          />
+        )}
+        {face === 'news' && <Notices view={view} />}
+      </Page>
+    </PageTabs>
   );
 }

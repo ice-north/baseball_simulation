@@ -67,7 +67,8 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Games("試合", Icons.Filled.DateRange),
     Players("チーム", Icons.Filled.Person),
     Plan("編成", Icons.Filled.List),
-    // ⚠ 名前は「手続き・交渉」（中にトレード・練習試合・予告先発がある。「手続き」だけでは想像しにくかった。UI総点検 A6）
+    // ⚠ 名前は「手続き・交渉」（中に補強（トレード・自由契約）・練習試合がある。「手続き」だけでは想像しにくかった。UI総点検 A6）
+    // ⚠ 下のタブの並びは Web の左メニューのまとまりと同じ（ホーム／試合／チーム／編成／手続き・交渉。2026-12-10）
     Procedures("手続き・交渉", Icons.Filled.Edit),
 }
 

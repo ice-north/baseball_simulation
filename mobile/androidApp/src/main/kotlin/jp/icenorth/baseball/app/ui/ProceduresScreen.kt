@@ -80,7 +80,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
-private enum class ProcTab(val label: String) { Current("現在の手続き"), Trade("トレード"), Exhibition("練習試合"), Starters("予告先発") }
+// ⚠ 「補強」はトレードと自由契約の選手（Web の左メニューの「補強」と同じ。いしだ 2026-12-10）。予告先発は編成へ移した
+private enum class ProcTab(val label: String) { Current("現在の手続き"), Trade("補強"), Exhibition("練習試合") }
 
 /**
  * 手続きタブ: 初期メンバー選択・キャンプ・契約更改・トライアウト・年度更新と、トレード。
@@ -109,9 +110,31 @@ fun ProceduresScreen(model: AppViewModel, onHome: () -> Unit = {}, onOpenStaff: 
         )
         when (tab) {
             ProcTab.Current -> CurrentProcedure(model, raw, onHome, onOpenStaff)
-            ProcTab.Trade -> TradeScreen(model, raw)
+            ProcTab.Trade -> Reinforce(model, raw)
             ProcTab.Exhibition -> if (view != null) ExhibitionScreen(model, view)
-            ProcTab.Starters -> if (view != null) StarterPicksScreen(model, view)
+        }
+    }
+}
+
+/**
+ * 補強: トレードと自由契約の選手（Web の左メニューの「補強」の切り替えと同じ）。
+ * ⚠ 前は自由契約の選手が「現在の手続き」の下にあり、シーズン中に選手を取る手段なのに在りかが分からなかった
+ */
+@Composable
+private fun Reinforce(model: AppViewModel, raw: JsonObject) {
+    var face by rememberSaveable { mutableStateOf("trade") }
+    // 選手の詳細などから始めたトレードの組み立て中は、切り替えを出さずにトレードを開く
+    val building = model.tradeDraft != null
+    Column(Modifier.fillMaxSize()) {
+        if (!building) {
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                ChoiceRow(listOf("trade" to "トレード", "free" to "自由契約"), face) { face = it }
+            }
+        }
+        if (building || face == "trade") TradeScreen(model, raw)
+        else ProcScroll(Modifier.fillMaxSize()) {
+            if (raw["freeAgents"].obj() != null) FreeAgentPanel(model, raw)
+            else Section("自由契約の選手") { Muted("解雇された元プロの選手を、公式戦の間に獲得できます。いまは申し込めません。") }
         }
     }
 }
@@ -144,8 +167,7 @@ private fun CurrentProcedure(model: AppViewModel, raw: JsonObject, onHome: () ->
             val head = stageHeadText(raw)
             val inSeason = raw.at("stage", "key").str() == "season"
             Section("手続き") { Text(if (head != null && !inSeason) "いま決めることはありません。$head。" else "現在、決定待ちの手続きはありません。") }
-            // 自由契約の選手（公式戦の間だけ。Web 版の「現在の手続き」と同じ並び。先方 Issue #29 の1）
-            FreeAgentPanel(model, raw)
+            // ⚠ 自由契約の選手は「補強」の中へ移した（[Reinforce]。Web と同じ。2026-12-10）
             raw["lastCamp"].obj()?.let { camp ->
                 Caption("${camp.at("year").int() ?: ""}年目のキャンプ結果")
                 // ⚠ 済んだキャンプの結果は畳んで出す（シーズン中ずっと、24人の一覧がこのタブの大半を占めていた）
