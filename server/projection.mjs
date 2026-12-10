@@ -77,6 +77,7 @@ import { exhibitionsView } from './exhibition.mjs';
 import { proWatchList } from './proDraft.mjs';
 import { tryoutInterest, tryoutPickOrder } from '../src/online/tryoutPlan.js';
 import { situationalBefore } from '../src/online/look/situational.js';
+import { otherGamesOf } from '../src/online/look/otherGames.js';
 import { freeAgentWindowOpen, releasedByOwn } from './freeAgents.mjs';
 
 /** 指導者のキャンプの案を画面に渡す形に（メイン練習は `main`、覚えさせる的 `aims` は渡さない） */
@@ -1244,6 +1245,10 @@ export function projectGameInfo(bundle, userId, id, year) {
   //（保存はしない。`src/online/look/situational.js`）
   const situational = situationalBefore(l.records?.seasons?.[year]?.games, game);
   if (situational) result.situational = situational;
+  // 他球場の途中経過（「動きで見る」の流れる帯。先方 Issue #28 の4段目）。同じ日のほかの試合の回ごとの得点（保存はしない）。
+  // 今季の試合は記録に入る前（`season.results`）のこともあるので両方から探す
+  const others = otherGamesOf([...Object.values(l.records?.seasons?.[year]?.games || {}), ...(year === l.season.year ? l.season.results || [] : [])], game);
+  if (others) result.otherGames = others;
   // 背番号（「動きで見る」で打者・走者の背中に描く。先方 Issue #21）。記録には持たず、いまの名簿から引く
   //（保存は変わらない。移籍・引退した人は載らないだけ）。`{ 選手の id: 背番号 }`
   const numbers = {};
