@@ -205,6 +205,12 @@ await withDeadline(
       assert.ok((await memo.locator('p').count()) >= 1, '番記者のひとことが無い');
       // 試合の小窓に打席速報。送ると場面が進む
       await p.locator('.online-slot-record').first().click();
+      // 試合の分かれ目（先方 Issue #30 の B）: 個人成績の上に、勝つ見込みがいちばん動いた打席
+      const turns = p.locator('[data-testid="game-turning-points"]');
+      await turns.waitFor();
+      assert.ok((await turns.locator('li').count()) >= 1, '試合の分かれ目が無い');
+      assert.match(await turns.locator('li').first().textContent(), /^\d+回(表|裏) \d死.+勝つ見込み \S+ \d+% → \d+%$/, '試合の分かれ目の文の形');
+      if (process.env.LOOK_SHOTS) await p.locator('.online-player-dialog').last().screenshot({ path: `${process.env.LOOK_SHOTS}/game-turning-points.png` });
       await p.getByRole('button', { name: '打席速報' }).click();
       const live = p.locator('.online-live');
       await live.waitFor();

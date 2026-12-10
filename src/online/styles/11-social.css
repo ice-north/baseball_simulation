@@ -105,6 +105,27 @@
 .online-scoring.is-folded ol:not(:where(.online-sp *)) {
   margin-top: 4px;
 }
+/* 試合の分かれ目（勝つ見込みがいちばん動いた打席。先方 Issue #30 の B） */
+.online-turning-points:not(:where(.online-sp *)) {
+  margin: 0 0 12px;
+}
+.online-turning-points h3:not(:where(.online-sp *)) {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.online-turning-points ol:not(:where(.online-sp *)) {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.online-turning-points li:not(:where(.online-sp *)) {
+  margin-bottom: 4px;
+}
+.online-turning-points small:not(:where(.online-sp *)) {
+  display: block;
+  font-size: 12px;
+}
 /* 取引の記録 */
 .online-transactions:not(:where(.online-sp *)) {
   display: grid;
