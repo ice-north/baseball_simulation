@@ -284,6 +284,8 @@ class ScreenTour {
                     shot("plan-role-sheet")
                     back()
                 }
+                // 予告先発（2026-12-10 から編成の投手起用の隣。前は手続き・交渉）
+                step("starters") { chip("Starters"); pause(2000); page("plan-starters", scrolls = 1) }
                 step("tactics") { click("方針・采配"); page("plan-tactics", scrolls = 2) }
                 // 指導者（首脳陣・任せ方・采配の実際の動き）。以前は撮っていなかった
                 step("staff") { chip("Staff"); pause(2000); page("plan-staff", scrolls = 3) }
@@ -332,18 +334,21 @@ class ScreenTour {
                     rule.runOnUiThread { model.tradeDraft = null; model.procTrade = false }
                     pause()
                 }
-                // 練習試合（挑戦状）と予告先発
+                // 練習試合（挑戦状）
                 step("exhibition") {
                     rule.runOnUiThread { model.procFace = "Exhibition" }
                     pause(2000)
                     toTop()
                     page("procedures-exhibition", scrolls = 1)
                 }
-                step("starters") {
-                    rule.runOnUiThread { model.procFace = "Starters" }
-                    pause(2000)
-                    toTop()
-                    page("procedures-starters", scrolls = 1)
+                // 補強の自由契約の選手（トレードは上の段で撮る。2026-12-10 から補強の中の切り替え）
+                step("free agents") {
+                    rule.runOnUiThread { model.procFace = "Trade" }
+                    pause(1500)
+                    click("自由契約")
+                    pause(1500)
+                    page("procedures-free-agents", scrolls = 1)
+                    click("トレード")
                 }
                 rule.runOnUiThread { model.procFace = "Current" }
                 pause()

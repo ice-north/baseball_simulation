@@ -97,7 +97,8 @@ import jp.icenorth.baseball.shared.subPositions
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-private enum class PlanTab(val label: String) { Order("スタメン"), Pitching("投手起用"), Tactics("方針・采配"), Staff("指導者") }
+// ⚠ 予告先発は投手起用の隣（Web の「投手起用」の中の切り替えと同じ置き場。前は手続き・交渉にあった。いしだ 2026-12-10）
+private enum class PlanTab(val label: String) { Order("スタメン"), Pitching("投手起用"), Starters("予告先発"), Tactics("方針・采配"), Staff("指導者") }
 
 /** 編集（今の編集に当てる変換）を渡す */
 private typealias Edit = ((PlanDraft) -> PlanDraft) -> Unit
@@ -179,7 +180,8 @@ fun PlanScreen(model: AppViewModel) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // ⚠ 指導者の面では編成の保存の帯を出さない（任せ方は面の中の「任せ方を保存」で送る。
         //    帯の「保存」と並ぶと、どちらで任せ方が保存されるのか分からなかった）
-        if (tab != PlanTab.Staff) {
+        // ⚠ 予告先発の面も出さない（指名はその場で送る。編成の下書きとは別）
+        if (tab != PlanTab.Staff && tab != PlanTab.Starters) {
             // ⚠ 帯は「元に戻す」「保存」の2つだけを大きく出し、やり直す・変更を取り消すは ⋮ の中（UI総点検 A5。
             //    以前は5つの操作と状態の文が1行に小さく並び、押し間違えやすかった）。保存済みかは「保存」の字で分かる
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,10 +228,11 @@ fun PlanScreen(model: AppViewModel) {
             }
         }
         // ⚠ TIPS の印はここに置かない（以前は面の切り替えの右で「指導者」に重なった）。下のタブのすぐ上の右の決まった場所（[OnlineApp]）
-        SectionTabs(PlanTab.entries.map { it.name to it.label }, tab.name, { tab = PlanTab.valueOf(it) }, Modifier.fillMaxWidth().padding(top = if (tab == PlanTab.Staff) 8.dp else 0.dp))
+        SectionTabs(PlanTab.entries.map { it.name to it.label }, tab.name, { tab = PlanTab.valueOf(it) }, Modifier.fillMaxWidth().padding(top = if (tab == PlanTab.Staff || tab == PlanTab.Starters) 8.dp else 0.dp))
         when (tab) {
             PlanTab.Order -> OrderEditor(view, draft, players, nextId, dragEdit, edit, onDragStart, open, model.lineupDetail, model::changeLineupDetail)
             PlanTab.Pitching -> PitchingEditor(view, draft, players, nextId, dragEdit, edit, onDragStart, open) { sheet = it }
+            PlanTab.Starters -> StarterPicksScreen(model, view)
             PlanTab.Tactics -> TacticsEditor(view, draft, edit)
             // 監督・コーチと任せ方（PC の「指導者」ページと同じ中身）
             PlanTab.Staff -> StaffPanel(model, view)
