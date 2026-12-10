@@ -589,8 +589,18 @@ export function drawFigure(ctx, x, y, h, kit, pose, opt = {}) {
   ctx.globalAlpha = alpha * 0.42;
   ctx.fillStyle = '#000000';
   ctx.beginPath();
-  ctx.ellipse(x + Math.sin(b.tilt) * h * 0.4, y + h * 0.015, h * (0.19 + 0.25 * lying), h * (0.055 + 0.01 * lying), 0, 0, Math.PI * 2);
+  ctx.ellipse(x + Math.sin(b.tilt) * h * 0.4, y + h * 0.015, h * (0.17 + 0.27 * lying), h * (0.055 + 0.01 * lying), 0, 0, Math.PI * 2);
   ctx.fill();
+  // 照明の向きへ伸びる影（足もとから。`opt.shadow` は頭の高さの影が落ちる所までの画面の向き = `SHADOW`）。倒れているときは出さない
+  const [shx, shy] = opt.shadow || [0, 0];
+  const stand = 1 - lying;
+  const reach = Math.hypot(shx, shy);
+  if (reach > 0 && stand > 0.05) {
+    ctx.globalAlpha = alpha * 0.3 * stand;
+    ctx.beginPath();
+    ctx.ellipse(x + shx * 0.5, y + h * 0.015 + shy * 0.5, reach * 0.5, h * 0.05, Math.atan2(shy, shx), 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 
   ctx.save();
