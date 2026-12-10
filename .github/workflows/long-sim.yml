@@ -47,3 +47,28 @@ jobs:
         with:
           name: long-sim-${{ matrix.seed }}
           path: long-sim-${{ matrix.seed }}.*
+
+  # 計測が済んだら、push で作った sim/ のブランチを消す（PR を経ないので、マージで消える設定が効かず
+  # origin に計測のブランチが溜まっていた。いしだ 2026-12-10「収拾がつかなくなってます」）。
+  # ⚠ 消すのは**回した版のままのときだけ**（回している間に足された計測を消さない）。
+  # ⚠ sim/nightly（毎晩の置き場）と sim/keep-* （残しておきたい計測）は消さない。
+  # 結果は消した後も、この実行の成果物とログ（`gh api .../actions/runs?branch=<名前>`）で読める。
+  cleanup:
+    needs: probe
+    if: always() && github.event_name == 'push' && github.ref_name != 'sim/nightly' && !startsWith(github.ref_name, 'sim/keep-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the measured branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          now=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha 2>/dev/null || true)
+          if [ -z "$now" ]; then echo "$BRANCH はもう無い"; exit 0; fi
+          if [ "$now" != "$SHA" ]; then echo "$BRANCH は計測の後に足されたので残す（$SHA → $now）"; exit 0; fi
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
+          echo "$BRANCH を消した（結果はこの実行の成果物 long-sim-<種> に残る）"
