@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [11, 22, 33, 44]
+        seed: [55, 66, 77, 88]
     name: long-sim (seed ${{ matrix.seed }})
     steps:
       - uses: actions/checkout@v4
