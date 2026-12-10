@@ -98,6 +98,7 @@ const CHECKS = [
   { name: 'online-camp-target-check', group: 'quick', online: true, slow: 6 },
   { name: 'online-owner-five-check', group: 'quick', online: true, slow: 2 },
   { name: 'online-owner-extra-check', group: 'quick', online: true, slow: 1 },
+  { name: 'online-turning-check', group: 'quick', online: true, slow: 3 }, // 試合の分かれ目（先方 Issue #30 の B）
   { name: 'online-history-analysis-check', group: 'quick', online: true, slow: 1 },
   // 新しい見た目: 土地・愛称の表、12球団で色と字が重ならない、年齢で顔が変わらない
   { name: 'online-look-check', group: 'quick', online: true, slow: 1 },
