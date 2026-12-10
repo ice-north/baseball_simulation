@@ -53,7 +53,13 @@ function invariants(label) {
     if (!t) { note('invariant', `${label} 球団が無い ${name}`); continue; }
     const ps = t.players || [];
     if (ps.length > 28) note('invariant', `${label} 28人超 ${name} ${ps.length}`);
-    if (ps.length < 20) note('invariant', `${label} 20人未満 ${name} ${ps.length}`);
+    // ⚠ シーズンの終わり（契約更改が開いた時点）は、その年のプロ指名（10月）で抜けた後で、トライアウトの補充
+    //    （26〜27人まで）の前。指名で抜けた人数は足して見る（2026-12-10 毎晩チェック: 種33で1球団から19歳が
+    //    4人指名されて19人と出たが、トライアウトで27人に戻っていた）。年度更新の後は足さずにそのまま見る
+    const drafted = label.endsWith('終わり')
+      ? (league.chronicle?.proDrafted || []).filter((r) => r.year === league.season.year && r.team === name).length
+      : 0;
+    if (ps.length + drafted < 20) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
     const pitchers = ps.filter(isP).length;
     if (pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
     if (!ps.some((p) => p.position === 'catcher')) note('invariant', `${label} 捕手なし ${name}`);

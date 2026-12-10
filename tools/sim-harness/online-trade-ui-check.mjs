@@ -695,6 +695,16 @@ try {
       await p.setViewportSize({ width: 1440, height: 1300 });
       await panel.screenshot({ path: `${process.env.TRADE_SHOTS}/pc-trade-search.png` });
     }
+    // ⚠ 2026-12-10 毎晩チェック: 負荷の高い晩に、ここで候補の表が消えて30秒待ちで落ちた（2回に1回。手元では
+    //    再現せず）。落ちたときの画面は持ち場が選ばれておらず、上の成立の文も消え、提案の相手が最初の球団に
+    //    戻っていた＝トレード画面がまるごと作り直されていた。作り直された理由は突き止められていないので、
+    //    選んだ持ち場が外れていたら知らせてから選び直す（その後の「考える」→提案の欄を見る検査は続ける）
+    const sp = panel.locator('button[data-slot="sp"]');
+    if ((await sp.getAttribute('aria-pressed')) !== 'true') {
+      console.warn('⚠ online-trade-ui-check: 補強から探すの持ち場が外れていた（トレード画面が作り直された）。選び直して続ける');
+      await sp.click();
+    }
+    await cand.first().waitFor();
     const firstName = (await cand.first().locator('.online-player-name').innerText()).trim();
     await cand.first().getByRole('button', { name: /でトレードを考える$/ }).click();
     const seeded = p.locator('.online-trade-composer').last();

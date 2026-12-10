@@ -36,6 +36,13 @@ const HIT_FLY = {
   center: ['センター前に落ちた！', '詰まりながらもセンター前！'],
 };
 
+/** ゴロで抜けた二塁打（ライン際・外野の間を転々） */
+const DOUBLE_GROUND = {
+  left: ['三塁線を破った！二塁へ！', 'サードの横を抜けて転々…二塁へ！'],
+  right: ['一塁線を破った！二塁へ！', 'ファーストの横を抜けて転々…二塁へ！'],
+  center: ['外野の間を抜けていく！二塁へ！', '鋭いゴロが外野を破った！二塁へ！'],
+};
+
 /**
  * サヨナラか（9回以降の裏で前に出た）。0-0 からの先制（'first'）も含む
  * ⚠ 2026-12-02 監査。'first' を先に返すので、0-0 の9回裏の決勝点が「先制！」「先制ホームラン」と出ていた
@@ -75,8 +82,17 @@ export function callOf(scene) {
       );
     case '三':
       return join(pick(scene, ['抜けた！打球は転々…三塁へ！', '破った！一気に三塁を陥れる！']));
-    case '二':
+    case '二': {
+      // ⚠ 2026-12-10 毎晩チェック: 飛距離41m・角度0°のライト線の二塁打にも「フェンスまで」と出ていた。
+      //    ゴロで抜けた当たり・外野の前に落ちた当たりは、それに合う言い方にする（フェンスは 85m 以上だけ）
+      if (batted && batted.la < 10) {
+        return join(pick(scene, DOUBLE_GROUND[side(batted.dir || 0)]));
+      }
+      if (batted && batted.dist < 85) {
+        return join(pick(scene, ['鋭い当たり！外野の間を破った！', '外野の前で弾んで転々…二塁へ！']));
+      }
       return join(pick(scene, ['鋭い当たり！外野の間を破った！', '打球はフェンスまで！二塁へ！']));
+    }
     case '安': {
       const dir = side(batted?.dir || 0);
       if (batted && batted.pos <= 6) return join(pick(scene, ['ボテボテ…間に合わない！内野安打！', '一塁へ全力疾走！セーフ！']));
