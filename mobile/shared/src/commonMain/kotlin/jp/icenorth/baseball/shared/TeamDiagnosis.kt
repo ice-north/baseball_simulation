@@ -45,6 +45,8 @@ data class StaffReport(
     val games: Int = 0,
     val every: Int = 0,
     val whatIf: List<StaffWhatIf> = emptyList(),
+    /** 今季の采配の成績（代打・継投を CPU 球団の平均と並べた文。古いサーバーには無い） */
+    val tactics: List<StaffWhatIf> = emptyList(),
     val trades: List<StaffTradeIdea> = emptyList(),
 )
 

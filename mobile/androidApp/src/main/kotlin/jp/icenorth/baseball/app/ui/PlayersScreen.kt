@@ -176,6 +176,15 @@ internal fun StaffReportCard(r: StaffReport, onOpenTactics: () -> Unit, onOpenDe
         if (r.whatIf.isEmpty()) Text("まだ試していません。", style = MaterialTheme.typography.bodyMedium)
         r.whatIf.forEach { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
         if (r.whatIf.isNotEmpty()) TextButton(onClick = onOpenTactics) { Text("方針・采配へ") }
+        if (r.tactics.isNotEmpty()) {
+            Text("今季の采配の成績", style = MaterialTheme.typography.titleSmall)
+            r.tactics.forEach { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
+            Text(
+                "代打と継投の結果を、CPU球団の平均と並べています。継投は、回の頭で代えたときも回の途中で代えたときも、代えた後にその回で取られた点（前の投手が残した走者の得点も入る）で数えます。守備固めは記録に無いので数えていません。今季に球団を移った選手の代打も数えていません。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text("トレード調査", style = MaterialTheme.typography.titleSmall)
         if (r.trades.isEmpty()) Text("いまCPU球団が受けて、こちらの戦力が上がる交換は見つかりませんでした。", style = MaterialTheme.typography.bodyMedium)
         r.trades.forEach { t ->
