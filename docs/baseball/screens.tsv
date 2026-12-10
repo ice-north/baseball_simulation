@@ -7,7 +7,8 @@ lineup-pc	online-pc	nav:スタメン設定		online/lineup-pc.png
 lineup-swap	online-pc	nav:スタメン設定 ; rec ; click:1番を選ぶ|1番の行 ; click:3番を選ぶ|3番の行 ; hold:2	248,170,1008,330	online/lineup-swap.gif
 pitching-pc	online-pc	nav:投手起用		online/pitching-pc.png
 moves-pc	online-pc	nav:現在の手続き		online/moves-pc.png
-trade-pc	online-pc	nav:トレード		online/trade-pc.png
+trade-pc	online-pc	nav:補強		online/trade-pc.png
+free-agent-pc	online-pc	nav:補強 ; click:自由契約@.online-page-tabs		online/free-agent-pc.png
 game-box	online-pc	nav:試合結果 ; click:三陸アトラス対庄内ミラージュの試合成績		online/game-box.png
 game-motion	online-pc	nav:試合結果 ; click:三陸アトラス対庄内ミラージュの試合成績 ; click:動きで見る ; rec ; frames:12:250	css:.online-game-dialog canvas	online/game-motion.gif
 home-phone	online-sp			online/home-phone.png

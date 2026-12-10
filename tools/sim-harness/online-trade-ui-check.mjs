@@ -144,7 +144,7 @@ try {
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(`${base}/online`);
   const nav = p.locator('.online-page-nav');
-  await nav.getByRole('button', { name: 'トレード', exact: true }).click();
+  await nav.getByRole('button', { name: '補強', exact: true }).click();
 
   // --- 届いた提案: 同じ列の表と、交換のあとの名簿 -----------------------
   const incoming = p
@@ -731,7 +731,7 @@ try {
     const b = await broken.newPage();
     b.on('pageerror', (e) => errors.push(e.message));
     await b.goto(`${base}/online`);
-    await b.locator('.online-page-nav').getByRole('button', { name: 'トレード', exact: true }).click();
+    await b.locator('.online-page-nav').getByRole('button', { name: '補強', exact: true }).click();
     const panel = b.locator('.online-trade-search');
     await panel.getByText(/読めなかった球団が1つあります/).waitFor();
     await panel.locator('p', { hasText: '各球団の名簿を読んでいます' }).waitFor({ state: 'detached' });

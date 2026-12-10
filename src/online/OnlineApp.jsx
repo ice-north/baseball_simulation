@@ -81,6 +81,10 @@ const MOBILE_TAB_FOR = {
   // PC のチーム分析（選手成績をまとめたページ）はスマホの「選手」で
   analysis: 'players',
   careers: 'players',
+  // 順位・タイトル（PC の「試合」のまとまり）はスマホの「試合」で。自由契約はスマホの「手続き」の中
+  standings: 'games',
+  freeagent: 'decisions',
+  starters: 'lineup',
 };
 const mobileTab = (screen) =>
   MOBILE_TAB_FOR[screen] || (MOBILE_TABS.has(screen) ? screen : 'today');
@@ -878,7 +882,7 @@ export default function OnlineApp() {
                 ) : (
                   <DesktopView
                     invitesApi={invitesApi}
-                    tab={screen === 'news' ? 'games' : screen}
+                    tab={screen}
                     setTab={setScreen}
                     reload={reload}
                     showTimes={() => setShowTimes(true)}

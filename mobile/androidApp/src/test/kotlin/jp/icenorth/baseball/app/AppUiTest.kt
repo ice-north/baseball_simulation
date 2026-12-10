@@ -468,12 +468,15 @@ class AppUiTest {
     }
 
     @Test fun freeAgentsCanBeClaimedFromTheProcedures() {
-        // 先方 Issue #29 の1: 公式戦の間、手続きの「現在の手続き」に自由契約の選手。申し込むと freeAgentClaim を送る。自分で解雇した選手は押せず、理由が出る
+        // 先方 Issue #29 の1: 公式戦の間、自由契約の選手を獲れる。申し込むと freeAgentClaim を送る。自分で解雇した選手は押せず、理由が出る
+        // ⚠ 置き場は手続き・交渉の「補強」の「自由契約」（2026-12-10。前は「現在の手続き」の下）
         val fa = """{"claim":null,"weekUsed":false,"rosterFull":false,"blocked":false,"players":[""" +
             """{"id":31,"name":"元プロの投手","position":"pitcher","age":29,"yearsFree":1},""" +
             """{"id":32,"name":"出した野手","position":"short","age":27,"yearsFree":1,"ownRelease":true}]}"""
         open(""""roster":[],"stage":{"key":"season"},"freeAgents":$fa""")
         rule.onNodeWithTag("tab-Procedures").performClick()
+        rule.onNodeWithTag("chip-Trade").performClick()
+        rule.onNodeWithText("自由契約").performClick()
         rule.onNodeWithTag("free-agents").performScrollTo().assertExists()
         rule.onNodeWithText("自分で解雇した選手は、その年は獲れません").performScrollTo().assertExists()
         rule.onAllNodesWithText("申し込む").assertCountEquals(2)

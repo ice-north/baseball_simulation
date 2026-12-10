@@ -19,7 +19,7 @@
 | [一人用を始める](solo-start.md) | タイトル画面と、3つのモードの選び方 |
 | [オンラインのホーム](online-home.md) | PC のホームの各部と、左メニューのまとまり |
 | [スタメン設定・投手起用](online-lineup.md) | 打順・守備・控えの入れ替え方、投手の役割 |
-| [1年の流れと手続き](online-moves.md) | シーズン→契約更改→トライアウト→キャンプの順番、トレード |
+| [1年の流れと手続き](online-moves.md) | シーズン→契約更改→トライアウト→キャンプの順番、補強（トレード・自由契約） |
 | [試合を見る](online-games.md) | 試合結果から開く成績・打席速報・動きで見る |
 | [スマホで遊ぶ](online-phone.md) | スマホ幅のホームと入口 |
 | [アプリ](app.md) | Android アプリの位置づけ（絵はまだ） |
@@ -38,6 +38,6 @@
 ## この説明書の直し方
 
 - 絵は手で撮らない。[screens.tsv](screens.tsv)（撮る場面と操作）と [marks.tsv](marks.tsv)（赤い枠の場所）に書き、`npm run build` のあと `npm run docs:shots` で全部を撮り直す（約2分。名前を付けるとその絵だけ）。書き方は [tools/docs/capture-screens.mjs](../../tools/docs/capture-screens.mjs) の頭。
-- 撮る場面を探すときは `npm run docs:survey -- online-pc --steps "nav:トレード" --every 500 --count 8`（一定間隔で撮って一覧の絵を `tools/doc-survey/` に作る）。
+- 撮る場面を探すときは `npm run docs:survey -- online-pc --steps "nav:補強" --every 500 --count 8`（一定間隔で撮って一覧の絵を `tools/doc-survey/` に作る）。
 - オンラインの絵は、サーバーを立てずに検査の道具で作った「参加者1人・開幕から30ターン進めたリーグ」で撮る。乱数は種で固定してあるので、同じコードなら同じ絵になる（動きを撮る GIF だけは、コマの間合いで毎回少し違う）。
 - 画面を変えたら `npm run docs:sync` で、合わせた版から後の「見える場所を変えたコミット」の一覧を見る。説明書に書いたら `npm run docs:sync -- --mark` で上の「合わせた版」を進める（総合監査のたびに流す。[docs/review-routine.md](../review-routine.md)）。

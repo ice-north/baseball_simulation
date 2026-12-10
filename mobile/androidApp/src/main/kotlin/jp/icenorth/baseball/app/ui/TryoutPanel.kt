@@ -424,7 +424,7 @@ private fun WeightsSection(model: AppViewModel, candidates: List<JsonObject>, ro
 private val ActionWidth = 84.dp
 
 /**
- * 自由契約の選手（シーズン中の獲得。手続きの「現在の手続き」。先方 Issue #29 の1）。公式戦の間だけ（ビューの `freeAgents`）。
+ * 自由契約の選手（シーズン中の獲得。手続き・交渉の「補強」の切り替え。先方 Issue #29 の1）。公式戦の間だけ（ビューの `freeAgents`）。
  * Web 版の手続きの「自由契約の選手」と同じ形: 1人だけ申し込め、出し直すと差し替え。決まるのは次の定期進行で、
  * 同じ選手に重なったら前年の順位が下の球団が獲る。押せない理由と並びは共通部の `freeAgentBlock`・`freeAgentOrder`
  * （Web の src/online/tryoutPlan.js の写し）。行はトライアウトの候補と同じ部品（[PlayerSummary]・評価・番手）

@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFirstWeek } from './useFirstWeek.js';
 import {
   Results,
-  Notices,
   PhasePanel,
   PendingPackPanel,
 } from './LeaguePanels.jsx';
@@ -20,7 +19,7 @@ import {
   STAFF_MODES_DRAFT,
   LINEUP_ORDER_DRAFT,
 } from './Drafts.jsx';
-import LeagueBoard from './LeagueBoard.jsx';
+import LeagueBoard, { StandingsPage } from './LeagueBoard.jsx';
 import TodayGame from './look/TodayGame.jsx';
 import { ReporterMemo, EventScene } from './look/Story.jsx';
 import TradeScreen from './TradeScreen.jsx';
@@ -35,7 +34,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 import { teamLabel } from './gameText.js';
 import { noticeCounts, packWaiting, pendingProcedure } from './notices.js';
 import { formatDeadline, packStartText } from './LeaguePanels.jsx';
-import { Page } from './Page.jsx';
+import { Page, PageTabs } from './Page.jsx';
 import {
   rebaseLineupSave,
   LINEUP_BOARD_KEYS,
@@ -91,13 +90,24 @@ import { SeasonProgress } from './look/Parts.jsx';
 // ============================================================
 const NAV = [
   {
-    id: 'info',
-    label: '情報',
+    // ⚠ まとまりの名前と中身はアプリの下のタブ（ホーム／試合／チーム／編成／手続き・交渉）とそろえる
+    //    （いしだ 2026-12-10「増えすぎた左メニューを見やすく整理」）。前は「情報・編成・手続き」の3つで、
+    //    「情報」に毎日見る試合結果とたまに読む記録が混ざり、予告先発の置き場もアプリと違った
+    id: 'games',
+    label: '試合',
+    items: [
+      ['games', '試合結果'],
+      // 順位表・タイトル・リーグ便り（`StandingsPage`。前はホームの下と試合結果の横に分かれていた）
+      ['standings', '順位・タイトル'],
+      ['league', 'リーグ史'],
+    ],
+  },
+  {
+    id: 'team',
+    label: 'チーム',
     items: [
       ['analysis', 'チーム分析'],
       ['chronicle', '球団史・記録'],
-      ['league', 'リーグ史'],
-      ['games', '試合結果'],
     ],
   },
   {
@@ -107,25 +117,43 @@ const NAV = [
     label: '編成',
     items: [
       ['lineup', 'スタメン設定'],
+      // 予告先発はこの中の切り替え（`SUB_PAGES`。誰がいつ投げるかを1か所で決める）
       ['rotation', '投手起用'],
       ['tactics', '方針・采配'],
-      // この先の試合の先発を指名する（改善案 B1）
-      ['starters', '予告先発'],
       // 監督・コーチと任せ方（いしだ依頼 2026-11-09）
       ['staff', '指導者'],
     ],
   },
   {
     id: 'moves',
-    label: '手続き',
+    label: '手続き・交渉',
     items: [
       ['decisions', '現在の手続き'],
-      ['transfer', 'トレード'],
+      // トレードと自由契約の選手（シーズン中の獲得）。前は自由契約が「現在の手続き」の中に埋もれていた
+      ['transfer', '補強'],
       // 人の球団どうしの1試合（改善案 B4）
       ['exhibition', '練習試合'],
     ],
   },
 ];
+/**
+ * 左メニューに出さず、ページの中の切り替え（`PageTabs`）で開くページ → [左メニューのページ, 見出し]。
+ * 切り替えは左メニューのページとこのページで1組（`SUB_TABS`）
+ */
+const SUB_PAGES = {
+  starters: ['rotation', '投手起用'],
+  freeagent: ['transfer', '補強'],
+};
+const SUB_TABS = {
+  rotation: [
+    ['rotation', '役割と順番'],
+    ['starters', '予告先発'],
+  ],
+  transfer: [
+    ['transfer', 'トレード'],
+    ['freeagent', '自由契約'],
+  ],
+};
 /**
  * 編成（左メニューのまとまり）のページ（PC専用の画面）と、それぞれが保存で受け持つ項目。
  * ⚠ 以前は一人用の編成画面を移植して使っていた。スタメン設定（`LineupBoard.jsx`）と
@@ -144,13 +172,24 @@ const MERGED_TABS = {
   careers: ['analysis', 'careers'],
   ranking: ['league', 'ability'],
   transactions: ['league', 'moves'],
+  // スマホの「リーグ便り」（ホームの入口）を開いたまま PC の幅にしたとき
+  news: ['standings', 'news'],
 };
 // ページの見出し。⚠ 左メニューの名前（`NAV`）から作る（2か所に書くと片方だけ変わる）
 const TITLES = {
   today: 'ホーム',
   ...Object.fromEntries(NAV.flatMap((group) => group.items)),
+  ...Object.fromEntries(Object.entries(SUB_PAGES).map(([id, [, title]]) => [id, title])),
   admin: 'リーグ管理',
 };
+/** ページの中の切り替えで包む（左メニューの名前を見出しにする） */
+function SubTabs({ id, current, setTab, children }) {
+  return (
+    <PageTabs title={TITLES[id]} tabs={SUB_TABS[id]} current={current} onChange={setTab}>
+      {children}
+    </PageTabs>
+  );
+}
 
 /**
  * 方針・采配と指導者（任せ方）の未保存の印。
@@ -233,11 +272,8 @@ function NavStatus({ view, busy, run, reload, showTimes, onRename, onLogo }) {
         <small>
           {view.year}年目 · 次の進行 {nextAdvanceText(view)}
         </small>
-        {/* ⚠ 進行の刻みを変えたらここも直すこと。文面に数を書かず
-            `TURN_MINUTES` から作る。毎正時24ターンに変えたあと
-            「1日7回・夜間は休止」が残っていた（画面だけ古い説明を
-            出し続けていた）ので、二度と手で書かない。 */}
-        <small>{TURN_MINUTES}分ごと・月〜金が試合／土日は手続き</small>
+        {/* ⚠ 「N分ごと・月〜金が試合／土日は手続き」は**ここに出さない**。「進行時刻」の小窓に同じ説明が
+            あり（`OnlineApp`）、左メニューが 1280×800 に収まらなかった（いしだ 2026-12-10「左メニューを整理」） */}
         <div className="online-nav-clock-actions">
           <button onClick={showTimes}>進行時刻</button>
           <button disabled={busy} onClick={() => run(reload)}>
@@ -505,7 +541,7 @@ export default function DesktopView(props) {
               <button
                 key={id}
                 aria-label={label}
-                aria-current={current === id ? 'page' : undefined}
+                aria-current={(SUB_PAGES[current]?.[0] || current) === id ? 'page' : undefined}
                 onClick={() => setTab(id)}
               >
                 <NavIcon id={id} />
@@ -658,23 +694,22 @@ export default function DesktopView(props) {
           )}
         </Page>
       )}
+      {/* ⚠ リーグ便りは「順位・タイトル」へ移した（2026-12-10）。試合の一覧を全幅で出す */}
       {current === 'games' && (
         <Page title="試合結果">
-          <div className="online-board">
-            <div className="online-board-main">
-              <Results view={view} />
-            </div>
-            <div className="online-board-side">
-              <Notices view={view} />
-            </div>
-          </div>
+          <Results view={view} />
         </Page>
       )}
+      {current === 'standings' && <StandingsPage key={merged?.[1] || 'standings'} view={view} initial={merged?.[1]} />}
       {current === 'analysis' && (
         <TeamAnalysis key={merged?.[1] || 'analysis'} view={view} initial={merged?.[1]} open={setTab} />
       )}
       {current === 'league' && <LeagueHistory key={merged?.[1] || 'league'} view={view} initial={merged?.[1]} />}
-      {current === 'starters' && <StarterPicksPage {...props} />}
+      {current === 'starters' && (
+        <SubTabs id="rotation" current={current} setTab={setTab}>
+          <StarterPicksPage {...props} />
+        </SubTabs>
+      )}
       {current === 'exhibition' && <ExhibitionPage {...props} />}
       {current === 'chronicle' && <Chronicle view={view} />}
       {/* ⚠ **手続き中でも開けること**。打順や投手起用はいつ決めてもよく、
@@ -682,7 +717,11 @@ export default function DesktopView(props) {
           ⚠ **保存に失敗しても閉じない**。閉じると編集がまるごと消える。
              画面を離れるのは左メニューの操作だけ（隠すだけで残す）。 */}
       {opened.lineup && <LineupBoard {...boardProps('lineup')} />}
-      {opened.rotation && <PitchingBoard {...boardProps('rotation')} />}
+      {opened.rotation && (
+        <SubTabs id="rotation" current={current} setTab={setTab}>
+          <PitchingBoard {...boardProps('rotation')} />
+        </SubTabs>
+      )}
       {current === 'tactics' && (
         <DesktopTactics key={`${view.year}:${view.teamName}`} {...props} />
       )}
@@ -733,8 +772,7 @@ export default function DesktopView(props) {
             )}
             {/* 次に決める手続きを大きく（P2。キャンプ結果はシーズン中は畳む） */}
             <NextProcedure view={view} />
-            {/* 自由契約の選手（公式戦の間だけ。先方要望 #18） */}
-            <FreeAgentPanel {...props} />
+            {/* 自由契約の選手は「補強」の切り替えへ移した（2026-12-10） */}
             {/* ⚠ キャンプの結果は**その年のキャンプのものだけ**（年が替わったら出さない）。
                 年が替わった直後は「その年のまとめ」だけにする（いしだ 2026-11-18） */}
             <CompletedCamp key={view.lastCamp?.year} view={view} />
@@ -745,7 +783,23 @@ export default function DesktopView(props) {
             <YearSummary view={view} />
           </Page>
         ))}
-      {current === 'transfer' && <TradeScreen {...props} tradeSeed={tradeSeed} onSeedUsed={() => setTradeSeed(null)} />}
+      {current === 'transfer' && (
+        <SubTabs id="transfer" current={current} setTab={setTab}>
+          <TradeScreen {...props} tradeSeed={tradeSeed} onSeedUsed={() => setTradeSeed(null)} />
+        </SubTabs>
+      )}
+      {/* 自由契約の選手（シーズン中の獲得）。⚠ 前は「現在の手続き」の中にあり、メニューから在りかが分からなかった */}
+      {current === 'freeagent' && (
+        <SubTabs id="transfer" current={current} setTab={setTab}>
+          <Page>
+            {view.freeAgents ? (
+              <FreeAgentPanel {...props} />
+            ) : (
+              <p className="online-muted">自由契約の選手は、公式戦の間に申し込めます。</p>
+            )}
+          </Page>
+        </SubTabs>
+      )}
       {current === 'admin' && (
         <Page title="リーグ管理">
           <Admin {...props} />
