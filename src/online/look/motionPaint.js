@@ -12,6 +12,7 @@
 import { hash, rng } from './rng.js';
 import { shade } from './art.js';
 import { motionOf, foulMotionOf, sample, CONTACT, PITCH_RELEASE } from './playMotion.js';
+import { reliefMotionOf } from './motionRelief.js';
 import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
@@ -70,7 +71,8 @@ export function stadiumOf({ home, away, scene, scale, tag = '' }) {
  * @param home, away 球団の見た目（`teamLook`）。`names` は `{ home, away }` スコアボードの短い名前
  * @param homerNo 本塁打なら今季何号か（`playCall.js` の `homerNumberOf`。記録の無い試合は null）
  */
-export function makeStage({ scene, before, home, away, names, numbers = null, homerNo = null }) {
+// change: その打席の頭の交代（`liveBoard`）。投手交代なら、打席の前に継投の場面（`motionRelief.js`）を流す
+export function makeStage({ scene, before, home, away, names, numbers = null, homerNo = null, change = null }) {
   const motion = withFinePlay(withWalkOff(withHomerCaption(motionOf(scene, before), scene, homerNo), scene), scene);
   const offenseHome = scene.offense === 'home';
   const off = offenseHome ? home : away;
@@ -115,12 +117,22 @@ export function makeStage({ scene, before, home, away, names, numbers = null, ho
   // 切れるファウル（ファウルのあった打席だけ。決着の打席の前に1本。先方 Issue #28）。`lead` 秒ぶん先に流し、
   // そのあと決着の動きを頭から流す（動きの時間は打席ごとに 0 から数える作りなので、2つをつなぐ）
   const foulMotion = foulMotionOf(scene, before);
-  const foul = foulMotion ? { motion: foulMotion, camera: cameraTrack(foulMotion) } : null;
-  const lead = foul ? foulMotion.duration : 0;
+  // 継投の場面（先方 Issue #30 の C）: いちばん頭に流す。カメラは頭の引いた所（9人が入る）のまま動かさない
+  const reliefMotion = reliefMotionOf(scene, before, change);
+  const relief = reliefMotion ? { motion: reliefMotion, camera: stillCamera(reliefMotion), length: reliefMotion.duration } : null;
+  const reliefLength = relief ? relief.length : 0;
+  const foul = foulMotion ? { motion: foulMotion, camera: cameraTrack(foulMotion), from: reliefLength } : null;
+  const lead = reliefLength + (foul ? foulMotion.duration : 0);
   // きわどい判定で一瞬止める（流す時計だけ長くなる）
   const closeCall = closeCallOf(motion, scene);
   const freeze = closeCall ? { at: lead + closeCall.t, hold: FREEZE_HOLD, call: closeCall } : null;
-  return { scene, motion, camera: cameraTrack(motion), foul, lead, length: lead + motion.duration + (freeze ? freeze.hold : 0), freeze, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, confetti, seed: Math.floor(r() * 1e6) };
+  return { scene, motion, camera: cameraTrack(motion), relief, foul, lead, length: lead + motion.duration + (freeze ? freeze.hold : 0), freeze, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, confetti, seed: Math.floor(r() * 1e6) };
+}
+
+/** 動かないカメラ（頭の引いた所のまま。継投の場面） */
+function stillCamera(motion) {
+  const [first] = cameraTrack({ ...motion, duration: 0 });
+  return [first, [motion.duration, first[1], first[2], first[3]]];
 }
 
 /** 紙吹雪の枚数（本塁打だけ） */
@@ -931,7 +943,9 @@ function paintReplayBadge(ctx, reason, t) {
  */
 export function paintFrame(ctx, stage, stadium, t, width, { replay = null, still = false, frozen = null } = {}) {
   // 切れるファウルを流している間は、その動きで描く（ファウルの後は決着の動きの頭から）
-  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, { ...stage, motion: stage.foul.motion, camera: stage.foul.camera, fireworks: [], confetti: [] }, stadium, t, width, {});
+  // 継投の場面（あれば頭に）→ 切れるファウル（あれば）→ 決着の動き
+  if (stage.relief && !replay && t < stage.relief.length) return paintMotion(ctx, { ...stage, motion: stage.relief.motion, camera: stage.relief.camera, fireworks: [], confetti: [] }, stadium, t, width, {});
+  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, { ...stage, motion: stage.foul.motion, camera: stage.foul.camera, fireworks: [], confetti: [] }, stadium, t - (stage.foul.from || 0), width, {});
   return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay, still, frozen: replay ? null : frozen });
 }
 

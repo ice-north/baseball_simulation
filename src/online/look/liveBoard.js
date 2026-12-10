@@ -287,3 +287,25 @@ export function inningBreakOf(scenes, board, i) {
     half,
   };
 }
+
+/**
+ * 交代をした球団（先方 Issue #30 の C）。代打は攻める側・投手交代は守る側。交代の無い場面は null
+ */
+export function changeTeamOf(game, scene, change) {
+  if (!change || !scene) return null;
+  const offense = scene.offense === 'home' ? game?.home : game?.away;
+  const defense = scene.offense === 'home' ? game?.away : game?.home;
+  return change.kind === 'pinch' ? offense : change.kind === 'pitcher' ? defense : null;
+}
+
+/**
+ * 「見どころだけ」に足す采配の場面（代打・継投のあった打席）の番号。自球団の試合なら自球団の采配だけ、
+ * ほかの試合なら両方の采配（先方 Issue #30 の C）
+ */
+export function tacticIndexes(game, scenes, board, ownTeam = null) {
+  const mine = ownTeam && (game?.home === ownTeam || game?.away === ownTeam);
+  return scenes.flatMap((s, i) => {
+    const team = changeTeamOf(game, s, board[i]?.change);
+    return team && (!mine || team === ownTeam) ? [i] : [];
+  });
+}

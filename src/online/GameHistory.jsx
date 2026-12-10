@@ -638,7 +638,7 @@ function GameRecord({ id, year, ownTeam, close }) {
               )}
             </nav>
           )}
-          {showLive && <LivePlays key={mode} game={game} motion={mode === 'motion'} />}
+          {showLive && <LivePlays key={mode} game={game} motion={mode === 'motion'} ownTeam={ownTeam} />}
           {/* ⚠ スマホは小窓を縦に収めるため、点数の大きな1行はスコアボードがあれば出さない（同じ点数が2回並ぶ） */}
           {!watch && !showLive && !(compact && scoreBoard(game)) && (
             <p className="online-game-summary">

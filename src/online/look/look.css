@@ -678,6 +678,16 @@
 .online.online-look .online-live-alert small {
   color: #fde68a;
 }
+/* 自球団の采配の印（先方 Issue #30 の C） */
+.online.online-look .online-live-alert em.online-live-alert-mine {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #fde047;
+  color: #1c1917;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
 /* 勝負所の帯と、画面の色（要望 #17 の9。BGM の代わり） */
 .online.online-look .online-live-clutch {
   display: flex;
@@ -1149,6 +1159,17 @@
 .online.online-look .online-motion-card-no {
   font-family: LookNum, 'Arial Narrow', Arial, sans-serif;
   color: #fde68a;
+}
+/* 采配の印（代打・継投。先方 Issue #30 の C）。自球団の采配は金色 */
+.online.online-look .online-motion-card span.online-motion-tactic {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #fdba74;
+  color: #1c1917;
+  font-weight: 700;
+}
+.online.online-look .online-motion-card span.online-motion-tactic[data-mine] {
+  background: #fde047;
 }
 @keyframes online-motion-card-in {
   from {
