@@ -8,6 +8,14 @@
 
 const BASE = 27.43;
 const HALF = BASE / Math.SQRT2;
+/**
+ * 影の向き: 高さ1mあたり、影が地面でずれる長さ（m。[横, 奥行き]）。照明は外野の奥の塔から来るので、
+ * 影は本塁の方（少し一塁側）へ落ちる。人の足もとの影と打球の影をこの向きにそろえる（先方 Issue #28 の4段目「球場の空気」）
+ */
+export const SHADOW = [0.15, -0.32];
+/** 高さ `z`（m）の所の影が地面に落ちる所 `[x, y]` */
+export const shadowAt = (x, y, z) => [x + SHADOW[0] * Math.max(0, z), y + SHADOW[1] * Math.max(0, z)];
+
 /** 本塁・一塁・二塁・三塁 */
 export const BASES = [
   [0, 0],

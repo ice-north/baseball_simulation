@@ -20,9 +20,10 @@ import { situationalBefore, situationalAt, rispText, vsText } from '../../src/on
 import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB, holderAt } from '../../src/online/look/motionPose.js';
 import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, CONFETTI, closeCallOf, playClock, freezeCamera, FREEZE_HOLD, CLOSE_GAP } from '../../src/online/look/motionPaint.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
-import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
+import { BASES, FIELDER_HOME, inGround, shadowAt, SHADOW } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
-import { pitcherCardDue, PITCH_MILESTONE } from '../../src/online/look/liveBoard.js';
+import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard } from '../../src/online/look/liveBoard.js';
+import { otherGamesOf, otherScoresAt, OTHER_GAMES_MAX } from '../../src/online/look/otherGames.js';
 
 const targets = (args) => assignRunners(args)?.map((r) => `${r.start}>${r.target}`).join(' ');
 
@@ -805,6 +806,74 @@ for (const game of games) {
 assert.ok(closeCalls >= 10 && closeOuts >= 3 && closeCalls - closeOuts >= 3, `きわどい判定が少なすぎる（${closeCalls}・アウト ${closeOuts}）`);
 assert.ok(closeCalls <= games.length * 4, `きわどい判定で止める回数が多すぎる（${closeCalls} / ${games.length}試合）`);
 
+// ⑪ 球場の空気（Issue #28 の4段目）: 影は人も打球も同じ向き（本塁の方）へ。高い打球ほど影が遠く、地面の球は真下
+assert.ok(SHADOW[1] < 0 && Math.hypot(...SHADOW) < 0.6, `影の向きが本塁の方でない・長すぎる ${SHADOW}`);
+assert.deepEqual(shadowAt(10, 50, 0), [10, 50], '地面の球の影が真下でない');
+assert.deepEqual(shadowAt(10, 50, -1), [10, 50], '地面より下の影がずれる');
+{
+  const low = shadowAt(0, 80, 5);
+  const high = shadowAt(0, 80, 30);
+  assert.ok(Math.hypot(high[0], high[1] - 80) > Math.hypot(low[0], low[1] - 80), '高い打球の影が近い');
+  // 外野の高い飛球の影も球場の中（本塁の後ろへ抜けない）
+  let shadowOut = 0;
+  for (const game of games.slice(0, 6)) {
+    const list = liveScenes(game);
+    list.forEach((scene, i) => {
+      const m = motionOf(scene, basesBeforeOf(list, i));
+      for (const b of m.ball) if (shadowAt(b[1], b[2], b[3])[1] < -20) shadowOut++;
+    });
+  }
+  assert.equal(shadowOut, 0, `打球の影が本塁の後ろへ抜ける ${shadowOut}`);
+}
+// ⑫ 中継の小物（Issue #28 の4段目）: 回の変わり目のまとめは半回の頭だけ・前の半回の投手。他球場は同じ日のほかの試合だけ
+let breaks = 0;
+let perfects = 0;
+let tickers = 0;
+for (const game of games) {
+  const list = liveScenes(game);
+  const board = liveBoard(list);
+  list.forEach((scene, i) => {
+    const brk = inningBreakOf(list, board, i);
+    const head = i > 0 && (list[i - 1].inning !== scene.inning || list[i - 1].half !== scene.half);
+    if (!head) return assert.equal(brk, null, `半回の途中で回の変わり目のまとめが出る: ${game.date?.month}/${game.date?.day} ${i}`);
+    if (!brk) return;
+    breaks++;
+    const prev = list[i - 1];
+    assert.equal(brk.head, `${prev.inning}回${prev.half === 'b' ? '裏' : '表'}を終えて`);
+    assert.equal(brk.pitcher, prev.pitcher, '前の半回を投げ終えた投手でない');
+    assert.equal(brk.defense, prev.offense === 'home' ? 'away' : 'home');
+    assert.ok(brk.today && brk.today.outs >= 1, `投げ終えた投手のアウトが無い ${JSON.stringify(brk.today)}`);
+    assert.match(brk.half, /^この回 (三者凡退|(被安打\d+ )?(\d+失点|無失点))$/);
+    if (brk.half === 'この回 三者凡退') {
+      perfects++;
+      const half = list.filter((x) => x.inning === prev.inning && x.half === prev.half);
+      assert.ok(half.length === 3 && half.every((x) => (x.outs || 0) - (x.outsBefore || 0) === 1), `出塁があったのに三者凡退: ${half.map((x) => x.code).join(',')}`);
+    }
+  });
+  const others = otherGamesOf(games, game);
+  if (!others) continue;
+  tickers++;
+  assert.ok(others.length <= OTHER_GAMES_MAX);
+  for (const o of others) {
+    assert.notEqual(String(o.gameId), String(game.gameId), '他球場に見ている試合が入る');
+    const g = games.find((x) => String(x.gameId) === String(o.gameId));
+    assert.deepEqual([g.date.year, g.date.month, g.date.day], [game.date.year, game.date.month, game.date.day], '他球場に別の日の試合が入る');
+  }
+  assert.deepEqual(otherScoresAt(others, { inning: 1 }), [], '1回から他球場の点が出る');
+  const at3 = otherScoresAt(others, { inning: 3 });
+  const o = others[0];
+  assert.equal(at3[0].awayRuns, (o.lineScore.away[0] || 0) + (o.lineScore.away[1] || 0));
+  assert.equal(at3[0].label, '2回終了');
+  assert.equal(otherScoresAt(others, { inning: 30 })[0].label, '終了');
+  // 今季の結果の並びの形（回ごとの得点が `result.lineScore`）も読む
+  const asResults = games.map((g) => ({ gameId: g.gameId, date: g.date, home: g.home, away: g.away, result: { lineScore: g.lineScore } }));
+  assert.equal(otherGamesOf(asResults, game)?.length, others.length, '今季の結果の並びから他球場を読めない');
+  // 同じ試合が2回入っても1つだけ
+  assert.equal(otherGamesOf([...games, ...games], game).length, others.length, '他球場に同じ試合が2回入る');
+}
+assert.ok(breaks > games.length * 10 && perfects > 0, `回の変わり目のまとめが少なすぎる（${breaks}・三者凡退 ${perfects}）`);
+assert.ok(tickers > 0, '他球場の試合のある日が無い');
+
 console.log(
-  `online-motion-check PASS（きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（回の変わり目 ${breaks}（三者凡退 ${perfects}）・他球場の帯 ${tickers}試合・きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );

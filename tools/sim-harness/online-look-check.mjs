@@ -221,6 +221,19 @@ assert.ok(!faceArt({ seed: 'c1', look: NEUTRAL_LOOK, age: 60, level: 3 }).items.
   const walkOff = liveScenes({ ...game, plays: { ...zeros, '9b': [[0, '本', 1, 0, 0, 8, 5, 120, 28]] } }).at(-1);
   assert.match(callOf(walkOff), /サヨナラ！$/);
   assert.equal(replayReasonOf(walkOff, null), 'サヨナラホームラン');
+  // 毎晩チェック 2026-12-10: 二塁打の実況は当たりに合わせる（短い当たりに「フェンスまで」と出さない）
+  const doubleCall = (row) => callOf(liveScenes({ ...game, plays: { '1t': [row] } })[0]);
+  const lowRight = doubleCall([0, '二', 0, 0, 2, 9, 40, 41, 0]);
+  assert.ok(/一塁線|ファースト/.test(lowRight), `ライト線の低い二塁打の言い方が違う: ${lowRight}`);
+  for (const row of [[0, '二', 0, 0, 2, 9, 40, 41, 0], [0, '二', 0, 0, 2, 8, 0, 80, 20], [0, '二', 0, 0, 2, 8, 0, 0, 0]]) {
+    const line = doubleCall(row);
+    if (row[7] > 0) assert.doesNotMatch(line, /フェンス/, `フェンスに届かない二塁打に「フェンスまで」: ${line}（${row}）`);
+    else assert.doesNotMatch(line, /三塁線|一塁線|弾んで/, `打球の記録が無い二塁打を言い分けた: ${line}`);
+  }
+  const deep = ['あ', 'い', 'う', 'え', 'お', 'か'].map((name) =>
+    callOf({ ...liveScenes({ ...game, plays: { '1t': [[0, '二', 0, 0, 2, 8, 0, 118, 25]] } })[0], batter: { name } }),
+  );
+  assert.ok(deep.every((l) => /外野の間|フェンス/.test(l)), `フェンス際の二塁打の言い方が違う: ${deep.join(' / ')}`);
   // 監査 2026-12-02: 交代の前の回を盗塁死で終えたら、そのアウトは前の投手（次の回からの救援にしない）
   const relief = liveScenes({
     ...game,

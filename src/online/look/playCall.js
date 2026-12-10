@@ -10,7 +10,7 @@
 //    触らず、ここに別に置く。
 // ⚠ 乱数は使わない（同じ試合を開き直しても同じ言い方になるように、場面から決める）
 // ============================================================
-import { FIELDER_HOME } from './motionField.js';
+import { FIELDER_HOME, fenceOf } from './motionField.js';
 import { CONTACT } from './playMotion.js';
 
 /** 場面で決まる 0〜n-1 */
@@ -34,6 +34,13 @@ const HIT_FLY = {
   left: ['レフトの前に落ちた！', 'レフト前へ運んだ！'],
   right: ['ライトの前に落ちた！', 'ライト前へ運んだ！'],
   center: ['センター前に落ちた！', '詰まりながらもセンター前！'],
+};
+
+/** 低い当たり（ゴロ・低いライナー）で抜けた二塁打 */
+const DOUBLE_LOW = {
+  left: ['三塁線を破った！二塁へ！', 'サードの横を抜けて転々…二塁へ！'],
+  right: ['一塁線を破った！二塁へ！', 'ファーストの横を抜けて転々…二塁へ！'],
+  center: ['外野の間を抜けていく！二塁へ！', '鋭い当たりが外野を破った！二塁へ！'],
 };
 
 /**
@@ -75,8 +82,18 @@ export function callOf(scene) {
       );
     case '三':
       return join(pick(scene, ['抜けた！打球は転々…三塁へ！', '破った！一気に三塁を陥れる！']));
-    case '二':
+    case '二': {
+      // ⚠ 2026-12-10 毎晩チェック: 飛距離41m・角度0°のライト線の二塁打にも「フェンスまで」と出ていた。
+      //    低い当たりで抜けたものはライン際・外野の間を抜けた言い方、フェンスの手前（`fenceOf` より 10m 以上
+      //    手前）に落ちたものは外野の前で弾んだ言い方にする。⚠ 飛距離 0 は打球の記録が無い古い試合
+      //    （`playByPlay.js` が無い値を 0 にする）なので、どちらにも決めずに前からの言い方
+      if (batted && batted.dist > 0) {
+        if (batted.la < 10) return join(pick(scene, DOUBLE_LOW[side(batted.dir)]));
+        if (batted.dist < fenceOf(batted.dir) - 10)
+          return join(pick(scene, ['鋭い当たり！外野の間を破った！', '外野の前で弾んで転々…二塁へ！']));
+      }
       return join(pick(scene, ['鋭い当たり！外野の間を破った！', '打球はフェンスまで！二塁へ！']));
+    }
     case '安': {
       const dir = side(batted?.dir || 0);
       if (batted && batted.pos <= 6) return join(pick(scene, ['ボテボテ…間に合わない！内野安打！', '一塁へ全力疾走！セーフ！']));

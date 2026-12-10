@@ -565,9 +565,19 @@ export function ScoreBoard({ game, ownTeam, compact = false }) {
  * 試合の分かれ目（先方 Issue #30 の B）: 勝つ見込みがいちばん動いた打席を1〜3つ。サーバーが数えて載せる
  * （`turningPoints.js`）。文はアプリの `GamesScreen.kt` の `TurningPoints` と同じ。古い試合には無い
  */
-function TurningPoints({ game }) {
+function TurningPoints({ game, compact = false }) {
+  // ⚠ スマホは押して開く（打席ごとの結果・打球図と同じ）。開いたままだと 320px で小窓が縦に収まらなかった
+  const [open, setOpen] = useState(!compact);
   const list = game.turningPoints;
   if (!Array.isArray(list) || !list.length) return null;
+  if (!open)
+    return (
+      <div className="online-actions">
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={false}>
+          試合の分かれ目を見る
+        </button>
+      </div>
+    );
   return (
     <section className="online-turning-points" aria-label="試合の分かれ目" data-testid="game-turning-points">
       <h3>試合の分かれ目</h3>
@@ -669,7 +679,7 @@ function GameRecord({ id, year, ownTeam, close }) {
                 ) : (
                   <ScoringPlays game={game} />
                 ))}
-              <TurningPoints game={game} />
+              <TurningPoints game={game} compact={compact} />
               <BoxScore game={game} ownTeam={ownTeam} />
               <GameCharts game={game} ownTeam={ownTeam} />
             </>
