@@ -2,7 +2,8 @@
 // 編成会議（スタッフの調べ）。いしだ 2026-12-02「能力が低いチームで勝つのは難しいが、裏で別の作戦を
 // 回して『こっちのほうがよかった』とか、補強のためのトレード調査を勝手にしてくれるとか、とっかかりがほしい」。
 //
-// 人の球団ごとに、公式戦の `STAFF_REPORT_EVERY` 試合ごとに2つを調べて `league.staffReports` に残す:
+// 人の球団ごとに、公式戦の `STAFF_REPORT_EVERY` 試合ごとに2つを調べて `league.staffReports` に残す
+// （あわせて今季の采配の成績＝代打・継投の結果を CPU 球団の平均と並べたもの `tactics` も数える。`src/online/tacticSeason.js`）:
 //   1. もしもの作戦 … 自球団を写しに差し替え、同じ部の相手と同じ乱数で「いまの作戦」と「方針を1つだけ
 //      替えた作戦」を `WHATIF_GAMES` 試合ずつ戦わせ、1試合の得失点差の差を**今季ぶん積み上げる**。
 //      1試合ごとの結果はぶれるので、誤差の幅（差の標準誤差の2倍）も残し、画面は幅より小さい差を
@@ -26,6 +27,7 @@ import { squadStrength, STRENGTH_GAP_LIMIT } from '../src/online/tradeSearch.js'
 import { POS_FULL } from '../src/online/api.js';
 import { prepareDailyLineup } from './dailyLineup.mjs';
 import { applyStaffTactics } from './coachEngine.mjs';
+import { tacticTotals, tacticSummary, tacticRows } from '../src/online/tacticSeason.js';
 
 /** 何試合ごとに調べ直すか（自球団の公式戦の試合数で数える） */
 export const STAFF_REPORT_EVERY = 8;
@@ -285,6 +287,18 @@ export function refreshStaffReports(league, now, { open, decide }) {
     .filter((d) => d.due)
     .sort((a, b) => staleness(reports[a.name]) - staleness(reports[b.name]) || a.order - b.order)
     .slice(0, STAFF_REPORTS_PER_DAY);
+  // 今季の采配の成績（代打・継投。先方 Issue #30 の B）。番の来た球団があるときだけ、全球団を1回で数える
+  //（CPU 球団の平均と並べるため。数えるだけで何も変えない）
+  let totals = null;
+  if (dueList.length) {
+    try {
+      totals = tacticTotals(league.records?.seasons?.[league.season.year], league.season?.settings?.teamNames || []);
+    } catch {
+      totals = null;
+    }
+  }
+  const humans = new Set((league.members || []).map((m) => m.teamName));
+  const cpuNames = (league.season?.settings?.teamNames || []).filter((n) => !humans.has(n));
   for (const { name, due } of dueList) {
     const prev = reports[name];
     let whatIf = prev?.whatIf || null;
@@ -306,6 +320,7 @@ export function refreshStaffReports(league, now, { open, decide }) {
       at: now,
       whatIf,
       trades,
+      tactics: totals ? tacticSummary(totals, name, cpuNames) : null,
     };
   }
   // 人の球団でなくなった球団の調べは捨てる
@@ -327,6 +342,8 @@ export function staffReportView(league, teamName, labelOf = (n) => n) {
     at: report.at,
     every: STAFF_REPORT_EVERY,
     whatIf: whatIfRows(report.whatIf),
+    // 今季の采配の成績（古い調べには無い → 空）
+    tactics: tacticRows(report.tactics),
     trades,
   };
 }
