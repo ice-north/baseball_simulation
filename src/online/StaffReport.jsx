@@ -9,6 +9,9 @@ import { useTradeStart } from './tradeStart.js';
 // ⚠ 作戦は「方針・采配へ」で開くだけ。勝手に替えない
 // ============================================================
 
+/** 今季の采配の成績の注（アプリの `PlayersScreen.kt` の StaffReportCard と同じ文） */
+const TACTICS_NOTE = '代打と継投の結果を、CPU球団の平均と並べています。継投は、回の頭で代えたときも回の途中で代えたときも、代えた後にその回で取られた点（前の投手が残した走者の得点も入る）で数えます。守備固めは記録に無いので数えていません。今季に球団を移った選手の代打も数えていません。';
+
 export default function StaffReport({ report, open }) {
   const startTrade = useTradeStart();
   if (!report) return null;
@@ -36,6 +39,19 @@ export default function StaffReport({ report, open }) {
         <p>
           <button onClick={() => open('tactics')}>方針・采配へ</button>
         </p>
+      )}
+      {report.tactics?.length > 0 && (
+        <>
+          <h3>今季の采配の成績</h3>
+          <div className="online-news-list" data-testid="staff-tactics">
+            {report.tactics.map((row) => (
+              <article key={row.key}>
+                <span>{row.text}</span>
+              </article>
+            ))}
+          </div>
+          <p className="online-muted">{TACTICS_NOTE}</p>
+        </>
       )}
       <h3>トレード調査</h3>
       <div className="online-news-list">
