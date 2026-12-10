@@ -205,6 +205,16 @@ await withDeadline(
       assert.ok((await memo.locator('p').count()) >= 1, '番記者のひとことが無い');
       // 試合の小窓に打席速報。送ると場面が進む
       await p.locator('.online-slot-record').first().click();
+      // 試合の分かれ目（先方 Issue #30 の B）: 個人成績の上に、勝つ見込みがいちばん動いた打席
+      const turns = p.locator('[data-testid="game-turning-points"]');
+      // スマホの幅では押して開く
+      await p.locator('.online-player-dialog').last().locator('table.online-record-table').first().waitFor();
+      const openTurns = p.getByRole('button', { name: '試合の分かれ目を見る', exact: true });
+      if (await openTurns.count()) await openTurns.click();
+      await turns.waitFor();
+      assert.ok((await turns.locator('li').count()) >= 1, '試合の分かれ目が無い');
+      assert.match(await turns.locator('li').first().textContent(), /^\d+回(表|裏) \d死.+勝つ見込み \S+ \d+% → \d+%$/, '試合の分かれ目の文の形');
+      if (process.env.LOOK_SHOTS) await p.locator('.online-player-dialog').last().screenshot({ path: `${process.env.LOOK_SHOTS}/game-turning-points.png` });
       await p.getByRole('button', { name: '打席速報' }).click();
       const live = p.locator('.online-live');
       await live.waitFor();
@@ -304,6 +314,16 @@ await withDeadline(
       assert.match(await motion.locator('.online-live-inning').first().textContent(), /^1回/, '1回だけ見るのに次の回へ進んだ');
       await topBoard.getByRole('button', { name: '1回だけ見る' }).click();
       assert.equal(await total(), all, '同じ回をもう一度押しても全部に戻らない');
+      // 中継の小物（先方 Issue #28 の4段目）: 半回の頭に、前の半回を投げ終えた投手のまとめと、他球場の途中経過の帯
+      await topBoard.getByRole('button', { name: '2回だけ見る' }).click();
+      const inningBreak = motion.locator('[data-testid="motion-inning-break"]');
+      assert.equal(await inningBreak.count(), 1, '回の変わり目のまとめが無い');
+      assert.match(await inningBreak.textContent(), /1回裏を終えて.+今日 .+この回 /, '回の変わり目のまとめの中身が足りない');
+      const otherGames = motion.locator('[data-testid="motion-other-games"]');
+      assert.equal(await otherGames.count(), 1, '他球場の途中経過の帯が無い');
+      assert.match(await otherGames.textContent(), /^他球場.*\d+-\d+.*(1回終了|終了)/, '他球場の途中経過に点が無い');
+      if (process.env.LOOK_SHOTS) await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-pc-inning-break.png` });
+      await topBoard.getByRole('button', { name: '2回だけ見る' }).click();
       await motion.getByRole('button', { name: '▶ 自動' }).click();
       await p.waitForFunction(
         () => /^[2-9]|^\d{2}/.test(document.querySelector('.online-live[data-motion] .online-live-controls small')?.textContent || ''),

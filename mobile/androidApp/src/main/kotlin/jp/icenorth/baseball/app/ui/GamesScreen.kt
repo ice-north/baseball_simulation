@@ -271,6 +271,8 @@ private fun GameDetail(model: AppViewModel, view: LeagueView, id: String, year: 
                 }
                 // 得点経過（何回に誰が何で点を入れたか）。記録の無い古い試合には無い
                 ScoringList(view, scoringOf(g["scoring"]), away, home)
+                // 試合の分かれ目（勝つ見込みがいちばん動いた打席。古い試合には無い）
+                TurningPoints(view, g)
                 listOf(away, home).forEach { team ->
                     val players = g.at("teams", team).list().mapNotNull { it.obj() }
                     if (players.isNotEmpty()) BoxScore(view, team, players) { p -> model.openPlayerOf(team, p.at("id").num()?.toLong(), p.at("name").str()) }
@@ -291,6 +293,24 @@ private fun GameDetail(model: AppViewModel, view: LeagueView, id: String, year: 
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * 試合の分かれ目（先方 Issue #30 の B）。サーバーが数えて載せた打席を並べるだけ。
+ * 文は Web の `GameHistory.jsx` の `TurningPoints` と同じ
+ */
+@Composable
+private fun TurningPoints(view: LeagueView, g: JsonObject) {
+    val list = g.at("turningPoints").list().mapNotNull { it.obj() }
+    if (list.isEmpty()) return
+    Section("試合の分かれ目") {
+        list.forEach { t ->
+            Column {
+                Text(t.at("text").str().orEmpty(), fontSize = 13.sp)
+                Muted("勝つ見込み ${view.teamShort(t.at("team").str().orEmpty())} ${t.at("before").int() ?: 0}% → ${t.at("after").int() ?: 0}%")
             }
         }
     }

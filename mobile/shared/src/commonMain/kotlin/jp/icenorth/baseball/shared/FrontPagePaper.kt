@@ -454,6 +454,44 @@ internal fun heroTalk(hero: PaperHero?, tone: FrontPage.Tone, pen: Pen): FrontPa
     )
 }
 
+/**
+ * 試合の分かれ目（先方 Issue #30 の B）。サーバーが試合の詳細に載せた `turningPoints` から、
+ * 勝つ見込みがいちばん大きく動いた打席を1つ選び、自球団から見た見込みで書く。
+ * 自球団の采配（代打は攻める側・継投は守る側）の打席なら、采配が当たったか・裏目に出たかを書き添える。
+ * 相手の采配の打席は、見出しだけそれに触れる。古い試合（打席の記録が無い）には載せない。Web の `paper.js` の `turningArticle` の写し
+ */
+internal fun turningArticle(game: JsonObject?, team: String, me: String): FrontPage.Article? {
+    val turns = game.at("turningPoints").list().mapNotNull { it.obj() }
+    if (turns.isEmpty()) return null
+    val t = turns.maxByOrNull { abs((it.at("after").int() ?: 0) - (it.at("before").int() ?: 0)) }!!
+    val ours = t.at("team").str() == team
+    val before = if (ours) t.at("before").int() ?: 0 else 100 - (t.at("before").int() ?: 0)
+    val after = if (ours) t.at("after").int() ?: 0 else 100 - (t.at("after").int() ?: 0)
+    val up = after > before
+    val top = t.at("half").str() != "b"
+    val batting = if (top) game.at("away").str() else game.at("home").str()
+    val kind = t.at("tactic").str()
+    val mine = when (kind) {
+        "pinch" -> batting == team
+        "pitcher" -> batting != team
+        else -> false
+    }
+    val what = if (kind == "pinch") "代打策" else "継投"
+    val whenText = "${t.at("inning").int() ?: 0}回${if (top) "表" else "裏"}"
+    val title = when {
+        mine && up -> "${what}が流れを変えた"
+        mine -> "${what}、裏目に"
+        kind == "pinch" -> if (up) "相手の代打策をしのぐ" else "相手の代打策に屈する"
+        kind == "pitcher" -> if (up) "相手の継投を打ち崩す" else "相手の継投にかわされる"
+        up -> "${whenText}、流れを引き寄せる"
+        else -> "${whenText}、流れが傾く"
+    }
+    val text = t.at("text").str().orEmpty()
+    val scene = if (text.endsWith("。") || text.endsWith("！")) text else "${text}。"
+    val note = if (!mine) "" else if (up) "ベンチの采配が試合を動かした。" else "ベンチの采配は実らなかった。"
+    return FrontPage.Article("分かれ目", title, "${scene}${me}の勝つ見込みは${before}%から${after}%へ${if (up) "上がった" else "下がった"}。$note", LINK_GAMES)
+}
+
 /** 調子の矢印（0〜4 → −2〜2） */
 private fun arrowOf(condition: Int?): Int = ((condition ?: 2) - 2).coerceIn(-2, 2)
 
@@ -540,6 +578,7 @@ internal fun buildTeamPage(
     val interview = s?.let { interviewOf(view, tone, it, game, team, pen) }
     val articles = mutableListOf<FrontPage.Article>()
     heroTalk(hero, tone, pen)?.let { articles += it }
+    turningArticle(game, team, me)?.let { articles += it }
     opponentReport(view, raw, team, own)?.let { articles += it }
     prospectArticle(view, pen)?.let { articles += it }
     // ⚠ 一問一答を載せた日は1面の「ひと言」を落とす（同じ談話・同じ見出しが2つ並ぶ）。

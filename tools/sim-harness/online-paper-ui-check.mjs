@@ -69,8 +69,10 @@ try {
   const tab = (name) => dialog.getByRole('tab', { name, exact: true });
   await tab('2面').click();
   await paper.locator('.paper-team').waitFor();
-  await checkText('地元紙2面');
+  const second = await checkText('地元紙2面');
   assert.ok((await paper.locator('.paper-team-side table').count()) >= 1, '2面のチームの今が無い');
+  // 試合の分かれ目（Issue #30 の B。前日の試合に打席の記録があれば載る）
+  assert.match(second, /分かれ目[\s\S]*勝つ見込みは\d+%から\d+%へ(上がった|下がった)/, '2面に試合の分かれ目の記事が無い');
   if (shots) await p.screenshot({ path: join(shots, 'paper-local-2.png') });
   await tab('3面').click();
   await paper.locator('.paper-record').waitFor();

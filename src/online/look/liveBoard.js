@@ -246,3 +246,44 @@ export function cardInTheWay(scene, side) {
   if (!Number.isFinite(dir)) return false;
   return side === 'left' ? dir < -12 : dir > 12;
 }
+
+// ---- 回の変わり目の投手のまとめ（「動きで見る」の中継の小物。先方 Issue #28 の4段目） ----
+const halfName = (half) => (half === 'b' ? '裏' : '表');
+/**
+ * 半回の頭の場面で、前の半回を投げ終えた投手のまとめ。半回の頭でなければ null。
+ * `{ pitcher, defense: 'home' | 'away', head: '3回表を終えて', today: 今日の成績（`board` の after）, half: 'この回 三者凡退' }`。
+ * 「この回」はその投手が投げた分だけ（回の途中で代わった投手は、代わってからの分）
+ */
+export function inningBreakOf(scenes, board, i) {
+  const s = scenes[i];
+  const prev = scenes[i - 1];
+  if (!s || !prev || (s.inning === prev.inning && s.half === prev.half)) return null;
+  const today = board[i - 1]?.after?.pitcher;
+  const key = pitcherKey(prev);
+  if (!key || !today) return null;
+  let runs = 0;
+  let hits = 0;
+  let faced = 0;
+  let all = true;
+  // 三者凡退は、3人に投げて3つの場面がどれも1つずつアウト（出塁してから盗塁死・併殺は入らない）
+  let clean = true;
+  for (let j = i - 1; j >= 0 && scenes[j].inning === prev.inning && scenes[j].half === prev.half; j--) {
+    if (pitcherKey(scenes[j]) !== key) {
+      all = false;
+      continue;
+    }
+    runs += scenes[j].runs || 0;
+    if (!hasBatterOf(scenes[j]) || (scenes[j].outs || 0) - (scenes[j].outsBefore || 0) !== 1) clean = false;
+    if (!hasBatterOf(scenes[j])) continue;
+    faced += 1;
+    if (HIT_CODES.has(scenes[j].code)) hits += 1;
+  }
+  const half = all && clean && faced === 3 && runs === 0 ? 'この回 三者凡退' : `この回 ${hits ? `被安打${hits} ` : ''}${runs ? `${runs}失点` : '無失点'}`;
+  return {
+    pitcher: prev.pitcher,
+    defense: prev.offense === 'home' ? 'away' : 'home',
+    head: `${prev.inning}回${halfName(prev.half)}を終えて`,
+    today,
+    half,
+  };
+}

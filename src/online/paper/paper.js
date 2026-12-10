@@ -502,6 +502,38 @@ export function heroTalk(hero, tone, pen) {
   return article('ヒーロー', `${n}「${quote}」`, `この日${hero.summary}の${hero.name}は「${quote}」と振り返った。` + season + more, LINK_LINEUP);
 }
 
+/**
+ * 試合の分かれ目（先方 Issue #30 の B）。サーバーが試合の詳細に載せた `turningPoints` から、
+ * 勝つ見込みがいちばん大きく動いた打席を1つ選び、自球団から見た見込みで書く。
+ * 自球団の采配（代打は攻める側・継投は守る側）の打席なら、采配が当たったか・裏目に出たかを書き添える。
+ * 相手の采配の打席は、見出しだけそれに触れる。古い試合（打席の記録が無い）には載せない。
+ * 文はアプリの `FrontPagePaper.kt` の `turningArticle` と同じ
+ */
+export function turningArticle(game, team, me) {
+  const turns = list(game?.turningPoints).map(obj).filter(Boolean);
+  if (!turns.length) return null;
+  const t = maxBy(turns, (x) => Math.abs((int(x.after) ?? 0) - (int(x.before) ?? 0)));
+  const ours = str(t.team) === team;
+  const before = ours ? int(t.before) ?? 0 : 100 - (int(t.before) ?? 0);
+  const after = ours ? int(t.after) ?? 0 : 100 - (int(t.after) ?? 0);
+  const up = after > before;
+  const top = str(t.half) !== 'b';
+  const batting = top ? str(game.away) : str(game.home);
+  const kind = str(t.tactic);
+  const mine = kind === 'pinch' ? batting === team : kind === 'pitcher' ? batting !== team : false;
+  const what = kind === 'pinch' ? '代打策' : '継投';
+  const when = `${int(t.inning) ?? 0}回${top ? '表' : '裏'}`;
+  let title;
+  if (mine) title = up ? `${what}が流れを変えた` : `${what}、裏目に`;
+  else if (kind === 'pinch') title = up ? '相手の代打策をしのぐ' : '相手の代打策に屈する';
+  else if (kind === 'pitcher') title = up ? '相手の継投を打ち崩す' : '相手の継投にかわされる';
+  else title = up ? `${when}、流れを引き寄せる` : `${when}、流れが傾く`;
+  const text = str(t.text) ?? '';
+  const scene = /[。！]$/.test(text) ? text : `${text}。`;
+  const note = mine ? (up ? 'ベンチの采配が試合を動かした。' : 'ベンチの采配は実らなかった。') : '';
+  return article('分かれ目', title, `${scene}${me}の勝つ見込みは${before}%から${after}%へ${up ? '上がった' : '下がった'}。${note}`, LINK_GAMES);
+}
+
 /** 調子の矢印（0〜4 → −2〜2） */
 const arrowOf = (condition) => Math.min(2, Math.max(-2, (condition ?? 2) - 2));
 
@@ -701,6 +733,8 @@ export function buildTeamPage(view, raw, team, me, own, tone, s, game, hero, lef
   const articles = [];
   const talk = heroTalk(hero, tone, pen);
   if (talk) articles.push(talk);
+  const turn = turningArticle(game, team, me);
+  if (turn) articles.push(turn);
   const rep = opponentReport(view, raw, team, own);
   if (rep) articles.push(rep);
   const pro = prospectArticle(view, pen);

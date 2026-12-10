@@ -24,7 +24,8 @@ import PlayMotion from './PlayMotion.jsx';
 import { basesBeforeOf, foulMotionOf, CONTACT } from './playMotion.js';
 import { callOf, clutchOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
 import { situationalAt, rispText, vsText } from './situational.js';
-import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay } from './liveBoard.js';
+import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf } from './liveBoard.js';
+import { otherScoresAt } from './otherGames.js';
 import { teamLook } from './teamLook.js';
 import { playTone } from '../gamePlays.js';
 import { teamShort } from '../gameText.js';
@@ -231,6 +232,55 @@ function MotionCards({ game, scene, state, showPitcher, before, speed }) {
               {era && <span>今季 {era}</span>}
             </p>
           </div>
+        </MotionCard>
+      )}
+    </>
+  );
+}
+
+/** 回の変わり目のまとめを出しておく長さ（秒。動きの時間）と、他球場の帯が流れきる長さ（秒。×2 でも同じ） */
+const BREAK_SECONDS = 4.2;
+const TICKER_SECONDS = 9;
+/**
+ * 中継の小物（先方 Issue #28 の4段目）。半回の頭の場面だけ出す:
+ *   回の変わり目のまとめ（PC は上の真ん中・スマホは左下）… 前の半回を投げ終えた投手の今日の成績と「この回」
+ *   他球場の途中経過（PC は上の端・スマホは下の端の流れる帯）… 同じ日のほかの試合の、前の回までの点（2回から）
+ * 打席の枠と同じく、結果が出る前に閉じる
+ */
+function InningBreak({ game, scenes, board, now, speed }) {
+  const brk = inningBreakOf(scenes, board, now);
+  if (!brk) return null;
+  const scores = otherScoresAt(game.otherGames, scenes[now]);
+  const team = game[brk.defense];
+  return (
+    <>
+      <MotionCard side="top" hideAt={BREAK_SECONDS} speed={speed} line={teamLook(team)?.c1 || '#94a3b8'} testid="motion-inning-break">
+        <PlayerFace player={brk.pitcher} team={team} size={30} />
+        <div>
+          <p>
+            <small>{brk.head}</small>
+            <strong>{brk.pitcher.name}</strong>
+          </p>
+          <p>
+            <span>今日 {pitcherTodayText(brk.today)}</span>
+            <span>{brk.half}</span>
+          </p>
+        </div>
+      </MotionCard>
+      {scores.length > 0 && (
+        <MotionCard side="ticker" hideAt={TICKER_SECONDS} speed={1} line="#fde68a" testid="motion-other-games">
+          <b>他球場</b>
+          {/* ⚠ 流れる速さと出しておく長さは ×2 でも変えない（読めるように。途中で ×2 を押しても帯が切れない）。打席の結果が出たら帯ごと閉じる */}
+          <span className="online-motion-ticker-window">
+            <span className="online-motion-ticker" style={{ '--ticker-seconds': `${TICKER_SECONDS}s` }}>
+              {scores.map((g, k) => (
+                <span key={k}>
+                  {teamShort(g.away)} {g.awayRuns}-{g.homeRuns} {teamShort(g.home)}
+                  <small>{g.label}</small>
+                </span>
+              ))}
+            </span>
+          </span>
         </MotionCard>
       )}
     </>
@@ -535,6 +585,7 @@ export default function LivePlays({ game, motion = false }) {
               speed={speed}
             />
           )}
+          {!revealed && <InningBreak key={`brk:${now}:${replay}`} game={game} scenes={scenes} board={board} now={now} speed={speed} />}
           <div className="online-motion-tools">
             <button
               type="button"

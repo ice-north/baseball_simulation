@@ -561,6 +561,40 @@ export function ScoreBoard({ game, ownTeam, compact = false }) {
     </figure>
   );
 }
+/**
+ * 試合の分かれ目（先方 Issue #30 の B）: 勝つ見込みがいちばん動いた打席を1〜3つ。サーバーが数えて載せる
+ * （`turningPoints.js`）。文はアプリの `GamesScreen.kt` の `TurningPoints` と同じ。古い試合には無い
+ */
+function TurningPoints({ game, compact = false }) {
+  // ⚠ スマホは押して開く（打席ごとの結果・打球図と同じ）。開いたままだと 320px で小窓が縦に収まらなかった
+  const [open, setOpen] = useState(!compact);
+  const list = game.turningPoints;
+  if (!Array.isArray(list) || !list.length) return null;
+  if (!open)
+    return (
+      <div className="online-actions">
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={false}>
+          試合の分かれ目を見る
+        </button>
+      </div>
+    );
+  return (
+    <section className="online-turning-points" aria-label="試合の分かれ目" data-testid="game-turning-points">
+      <h3>試合の分かれ目</h3>
+      <ol>
+        {list.map((t, i) => (
+          <li key={i}>
+            <span>{t.text}</span>
+            {/* 色は小窓の濃い面の上の `.online-muted` */}
+            <small className="online-muted">
+              勝つ見込み {teamShort(t.team)} {t.before}% → <b>{t.after}%</b>
+            </small>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 function GameRecord({ id, year, ownTeam, close }) {
   const compact = window.matchMedia('(max-width: 767px)').matches;
   // 見せ方: 'stats' 個人成績・'watch' 観戦リプレイ・'live' 打席速報・'motion' 動きで見る（打席速報の動き版）
@@ -645,6 +679,7 @@ function GameRecord({ id, year, ownTeam, close }) {
                 ) : (
                   <ScoringPlays game={game} />
                 ))}
+              <TurningPoints game={game} compact={compact} />
               <BoxScore game={game} ownTeam={ownTeam} />
               <GameCharts game={game} ownTeam={ownTeam} />
             </>
