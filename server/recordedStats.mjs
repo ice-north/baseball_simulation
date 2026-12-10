@@ -1,4 +1,5 @@
 import { strategyMark } from '../src/online/strategyStats.js';
+import { reliefOf } from '../src/online/tacticSeason.js';
 import { addSprayBall, batterSideOf } from '../src/online/sprayZones.js';
 import { createHash } from 'node:crypto';
 import { seasonDigestOf } from './storage/seasonGuard.mjs';
@@ -518,6 +519,15 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
       // 回ごとの攻撃（打席の順）。⚠ **`box.teams` を作った後**に作る（打者の番号が
       //    その並びの番号なので、空の一覧で作ると全部 null になる）
       box.plays = inningPlaysOf(observer.events, box, result);
+      // 継投の後の失点（編成会議の「今季の采配の成績」。`tacticSeason.js` の `reliefOf`）。調べのたびに今季の
+      //    全試合を数え直さないよう、ここで1回だけ数えて置く（数十バイト。足すだけの項目なので版は上げていない）
+      // ⚠ 数えられなくても試合の記録は止めない（置かなければ、調べのときにその場で数え直す）
+      try {
+        const relief = reliefOf(box);
+        if (relief) box.relief = relief;
+      } catch (error) {
+        console.error('online record: 継投の後の失点を数えられませんでした:', error?.message || error);
+      }
       season.games[game.id] = box;
       delete season.archiveToken;
       // 球団ごとの成績（年度更新で作る）も作り直す

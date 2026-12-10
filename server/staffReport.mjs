@@ -293,7 +293,10 @@ export function refreshStaffReports(league, now, { open, decide }) {
   if (dueList.length) {
     try {
       totals = tacticTotals(league.records?.seasons?.[league.season.year], league.season?.settings?.teamNames || []);
-    } catch {
+    } catch (error) {
+      // 数えられなくても調べ（もしもの作戦・トレード調査）は作る。黙って捨てず、エラーの記録に1行残す
+      //（2026-12-11 毎晩チェック）
+      console.error('online staff report: 今季の采配の成績を数えられませんでした:', error?.message || error);
       totals = null;
     }
   }
