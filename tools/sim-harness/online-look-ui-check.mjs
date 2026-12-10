@@ -207,6 +207,10 @@ await withDeadline(
       await p.locator('.online-slot-record').first().click();
       // 試合の分かれ目（先方 Issue #30 の B）: 個人成績の上に、勝つ見込みがいちばん動いた打席
       const turns = p.locator('[data-testid="game-turning-points"]');
+      // スマホの幅では押して開く
+      await p.locator('.online-player-dialog').last().locator('table.online-record-table').first().waitFor();
+      const openTurns = p.getByRole('button', { name: '試合の分かれ目を見る', exact: true });
+      if (await openTurns.count()) await openTurns.click();
       await turns.waitFor();
       assert.ok((await turns.locator('li').count()) >= 1, '試合の分かれ目が無い');
       assert.match(await turns.locator('li').first().textContent(), /^\d+回(表|裏) \d死.+勝つ見込み \S+ \d+% → \d+%$/, '試合の分かれ目の文の形');
