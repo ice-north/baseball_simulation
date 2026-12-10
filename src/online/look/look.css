@@ -1156,6 +1156,56 @@
     transform: translateX(var(--card-from, -14px));
   }
 }
+/* 中継の小物（先方 Issue #28 の4段目）: 回の変わり目のまとめは上の真ん中、他球場の帯は上の端を流れる */
+.online.online-look .online-motion-card[data-side='top'] {
+  top: 30px;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin: 0 auto;
+  --card-from: 0px;
+}
+.online.online-look .online-motion-card[data-side='ticker'] {
+  top: 0;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  max-width: none;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.55);
+  background: rgba(6, 11, 24, 0.82);
+  font-size: 11px;
+  white-space: nowrap;
+  --card-from: 0px;
+}
+.online.online-look .online-motion-card[data-side='ticker'] > b {
+  flex: none;
+  color: #fde68a;
+}
+.online.online-look .online-motion-ticker-window {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+/* 帯の左寄りから流れはじめる（出た時から読める） */
+.online.online-look .online-motion-ticker {
+  display: inline-flex;
+  gap: 22px;
+  padding-left: 35%;
+  animation: online-motion-ticker var(--ticker-seconds, 9s) linear both;
+}
+.online.online-look .online-motion-ticker small {
+  margin-left: 4px;
+}
+@keyframes online-motion-ticker {
+  to {
+    transform: translateX(-100%);
+  }
+}
 /* スマホの狭い幅: 絵が小さく、下に置くと本塁の打者・投手が隠れるので、上（スタンド・外野の奥）へ。顔を外して詰める */
 @media (max-width: 480px) {
   .online.online-look .online-motion-card {
@@ -1168,6 +1218,21 @@
   }
   .online.online-look .online-motion-card .online-face {
     display: none;
+  }
+  /* 打者・投手の枠が上なので、回の変わり目のまとめは左下、他球場の帯は下の端（右の「もう一度」「×2」約140px をよける） */
+  .online.online-look .online-motion-card[data-side='top'] {
+    top: auto;
+    bottom: 38px;
+    left: 6px;
+    right: auto;
+    max-width: calc(100% - 12px);
+    margin: 0;
+  }
+  .online.online-look .online-motion-card[data-side='ticker'] {
+    top: auto;
+    bottom: 0;
+    right: 150px;
+    font-size: 9.5px;
   }
   .online.online-look .online-motion-card p {
     font-size: 9.5px;
@@ -1183,6 +1248,11 @@
   .online.online-look .online-motion-card {
     animation: none;
     transition: none;
+  }
+  /* 流さない: 頭から並べて置く（はみ出た分は見えない） */
+  .online.online-look .online-motion-ticker {
+    padding-left: 0;
+    animation: none;
   }
 }
 .online.online-look .online-motion-tools {
