@@ -389,3 +389,31 @@ class VerticalColumnsTest {
         assertEquals("決勝点を挙げた", hit.did)
     }
 }
+
+/** 新聞の2面の「分かれ目」（Issue #30 の B）。自球団・相手の采配と上がり下がりの組み合わせ。文は Web の turningArticle と同じ */
+class TurningArticleTest {
+    @Test
+    fun turningArticleCases() {
+        val cases = listOf(
+            listOf("b", "A", "pinch", "40", "70", "代打策が流れを変えた", "7回 テスト。甲の勝つ見込みは40%から70%へ上がった。ベンチの采配が試合を動かした。"),
+            listOf("b", "A", "pinch", "70", "40", "代打策、裏目に", "7回 テスト。甲の勝つ見込みは70%から40%へ下がった。ベンチの采配は実らなかった。"),
+            listOf("t", "A", "pinch", "30", "60", "相手の代打策をしのぐ", "7回 テスト。甲の勝つ見込みは30%から60%へ上がった。"),
+            listOf("t", "B", "pinch", "30", "60", "相手の代打策に屈する", "7回 テスト。甲の勝つ見込みは70%から40%へ下がった。"),
+            listOf("t", "A", "pitcher", "50", "20", "継投、裏目に", "7回 テスト。甲の勝つ見込みは50%から20%へ下がった。ベンチの采配は実らなかった。"),
+            listOf("b", "B", "pitcher", "50", "20", "相手の継投を打ち崩す", "7回 テスト。甲の勝つ見込みは50%から80%へ上がった。"),
+            listOf("t", "A", null, "60", "90", "7回表、流れを引き寄せる", "7回 テスト。甲の勝つ見込みは60%から90%へ上がった。"),
+            listOf("b", "B", null, "45", "80", "7回裏、流れが傾く", "7回 テスト。甲の勝つ見込みは55%から20%へ下がった。"),
+        )
+        for (c in cases) {
+            val tactic = c[2]?.let { ",\"tactic\":\"$it\"" } ?: ""
+            val g = OnlineJson.decodeFromString<JsonObject>(
+                "{\"home\":\"A\",\"away\":\"B\",\"turningPoints\":[{\"inning\":7,\"half\":\"${c[0]}\",\"team\":\"${c[1]}\",\"before\":${c[3]},\"after\":${c[4]},\"text\":\"7回 テスト\"$tactic}]}",
+            )
+            val a = turningArticle(g, "A", "甲")!!
+            assertEquals(c[5], a.title, c.toString())
+            assertEquals(c[6], a.body, c.toString())
+        }
+        assertNull(turningArticle(null, "A", "甲"))
+        assertNull(turningArticle(OnlineJson.decodeFromString<JsonObject>("{\"home\":\"A\"}"), "A", "甲"))
+    }
+}

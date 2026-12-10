@@ -49,8 +49,9 @@ export function winChanceLine(game) {
 }
 
 /**
- * 試合の分かれ目 `[{ inning, half, team, before, after, text }]`（打席の順）。無ければ null。
+ * 試合の分かれ目 `[{ inning, half, team, before, after, text, tactic? }]`（打席の順）。無ければ null。
  * `team` は勝った球団（引き分けは本拠地）の内部名、`before`・`after` はその球団の勝つ見込み（0〜100 の整数）。
+ * `tactic` は文に付けた采配の印（`'pinch'` 代打＝攻める側・`'pitcher'` 継投＝守る側）。無い打席は項目ごと無い。
  * `text` は「7回裏 2死一・二塁 代打 田中の左中間へのタイムリー二塁打！」の形（球団名は入れない。画面が短い名前を足す）
  */
 export function turningPointsOf(game) {
@@ -73,13 +74,8 @@ export function turningPointsOf(game) {
     const change = board[i]?.change;
     // ⚠ 采配の印は打者の居る場面だけ（打席の外の進塁の場面に継投が付くと、交代が走塁の手柄のように読める）
     const batted = !!s.batter?.name && s.code !== '走' && s.code !== '刺';
-    const tactic = !batted
-      ? ''
-      : change?.kind === 'pinch'
-        ? '代打 '
-        : change?.kind === 'pitcher' && change.to?.name
-          ? `継投（${change.from?.name || ''}→${change.to.name}）、`
-          : '';
+    const kind = !batted ? null : change?.kind === 'pinch' ? 'pinch' : change?.kind === 'pitcher' && change.to?.name ? 'pitcher' : null;
+    const tactic = kind === 'pinch' ? '代打 ' : kind === 'pitcher' ? `継投（${change.from?.name || ''}→${change.to.name}）、` : '';
     const who = batted ? `${s.batter.name}の` : '';
     const where = `${s.inning}回${s.half === 'b' ? '裏' : '表'} ${s.outsBefore || 0}死${basesText(basesBeforeOf(scenes, i) || 0)}`;
     return {
@@ -89,6 +85,7 @@ export function turningPointsOf(game) {
       before: Math.round(view(line[i].before) * 100),
       after: Math.round(view(line[i].after) * 100),
       text: `${where} ${tactic}${who}${s.phrase || ''}`.trim(),
+      ...(kind ? { tactic: kind } : {}),
     };
   });
 }
