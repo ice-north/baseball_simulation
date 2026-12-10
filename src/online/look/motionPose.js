@@ -12,6 +12,9 @@ import { BASES, CONTACT, PITCH_RELEASE, FIELDER_HOME, sample } from './playMotio
 import { UMPIRE_HOME as UMPIRE_SPOTS, plateUmpireSpot } from './motionField.js';
 import { project } from './motionCamera.js';
 
+/** マウンド（継投の場面で、待っている人が見る所） */
+const FIELDER_MOUND = FIELDER_HOME[1];
+
 /** 打席（右打者。本塁の三塁側） */
 export const BATTER_BOX = [-1.25, 0.2];
 /**
@@ -95,6 +98,8 @@ function fielderPose(motion, n, t, ball) {
     return { pos, pose: { kind: act.kind, u, face, dir, t0: act.t, squat: n === 2 && act.kind === 'receive', up } };
   }
   if (v.speed > 0.9) return { pos, pose: { kind: 'run', phase: t * 13 + n, face: screenDir(v.from, v.to) } };
+  // 継投の場面（`motionRelief.js`）: 投球の構えをせず、立ってマウンドの方を見て待つ
+  if (motion.idle) return { pos, pose: { kind: 'stand', face: n === 1 ? toHome : screenDir(pos, FIELDER_MOUND), phase: t * 2 + n } };
   // ⚠ 投げる形は左投げで作ってある（こちらを向いて投げる手が画面の右）。右投げは左右を返す
   if (n === 1 && t < PITCH_RELEASE + 0.5) return { pos, pose: { kind: 'pitch', t, face: [0, 1], mirror: motion.hands?.throws !== 'L', form: motion.form || 'threeQuarter' } };
   // 本塁打を打たれた投手はうなだれる
@@ -149,6 +154,8 @@ function runnerPose(motion, r, t, ball) {
     }
   }
   const face = v.speed > 0.6 ? screenDir(v.from, v.to) : null;
+  // 継投の場面（`motionRelief.js`）: 塁に立ってマウンドの方を見て待つ
+  if (motion.idle) return { pos, alpha, pose: { kind: 'stand', face: screenDir(pos, FIELDER_MOUND), phase: t * 2 + r.start } };
   if (r.slide && t >= r.slide[0] && t <= r.slide[1] + 0.45) {
     const base = sample(r.track, r.slide[1]);
     const d = screenDir(sample(r.track, r.slide[0] - 0.2), base);
@@ -203,7 +210,7 @@ export function actorsAt(motion, t, info = {}) {
       ? { kind: 'call-out', u: clamp01((t - punch.t) / 0.25), face: punch.kind === 'punch' ? [0.3, -1] : screenDir(u0.pos, BASES[0]) }
       : safeHome
         ? { kind: 'call-safe', u: clamp01((t - safeHome.slide[1]) / 0.2), face: screenDir(u0.pos, BASES[0]) }
-        : t < CONTACT + 0.25
+        : t < CONTACT + 0.25 && !motion.idle
           ? { kind: 'ready', u: 1, face: [0, -1] }
           : u0.run || { kind: 'stand', face: screenDir(u0.pos, ball) },
     alpha: 1,
@@ -227,7 +234,7 @@ export function actorsAt(motion, t, info = {}) {
         ? { kind: 'call-out', u: clamp01((t - call.t - 0.05) / 0.25), face: screenDir(pos, base) }
         : safe
           ? { kind: 'call-safe', u: clamp01((t - safe.slide[1]) / 0.2), face: screenDir(pos, base) }
-          : t < CONTACT
+          : t < CONTACT && !motion.idle
             ? { kind: 'ready-of', u: 1, face: screenDir(pos, [0, 0]) }
             : run || { kind: 'stand', face: screenDir(pos, ball) },
       alpha: 1,

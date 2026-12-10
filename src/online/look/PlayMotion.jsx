@@ -64,7 +64,8 @@ const CROSSFADE = 0.45;
  *   寄ったカメラ（`replayTrack`）でゆっくり流す。null ならふだんの動き
  */
 // homerNo: 本塁打なら今季何号か（大きな文字の下の行に出す。記録の無い試合は null）
-export default function PlayMotion({ game, scene, before, runners = null, speed = 1, replayKey = 0, replay = null, homerNo = null, onDone }) {
+// change: その打席の頭の交代（`liveBoard`）。投手交代なら打席の前に継投の場面を流す（先方 Issue #30 の C）
+export default function PlayMotion({ game, scene, before, runners = null, speed = 1, replayKey = 0, replay = null, homerNo = null, change = null, onDone }) {
   const canvasRef = useRef(null);
   const fonts = useMotionFonts();
   const home = teamLook(game.home) || NEUTRAL_LOOK;
@@ -79,8 +80,8 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     return [of(scene.batter), of(runners?.[1]), of(runners?.[2]), of(runners?.[3])];
   }, [game.numbers, scene.batter, runners]);
   const stage = useMemo(
-    () => makeStage({ scene, before, home, away, names: { home: homeName, away: awayName }, numbers, homerNo }),
-    [scene, before, home, away, homeName, awayName, numbers, homerNo],
+    () => makeStage({ scene, before, home, away, names: { home: homeName, away: awayName }, numbers, homerNo, change }),
+    [scene, before, home, away, homeName, awayName, numbers, homerNo, change],
   );
   // 絵の幅（画素）。窓の幅に合わせる
   const [width, setWidth] = useState(0);
@@ -137,24 +138,30 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       canvas.width = width;
       canvas.height = height;
     }
-    if (fresh) clock.current = { stage, replay: replayKey, slow: replay, t: from, done: false, fadeFrom, fadeAt: from, leadFaded: false };
+    if (fresh) clock.current = { stage, replay: replayKey, slow: replay, t: from, done: false, fadeFrom, fadeAt: from, leadFaded: false, reliefFaded: false };
     // ⚠ 溶かしている途中で大きさが変わったら（窓の大きさ・スマホの向き）、前の絵は古い大きさなので捨てる。
     //    残すと左上にずれた絵が重なる（監査 2026-12-03）
     else if (resized) clock.current.fadeFrom = null;
     const c = clock.current;
     // t は流す時計（きわどい判定で止める間も進む）。描くのは動きの時間（`playClock`）。止めた1枚（still）は動きの時間のまま
     const paint = (t, still = false) => {
-      // 切れるファウルから決着の動きへ移るところも溶かしてつなぐ（野手・走者・カメラが元の位置へ跳ぶのを見せない）
+      // 継投の場面・切れるファウルから次の動きへ移るところも溶かしてつなぐ（野手・走者・カメラが元の位置へ跳ぶのを見せない）
+      const snapAt = (at) => {
+        if (canvas.width !== width || canvas.height !== height) return;
+        const snap = document.createElement('canvas');
+        snap.width = width;
+        snap.height = height;
+        snap.getContext('2d')?.drawImage(canvas, 0, 0);
+        c.fadeFrom = snap;
+        c.fadeAt = at;
+      };
+      if (!replay && stage.relief && !c.reliefFaded && t >= stage.relief.length) {
+        c.reliefFaded = true;
+        snapAt(stage.relief.length);
+      }
       if (!replay && stage.foul && !c.leadFaded && t >= stage.lead) {
         c.leadFaded = true;
-        if (canvas.width === width && canvas.height === height) {
-          const snap = document.createElement('canvas');
-          snap.width = width;
-          snap.height = height;
-          snap.getContext('2d')?.drawImage(canvas, 0, 0);
-          c.fadeFrom = snap;
-          c.fadeAt = stage.lead;
-        }
+        snapAt(stage.lead);
       }
       const clockAt = still ? { t, frozen: null } : playClock(stage, t, !!replay);
       paintFrame(ctx, stage, stadium, clockAt.t, width, { replay, still, frozen: clockAt.frozen });
@@ -177,6 +184,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       // 動かさない: 結果の文字が出ている所を1枚（溶かすつなぎもしない）
       c.fadeFrom = null;
       c.leadFaded = true;
+      c.reliefFaded = true;
       const last = motion.marks[motion.marks.length - 1];
       // ⚠ リプレイも流さない（同じ絵になるので、すぐ終わったことにする）
       // still: 止めた1枚には紙吹雪を描かない（舞う物が宙で止まって見える）

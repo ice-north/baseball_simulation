@@ -22,7 +22,9 @@ import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, 
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround, shadowAt, SHADOW } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
-import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard } from '../../src/online/look/liveBoard.js';
+import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard, changeTeamOf, tacticIndexes } from '../../src/online/look/liveBoard.js';
+import { reliefMotionOf, RELIEF_LENGTH } from '../../src/online/look/motionRelief.js';
+import { highlightIndexes } from '../../src/online/look/playByPlay.js';
 import { otherGamesOf, otherScoresAt, OTHER_GAMES_MAX } from '../../src/online/look/otherGames.js';
 
 const targets = (args) => assignRunners(args)?.map((r) => `${r.start}>${r.target}`).join(' ');
@@ -874,6 +876,66 @@ for (const game of games) {
 assert.ok(breaks > games.length * 10 && perfects > 0, `回の変わり目のまとめが少なすぎる（${breaks}・三者凡退 ${perfects}）`);
 assert.ok(tickers > 0, '他球場の試合のある日が無い');
 
+// ⑬ 采配（先方 Issue #30 の C）: 継投の場面は投手交代の打席だけ・頭に流す・代わった投手がマウンドへ着く・
+//    姿勢が数になる・人が窓の中。采配の場面は「見どころだけ」に入り、自球団の試合では自球団の交代だけ
+let reliefs = 0;
+let tacticScenes = 0;
+for (const game of games) {
+  const list = liveScenes(game);
+  const board = liveBoard(list);
+  list.forEach((scene, i) => {
+    const change = board[i]?.change;
+    const before = basesBeforeOf(list, i);
+    const m = reliefMotionOf(scene, before, change);
+    const stage = makeStage({ scene, before, home: { c1: '#123456', c2: '#ffffff' }, away: { c1: '#654321', c2: '#ffffff' }, change });
+    if (change?.kind !== 'pitcher') {
+      assert.equal(m, null, '投手交代でない打席に継投の場面');
+      assert.equal(stage.relief, null);
+      return;
+    }
+    reliefs++;
+    assert.ok(m && stage.relief && stage.relief.length === RELIEF_LENGTH, '投手交代の打席に継投の場面が無い');
+    assert.ok(Math.abs(stage.lead - (RELIEF_LENGTH + (stage.foul ? stage.foul.motion.duration : 0))) < 1e-9, '頭に流す長さが合わない');
+    assert.ok(Math.abs(stage.length - (stage.lead + stage.motion.duration + (stage.freeze ? stage.freeze.hold : 0))) < 1e-9);
+    const mound = FIELDER_HOME[1];
+    const start = sample(m.fielders[1], 0);
+    const end = sample(m.fielders[1], RELIEF_LENGTH);
+    assert.ok(Math.hypot(start[0] - mound[0], start[1] - mound[1]) > 15, '代わった投手が初めからマウンドに居る');
+    assert.ok(Math.hypot(end[0] - mound[0], end[1] - mound[1]) < 0.5, '代わった投手がマウンドに着かない');
+    // 出てくるのは守る側のベンチの方（本拠地が守るなら一塁側）
+    assert.equal(Math.sign(start[0]), scene.offense === 'home' ? -1 : 1);
+    assert.match(m.marks[0].sub, new RegExp(`${change.to.name}$`));
+    const cam0 = cameraAt(stage.relief.camera, 0);
+    for (let t = 0; t <= RELIEF_LENGTH + 1e-9; t += 0.25) {
+      const cam = cameraAt(stage.relief.camera, t);
+      assert.deepEqual(cam, cam0, '継投の場面でカメラが動く');
+      for (const a of actorsAt(m, t, { offenseHome: scene.offense === 'home' })) {
+        assert.ok(a.pos.every(Number.isFinite), `継投の場面の人の場所が数でない: ${a.key}`);
+        assert.ok(a.pose && typeof a.pose.kind === 'string' && !['pitch', 'bat', 'ready', 'ready-of', 'lead'].includes(a.pose.kind), `継投の場面で構えている: ${a.key} ${a.pose?.kind}`);
+        if (a.key === 'f1' || a.key === 'f2') assert.ok(ballInView(cam, [a.pos[0], a.pos[1], 0]) && ballInView(cam, [a.pos[0], a.pos[1], figureM(a.pos[1])]), `継投の場面で ${a.key} が窓の外 ${t}`);
+      }
+      const [bx, by, bz] = sample(m.ball, t);
+      assert.ok(ballInView(cam, [bx, by, bz]), '継投の場面で球が窓の外');
+    }
+  });
+  // 采配の場面: 代打は攻める側・継投は守る側の球団。見どころだけに入る
+  const own = game.home;
+  const mineOnly = tacticIndexes(game, list, board, own);
+  const all = tacticIndexes(game, list, board, null);
+  for (const i of mineOnly) assert.equal(changeTeamOf(game, list[i], board[i].change), own, '自球団の試合でほかの球団の采配が入る');
+  assert.ok(mineOnly.length <= all.length);
+  assert.equal(all.length, board.filter((b) => b?.change).length, 'ほかの試合で采配の場面が欠ける');
+  for (const i of all) {
+    const c = board[i].change;
+    const offense = list[i].offense === 'home' ? game.home : game.away;
+    assert.equal(changeTeamOf(game, list[i], c) === offense, c.kind === 'pinch', `采配の球団の向き: ${c.kind}`);
+  }
+  tacticScenes += all.length;
+  assert.ok(highlightIndexes(list).every((i) => i < list.length));
+}
+assert.ok(reliefs > games.length, `継投の場面が少なすぎる（${reliefs}）`);
+assert.ok(tacticScenes > reliefs, '代打の場面が無い');
+
 console.log(
-  `online-motion-check PASS（回の変わり目 ${breaks}（三者凡退 ${perfects}）・他球場の帯 ${tickers}試合・きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（継投の場面 ${reliefs}・采配の場面 ${tacticScenes}・回の変わり目 ${breaks}（三者凡退 ${perfects}）・他球場の帯 ${tickers}試合・きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );

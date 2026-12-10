@@ -24,7 +24,8 @@ import PlayMotion from './PlayMotion.jsx';
 import { basesBeforeOf, foulMotionOf, CONTACT } from './playMotion.js';
 import { callOf, clutchOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
 import { situationalAt, rispText, vsText } from './situational.js';
-import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf } from './liveBoard.js';
+import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, changeTeamOf, tacticIndexes } from './liveBoard.js';
+import { RELIEF_LENGTH, hasRelief } from './motionRelief.js';
 import { otherScoresAt } from './otherGames.js';
 import { teamLook } from './teamLook.js';
 import { playTone } from '../gamePlays.js';
@@ -181,10 +182,21 @@ function MotionCard({ side, hideAt, speed, line, testid, children }) {
  * 打席の結果が出たら閉じる。打球が枠の側へ飛ぶときは打った時に消す（プレイを隠さない）。
  * 球団の色の細い線は `teamLook` の表から（色を新しく書かない）
  */
-function MotionCards({ game, scene, state, showPitcher, before, speed }) {
+// change: その打席の頭の交代（代打・継投）。mine: その交代が見ている人の球団の采配か
+function MotionCards({ game, scene, state, showPitcher, before, speed, change = null, mine = false }) {
+  // 継投の場面（あれば頭に流す）の後から数える
+  const lead = hasRelief(change) ? RELIEF_LENGTH : 0;
   // 打つ時（切れるファウルがあれば、その後の決着の打球）
-  const contact = (foulMotionOf(scene, before)?.duration || 0) + CONTACT;
-  const until = (side) => (cardInTheWay(scene, side) ? Math.min(CARD_SECONDS, contact) : CARD_SECONDS);
+  const contact = lead + (foulMotionOf(scene, before)?.duration || 0) + CONTACT;
+  const until = (side) => (cardInTheWay(scene, side) ? Math.min(lead + CARD_SECONDS, contact) : lead + CARD_SECONDS);
+  // 采配の印（先方 Issue #30 の C）。自球団の采配なら「あなたの采配」
+  const tactic = (kind) =>
+    change?.kind === kind ? (
+      <span className="online-motion-tactic" data-testid="motion-tactic" data-mine={mine || undefined}>
+        {kind === 'pinch' ? '代打' : '継投'}
+        {mine ? '（あなたの采配）' : ''}
+      </span>
+    ) : null;
   const offenseTeam = scene.offense === 'home' ? game.home : game.away;
   const defenseTeam = scene.offense === 'home' ? game.away : game.home;
   const lineOf = (team) => teamLook(team)?.c1 || '#94a3b8';
@@ -210,6 +222,7 @@ function MotionCards({ game, scene, state, showPitcher, before, speed }) {
               </small>
             </p>
             <p>
+              {tactic('pinch')}
               {season && <span>今季 {season}</span>}
               <span>今日 {today || '第1打席'}</span>
             </p>
@@ -228,6 +241,7 @@ function MotionCards({ game, scene, state, showPitcher, before, speed }) {
               </small>
             </p>
             <p>
+              {tactic('pitcher')}
               <span>今日 {pitcherTodayText(state.pitcher)}</span>
               {era && <span>今季 {era}</span>}
             </p>
@@ -357,20 +371,23 @@ function LineScore({ game, line, pickMax = 0, picked = 0, onPick, testid = 'live
   );
 }
 
-/** 投手交代・代打のテロップ */
-function ChangeAlert({ change }) {
+/** 投手交代・代打のテロップ。mine: 見ている人の球団の采配なら印を付ける（先方 Issue #30 の C） */
+function ChangeAlert({ change, mine = false }) {
   if (!change) return null;
+  const badge = mine ? <em className="online-live-alert-mine">あなたの采配</em> : null;
   if (change.kind === 'pitcher')
     return (
-      <div className="online-live-alert" data-testid="live-change">
+      <div className="online-live-alert" data-testid="live-change" data-mine={mine || undefined}>
         <b>ピッチャー交代</b>
+        {badge}
         {change.from?.name} → <strong>{change.to?.name}</strong>
         {seasonEraText(change.to?.season) && <small>{seasonEraText(change.to.season)}</small>}
       </div>
     );
   return (
-    <div className="online-live-alert" data-testid="live-change">
+    <div className="online-live-alert" data-testid="live-change" data-mine={mine || undefined}>
       <b>代打</b>
+      {badge}
       <strong>{change.to?.name}</strong>
       {seasonBatText(change.to?.season) && <small>{seasonBatText(change.to.season)}</small>}
     </div>
@@ -408,10 +425,14 @@ function FinalSummary({ game, summary }) {
 /** 三振の後、S を3つ灯したままにする間 */
 const STRIKE_FLASH_MS = 900;
 
-export default function LivePlays({ game, motion = false }) {
+// ownTeam: 見ている人の球団（その球団の采配に印を付け、「見どころだけ」に采配の場面を足す。先方 Issue #30 の C）
+export default function LivePlays({ game, motion = false, ownTeam = null }) {
   const scenes = useMemo(() => liveScenes(game, teamShort), [game]);
   const board = useMemo(() => liveBoard(scenes), [scenes]);
-  const highlights = useMemo(() => highlightIndexes(scenes), [scenes]);
+  const highlights = useMemo(
+    () => [...new Set([...highlightIndexes(scenes), ...tacticIndexes(game, scenes, board, ownTeam)])].sort((a, b) => a - b),
+    [game, scenes, board, ownTeam],
+  );
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(false);
   const [only, setOnly] = useState(false);
@@ -477,6 +498,8 @@ export default function LivePlays({ game, motion = false }) {
     setRested(-1);
   }
   const scene = scenes[now];
+  // いまの打席の頭の交代が、見ている人の球団の采配か
+  const mineChange = !!ownTeam && changeTeamOf(game, scene, board[now]?.change) === ownTeam;
   const beforeNow = scene ? basesBeforeOf(scenes, now) : 0;
   // 三振の結果が出たら、S を3つ目まで灯してから消す（動きで見るのときだけ）
   const [strikeFlash, setStrikeFlash] = useState(-1);
@@ -550,7 +573,7 @@ export default function LivePlays({ game, motion = false }) {
           )}
         </span>
       </header>
-      {!revealed && <ChangeAlert change={board[now].change} />}
+      {!revealed && <ChangeAlert change={board[now].change} mine={mineChange} />}
       {clutch && (
         <div className="online-live-clutch" role="status" data-testid="live-clutch">
           <b>{clutch.head}</b>
@@ -568,6 +591,7 @@ export default function LivePlays({ game, motion = false }) {
             runners={board[now].before.runners}
             speed={speed}
             homerNo={homerNumberOf(scenes, now)}
+            change={board[now].change}
             replayKey={replay}
             onDone={() => {
               setFinished(now);
@@ -583,6 +607,8 @@ export default function LivePlays({ game, motion = false }) {
               showPitcher={pitcherCardDue(scenes, board, now)}
               before={before}
               speed={speed}
+              change={board[now].change}
+              mine={mineChange}
             />
           )}
           {!revealed && <InningBreak key={`brk:${now}:${replay}`} game={game} scenes={scenes} board={board} now={now} speed={speed} />}

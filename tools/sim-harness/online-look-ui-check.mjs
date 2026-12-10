@@ -324,6 +324,28 @@ await withDeadline(
       assert.match(await otherGames.textContent(), /^他球場.*\d+-\d+.*(1回終了|終了)/, '他球場の途中経過に点が無い');
       if (process.env.LOOK_SHOTS) await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-pc-inning-break.png` });
       await topBoard.getByRole('button', { name: '2回だけ見る' }).click();
+      // 采配の印（先方 Issue #30 の C）: 「見どころだけ」に自球団の代打・継投の場面が入り、テロップと枠に「あなたの采配」
+      await motion.getByRole('button', { name: '見どころだけ' }).click();
+      let tacticFound = false;
+      for (let i = 0; i < 40 && !tacticFound; i++) {
+        // ⚠ 点の入った・長打の見どころに、相手の交代が重なることもある（その印は付かない）。自球団の采配を探す
+        if ((await motion.locator('[data-testid="live-change"][data-mine]').count()) === 1) {
+          tacticFound = true;
+          break;
+        }
+        const next = motion.getByRole('button', { name: '次の打席 ▶' });
+        if (await next.isDisabled()) break;
+        await next.click();
+      }
+      assert.ok(tacticFound, '見どころだけに自球団の采配（代打・継投）の場面が無い');
+      const changeAlert = motion.locator('[data-testid="live-change"]');
+      assert.match(await changeAlert.textContent(), /(ピッチャー交代|代打)あなたの采配/, 'テロップに「あなたの采配」が無い');
+      assert.match(await motion.locator('[data-testid="motion-tactic"]').first().textContent(), /^(代打|継投)（あなたの采配）$/, '枠に采配の印が無い');
+      if (process.env.LOOK_SHOTS) {
+        await p.waitForTimeout(900);
+        await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-pc-tactic.png` });
+      }
+      await motion.getByRole('button', { name: '見どころだけ' }).click();
       await motion.getByRole('button', { name: '▶ 自動' }).click();
       await p.waitForFunction(
         () => /^[2-9]|^\d{2}/.test(document.querySelector('.online-live[data-motion] .online-live-controls small')?.textContent || ''),
