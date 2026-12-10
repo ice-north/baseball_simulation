@@ -15,6 +15,7 @@ import { motionOf, foulMotionOf, sample, CONTACT, PITCH_RELEASE } from './playMo
 import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
+import { shadowAt } from './motionField.js';
 import { paintStadium, scoreboardRect } from './motionStadium.js';
 import { isWalkOff, finePlay } from './playCall.js';
 
@@ -502,10 +503,14 @@ function paintBall(ctx, stage, t, zoom) {
   const { motion } = stage;
   if (holderAt(motion, t)) return;
   const b = sample(motion.ball, t);
-  const [gx, gy, gs] = project(b[0], b[1], 0);
-  ctx.fillStyle = `rgba(0,0,0,${0.38 - Math.min(0.24, b[2] * 0.012)})`;
+  // 影は照明の向きへ、高いほど遠く・大きく・薄く落ちる（高さが分かる。先方 Issue #28 の4段目「球場の空気」）。
+  // 高く上がっても見失わない濃さと大きさは残す
+  const z = Math.max(0, b[2] || 0);
+  const [gx, gy, gs] = project(...shadowAt(b[0], b[1], z), 0);
+  const spread = 1 + Math.min(1.2, z * 0.04);
+  ctx.fillStyle = `rgba(0,0,0,${0.42 - Math.min(0.12, z * 0.006)})`;
   ctx.beginPath();
-  ctx.ellipse(gx, gy, Math.max(gs * 0.4, 1 / zoom), Math.max(gs * 0.15, 0.4 / zoom), 0, 0, Math.PI * 2);
+  ctx.ellipse(gx, gy, Math.max(gs * 0.45 * spread, 1.6 / zoom), Math.max(gs * 0.17 * spread, 0.7 / zoom), 0, 0, Math.PI * 2);
   ctx.fill();
   const [bx, by, bs] = project(b[0], b[1], b[2]);
   // 打った瞬間は球を大きく描き、白い輪で知らせてから元の大きさへ戻す（見失わないように。先方 Issue #21）。
@@ -993,7 +998,9 @@ function paintMotion(ctx, stage, stadium, t, width, { replay = null, still = fal
     const kit = a.kit === 'ump' ? stage.kits.umpire : a.kit === 'coach' ? stage.kits.coach : a.kit === 'off' ? stage.kits.runner : stage.kits[a.role] || stage.kits.fielder;
     // 背番号は打者・走者だけ（背中が映るのは塁へ走る人。守る人は本塁の方を向いている）
     const number = a.kit === 'off' && a.start != null ? (stage.numbers?.[a.start] ?? null) : null;
-    drawFigure(ctx, sx, sy, h, kit, a.pose, { alpha: a.alpha, px: h * cam.zoom * S, mirror: !!a.pose?.mirror, number });
+    // 影は照明の向きへ（頭の高さの影が落ちる所までの画面の向き）
+    const tip = project(...shadowAt(a.pos[0], a.pos[1], figureM(a.pos[1])), 0);
+    drawFigure(ctx, sx, sy, h, kit, a.pose, { alpha: a.alpha, px: h * cam.zoom * S, mirror: !!a.pose?.mirror, number, shadow: [tip[0] - sx, tip[1] - sy] });
   }
   paintBall(ctx, stage, t, cam.zoom);
   paintSparks(ctx, stage, t);

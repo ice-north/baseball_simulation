@@ -20,6 +20,9 @@ const LOGO_Y = 61;
 const LOGO_R = 6;
 /** スコアボード（球場の座標。中堅のスタンドの上） */
 const BOARD = { x0: -27, x1: 27, y: fenceOf(0) + 37, z0: 17, z1: 37 };
+/** 外野の斜めの刈り目: マウンドからこの半径（m）より外と、帯の間隔（m。帯の幅はその半分） */
+const OUTFIELD_MOW_FROM = 36;
+const OUTFIELD_MOW = 16;
 /** 照明塔の向き */
 const TOWERS = [-42, -17, 17, 42];
 
@@ -245,7 +248,7 @@ function paintTowerGlow(ctx) {
     // グラウンドへ落ちる光の帯
     const aim = project(t.base[0] * 0.25, 55, 0);
     const beam = ctx.createLinearGradient(head[0], head[1], aim[0], aim[1]);
-    beam.addColorStop(0, 'rgba(230,238,255,0.10)');
+    beam.addColorStop(0, 'rgba(230,238,255,0.13)');
     beam.addColorStop(1, 'rgba(230,238,255,0)');
     ctx.fillStyle = beam;
     ctx.beginPath();
@@ -255,6 +258,21 @@ function paintTowerGlow(ctx) {
     ctx.lineTo(aim[0] - 90, aim[1]);
     ctx.closePath();
     ctx.fill();
+    // 帯の中の細い光の筋（ナイターの照明の光。先方 Issue #28 の4段目「球場の空気」。描き置きなので流す時の重さは変わらない）
+    const ray = ctx.createLinearGradient(head[0], head[1], aim[0], aim[1]);
+    ray.addColorStop(0, 'rgba(255,250,230,0.22)');
+    ray.addColorStop(0.55, 'rgba(255,250,230,0.05)');
+    ray.addColorStop(1, 'rgba(255,250,230,0)');
+    ctx.fillStyle = ray;
+    for (const k of [-0.55, -0.1, 0.4]) {
+      ctx.beginPath();
+      ctx.moveTo(head[0] + k * 6 - 0.8, head[1]);
+      ctx.lineTo(head[0] + k * 6 + 0.8, head[1]);
+      ctx.lineTo(aim[0] + k * 90 + 7, aim[1]);
+      ctx.lineTo(aim[0] + k * 90 - 7, aim[1]);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -360,6 +378,36 @@ function paintGround(ctx, r, R, home) {
     ]);
     ctx.fill();
   }
+  // 外野は斜めの市松（内野の芝の縦横の刈り目と分ける。中継で見る外野の芝。先方 Issue #28 の4段目「球場の空気」）
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, WORLD_W, WORLD_H);
+  circle(MOUND[0], MOUND[1], OUTFIELD_MOW_FROM, 64).forEach((p, i) => {
+    const [sx, sy] = project(p[0], p[1], 0);
+    if (i) ctx.lineTo(sx, sy);
+    else ctx.moveTo(sx, sy);
+  });
+  ctx.closePath();
+  ctx.clip('evenodd');
+  ctx.fillStyle = '#2c8a4a';
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  for (const [sign, color] of [
+    [1, 'rgba(255,255,255,0.085)'],
+    [-1, 'rgba(0,30,10,0.15)'],
+  ]) {
+    ctx.fillStyle = color;
+    // 線 x + sign*y = c と c + 幅 の間の帯
+    for (let c = -260; c < 260; c += OUTFIELD_MOW) {
+      path(ctx, [
+        [-160, sign * (c + 160)],
+        [160, sign * (c - 160)],
+        [160, sign * (c - 160 + OUTFIELD_MOW / 2)],
+        [-160, sign * (c + 160 + OUTFIELD_MOW / 2)],
+      ]);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
   // フェンス際の土（ウォーニングトラック）
   const track = [];
   for (let d = -46; d <= 46; d += 2) track.push(at(d, fenceOf(Math.max(-45, Math.min(45, d))) + 2));

@@ -20,7 +20,7 @@ import { situationalBefore, situationalAt, rispText, vsText } from '../../src/on
 import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB, holderAt } from '../../src/online/look/motionPose.js';
 import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, CONFETTI, closeCallOf, playClock, freezeCamera, FREEZE_HOLD, CLOSE_GAP } from '../../src/online/look/motionPaint.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
-import { BASES, FIELDER_HOME, inGround } from '../../src/online/look/motionField.js';
+import { BASES, FIELDER_HOME, inGround, shadowAt, SHADOW } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
 import { pitcherCardDue, PITCH_MILESTONE } from '../../src/online/look/liveBoard.js';
 
@@ -804,6 +804,26 @@ for (const game of games) {
 }
 assert.ok(closeCalls >= 10 && closeOuts >= 3 && closeCalls - closeOuts >= 3, `きわどい判定が少なすぎる（${closeCalls}・アウト ${closeOuts}）`);
 assert.ok(closeCalls <= games.length * 4, `きわどい判定で止める回数が多すぎる（${closeCalls} / ${games.length}試合）`);
+
+// ⑪ 球場の空気（Issue #28 の4段目）: 影は人も打球も同じ向き（本塁の方）へ。高い打球ほど影が遠く、地面の球は真下
+assert.ok(SHADOW[1] < 0 && Math.hypot(...SHADOW) < 0.6, `影の向きが本塁の方でない・長すぎる ${SHADOW}`);
+assert.deepEqual(shadowAt(10, 50, 0), [10, 50], '地面の球の影が真下でない');
+assert.deepEqual(shadowAt(10, 50, -1), [10, 50], '地面より下の影がずれる');
+{
+  const low = shadowAt(0, 80, 5);
+  const high = shadowAt(0, 80, 30);
+  assert.ok(Math.hypot(high[0], high[1] - 80) > Math.hypot(low[0], low[1] - 80), '高い打球の影が近い');
+  // 外野の高い飛球の影も球場の中（本塁の後ろへ抜けない）
+  let shadowOut = 0;
+  for (const game of games.slice(0, 6)) {
+    const list = liveScenes(game);
+    list.forEach((scene, i) => {
+      const m = motionOf(scene, basesBeforeOf(list, i));
+      for (const b of m.ball) if (shadowAt(b[1], b[2], b[3])[1] < -20) shadowOut++;
+    });
+  }
+  assert.equal(shadowOut, 0, `打球の影が本塁の後ろへ抜ける ${shadowOut}`);
+}
 
 console.log(
   `online-motion-check PASS（きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
