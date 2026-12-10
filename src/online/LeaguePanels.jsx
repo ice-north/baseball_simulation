@@ -248,7 +248,8 @@ export function Standings({ view, action = null }) {
                       {i + 1}
                     </span>
                     {/* 球団名を押すと、その球団のスタメンと投手陣を開く（先方要望 2026-11） */}
-                    <TeamMark team={s.team} size={20} className="online-standings-mark" />
+                    {/* ⚠ 36px（ロゴの小さい表示に替わる 32px より上）。左上のロゴと同じ絵で出す */}
+                    <TeamMark team={s.team} size={36} className="online-standings-mark" />
                     <TeamLineupButton view={view} team={s.team} />
                     {/* ⚠ 人が持っている球団だけ、名前を括弧で添える。
                         CPUに付けると誰かが持っているように見える。

@@ -128,10 +128,13 @@ await withDeadline(
         getComputedStyle(document.querySelector('.online')).getPropertyValue('--team-c2').trim(),
       );
       assert.match(c2, /^#[0-9a-f]{6}$/, '自球団の色が渡っていない');
-      // マークの字が空でない（英字か漢字）
-      const monos = await p.locator('.online-standings .online-team-mark text').allTextContents();
-      assert.equal(monos.length, 12);
-      assert.equal(new Set(monos).size, 12, `12球団の字が重なった: ${monos}`);
+      // 順位表の12球団にロゴ。⚠ 2026-12-10 から小さい版（台座に頭文字）ではなく大きなロゴと同じ絵（36px）
+      const marks = p.locator('.online-standings .online-team-mark');
+      assert.equal(await marks.count(), 12);
+      assert.ok(
+        (await marks.evaluateAll((list) => list.map((m) => m.getAttribute('width')))).every((w) => Number(w) > 32),
+        '順位表のロゴが小さい版の大きさで描かれた',
+      );
       // 字: 見出しと数字。見出しの中の注記は本文の字に戻す
       assert.match(await fontOf(p, '.online'), /^LookNum,/);
       assert.match(await fontOf(p, '.online h2'), /^LookHead,/);

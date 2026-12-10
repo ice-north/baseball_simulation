@@ -163,6 +163,22 @@
 .online-mobile.online-look .online-standings-mark {
   display: none;
 }
+/* PC の順位表のロゴは 36px（`LeaguePanels.jsx`）。⚠ 32px 以下だと小さい表示（台座に頭文字など）に替わり、
+   左上のロゴと別物に見えた（いしだ 2026-12-10）。大きくしたぶん行の上下の余白を詰めて、行の高さを前と近くする */
+.online-desktop.online-look .online-standings tbody th,
+.online-desktop.online-look .online-standings tbody td {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.online-desktop.online-look .online-standings-mark {
+  vertical-align: middle;
+}
+/* ホームの右の狭い順位表は、同じ絵（36px で描いた大きなロゴ）を前と同じ 20px に縮めて出す。
+   36px・24px だと長い球団名（鳥取ヴォヤージャーズ）が折り返し、描く大きさを下げると小さい表示に替わる */
+.online-desktop.online-look .online-board-side .online-standings-mark {
+  width: 20px;
+  height: 20px;
+}
 
 /* 試合のカード: 球団名は2行に折れることがあるので、マークは名前の上に置く（ホームは右寄せ） */
 .online.online-look .online-score > div > span > .online-team-mark {
