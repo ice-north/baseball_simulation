@@ -462,7 +462,7 @@ const pitchCore = ({ batterPlayer, pitcherPlayer, catcherPlayer, defense, count,
     // 基準 90: 打者の型の長所と短所（`TYPE_TRAITS`）を入れて三振率が約1ポイント上がり、
     // シーズン集計の上限 23.5% の際で揺れていたので 82→86、制球のばらつきを詰めた（`pitchZone.js` の
     // `resolvePitchCell`。四球率 12%→10.7%）分のストライクの増えを打ち消して 90 に（三振率 約22.3%。2026-12-09）
-    const contactChance = 90 + (batter.meet + q.meet) * 0.45
+    const contactChance = 86 + (batter.meet + q.meet) * 0.45
       + (handEffect.meetBonus || handEffect.meetPenalty || 0) - breakingPenalty - speedDiffPenalty;
     if (Math.random() * 100 >= contactChance) { pushSwingQuality(sequence, null); return { type: 'swinging_strike' }; }
     return resolveContact(q);
