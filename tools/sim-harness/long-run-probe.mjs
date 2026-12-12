@@ -63,7 +63,11 @@ function invariants(label) {
     if (ps.length + drafted < 20 || ps.length < 15) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
     const pitchers = ps.filter(isP).length;
     if (pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
-    if (!ps.some((p) => p.position === 'catcher')) note('invariant', `${label} 捕手なし ${name}`);
+    // ⚠ シーズンの終わりは、ただ1人の捕手がプロ指名で抜けた後のことがある（2026-12-12 種88: 1年目に
+    //    福山の捕手1人が指名）。年度更新の後に捕手を足す（fillMissingCatchers）ので、そのときは数えない
+    const draftedCatcher = label.endsWith('終わり')
+      && (league.chronicle?.proDrafted || []).some((r) => r.year === league.season.year && r.team === name && r.position === 'catcher');
+    if (!ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
     for (const p of ps) {
       const key = p.onlinePlayerId || p.id;
       if (seen.has(p.id)) note('invariant', `${label} 同じ選手idが2球団 ${p.name} ${seen.get(p.id)}/${name}`);
@@ -205,6 +209,22 @@ function teamDiag(n) {
 
 const years = [];
 const offseasons = [];
+// 若手の追跡: 1年目の終わりに対人リーグにいた22歳以下を id で覚え、毎年どこにいて能力がどうなったかを見る
+let cohort = null;
+function cohortSnapshot() {
+  const inLeague = new Set(names());
+  const where = new Map();
+  for (const [n, t] of Object.entries(league.game.teams)) for (const p of t?.players || []) where.set(p.id, { p, n, lg: inLeague.has(n) });
+  if (!cohort) cohort = names().flatMap((n) => (league.game.teams[n]?.players || []).filter((p) => p.age <= 22).map((p) => ({ id: p.id, pit: isP(p) })));
+  const rows = cohort.map((c) => ({ c, w: where.get(c.id) }));
+  const found = rows.filter((r) => r.w);
+  const b = found.filter((r) => !r.c.pit).map((r) => r.w.p), q = found.filter((r) => r.c.pit).map((r) => r.w.p);
+  const m = (arr, f) => r1(avg(arr.map(f).filter((x) => x != null)));
+  return { n: cohort.length, inLeague: found.filter((r) => r.w.lg).length, outside: found.filter((r) => !r.w.lg).length, gone: rows.length - found.length,
+    meet: m(b, (p) => p.batting?.meet), power: m(b, (p) => p.batting?.power), eye: m(b, (p) => p.batting?.eye), defense: m(b, (p) => p.fielding?.defense),
+    control: m(q, (p) => p.pitching?.control), velocity: m(q, (p) => p.pitching?.velocity), stamina: m(q, (p) => p.pitching?.stamina),
+    top: [...b].map((p) => (p.batting?.meet || 0) + (p.batting?.power || 0)).sort((x, y) => y - x).slice(0, 5) };
+}
 // 手続きごとの能力の平均（42球団）。どの手続きで能力が動くか（キャンプ・年度更新・トライアウト…）を分けて見る
 const phaseLog = [];
 function abilityMeans() {
@@ -224,6 +244,7 @@ while (days < 20000) {
       invariants(`y${league.season.year} 終わり`);
       const snap = seasonSnapshot();
       snap.size = sizes();
+      snap.cohort = cohortSnapshot();
       snap.history = { champion: null };
       snap.seconds = Math.round((Date.now() - tYear) / 1000);
       const worst = Object.values(snap.leagues).map((l) => league.season.standings.filter((x) => league.teams.find((t) => t.name === x.team)?.league === Object.keys(snap.leagues).find((k) => snap.leagues[k] === l)).sort((a, b) => a.wins / (a.wins + a.losses) - b.wins / (b.wins + b.losses))[0]?.team);
