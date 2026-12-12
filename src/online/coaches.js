@@ -267,6 +267,11 @@ export const STAFF_AREAS = {
   tryout: { label: 'トライアウト', owner: 'manager' },
   release: { label: '退団', owner: 'manager' },
   camp: { label: 'キャンプ', owner: null },
+  // 「任せる」なら監督が CPU 球団と同じ判断でトレードをまとめる（言い出す・受ける。`runCpuTrades`）。
+  // 「自分で」「意見を聞く」は前と同じ（CPU からの提案が届き、自分で決める）。
+  // ⚠ 任せた人の球団がトレードをしないと、CPU 同士の交換で CPU だけが年々強くなっていた
+  //    （10年の長期シミュで戦力がリーグ平均より -20〜-40。2026-12-12 いしだ「オススメで」）
+  trade: { label: 'トレード', owner: 'manager' },
 };
 export const STAFF_AREA_KEYS = Object.keys(STAFF_AREAS);
 /**

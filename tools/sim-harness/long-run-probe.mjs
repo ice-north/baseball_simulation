@@ -1,6 +1,7 @@
 // オンラインのリーグを何年も試合込みで進め、年ごとのバランスと不整合を出す（計測だけ。合否なし）。
 //   node tools/sim-harness/long-run-probe.mjs [年数=10] [種=20261028] [出力JSON]
 //   HUMAN_CAMP=push で人の球団がキャンプで集中練習を当て続ける（野手はミートかパワー・投手は制球）
+//   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
 // 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（契約更改が開いた時点）ごとに
 // 勝率の散らばり・打撃投手の成績・能力の平均と上位・年齢・名簿・保存の大きさ・不整合を記録する。
 // console.error / console.warn と例外も数える。
@@ -27,6 +28,8 @@ const out = (...a) => origLog(...a);
 let now = new Date('2026-10-28T00:00:00Z');
 const league = quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
 const startYear = league.season.year;
+// HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
+if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
 const humans = () => new Set(league.members.map((m) => m.teamName));
 const names = () => league.season.settings.teamNames;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
