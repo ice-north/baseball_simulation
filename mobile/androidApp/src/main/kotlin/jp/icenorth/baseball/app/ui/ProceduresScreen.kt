@@ -250,6 +250,31 @@ private fun PendingPack(model: AppViewModel, raw: JsonObject, pending: JsonObjec
     PackPicker(model, packs, packPart, chosen, scroll, packOpen, { packOpen = it }) { id ->
         model.command("pack", Commands.pack(id), done = "初期メンバーを選びました") { choosing = false }
     }
+    KeepRoster(model)
+}
+
+/**
+ * セットを使わず、いまの名簿（引き継いだ選手）のまま自分の球団にする（Web の `KeepRoster` と同じ）。
+ * ⚠ いしだ 2026-12-12: 開幕前に参加して引き継いだ選手とシーズンを戦った人が、契約更改でいまいる選手たちの更改をしたかった
+ */
+@Composable
+private fun KeepRoster(model: AppViewModel) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    Section("いまの選手で続ける") {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Muted("セットを使わず、いま名簿にいる選手（引き継いだ選手）をそのままあなたの球団にします。押すとすぐあなたの球団になり、開いている手続き（契約更改など）をあなたが決めます。セットは選べなくなります。")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (asking) {
+                    Button(onClick = {
+                        model.command("pack", Commands.keepRoster(), done = "いまの選手であなたの球団になりました。開いている手続きを決めてください") { asking = false }
+                    }) { Text("いまの選手で続ける（取り消せません）") }
+                    OutlinedButton(onClick = { asking = false }) { Text("やめる") }
+                } else {
+                    OutlinedButton(onClick = { asking = true }) { Text("いまの選手で続ける") }
+                }
+            }
+        }
+    }
 }
 
 /** 初期メンバーを選び終えた後。選んだセットと、自分の球団になる日を出す */
@@ -284,6 +309,7 @@ private fun PackReady(model: AppViewModel, raw: JsonObject, waiting: PackWaiting
             }
         }
     }
+    KeepRoster(model)
 }
 
 /**

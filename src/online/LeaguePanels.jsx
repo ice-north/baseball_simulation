@@ -603,6 +603,44 @@ export function packStartText(waiting) {
   return `${formatDeadline(waiting.joinsAt)} から${waiting.estimated ? '（予定）' : ''}`;
 }
 
+/**
+ * 途中参加した人が、セットを使わずに**いまの名簿（引き継いだ選手）のまま**自分の球団にする（`pack` の `keep`）。
+ * ⚠ いしだ 2026-12-12: 2年目の開幕前に参加し、そのシーズンを引き継いだ選手と戦った人が、契約更改で
+ *    「いまいる選手たちの更改」をしたかった。押すとすぐ自分の球団になり、開いている手続きを自分で決める
+ */
+function KeepRoster({ busy, run, command }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <section className="online-card online-keep-roster" aria-label="いまの選手で続ける">
+      <h3>いまの選手で続ける</h3>
+      <p className="online-muted">
+        {'セットを使わず、いま名簿にいる選手（引き継いだ選手）をそのままあなたの球団にします。' +
+          '押すとすぐあなたの球団になり、開いている手続き（契約更改など）をあなたが決めます。セットは選べなくなります。'}
+      </p>
+      <div className="online-actions">
+        {asking ? (
+          <>
+            <button
+              className="online-primary"
+              disabled={busy}
+              onClick={() => run(() => command('pack', { keep: true }))}
+            >
+              いまの選手で続ける（取り消せません）
+            </button>
+            <button disabled={busy} onClick={() => setAsking(false)}>
+              やめる
+            </button>
+          </>
+        ) : (
+          <button disabled={busy} onClick={() => setAsking(true)}>
+            いまの選手で続ける
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
   // 選び終えた後に「セットを選び直す」を押したか
   const [choosing, setChoosing] = useState(false);
@@ -652,13 +690,17 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
       return (
         <Page title="初期メンバー選択" sub="参加の準備ができました。">
           <section className="online-card online-decision">{body}</section>
+          <KeepRoster busy={busy} run={run} command={command} />
         </Page>
       );
     return (
-      <section className="online-card online-decision">
-        <h2>参加の準備ができました</h2>
-        {body}
-      </section>
+      <>
+        <section className="online-card online-decision">
+          <h2>参加の準備ができました</h2>
+          {body}
+        </section>
+        <KeepRoster busy={busy} run={run} command={command} />
+      </>
     );
   }
   const chosen = pending.packs.find((p) => p.id === pending.chosen);
@@ -705,13 +747,17 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
     return (
       <Page title="初期メンバー選択" sub={status}>
         <section className="online-card online-decision">{body}</section>
+        <KeepRoster busy={busy} run={run} command={command} />
       </Page>
     );
   return (
-    <section className="online-card online-decision">
-      <h2>初期メンバー選択</h2>
-      {body}
-    </section>
+    <>
+      <section className="online-card online-decision">
+        <h2>初期メンバー選択</h2>
+        {body}
+      </section>
+      <KeepRoster busy={busy} run={run} command={command} />
+    </>
   );
 }
 

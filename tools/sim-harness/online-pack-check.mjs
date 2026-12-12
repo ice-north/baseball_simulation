@@ -720,6 +720,25 @@ try {
       prePack.players.map((p) => p.id).sort(),
       '開幕前に参加した人の名簿が選んだセットでない',
     );
+
+    // ⚠ **セットを使わず、いまの名簿のまま自分の球団にできる**（`pack` の `keep`。いしだ 2026-12-12:
+    //    引き継いだ選手とシーズンを戦った人が、契約更改でいまいる選手たちの更改をしたかった）
+    const keepJoin = (await service.login('late3')).sessionId;
+    await service.command('late3', keepJoin, { requestId: 'packchk-join-late3', revision: await liveRev(), type: 'join', payload: {} });
+    const keeper = (await store.read()).league;
+    const keepTeam = keeper.members.find((m) => m.userId === 'late3').teamName;
+    const keptIds = keeper.game.teams[keepTeam].players.map((p) => p.id);
+    await service.command('late3', keepJoin, { requestId: 'packchk-keep-late3', revision: await liveRev(), type: 'pack', payload: { keep: true } });
+    const kept = (await store.read()).league;
+    const keptMe = kept.members.find((m) => m.userId === 'late3');
+    assert.ok(!keptMe.packSeed && !keptMe.pendingPackId, 'いまの選手で続けたのに、セットを待つ印が残った');
+    assert.deepEqual(kept.game.teams[keepTeam].players.map((p) => p.id), keptIds, 'いまの選手で続けたのに名簿が変わった');
+    assert.equal((await service.view('late3', keepJoin)).pendingPack, null, 'いまの選手で続けたのに初期メンバー選択が出る');
+    await assert.rejects(
+      () => service.command('late3', keepJoin, { requestId: 'packchk-keep-late3-again', revision: kept.revision, type: 'pack', payload: { keep: true } }),
+      /初期メンバーを選ぶ段階ではありません/,
+      '自分の球団になった後もセットの命令が通る',
+    );
   }
 } finally {
   await rm(dir, { recursive: true, force: true });
@@ -792,5 +811,5 @@ try {
 }
 
 console.log(
-  `■ 初期メンバーセット: OK（${PACK_COUNT}セット×${PACK_SIZE}人 / 出身の高校・大学（在学の印は付けない）/ 構成と格の型がばらけ、型の決まりを守る / 同じ枠の平均からの開きが3%以内 / 19〜32歳（衰える年齢も混ざる）/ 版1・版2は前の作り方のまま / 作り直しても同じ24人 / 取り合いを解く / 288人が重複しない / 途中参加は今季の試合が無い時（開幕前・成績の確定の後）に入れ替わる / セットの id は世界のほかの選手と重ならない）`,
+  `■ 初期メンバーセット: OK（${PACK_COUNT}セット×${PACK_SIZE}人 / 出身の高校・大学（在学の印は付けない）/ 構成と格の型がばらけ、型の決まりを守る / 同じ枠の平均からの開きが3%以内 / 19〜32歳（衰える年齢も混ざる）/ 版1・版2は前の作り方のまま / 作り直しても同じ24人 / 取り合いを解く / 288人が重複しない / 途中参加は今季の試合が無い時（開幕前・成績の確定の後）に入れ替わる・いまの選手で続けられる / セットの id は世界のほかの選手と重ならない）`,
 );
