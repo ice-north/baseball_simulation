@@ -53,8 +53,11 @@ fun waitingTradeCount(raw: JsonObject?): Int = raw?.at("trades").list().count { 
 /** 「手続き」に出す数（手続き1件＋返事待ちの提案） */
 fun noticeCount(raw: JsonObject?): Int = (if (pendingProcedure(raw) != null) 1 else 0) + waitingTradeCount(raw)
 
-/** 途中参加で初期メンバーを選び終え、自分の球団になるのを待っている間。[estimated] は日時が見込みか */
-data class PackWaiting(val packName: String, val feature: String?, val joinsAt: String?, val estimated: Boolean)
+/**
+ * 途中参加で初期メンバーを選び終え、自分の球団になるのを待っている間。[estimated] は日時が見込みか、
+ * [seasonEnd] は今季の試合が終わった後に名簿へ入るか（シーズンの最中に参加した。日時は決まっていない）
+ */
+data class PackWaiting(val packName: String, val feature: String?, val joinsAt: String?, val estimated: Boolean, val seasonEnd: Boolean = false)
 
 /**
  * 途中参加で初期メンバーを選び終えた後の知らせ。無ければ null。Web 版の `packWaiting` と同じ決まり。
@@ -70,8 +73,9 @@ fun packWaiting(raw: JsonObject?): PackWaiting? {
         packName = pack?.at("name").str() ?: "選んだセット",
         feature = pack?.at("feature").str(),
         joinsAt = pending.at("joinsAt").str(),
-        // キャンプの最中なら締め切りは決まっている。でなければ見込み
+        // 決まった時刻か（でなければ見込み）。⚠ 名前は古いまま（`joinsInCamp`）
         estimated = pending.at("joinsInCamp").bool() != true,
+        seasonEnd = pending.at("seasonEnd").bool() == true,
     )
 }
 

@@ -590,16 +590,17 @@ export function Notices({ view, compact = false }) {
  *
  * ⚠ **リーグ全体の手続きではない**。締め切りも全員の決定も関係しないので、
  *    選んだ時点で保存する（`pack` 命令）。
- * ⚠ 名簿に入るのは**次のキャンプ**。それまで球団はCPUが動かす。
+ * ⚠ 名簿に入るのは**今季の試合が終わった時**（開幕前なら最初の試合の前）。それまで球団はCPUが動かす。
  *    画面にそう書くこと——書かないと「選んだのに選手が変わらない」と見える。
  */
 /**
- * 途中参加した人の球団が、選んだセットで始まる日時の文。
- * 「11/9(月) 0:00 の開幕から」。キャンプの前なら見込みなので「（予定）」を付ける。
+ * 途中参加した人の選んだセットが名簿に入る時の文（「11/9(月) 0:00 から」「今季の試合が終わった後から」）。
+ * ⚠ 前は「キャンプが終わった後の開幕から」。いまはシーズンが終わればすぐ入り、ストーブリーグから自分で決める（2026-12-12）
  */
 export function packStartText(waiting) {
-  if (!waiting?.joinsAt) return '次のキャンプが終わった後の開幕から';
-  return `${formatDeadline(waiting.joinsAt)} の開幕から${waiting.estimated ? '（予定）' : ''}`;
+  if (waiting?.seasonEnd) return '今季の試合が終わった後（ストーブリーグ）から';
+  if (!waiting?.joinsAt) return '次の進行から';
+  return `${formatDeadline(waiting.joinsAt)} から${waiting.estimated ? '（予定）' : ''}`;
 }
 
 export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
@@ -630,9 +631,9 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
         </dl>
         {/* ⚠ 日本語の文は JSX の中で改行しない（改行が空白になって「それまでは 引き継いだ」と出る） */}
         <p className="online-muted">
-          {'選んだ24人は、キャンプが終わった時点で名簿に入ります。' +
-            'それまでは引き継いだ選手でCPUが戦い、ストーブリーグとキャンプの手続きもCPUが決めます。' +
-            'トレードもそれまではできません。セットはキャンプが終わるまで選び直せます。'}
+          {'選んだ24人は、今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り、' +
+            '契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦い、' +
+            'トレードもできません。セットは名簿に入るまで選び直せます。'}
         </p>
         <TeamIdentity view={view} busy={busy} run={run} command={command} />
         <div className="online-actions">
@@ -662,17 +663,17 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
   }
   const chosen = pending.packs.find((p) => p.id === pending.chosen);
   const status = chosen
-    ? `いま選んでいるのは「${chosen.name}」です。キャンプまでは何度でも選び直せます。`
-    : 'まだ選んでいません。決めずにキャンプを迎えると、1つ目のセットになります。';
+    ? `いま選んでいるのは「${chosen.name}」です。名簿に入るまでは何度でも選び直せます。`
+    : 'まだ選んでいません。決めずに名簿に入る時を迎えると、1つ目のセットになります。';
   const body = (
     <>
       {/* ⚠ PCは「20セットから1つ選びます」をセットの一覧の説明に任せる（2回出さない） */}
       <p>
         {mobile && '20セットから1つ選びます。'}
         {'選んだ24人は'}
-        <strong>キャンプが終わった時点で名簿に入り</strong>
-        {`、${packStartText({ joinsAt: pending.joinsAt, estimated: !pending.joinsInCamp })}あなたの球団になります。` +
-          'それまでは引き継いだ選手でCPUが戦い、ストーブリーグとキャンプの手続きもCPUが決めます。'}
+        <strong>今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り</strong>
+        {`、${packStartText({ joinsAt: pending.joinsAt, seasonEnd: pending.seasonEnd, estimated: !pending.joinsInCamp })}あなたの球団になります。` +
+          '契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦います。'}
       </p>
       {mobile && <p className="online-muted">{status}</p>}
       {waiting && (

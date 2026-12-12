@@ -84,7 +84,7 @@ export default function MobileView(props) {
       {waiting && tab === 'today' && (
         <div className="online-procedure-banner is-waiting" role="status">
           <div>
-            <strong>開幕待ち: 「{waiting.packName}」で始まります</strong>
+            <strong>参加待ち: 「{waiting.packName}」で始まります</strong>
             <span>{packStartText(waiting)}あなたの球団になります</span>
           </div>
           <button onClick={() => setTab('decisions')}>確かめる</button>

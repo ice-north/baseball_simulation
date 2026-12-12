@@ -16,9 +16,11 @@ import {
   defaultPhasePlan,
   openPhase,
   loadLeagueWorld,
+  advanceLeagueDay,
 } from '../../server/leagueEngine.mjs';
 import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { packWaiting, pendingProcedure } from '../../src/online/notices.js';
+import { TEAMS_DATA } from '../../src/teams-data.js';
 import { projectLeague } from '../../server/projection.mjs';
 import { jstWeekday } from '../../src/online/shared.js';
 import { UNIVERSITY_MIN_AGE } from '../../src/season/playerOrigin.js';
@@ -534,7 +536,7 @@ try {
 
   // --- 途中参加した人のセット選択 ---------------------------------------
   // ⚠ 開幕後に参加した人は、引き継いだCPUの名簿のままでは自分で選んだ24人で
-  //    始められない。**自分のセットを選び、次のキャンプで入れ替わる**。
+  //    始められない。**自分のセットを選び、今季の試合が無い時に入れ替わる**（開幕前・成績の確定の後）。
   // ⚠ シーズン途中で入れ替えないこと（順位表と選手成績が合わなくなる）。
   {
     const late = (await store.read()).league;
@@ -600,48 +602,57 @@ try {
       wanted.id,
       '選択が保存されていない',
     );
-    // ⚠ **まだ名簿を入れ替えないこと**
+    // ⚠ **まだ名簿を入れ替えないこと**（手続きの最中は、次の手続きを開く時・キャンプの終わりまで待つ）
     assert.deepEqual(
       picked.game.teams[myTeam].players.map((p) => p.id),
       inherited,
-      'キャンプ前なのに名簿が入れ替わった',
+      '手続きの最中なのに名簿が入れ替わった',
     );
     // ⚠ 選び終えたら「いつ自分の球団になるか」を出す（いしだ指摘: 決めた後も画面がそのままで、
-    //    済んだのか分からなかった）。キャンプの最中ならその締め切り、まだなら見込み
-    //    （次のキャンプの締め切り＝月曜0時）
+    //    済んだのか分からなかった）。今季の試合が無い間は、次の進行（手続きの最中ならその締め切り）
     const pickedView = await service.view('late1', joiner);
     const ready = packWaiting(pickedView);
-    assert.ok(ready, '選び終えたのに「開幕待ち」にならない');
-    assert.equal(ready.packName, wanted.name, '開幕待ちのセットの名前がちがう');
+    assert.ok(ready, '選び終えたのに「参加待ち」にならない');
+    assert.equal(ready.packName, wanted.name, '参加待ちのセットの名前がちがう');
     assert.equal(pendingProcedure(pickedView), null, '選び終えたのに手続きの帯が残っている');
-    if (picked.phase?.kind === 'camp') {
-      assert.equal(ready.joinsAt, picked.phase.deadline, 'キャンプ中なのに締め切りで始まると出ない');
-      assert.equal(ready.estimated, false, 'キャンプ中なのに日時が見込みのまま');
-    } else {
-      assert.ok(ready.estimated, 'キャンプの前なのに日時が見込みになっていない');
-      assert.ok(
-        ready.joinsAt && Date.parse(ready.joinsAt) > Date.parse(now),
-        `自分の球団になる日時が無い・過去: ${ready.joinsAt}`,
-      );
-      assert.equal(jstWeekday(ready.joinsAt), 1, `開幕の見込みが月曜ではない: ${ready.joinsAt}`);
-    }
-    // キャンプの前（シーズン中）なら、次のキャンプの締め切り（月曜0時）を見込みで出す
+    assert.equal(ready.seasonEnd, false, '今季の試合が無いのに「シーズンの後」と出た');
+    assert.equal(ready.joinsAt, picked.phase ? picked.phase.deadline : picked.nextAdvanceAt, '名簿に入る時刻が次の進行でない');
+    assert.equal(ready.estimated, false, '決まった時刻なのに見込みのまま');
+    // シーズンの最中（今季の試合があり、まだ成績を確定していない）なら、今季の試合が終わった後
     {
       const inSeason = structuredClone(picked);
       inSeason.phase = null;
-      inSeason.nextAdvanceAt = '2026-11-04T01:45:00.000Z'; // 水曜 10:45（JST）
-      const seasonView = projectLeague(
-        { league: inSeason, sessions: {}, receipts: {} },
-        'late1',
-        null,
-        'admin',
+      const [ta, tb] = inSeason.season.settings.teamNames;
+      inSeason.season.results = [{ gameId: 'x', home: ta, away: tb, date: inSeason.season.currentDate, result: { homeScore: 1, awayScore: 0 } }];
+      inSeason.nextAdvanceAt = '2026-11-04T01:45:00.000Z';
+      const est = packWaiting(projectLeague({ league: inSeason, sessions: {}, receipts: {} }, 'late1', null, 'admin'));
+      assert.equal(est?.seasonEnd, true, 'シーズンの最中なのに「今季の試合が終わった後」にならない');
+      assert.equal(est.joinsAt, null, 'シーズンの最中なのに時刻を決めた');
+    }
+    // ⚠ **シーズンの最中は入れ替えない**（手続きを開いても）。成績を確定した後なら、
+    //    ストーブリーグの手続きを開く前に入れる（2026-12-12。前はキャンプの終わりだけで、
+    //    2年目の開幕前に参加した人がその年のストーブリーグを CPU に決められていた）
+    {
+      const mid = structuredClone(picked);
+      mid.season.results = [{ gameId: 'x' }];
+      delete mid.season._draftDone;
+      loadLeagueWorld(mid);
+      openPhase(mid, 'contract', now);
+      assert.ok(mid.members.find((m) => m.userId === 'late1').packSeed, 'シーズンの最中に名簿を入れ替えた');
+      const over = structuredClone(picked);
+      over.season.results = [{ gameId: 'x' }];
+      over.season._draftDone = true;
+      loadLeagueWorld(over);
+      openPhase(over, 'contract', now);
+      assert.ok(!over.members.find((m) => m.userId === 'late1').packSeed, '成績を確定した後の契約更改で名簿が入らない');
+      assert.deepEqual(
+        TEAMS_DATA[myTeam].players.map((p) => p.id).sort(),
+        wanted.players.map((p) => p.id).sort(),
+        '契約更改の前に選んだセットが入っていない',
       );
-      const est = packWaiting(seasonView);
-      assert.equal(est?.estimated, true, 'シーズン中なのに日時が見込みになっていない');
-      assert.equal(est.joinsAt, '2026-11-08T15:00:00.000Z', `次のキャンプの締め切り（11/9 月 0時）にならない: ${est.joinsAt}`);
     }
 
-    // キャンプで入れ替わる
+    // 今季の試合が無い間に手続き（キャンプ）を開くと、その前に入れ替わる。その人もキャンプを自分で決める
     await store.transaction((bundle) => {
       loadLeagueWorld(bundle.league);
       openPhase(bundle.league, 'camp', now);
@@ -649,19 +660,15 @@ try {
       return { value: null };
     });
     const camp = (await store.read()).league;
-    // ⚠ **セットを待っている人の決定は待たない**（その球団はキャンプまでCPUが動かす）。
-    //    以前は待っていたが、画面には初期メンバーの選択しか出さないので決める手段が無く、
-    //    ストーブリーグとキャンプが毎回締め切りまで止まっていた
+    const meInCamp = camp.members.find((m) => m.userId === 'late1');
+    assert.ok(!meInCamp.packSeed, 'キャンプを開いたのにセットが入っていない');
     const waiting = (await service.view('late1', joiner)).members.find(
       (m) => m.teamName === myTeam,
     );
-    assert.ok(waiting.ready && waiting.cpu, 'セットを待っている人がCPU決定として出ていない');
-    // キャンプの最中は、その締め切りで自分の球団になる（見込みではない）
-    const inCamp = packWaiting(await service.view('late1', joiner));
-    assert.equal(inCamp?.joinsAt, camp.phase.deadline, 'キャンプ中なのに締め切りで始まると出ない');
-    assert.equal(inCamp.estimated, false, 'キャンプ中なのに日時が見込みのまま');
-    for (const m of camp.members.filter((x) => x.userId !== 'late1'))
-      await service.command(m.userId, m.userId === 'admin' ? admin : guest, {
+    assert.ok(!waiting.cpu, 'セットが入った後もCPU決定として出ている');
+    assert.equal(packWaiting(await service.view('late1', joiner)), null, 'セットが入った後も参加待ちのまま');
+    for (const m of camp.members)
+      await service.command(m.userId, m.userId === 'admin' ? admin : m.userId === 'late1' ? joiner : guest, {
         requestId: `packchk-camp-${m.userId}`,
         revision: await liveRev(),
         type: 'submit',
@@ -673,11 +680,7 @@ try {
         },
       });
     const done = (await store.read()).league;
-    assert.notEqual(
-      done.phase?.kind,
-      'camp',
-      'セットを待っている人の決定を待って、キャンプが締め切りまで止まる',
-    );
+    assert.notEqual(done.phase?.kind, 'camp', 'キャンプが締め切りまで止まる');
     const mine = done.game.teams[myTeam].players;
     assert.equal(mine.length, PACK_SIZE, `キャンプ後の人数がちがう: ${mine.length}`);
     assert.deepEqual(
@@ -694,6 +697,29 @@ try {
       done.game.teams[n].players.map((p) => p.id),
     );
     assert.equal(new Set(allIds).size, allIds.length, '同じidの選手が2人いる');
+
+    // ⚠ **キャンプの後・開幕前に参加した人は、最初の試合の前に入れ替わる**（いしだ 2026-12-12: 2年目の開幕前に
+    //    参加した人が、その年を CPU の選手で戦い、その年のストーブリーグの画面も出なかった）
+    assert.ok(!done.phase && !(done.season.results || []).length, '前提: キャンプの後・開幕前');
+    const preJoin = (await service.login('late2')).sessionId;
+    await service.command('late2', preJoin, { requestId: 'packchk-join-late2', revision: await liveRev(), type: 'join', payload: {} });
+    const pre = (await store.read()).league.members.find((m) => m.userId === 'late2');
+    assert.ok(pre.packSeed, '前提: 開幕前に参加した人もセットを選ぶ');
+    const preView = await service.view('late2', preJoin);
+    const prePack = preView.pendingPack.packs[1];
+    await service.command('late2', preJoin, { requestId: 'packchk-pick-late2', revision: await liveRev(), type: 'pack', payload: { packId: prePack.id } });
+    assert.equal(packWaiting(await service.view('late2', preJoin))?.seasonEnd, false, '開幕前なのに「今季の試合が終わった後」と出た');
+    await store.transaction((bundle) => {
+      advanceLeagueDay(bundle.league, 'packchk-opening', bundle.league.nextAdvanceAt || now);
+      return { value: null };
+    });
+    const opened = (await store.read()).league;
+    assert.ok(!opened.members.find((m) => m.userId === 'late2').packSeed, '開幕前に参加した人のセットが最初の試合の前に入らない');
+    assert.deepEqual(
+      opened.game.teams[pre.teamName].players.map((p) => p.id).sort(),
+      prePack.players.map((p) => p.id).sort(),
+      '開幕前に参加した人の名簿が選んだセットでない',
+    );
   }
 } finally {
   await rm(dir, { recursive: true, force: true });
@@ -766,5 +792,5 @@ try {
 }
 
 console.log(
-  `■ 初期メンバーセット: OK（${PACK_COUNT}セット×${PACK_SIZE}人 / 出身の高校・大学（在学の印は付けない）/ 構成と格の型がばらけ、型の決まりを守る / 同じ枠の平均からの開きが3%以内 / 19〜32歳（衰える年齢も混ざる）/ 版1・版2は前の作り方のまま / 作り直しても同じ24人 / 取り合いを解く / 288人が重複しない / 途中参加は次のキャンプで入れ替わる / セットの id は世界のほかの選手と重ならない）`,
+  `■ 初期メンバーセット: OK（${PACK_COUNT}セット×${PACK_SIZE}人 / 出身の高校・大学（在学の印は付けない）/ 構成と格の型がばらけ、型の決まりを守る / 同じ枠の平均からの開きが3%以内 / 19〜32歳（衰える年齢も混ざる）/ 版1・版2は前の作り方のまま / 作り直しても同じ24人 / 取り合いを解く / 288人が重複しない / 途中参加は今季の試合が無い時（開幕前・成績の確定の後）に入れ替わる / セットの id は世界のほかの選手と重ならない）`,
 );

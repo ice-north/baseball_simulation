@@ -391,23 +391,17 @@ export function projectLineup(team) {
   };
 }
 /**
- * 途中参加した人の球団が、選んだセットで始まる時刻（＝キャンプの締め切り。月曜0時の開幕）。
- * 名簿の入れ替えはキャンプの終わり（`applyPendingPacks`）なので、キャンプの最中なら
- * その締め切り、まだなら次のキャンプの締め切りの見込み。分からなければ null。
+ * 途中参加した人の選んだセットが名簿に入る時刻（`applyPendingPacks`）。
+ * - 今季の試合が済んだ後・開幕前: 次の進行（手続きの最中ならその締め切り）。`seasonEnd: false`
+ * - シーズンの最中: 今季の試合が終わった後（日時は決めない）。`seasonEnd: true`
  *
- * ⚠ 画面に「次の日曜」と書くだけだと、日曜のキャンプ中に参加した人には
- *    今日なのか来週なのか分からなかった（いしだ指摘: 決めた後に何が起きるか
- *    分からず、画面が止まって見えた）。日時で出すためにここで決める。
+ * ⚠ 前は**キャンプの終わり**に入れていたので、ここも「次のキャンプの締め切り」を返していた。
+ *    2年目の開幕前に参加した人がその年を CPU の選手で戦い、ストーブリーグの画面も出なかった（いしだ 2026-12-12）
  */
 function packJoinsAt(l) {
-  if (l.phase?.kind === 'camp') return l.phase.deadline || null;
-  const base = l.phase?.deadline || l.nextAdvanceAt;
-  if (!base) return null;
-  try {
-    return phaseDeadlineAt('camp', base);
-  } catch {
-    return null;
-  }
+  const between = !(l.season?.results || []).length || !!l.season?._draftDone;
+  if (!between) return { joinsAt: null, seasonEnd: true };
+  return { joinsAt: (l.phase ? l.phase.deadline : l.nextAdvanceAt) || null, seasonEnd: false };
 }
 const pendingPackAuto = (phase, member) =>
   !!phase && !!member.packSeed && phase.kind !== 'pack_select';
@@ -906,9 +900,13 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
       ? {
           chosen: member.pendingPackId || null,
           packs: packsForMember(member).map(packView),
-          joinsAt: packJoinsAt(l),
-          // キャンプの最中か（締め切りが決まっている）。でなければ joinsAt は見込み
-          joinsInCamp: l.phase?.kind === 'camp',
+          ...(({ joinsAt, seasonEnd }) => ({
+            joinsAt,
+            // 今季の試合が終わった後に入る（シーズンの最中に参加した）。日時は決まっていない
+            seasonEnd,
+            // ⚠ 名前は古いまま（古いアプリが読む）。いまの意味は「joinsAt が決まった時刻か」
+            joinsInCamp: !seasonEnd && !!joinsAt,
+          }))(packJoinsAt(l)),
         }
       : null,
     // ⚠ **自分が当事者のものだけ**渡す。他人同士の交渉が見えると、

@@ -576,7 +576,7 @@ private fun pendingAlerts(view: LeagueView, raw: JsonObject?): List<String> = bu
         // ⚠ 選び終えたら「いつ自分の球団になるか」を出す（Web 版のホームの「開幕待ち」と同じ）
         val waiting = packWaiting(raw)
         add(
-            if (waiting != null) "開幕待ち: 「${waiting.packName}」で、${packStartText(waiting.joinsAt, waiting.estimated)}あなたの球団になります"
+            if (waiting != null) "参加待ち: 「${waiting.packName}」で、${packStartText(waiting.joinsAt, waiting.estimated, waiting.seasonEnd)}あなたの球団になります"
             else "初期メンバーを選んでください",
         )
     } else view.phase?.let { phase ->

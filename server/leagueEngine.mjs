@@ -73,7 +73,7 @@ import { reliefOrderOf, isPitcher, isStaffableFielder } from '../src/online/pitc
 import { setRecommendedLineup, withFielderGameFatigue, withFielderRecoveryScale } from '../src/game/autoSimulation.js';
 import { ensureCompleteLineup } from '../src/game/lineup.js';
 import { prepareDailyLineup, benchTwoWayStarter } from './dailyLineup.mjs';
-import { initializeAllPlayersCondition, CONDITION_LEVELS } from '../src/game/condition.js';
+import { initializeAllPlayersCondition, initializeCondition, CONDITION_LEVELS } from '../src/game/condition.js';
 import { simulateScheduledGamesOnDate } from '../src/game/daySimulation.js';
 import { hashSeed, withSeededRandom } from '../src/game/rng.js';
 import {
@@ -325,16 +325,21 @@ const hasPendingPack = (league, teamName) =>
   (league.members || []).some((m) => m.teamName === teamName && m.packSeed);
 
 /**
- * 途中参加した人が選んだセットを、名簿に入れる。**キャンプのときだけ**呼ぶ。
+ * 途中参加した人が選んだセットを、名簿に入れる。**今季の試合が無いときだけ**呼ぶ
+ * （ストーブリーグの手続きを開くとき `openPhase`・開幕前の進行 `advanceLeagueDay`・キャンプの終わり）。
  *
  * ⚠ シーズン途中で入れ替えないこと。順位表と選手成績が合わなくなる。
- *    キャンプは新シーズンの直前なので、ここで入れ替えれば勝敗は0から始まる。
+ * ⚠ 前は**キャンプの終わりだけ**だった。2年目の開幕前（キャンプの後）に参加した人は、その年を
+ *    引き継いだ CPU の選手で戦い、その年のストーブリーグ（契約更改・トライアウト・キャンプ）も CPU が決めて、
+ *    手続きの画面が出なかった（いしだ 2026-12-12）。いまはシーズンが終わればすぐ入れ、
+ *    開幕前に参加した人は最初の試合の前に入れる。ストーブリーグとキャンプは自分の24人で決める
  * ⚠ 選ばなかった人（締め切りまでに決めなかった人）には**標準で1つ目**を渡す。
  *    空のまま開幕させない。
  * ⚠ 入れ替えで消える24人は、引き継いだCPU球団の選手。プールへは戻さない
  *    （戻すと翌年のトライアウトに同じ顔ぶれが並ぶ）。
  */
 function applyPendingPacks(league) {
+  const applied = [];
   for (const member of league.members || []) {
     if (!member.packSeed) continue;
     // 名簿には複製を入れる（`clone`）ので、使い回しの値を読むだけでよい
@@ -355,8 +360,15 @@ function applyPendingPacks(league) {
     delete member.packSeed;
     delete member.packStyle;
     delete member.pendingPackId;
+    applied.push(member.teamName);
   }
+  return applied;
 }
+
+/** 今季の試合がまだ1つも無いか（開幕前。年度更新で `season.results` は空になる） */
+const seasonNotStarted = (league) => !(league.season?.results || []).length;
+/** 今季の試合が済んだか（最後の日程の後。ストーブリーグの間） */
+const seasonFinished = (league) => !!league.season?._draftDone;
 
 /**
  * 育成方針（やる気に効く）。⚠ 受け取れない値は標準へ倒す。
@@ -1318,6 +1330,9 @@ export function setTeamFace(league, userId, payload) {
 }
 
 export function openPhase(league, kind, now) {
+  // ⚠ 途中参加した人のセットは、ストーブリーグの手続きを開く前に名簿へ入れる（`applyPendingPacks`）。
+  //    契約更改・トライアウト・キャンプを自分の24人で決められるように。開幕前のセット選び（`pack_select`）は別
+  if (kind !== 'pack_select' && (seasonFinished(league) || seasonNotStarted(league))) applyPendingPacks(league);
   // ⚠ **締め切りを持たせること**。待ち続ける設計だと、1人が決めないだけで
   //    全員の週が止まる。締め切りが曜日合わせも兼ねている
   //    （土曜＝ストーブリーグ／日曜＝キャンプ／月曜＝開幕）。
@@ -3012,6 +3027,11 @@ export function advanceLeagueDay(league, operationId, now) {
   for (const member of markAway(league, now)) {
     keepAwayPlan(member, TEAMS_DATA[member.teamName]);
     refreshTeamPlan(league, member.teamName);
+  }
+  // 途中参加した人のセット。開幕前（今季の試合がまだ無い）なら、最初の試合の前に名簿へ入れる（`applyPendingPacks`）
+  if (seasonNotStarted(league) || seasonFinished(league)) {
+    for (const name of applyPendingPacks(league))
+      for (const player of TEAMS_DATA[name]?.players || []) initializeCondition(player);
   }
   // 自由契約の選手（シーズン中の獲得。先方要望 #18）。申し込みと CPU の補充をその日の試合の前に決める
   resolveFreeAgents(league, now, { onSigned: (name) => refreshTeamPlan(league, name) });
