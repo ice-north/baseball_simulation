@@ -118,7 +118,7 @@ import {
 import { tradeValueOf } from './tradeValue.mjs';
 import { tradeJudgeForLeague } from './tradeJudge.mjs';
 import { rosterRoles } from '../src/online/tradeThoughts.js';
-import { tradeStrengthGap, givingTradeValues,
+import { tradeStrengthGap, givingTradeValues, squadStrength,
 } from '../src/online/tradeSearch.js';
 import {
   planCpuTrade,
@@ -987,6 +987,16 @@ function runCpuTrades(league, now) {
     return !!member && effectiveStaffModes(league, member).trade === 'delegate';
   });
   const traders = [...cpus, ...staffTraders];
+  // 任された監督が受けてよい交換: 求められるのは人の余り（打順・ローテ・抑えに居ない、主力でない選手）だけで、
+  // 受けた後に人の戦力が `CPU_OFFER_MIN_HUMAN_GAIN` 以上伸びるもの（CPU から人への提案と同じ線。
+  // いしだ 2026-12-02「主力を求める提案は魅力がない」）。言い出す側の人の球団は、伸びる案しか言い出さない
+  const staffSafe = (human, other, give, get) => {
+    const mine = TEAMS_DATA[human].players;
+    const pool = new Set(counterAddPool(TEAMS_DATA[human]).map((p) => p.id));
+    if (!get.every((id) => pool.has(id))) return false;
+    const next = [...mine.filter((p) => !get.includes(p.id)), ...TEAMS_DATA[other].players.filter((p) => give.includes(p.id))];
+    return squadStrength(next) - squadStrength(mine) >= CPU_OFFER_MIN_HUMAN_GAIN;
+  };
   // ⚠ 名簿の写しと値段の道具は**くじが当たってから**作り、交換が成立したら作り直す。
   //    以前は毎日（トレードの無い日も）作り、`cpuDecisionFor` の呼ぶたびにも作り直していた。
   //    また CPU同士の交換のあとも古い名簿（`applyTrade` は名簿の配列を差し替える）のまま
@@ -1018,8 +1028,10 @@ function runCpuTrades(league, now) {
       partners: partnerOrder(league, from, traders, 'cpu'),
       valueOf: (p) => judge.valueOf(p),
       // 相手のCPUが、人の提案と同じ判断で受けるか
+      // ⚠ 相手がトレードを任された人の球団なら、CPU から人への提案と同じ守り（`staffSafe`）も通す
       accept: (partner, give, get) =>
         allowed(from, partner, give, get) &&
+        (!humans.has(partner) || staffSafe(partner, from, give, get)) &&
         cpuDecisionFor(league, TEAMS_DATA[from], partner, give, get, judge).action === 'accept',
     });
     if (plan) {
@@ -1207,7 +1219,8 @@ function applyTrade(league, trade, now) {
       kind: 'trade',
       teams: [trade.fromTeam, trade.toTeam],
       // 相手がCPU球団だったか（その場で答えた）。CPUからの提案（`from` が null）も含む
-      cpu: !trade.to || !trade.from,
+      //    ⚠ 両方とも任された人の球団（`staff` が2つ）なら CPU は居ない
+      cpu: (!trade.to || !trade.from) && !(trade.staff?.length === 2),
       // CPU球団どうしの交換（`runCpuTrades`）
       ...(!trade.to && !trade.from && !trade.staff ? { cpuOnly: true } : {}),
       // トレードを任された監督がまとめた（人の球団。`runCpuTrades`）

@@ -1202,7 +1202,8 @@ export function applyAgeCurveChanges(allTeams, { online = null } = {}) {
         //    野手の盗塁が 41→34 と下がり続け、1試合の盗塁が 0.58→0.12（10年）→0.02（20年）と
         //    ほぼ消えていた（走力は変わらない）。走力-5 との差の 15%（最大+4）を毎年足す。
         //    乱数は引かない（ほかの能力の伸び方を変えないため）
-        if (group === 'fielder' && age <= STEAL_CATCHUP_MAX_AGE) {
+        //    オンラインの世界だけ（`online` を渡された年度更新。一人用は前のまま）
+        if (online && group === 'fielder' && age <= STEAL_CATCHUP_MAX_AGE) {
           const speed = updatedPlayer.physical?.speed;
           const steal = updatedPlayer.batting?.steal;
           if (speed != null && steal != null) {
@@ -1211,7 +1212,11 @@ export function applyAgeCurveChanges(allTeams, { online = null } = {}) {
             const next = Math.min(Math.max(cap, steal), steal + add);
             if (add > 0 && next > steal) {
               updatedPlayer = setNestedValue(updatedPlayer, 'batting.steal', next);
-              changes.push({ stat: 'steal', statName: getStatName('steal'), before: steal, after: next, change: next - steal });
+              // ⚠ 年齢カーブで盗塁がもう動いていれば、その行に足す（同じ能力を2行にすると、
+              //    キャンプの成長レポートが後の行だけを「年齢による変化」として出す）
+              const row = changes.find((c) => c.stat === 'steal');
+              if (row) Object.assign(row, { after: next, change: next - row.before });
+              else changes.push({ stat: 'steal', statName: getStatName('steal'), before: steal, after: next, change: next - steal });
             }
           }
         }
