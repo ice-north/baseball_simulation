@@ -12,7 +12,7 @@
 //     fronts: { [球団]: { ambition, patience } },          // 球団の期待と我慢強さ（固定）
 //     events: [ ... ],           // 就任・解任・勇退などの出来事（新しい順、40件）
 //   }
-//   member.staffModes = { lineup, pitching, tactics, tryout, release, camp }（人の任せ方）
+//   member.staffModes = { lineup, pitching, tactics, tryout, release, camp, trade }（人の任せ方）
 //
 // ⚠ **乱数は必ず種を決めて引く**（`withSeededRandom`）。同じリーグを同じ手順で
 //    進めたら同じ人事になる。

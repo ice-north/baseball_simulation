@@ -118,7 +118,7 @@ import {
 import { tradeValueOf } from './tradeValue.mjs';
 import { tradeJudgeForLeague } from './tradeJudge.mjs';
 import { rosterRoles } from '../src/online/tradeThoughts.js';
-import { tradeStrengthGap, givingTradeValues,
+import { tradeStrengthGap, givingTradeValues, squadStrength,
 } from '../src/online/tradeSearch.js';
 import {
   planCpuTrade,
@@ -980,6 +980,23 @@ function runCpuTrades(league, now) {
   );
   const humans = new Map((league.members || []).map((m) => [m.teamName, m.userId]));
   const cpus = names.filter((n) => !humans.has(n));
+  // ⚠ トレードを監督に任せた人の球団（おるすばん中も。`effectiveStaffModes`）は、CPU同士の交換に
+  //    CPU と同じ形で加わる（言い出す・受ける）。CPU からの提案も届き、監督が受ける（下の人の球団への提案）
+  const staffTraders = names.filter((n) => {
+    const member = humans.has(n) && (league.members || []).find((m) => m.teamName === n);
+    return !!member && effectiveStaffModes(league, member).trade === 'delegate';
+  });
+  const traders = [...cpus, ...staffTraders];
+  // 任された監督が受けてよい交換: 求められるのは人の余り（打順・ローテ・抑えに居ない、主力でない選手）だけで、
+  // 受けた後に人の戦力が `CPU_OFFER_MIN_HUMAN_GAIN` 以上伸びるもの（CPU から人への提案と同じ線。
+  // いしだ 2026-12-02「主力を求める提案は魅力がない」）。言い出す側の人の球団は、伸びる案しか言い出さない
+  const staffSafe = (human, other, give, get) => {
+    const mine = TEAMS_DATA[human].players;
+    const pool = new Set(counterAddPool(TEAMS_DATA[human]).map((p) => p.id));
+    if (!get.every((id) => pool.has(id))) return false;
+    const next = [...mine.filter((p) => !get.includes(p.id)), ...TEAMS_DATA[other].players.filter((p) => give.includes(p.id))];
+    return squadStrength(next) - squadStrength(mine) >= CPU_OFFER_MIN_HUMAN_GAIN;
+  };
   // ⚠ 名簿の写しと値段の道具は**くじが当たってから**作り、交換が成立したら作り直す。
   //    以前は毎日（トレードの無い日も）作り、`cpuDecisionFor` の呼ぶたびにも作り直していた。
   //    また CPU同士の交換のあとも古い名簿（`applyTrade` は名簿の配列を差し替える）のまま
@@ -1001,27 +1018,43 @@ function runCpuTrades(league, now) {
     }
   };
   // --- CPU同士
-  if (cpus.length >= 2 && dayRoll(league, 'cpu-trade') < 1 / CPU_TRADE_EVERY) {
+  if (traders.length >= 2 && dayRoll(league, 'cpu-trade') < 1 / CPU_TRADE_EVERY) {
     // 言い出す球団は監督の編成の方針で選ばれやすさが違う（積極補強ほど言い出す。先方要望 #9）
-    const from = pickTradeMover(league, cpus, (name) => tradeEagerness(staffOf(league, name).manager));
+    const from = pickTradeMover(league, traders, (name) => tradeEagerness(staffOf(league, name).manager));
     fresh();
     const plan = planCpuTrade({
       from,
       teams,
-      partners: partnerOrder(league, from, cpus, 'cpu'),
+      partners: partnerOrder(league, from, traders, 'cpu'),
       valueOf: (p) => judge.valueOf(p),
       // 相手のCPUが、人の提案と同じ判断で受けるか
+      // ⚠ 相手がトレードを任された人の球団なら、CPU から人への提案と同じ守り（`staffSafe`）も通す
       accept: (partner, give, get) =>
         allowed(from, partner, give, get) &&
+        (!humans.has(partner) || staffSafe(partner, from, give, get)) &&
         cpuDecisionFor(league, TEAMS_DATA[from], partner, give, get, judge).action === 'accept',
     });
     if (plan) {
       const id = `trade-${(league.tradeSeq = (league.tradeSeq || 0) + 1)}`;
-      applyTrade(
+      const staff = [from, plan.partner].filter((n) => humans.has(n));
+      const after = applyTrade(
         league,
-        { id, from: null, fromTeam: from, to: null, toTeam: plan.partner, offer: plan.give, want: plan.get, turn: 'to', countered: false },
+        { id, from: null, fromTeam: from, to: null, toTeam: plan.partner, offer: plan.give, want: plan.get, turn: 'to', countered: false, ...(staff.length ? { staff } : {}) },
         now,
       );
+      // 任せた人には、監督がまとめたことを知らせる
+      for (const team of staff) {
+        const other = team === from ? plan.partner : from;
+        const gives = (team === from ? after.moving : after.coming).map((p) => p.name).join('・');
+        const gets = (team === from ? after.coming : after.moving).map((p) => p.name).join('・');
+        const away = league.members.find((m) => m.teamName === team)?.away;
+        pushInbox(
+          league,
+          humans.get(team),
+          { type: 'tradeAccepted', text: `${away ? 'おるすばんの間に、' : ''}監督が${teamLabelIn(league, other)}とのトレードをまとめました（出した: ${gives}／来た: ${gets}）` },
+          now,
+        );
+      }
       // 名簿が変わったので、次に使うときに作り直す
       teams = null;
       judge = null;
@@ -1106,8 +1139,9 @@ function runCpuTrades(league, now) {
     //    （打順・ローテ・抑えに居ない選手）だけの案なので、監督は受ける。受けるときは人が押したのと
     //    同じ道（`respondTrade`。いまの名簿でCPUにもう一度判断させる）を通す。応じなくなっていたら、
     //    提案はそのまま残す（期限で取り下げられる）。以前は誰も答えず、期限で消えるだけだった
+    //    トレードを任された監督（「任せる」。`staffTraders`）も同じく受ける
     const member = league.members.find((m) => m.userId === userId);
-    if (member?.away) {
+    if (member?.away || staffTraders.includes(teamName)) {
       const gets = pickIds(from, plan.give).map((p) => p.name).join('・');
       const gives = pickIds(teamName, plan.get).map((p) => p.name).join('・');
       let accepted = false;
@@ -1122,7 +1156,7 @@ function runCpuTrades(league, now) {
           userId,
           {
             type: 'tradeAccepted',
-            text: `おるすばんの間に、監督が${teamLabelIn(league, from)}からのトレードの提案を受けました（出した: ${gives}／来た: ${gets}）`,
+            text: `${member?.away ? 'おるすばんの間に、' : ''}監督が${teamLabelIn(league, from)}からのトレードの提案を受けました（出した: ${gives}／来た: ${gets}）`,
           },
           now,
         );
@@ -1185,9 +1219,12 @@ function applyTrade(league, trade, now) {
       kind: 'trade',
       teams: [trade.fromTeam, trade.toTeam],
       // 相手がCPU球団だったか（その場で答えた）。CPUからの提案（`from` が null）も含む
-      cpu: !trade.to || !trade.from,
+      //    ⚠ 両方とも任された人の球団（`staff` が2つ）なら CPU は居ない
+      cpu: (!trade.to || !trade.from) && !(trade.staff?.length === 2),
       // CPU球団どうしの交換（`runCpuTrades`）
-      ...(!trade.to && !trade.from ? { cpuOnly: true } : {}),
+      ...(!trade.to && !trade.from && !trade.staff ? { cpuOnly: true } : {}),
+      // トレードを任された監督がまとめた（人の球団。`runCpuTrades`）
+      ...(trade.staff ? { staff: trade.staff } : {}),
       moves: [
         ...after.moving.map((p) => moveOf(p, trade.fromTeam, trade.toTeam)),
         ...after.coming.map((p) => moveOf(p, trade.toTeam, trade.fromTeam)),

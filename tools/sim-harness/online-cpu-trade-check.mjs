@@ -21,7 +21,7 @@ import { createTestStore } from './lib/testStore.mjs';
 import { LeagueService } from '../../server/leagueService.mjs';
 import { defaultPhasePlan, createLeague, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { quiet } from './lib/quiet.mjs';
-import { pruneTrades } from '../../server/social.mjs';
+import { pruneTrades, touchPresence } from '../../server/social.mjs';
 import { tradeStrengthGap, squadStrength, STRENGTH_GAP_LIMIT } from '../../src/online/tradeSearch.js';
 import {
   offerExpiry,
@@ -264,5 +264,32 @@ try {
   const trades = (league.transactions || []).filter((t) => t.kind === 'trade' && t.teams?.includes(member.teamName));
   assert.ok(trades.length >= accepted, `監督が受けたと知らせたのに、取引の記録が無い（知らせ${accepted}・記録${trades.length}）`);
   console.log(`  おるすばん: 監督がCPUからの提案を${accepted}件受けた`);
+}
+// 6. トレードを監督に「任せる」（おるすばんでなくても）と、CPU同士の交換に加わり、監督がまとめる
+//    （2026-12-12 いしだ「オススメで」。任せた人の球団だけトレードをせず、CPU同士の交換で年々差が開いていた）
+{
+  let at = new Date('2026-10-28T00:00:00Z');
+  const league = quiet(() => createLeague({ seed: 9, members: [{ userId: 'u' }], now: at.toISOString() }));
+  const member = league.members[0];
+  member.staffModes = { ...(member.staffModes || {}), trade: 'delegate' };
+  let staffTrades = [];
+  for (let day = 0; day < 260 && !staffTrades.length; day += 1) {
+    if (league.status === 'waiting' && league.phase) {
+      quiet(() => submitPhase(league, 'u', { phaseId: league.phase.id, plan: defaultPhasePlan(league, member.teamName), ready: true }, at.toISOString()));
+      continue;
+    }
+    at = new Date(at.getTime() + 4 * 3600000);
+    touchPresence(league, 'u', at.toISOString());
+    quiet(() => advanceLeagueDay(league, `staff:${day}`, at.toISOString()));
+    staffTrades = (league.transactions || []).filter((t) => t.kind === 'trade' && t.staff?.includes(member.teamName));
+  }
+  assert.ok(member.away !== true, 'この検査はおるすばんでない人で見る');
+  assert.ok(staffTrades.length > 0, 'トレードを任せたのに、監督が一度もトレードをまとめていない');
+  for (const t of staffTrades) {
+    assert.ok(!t.cpuOnly, '任せた人の球団の交換が「CPU球団どうし」になっている');
+    assert.ok(t.moves.length >= 2, '任せた人の球団の交換が一方的');
+  }
+  assert.ok((member.inbox || []).some((m) => /^監督が.+(トレードをまとめました|トレードの提案を受けました)/.test(m.text || '')), '監督がまとめたトレードのお知らせが無い');
+  console.log(`  トレードを任せる: 監督が${staffTrades.length}件まとめた`);
 }
 console.log(`■ CPUのトレード: OK（CPU同士が成立・人へ期限${CPU_OFFER_DAYS}日の提案・受けて成立・やり直しで同じ）`);

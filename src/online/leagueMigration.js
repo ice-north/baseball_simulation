@@ -403,6 +403,16 @@ export const MIGRATIONS = [
       //    打者の左右・安打かどうかが行に無い）ので、ここで作るものは無い（数え始めた日からの数）
     },
   },
+  {
+    from: 28,
+    to: 29,
+    note: '任せ方の分野に「トレード」を足し、監督がまとめたトレードの記録に staff を足した',
+    apply() {
+      // ⚠ **足す方向だけの変更**（2026-12-12 いしだ「オススメで」。`src/online/coaches.js` の `STAFF_AREAS.trade`）。
+      //    - `member.staffModes.trade` … 無ければ既定（意見を聞く。前と同じく CPU からの提案が届くだけ）
+      //    - 取引の記録の `staff`（監督がまとめた人の球団）… 前の記録には無い（CPU同士なら cpuOnly のまま）
+    },
+  },
 ];
 
 /** 高校・大学の母集団（`serializeUniversityPool` の形）の選手。形が違えば空 */
