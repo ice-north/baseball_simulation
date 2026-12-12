@@ -1,0 +1,45 @@
+--------- beginning of main
+12-12 08:18:54.113  7282  7302 I ScreenTour: shot tryout-01-home-sealed.png
+12-12 08:18:58.964  7282  7302 I ScreenTour: shot tryout-02-home-quick-replay.png
+12-12 08:19:01.114  7282  7302 I ScreenTour: shot tryout-03-home-quick-replay-end.png
+12-12 08:19:04.684  7282  7302 I ScreenTour: shot tryout-04-home.png
+12-12 08:19:06.024  7282  7302 I ScreenTour: shot tryout-05-home-2.png
+12-12 08:19:07.352  7282  7302 I ScreenTour: shot tryout-06-home-3.png
+12-12 08:19:08.648  7282  7302 I ScreenTour: shot tryout-07-home-4.png
+12-12 08:19:10.498  7282  7302 W ScreenTour: skip home-page2: Failed to inject touch input.
+12-12 08:19:10.498  7282  7302 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '2面 チーム' (ignoreCase: false)'
+12-12 08:19:10.498  7282  7302 W ScreenTour: There are no existing nodes for that selector.
+12-12 08:19:12.395  7282  7302 W ScreenTour: skip home-page3: Failed to inject touch input.
+12-12 08:19:12.395  7282  7302 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '3面 記録' (ignoreCase: false)'
+12-12 08:19:12.395  7282  7302 W ScreenTour: There are no existing nodes for that selector.
+12-12 08:19:14.197  7282  7302 W ScreenTour: skip home-page1: Failed to inject touch input.
+12-12 08:19:14.197  7282  7302 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '1面' (ignoreCase: false)'
+12-12 08:19:14.197  7282  7302 W ScreenTour: There are no existing nodes for that selector.
+12-12 08:19:18.583  7282  7302 I ScreenTour: shot tryout-08-home-national.png
+12-12 08:19:19.955  7282  7302 I ScreenTour: shot tryout-09-home-national-2.png
+12-12 08:19:21.253  7282  7302 I ScreenTour: shot tryout-10-home-national-3.png
+12-12 08:19:28.310  7282  7302 I ScreenTour: shot tryout-11-home-web.png
+12-12 08:19:29.610  7282  7302 I ScreenTour: shot tryout-12-home-web-2.png
+12-12 08:19:30.909  7282  7302 I ScreenTour: shot tryout-13-home-web-3.png
+12-12 08:19:34.930  7282  7302 I ScreenTour: shot tryout-14-home-plain.png
+12-12 08:19:36.229  7282  7302 I ScreenTour: shot tryout-15-home-plain-2.png
+12-12 08:19:37.536  7282  7302 I ScreenTour: shot tryout-16-home-plain-3.png
+12-12 08:19:41.822  7282  7302 I ScreenTour: shot tryout-17-home-menu.png
+12-12 08:19:48.839  7282  7302 I ScreenTour: shot tryout-18-home-back-issues.png
+12-12 08:19:55.842  7282  7302 I ScreenTour: shot tryout-19-home-inbox.png
+12-12 08:20:01.044  7282  7302 I ScreenTour: shot tryout-20-procedures.png
+12-12 08:20:02.396  7282  7302 I ScreenTour: shot tryout-21-procedures-2.png
+12-12 08:20:03.712  7282  7302 I ScreenTour: shot tryout-22-procedures-3.png
+12-12 08:20:05.068  7282  7302 I ScreenTour: shot tryout-23-procedures-4.png
+12-12 08:20:06.378  7282  7302 I ScreenTour: shot tryout-24-procedures-5.png
+12-12 08:20:07.687  7282  7302 I ScreenTour: shot tryout-25-procedures-6.png
+12-12 08:20:09.644  7282  7302 I ScreenTour: shot tryout-26-procedures-tryout-weights.png
+12-12 08:20:10.949  7282  7302 I ScreenTour: shot tryout-27-procedures-tryout-weights-2.png
+12-12 08:20:12.912  7282  7302 I ScreenTour: shot tryout-28-procedures-tryout-pool.png
+12-12 08:20:14.215  7282  7302 I ScreenTour: shot tryout-29-procedures-tryout-pool-2.png
+12-12 08:20:19.221  7282  7302 I ScreenTour: shot tryout-30-games-news.png
+12-12 08:20:20.488  7282  7302 I ScreenTour: shot tryout-31-games-news-2.png
+12-12 08:20:24.079  7282  7302 I ScreenTour: shot tryout-32-plan-order.png
+12-12 08:20:27.643  7282  7302 I ScreenTour: shot tryout-33-players.png
+12-12 08:20:36.016  7282  7302 I ScreenTour: shot tryout-34-rename-dialog.png
+12-12 08:20:37.426  7282  7302 I ScreenTour: done tryout: 34 shots
