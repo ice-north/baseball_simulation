@@ -1,0 +1,72 @@
+// ============================================================
+// オンラインのリーグを日ごとに進める（検査の共通の道具）。
+//
+// 手続きで止まったら全員が標準案で決め、それ以外は4時間ずつ時計を進めて1日（`advanceLeagueDay`）。
+// 以前は同じ繰り返しを検査ごとに書き写していた（監査 2026-11-23 の整理の候補12）。
+//
+// ⚠ 1日の名前（`${key}:${days}`）は乱数の種に入る（`advanceLeagueDay` → `advanceOneDay`）。
+//    書き写しから移すときは前と同じ `key` にする（変えると進み方が変わり、検査の前提が崩れうる）
+// ============================================================
+
+import {
+  submitPhase,
+  defaultPhasePlan,
+  advanceLeagueDay,
+} from '../../../server/leagueEngine.mjs';
+import { touchPresence } from '../../../server/social.mjs';
+import { quiet } from './quiet.mjs';
+
+/** 1日ぶん進める時計の幅（4時間。定期進行の枠を必ずまたぐ） */
+export const DAY_STEP_MS = 4 * 3600000;
+
+/**
+ * 開いている手続きを、参加者の順に標準案で決める。
+ * ⚠ 手続きの id は1人ずつ読み直す（前の人の決定で手続きが進むことがある）
+ */
+export function submitDefaults(league, now) {
+  for (const m of league.members)
+    submitPhase(
+      league,
+      m.userId,
+      { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true },
+      now,
+    );
+}
+
+/**
+ * リーグを日ごとに進める。戻り値は `{ now, days }`（進めた後の時計と、進めた日数）。
+ *
+ * @param league   進めるリーグ（そのまま書き換える）
+ * @param opts.now      今の時計（Date か ISO の文字）
+ * @param opts.key      1日の名前の頭（`${key}:${days}`）
+ * @param opts.maxDays  これだけ進めたらやめる（`days` が届いたら）
+ * @param opts.days     数え始め（既定 0）
+ * @param opts.stop     `({ now, days }) => boolean`。真なら進めずにやめる
+ * @param opts.stopFirst `stop` を手続きの決定より先に見る（既定は、手続きを決めてから見る）
+ * @param opts.touch    進める前に全員を「来た」扱いにする（既定 true。来ないまま3日でおるすばんになる）
+ * @param opts.afterDay `({ now, days }) => void`。1日進めるたびに呼ぶ
+ */
+export function runLeagueDays(
+  league,
+  { now, key, maxDays = Infinity, days = 0, stop = () => false, stopFirst = false, touch = true, afterDay },
+) {
+  let at = new Date(now);
+  while (days < maxDays) {
+    if (stopFirst && stop({ now: at, days })) break;
+    if (league.status === 'waiting') {
+      quiet(() => submitDefaults(league, at.toISOString()));
+      continue;
+    }
+    if (!stopFirst && stop({ now: at, days })) break;
+    at = new Date(at.getTime() + DAY_STEP_MS);
+    if (touch) for (const m of league.members) touchPresence(league, m.userId, at.toISOString());
+    quiet(() => advanceLeagueDay(league, `${key}:${days}`, at.toISOString()));
+    days++;
+    afterDay?.({ now: at, days });
+  }
+  return { now: at, days };
+}
+
+/** 翌年に入って `games` 試合を消化するまで進める条件（`runLeagueDays` の `stop`） */
+export const intoNextYear = (league, startYear, games = 20) => () =>
+  league.season.year > startYear && league.season.results.length >= games;

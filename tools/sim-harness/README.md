@@ -255,6 +255,7 @@ tools/sim-harness/lib/
   singleplayer.mjs      一人用の画面を Playwright で動かす道具（dist を vite preview で配る）
   serviceRoute.mjs      画面の通信を検査の中の LeagueService へつなぐ（サーバーを立てずに実画面で操作）
   testStore.mjs         オンラインの検査用の保存先（既定はメモリ、SIM_HARNESS_FILE_STORE=1 で本物）
+  leagueDays.mjs        オンラインのリーグを日ごとに進める（手続きは全員の標準案。1日の名前の頭 key は乱数の種に入るので、移すときは前と同じにする）
   textWrap.mjs          折り返した文の最後の行が1字だけになる所を探す（画面の検査用）
   deadline.mjs          通信を保留する fixture でも有限時間で落とす
   chronicle-shots.mjs   年代記の画面を目で確かめるためのスクショ（検査ではない）
