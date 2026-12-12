@@ -1392,8 +1392,8 @@ CLAUDE.md の各所で潰してきたのと同じ型の誤り:
 - （PlayerEditColumn.jsx はデバッグ用エディット画面の1チーム分の列だった。開く道が無かったので 2026-11-23 に App.jsx の選手編集の窓ごと除去。歴史の記録）
 - `src/components/` - 各画面コンポーネント（Camp, Tryout, OffSeason, Draft等）
 - `src/season/` - シーズン管理（スケジュール生成, 日付進行, トライアウト, 年間進行）
-- `src/season/universityPool.js` (~1770行) - 大学プール（高卒世代生成・進路振分・ランク別成長・4年間成長・卒業）
-- `src/season/yearProgressionSystem.js` (~1630行) - 年間進行・キャンプ・オフシーズン処理
+- `src/season/universityPool.js` (~110行) - 大学プールの入口（中身は src/season/schoolPool/: 高卒世代生成・進路振分・ランク別成長・4年間成長・卒業）
+- `src/season/yearProgressionSystem.js` (~580行) - 年間進行・オフシーズン処理の入口（長い段・引退・ドラフト対象・選手のシーズンの締めは src/season/yearEnd/）
 - `src/corporate/corporateInit.js` (~1830行) - 社会人/独立リーグ初期化・チームランク変動
 - `src/corporate/scoutingSystem.js` (~1290行) - 社会人モード入団（スカウト候補生成・AI自動処理）。2026-11-24 に退団は `src/corporate/corporateDepartures.js`、大学のスカウトは `src/university/universityScout.js`、両方が使う見積もりは `src/game/scoutReport.js` に分けた
 - `src/season/playerFactory.js` (~860行) - 選手1人を作る部品（能力・球種・守れる位置・特性）。2026-11-24 に tryoutSystem.js から分けた。大学・高校のプールの入れ物は `src/state/schoolPools.js`

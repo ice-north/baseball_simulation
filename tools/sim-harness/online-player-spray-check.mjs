@@ -9,7 +9,8 @@
 //   ⑤ 移行: 版27の保存が読め、記録の無い選手は「記録なし」（項目が無い）
 import { quiet } from './lib/quiet.mjs';
 import assert from 'node:assert/strict';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { createLeague } from '../../server/leagueEngine.mjs';
+import { runLeagueDays } from './lib/leagueDays.mjs';
 import { playerPeriods } from '../../server/recordedViews.mjs';
 import { migrateLeague } from '../../src/online/leagueMigration.js';
 import { ONLINE_SCHEMA } from '../../src/online/shared.js';
@@ -72,23 +73,9 @@ const DAYS = Number(process.argv[2]) || 45;
 // ② 本物の試合
 let now = new Date('2026-10-28T00:00:00Z');
 const league = quiet(() => createLeague({ members: [{ userId: 'a' }], now: now.toISOString() }));
-const resolve = () => {
-  for (const m of league.members)
-    quiet(() =>
-      submitPhase(league, m.userId, { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()),
-    );
-};
 const season = () => league.records?.seasons?.[league.season.year];
-let days = 0;
-while (days < DAYS) {
-  if (league.status === 'waiting') {
-    resolve();
-    continue;
-  }
-  now = new Date(now.getTime() + 4 * 3600000);
-  quiet(() => advanceLeagueDay(league, `spray:${days}`, now.toISOString()));
-  days++;
-}
+// 時計は進めた後も使わない。手続きは標準案で決め、来た扱いにはしない（前の書き写しと同じ）
+runLeagueDays(league, { now, key: 'spray', maxDays: DAYS, touch: false });
 const games = Object.values(season()?.games || {});
 assert.ok(games.length >= 40, `前提: 試合が足りない（${games.length}試合）`);
 assert.ok(season().sprayFrom?.month, '数え始めた日が年の記録に無い');

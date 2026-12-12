@@ -27,11 +27,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import {
   createLeague,
-  defaultPhasePlan,
-  submitPhase,
-  advanceLeagueDay,
 } from '../../server/leagueEngine.mjs';
-import { touchPresence } from '../../server/social.mjs';
+import { runLeagueDays, intoNextYear } from './lib/leagueDays.mjs';
 import { recordRetirements } from '../../server/chronicle.mjs';
 import {
   projectLeague,
@@ -61,24 +58,8 @@ const INT = league.members[0].teamName;
 applyProfile(league, { userId: 'a', ...OLD });
 assert.equal(teamLabelIn(league, INT), OLD_NAME, '前提: 名前が付かない');
 const startYear = league.season.year;
-let days = 0;
-while (days < 600) {
-  if (league.status === 'waiting') {
-    for (const m of league.members)
-      submitPhase(
-        league,
-        m.userId,
-        { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true },
-        now.toISOString(),
-      );
-    continue;
-  }
-  if (league.season.year > startYear && league.season.results.length >= 20) break;
-  now = new Date(now.getTime() + 4 * 3600000);
-  for (const m of league.members) touchPresence(league, m.userId, now.toISOString());
-  advanceLeagueDay(league, `rename:${days}`, now.toISOString());
-  days++;
-}
+let days;
+({ now, days } = runLeagueDays(league, { now, key: 'rename', maxDays: 600, stop: intoNextYear(league, startYear) }));
 console.log = log;
 assert.ok(league.season.year > startYear, '翌年まで進まなかった');
 

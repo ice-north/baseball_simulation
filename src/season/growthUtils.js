@@ -138,12 +138,18 @@ export function getNestedValue(obj, path) {
   return path.split('.').reduce((o, k) => (o || {})[k], obj);
 }
 
+// 道筋の上の入れ物だけを写した新しいオブジェクトを返す（元は変えない）。道筋の外の中身は元と共有する。
+// ⚠ 前は選手を丸ごと JSON で複製していて、年度別の成績・成長の記録が年々太るぶん、キャンプと年次成長が
+//    年を追うごとに重くなっていた（10年の長期シミュで5年目のキャンプの約4割）。呼ぶ側はどれも、
+//    先に自分で丸ごと複製した選手（`updatedPlayer`）に使っている
 export function setNestedValue(obj, path, value) {
   const keys = path.split('.');
-  const result = JSON.parse(JSON.stringify(obj));
+  const result = { ...obj };
   let current = result;
   for (let i = 0; i < keys.length - 1; i++) {
-    if (!current[keys[i]]) current[keys[i]] = {};
+    const next = current[keys[i]];
+    // 空なら作る（前と同じ）。数などの値はそのまま残す（下の代入が前と同じく例外になる）
+    current[keys[i]] = !next ? {} : typeof next === 'object' ? (Array.isArray(next) ? [...next] : { ...next }) : next;
     current = current[keys[i]];
   }
   current[keys[keys.length - 1]] = value;
