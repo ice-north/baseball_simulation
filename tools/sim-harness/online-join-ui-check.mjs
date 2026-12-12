@@ -7,7 +7,7 @@
 //    （いしだ指摘 2026-11-08: セットと名前を決めた後も画面がそのままで、済んだのか
 //    分からなかった）。自分の球団になる日時と、ホームへ・選び直す の2つを出す
 //  - 選び直すとセットの一覧に戻り、別のセットを選ぶとまた準備完了に戻る
-//  - ホームに「開幕待ち」が出て、手続きの帯（決めてください）は出ない
+//  - ホームに「参加待ち」が出て、手続きの帯（決めてください）は出ない
 //  - 選手の詳細で能力名を押すと、何にどう効くかの説明が出る（体幹など）
 import assert from 'node:assert/strict';
 import { launchBrowser, distHtml } from './lib/browser.mjs';
@@ -57,7 +57,8 @@ try {
   await ready.waitFor();
   const readyText = await ready.innerText();
   assert.ok(readyText.includes(`「${packName}」`), `準備完了に選んだセットが出ない: ${readyText}`);
-  assert.match(readyText, /\d+\/\d+\([日月火水木金土]\) \d+:\d\d の開幕から/, `自分の球団になる日時が出ない: ${readyText}`);
+  // ⚠ シーズンの最中に参加したので、名簿に入るのは今季の試合が終わった後（2026-12-12 から。前はキャンプの後の開幕）
+  assert.match(readyText, /今季の試合が終わった後（ストーブリーグ）から/, `自分の球団になる時が出ない: ${readyText}`);
   assert.equal(await cards.count(), 0, '選び終えたのにセットの一覧が出たまま');
   // 名前も同じ画面で決められる
   // ⚠ 球団名は地域名とチーム名に分けて決める（名前を変える小窓と同じ欄。先方要望 #13）
@@ -101,8 +102,8 @@ try {
   );
   assert.match(
     await page.locator('.online-nav-waiting').innerText(),
-    /開幕待ち/,
-    '左上に開幕待ちが出ない',
+    /参加待ち/,
+    '左上に参加待ちが出ない',
   );
   await page.screenshot({ path: '/tmp/baseball-online-join-home.png' });
 

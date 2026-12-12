@@ -182,10 +182,14 @@ private fun CurrentProcedure(model: AppViewModel, raw: JsonObject, onHome: () ->
     }
 }
 
-/** 「11/9(月) 0:00 の開幕から」。キャンプの前なら見込みなので「（予定）」を付ける（Web 版の packStartText と同じ） */
-fun packStartText(joinsAt: String?, estimated: Boolean): String {
-    val due = formatDeadline(joinsAt) ?: return "次のキャンプが終わった後の開幕から"
-    return "$due の開幕から" + if (estimated) "（予定）" else ""
+/**
+ * 選んだセットが名簿に入る時の文（「11/9(月) 0:00 から」「今季の試合が終わった後（ストーブリーグ）から」。Web 版の packStartText と同じ）。
+ * ⚠ 前は「キャンプが終わった後の開幕から」。いまはシーズンが終わればすぐ入り、ストーブリーグから自分で決める（2026-12-12）
+ */
+fun packStartText(joinsAt: String?, estimated: Boolean, seasonEnd: Boolean = false): String {
+    if (seasonEnd) return "今季の試合が終わった後（ストーブリーグ）から"
+    val due = formatDeadline(joinsAt) ?: return "次の進行から"
+    return "$due から" + if (estimated) "（予定）" else ""
 }
 
 /** 途中参加の初期メンバー選択。選んだ時点で保存する（pack 命令。締め切りは無い） */
@@ -224,9 +228,9 @@ private fun PendingPack(model: AppViewModel, raw: JsonObject, pending: JsonObjec
                 // ⚠ セットの型（版2）が無ければ、前から待っている人のセット（版1・全部同じ構成）。
                 //    Web 版（PackSelect）と同じく説明を分ける
                 listOf(
-                    "20セットから1つ選びます。選んだ24人はキャンプが終わった時点で名簿に入り、" +
-                        packStartText(pending.at("joinsAt").str(), pending.at("joinsInCamp").bool() != true) +
-                        "あなたの球団になります。それまでは引き継いだ選手でCPUが戦い、ストーブリーグとキャンプの手続きもCPUが決めます。",
+                    "20セットから1つ選びます。選んだ24人は今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り、" +
+                        packStartText(pending.at("joinsAt").str(), pending.at("joinsInCamp").bool() != true, pending.at("seasonEnd").bool() == true) +
+                        "あなたの球団になります。契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦います。",
                 ) + (
                     if (packs.any { it.at("feature").str() != null }) listOf(
                         "セットごとに構成（投手厚め・野手厚め・二刀流・捕手3人など）と格付けの配り方（少数精鋭・粒ぞろい・大黒柱など）が違います。年齢は${ageRange}歳です。",
@@ -241,10 +245,35 @@ private fun PendingPack(model: AppViewModel, raw: JsonObject, pending: JsonObjec
             )
         },
     ) {
-        Muted(if (chosenName != null) "いま選んでいるのは「$chosenName」です。キャンプまでは何度でも選び直せます。" else "まだ選んでいません。決めずにキャンプを迎えると、1つ目のセットになります。")
+        Muted(if (chosenName != null) "いま選んでいるのは「$chosenName」です。名簿に入るまでは何度でも選び直せます。" else "まだ選んでいません。決めずに名簿に入る時を迎えると、1つ目のセットになります。")
     }
     PackPicker(model, packs, packPart, chosen, scroll, packOpen, { packOpen = it }) { id ->
         model.command("pack", Commands.pack(id), done = "初期メンバーを選びました") { choosing = false }
+    }
+    KeepRoster(model)
+}
+
+/**
+ * セットを使わず、いまの名簿（引き継いだ選手）のまま自分の球団にする（Web の `KeepRoster` と同じ）。
+ * ⚠ いしだ 2026-12-12: 開幕前に参加して引き継いだ選手とシーズンを戦った人が、契約更改でいまいる選手たちの更改をしたかった
+ */
+@Composable
+private fun KeepRoster(model: AppViewModel) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    Section("いまの選手で続ける") {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Muted("セットを使わず、いま名簿にいる選手（引き継いだ選手）をそのままあなたの球団にします。押すとすぐあなたの球団になり、開いている手続き（契約更改など）をあなたが決めます。セットは選べなくなります。")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (asking) {
+                    Button(onClick = {
+                        model.command("pack", Commands.keepRoster(), done = "いまの選手であなたの球団になりました。開いている手続きを決めてください") { asking = false }
+                    }) { Text("いまの選手で続ける（取り消せません）") }
+                    OutlinedButton(onClick = { asking = false }) { Text("やめる") }
+                } else {
+                    OutlinedButton(onClick = { asking = true }) { Text("いまの選手で続ける") }
+                }
+            }
+        }
     }
 }
 
@@ -258,9 +287,9 @@ private fun PackReady(model: AppViewModel, raw: JsonObject, waiting: PackWaiting
             InfoButton(
                 "参加の準備ができました",
                 listOf(
-                    "選んだ24人は、キャンプが終わった時点で名簿に入ります。",
-                    "それまでは引き継いだ選手でCPUが戦い、ストーブリーグとキャンプの手続きもCPUが決めます。トレードもそれまではできません。",
-                    "セットはキャンプが終わるまで選び直せます。球団名はホームのメニューで変えられます。",
+                    "選んだ24人は、今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入ります。",
+                    "契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦い、トレードもできません。",
+                    "セットは名簿に入るまで選び直せます。球団名はホームのメニューで変えられます。",
                 ),
             )
         },
@@ -269,7 +298,7 @@ private fun PackReady(model: AppViewModel, raw: JsonObject, waiting: PackWaiting
             Muted("初期メンバー")
             Text("「${waiting.packName}」" + (waiting.feature?.let { "  $it" } ?: ""), fontWeight = FontWeight.Bold)
             Muted("あなたの球団になる日")
-            Text(packStartText(waiting.joinsAt, waiting.estimated), fontWeight = FontWeight.Bold)
+            Text(packStartText(waiting.joinsAt, waiting.estimated, waiting.seasonEnd), fontWeight = FontWeight.Bold)
             if (!team.isNullOrBlank()) {
                 Muted("球団名")
                 Text(team, fontWeight = FontWeight.Bold)
@@ -280,6 +309,7 @@ private fun PackReady(model: AppViewModel, raw: JsonObject, waiting: PackWaiting
             }
         }
     }
+    KeepRoster(model)
 }
 
 /**

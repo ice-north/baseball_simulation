@@ -117,7 +117,7 @@ export function noticeCounts(view) {
 
 /**
  * 途中参加で初期メンバーを選び終え、自分の球団になるのを待っている間の知らせ。
- * 無ければ null。`joinsAt` はその球団で始まる時刻（キャンプの締め切り＝開幕）。
+ * 無ければ null。`joinsAt` は選んだセットが名簿に入る時刻、`seasonEnd` は今季の試合が終わった後に入るか。
  *
  * ⚠ 選んだ時点で手続きの帯（`pendingProcedure`）は消える。代わりにこれを出して、
  *    「いつ自分の球団になるか」を見せ続ける（いしだ指摘: セットと名前を決めた後も
@@ -132,7 +132,8 @@ export function packWaiting(view) {
     packName: pack?.name || '選んだセット',
     feature: pack?.feature || null,
     joinsAt: pending.joinsAt || null,
-    // キャンプの最中なら締め切りは決まっている。でなければ見込み
+    seasonEnd: !!pending.seasonEnd,
+    // 決まった時刻か（でなければ見込み）
     estimated: !pending.joinsInCamp,
   };
 }

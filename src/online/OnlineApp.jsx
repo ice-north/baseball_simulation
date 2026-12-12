@@ -130,7 +130,8 @@ const COMMAND_MESSAGES = {
         ? 'ひとことを保存しました'
         : '名前とひとことを保存しました',
   convert: '守備位置を変えました（打順と投手起用は組み直しました）',
-  pack: '初期メンバーのセットを選びました',
+  pack: (payload) =>
+    payload?.keep ? 'いまの選手であなたの球団になりました。開いている手続きを決めてください' : '初期メンバーのセットを選びました',
   tradeOffer: 'トレードを提案しました',
   tradeRespond: (payload) =>
     payload?.action === 'accept'

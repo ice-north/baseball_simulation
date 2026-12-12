@@ -59,6 +59,9 @@ object Commands {
 
     fun pack(packId: String): JsonObject = buildJsonObject { put("packId", packId) }
 
+    /** 途中参加した人が、セットを使わずにいまの名簿のまま自分の球団にする（Web の「いまの選手で続ける」。`pack` の `keep`） */
+    fun keepRoster(): JsonObject = buildJsonObject { put("keep", true) }
+
     /**
      * 球団名を地域名とチーム名に分けて送る（Web の「名前を変える」・はじめの名前の欄と同じ形。先方要望 #13）。
      * 地方（region）は送らない（サーバーは送られなければ今のまま残す）。

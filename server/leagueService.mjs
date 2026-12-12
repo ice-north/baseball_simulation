@@ -841,15 +841,24 @@ export class LeagueService {
             '初期メンバーを選ぶ段階ではありません',
             409,
           );
-          const ids = new Set(
-            (await this.engine((engine) => engine.packIdsFor(me))) || [],
-          );
-          requireOnline(
-            typeof command.payload?.packId === 'string' &&
-              ids.has(command.payload.packId),
-            '初期メンバーの選択が不正です',
-          );
-          me.pendingPackId = command.payload.packId;
+          // ⚠ **セットを使わず、いまの名簿のまま自分の球団にする**（いしだ 2026-12-12: 開幕前に参加して
+          //    引き継いだ選手とシーズンを戦った人が、契約更改で「いまいる選手たちの更改」をしたかった）。
+          //    印を消すだけで名簿は触らない。開いている手続きは、この人の決定を待つようになる（`waitsFor`）
+          if (command.payload?.keep === true) {
+            delete me.packSeed;
+            delete me.packStyle;
+            delete me.pendingPackId;
+          } else {
+            const ids = new Set(
+              (await this.engine((engine) => engine.packIdsFor(me))) || [],
+            );
+            requireOnline(
+              typeof command.payload?.packId === 'string' &&
+                ids.has(command.payload.packId),
+              '初期メンバーの選択が不正です',
+            );
+            me.pendingPackId = command.payload.packId;
+          }
         } else if (command.type === 'testmode') {
           // ⚠ 切り替えは管理者だけ。ONの間は管理者が好きな時に進められるので、
           //    遊び始めたらOFFに戻すこと

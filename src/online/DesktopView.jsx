@@ -237,9 +237,7 @@ function NavStatus({ view, busy, run, reload, showTimes, onRename, onLogo }) {
       {/* 途中参加でセットを選び終えた人は、いつ自分の球団になるかを出し続ける */}
       {waiting && (
         <small className="online-nav-waiting">
-          開幕待ち
-          {waiting.joinsAt &&
-            ` · ${formatDeadline(waiting.joinsAt)}から${waiting.estimated ? '（予定）' : ''}`}
+          参加待ち · {packStartText(waiting)}
         </small>
       )}
       <button className="online-nav-link" onClick={onRename}>
@@ -627,7 +625,7 @@ export default function DesktopView(props) {
       {waiting && current === 'today' && (
         <div className="online-procedure-banner is-waiting" role="status">
           <div>
-            <strong>開幕待ち: 「{waiting.packName}」の24人で始まります</strong>
+            <strong>参加待ち: 「{waiting.packName}」の24人で始まります</strong>
             <span>
               {packStartText(waiting)}あなたの球団になります。それまでは引き継いだ選手でCPUが戦います。
             </span>
