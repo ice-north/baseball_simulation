@@ -260,7 +260,7 @@ assert.equal(inCamp.phase?.kind, 'camp', 'キャンプに入らない');
 {
   // 任せる: 方針まで指導者
   const l = clone(inCamp);
-  // ⚠ 任せ方の命令は記録の索引を作り直さない（`leagueService` の archiveUnchanged）。
+  // ⚠ 任せ方の命令は記録の索引を作り直さない（`leagueCommands.mjs` の命令の表の `archiveUnchanged`）。
   //    編成を指導者のものに作り直しても、索引（選手・試合の記録）が変わらないこと
   // ⚠ 球団の索引は比べない（2026-11-20 監査・判断4）。球団情報には今の起用が入り、任せると
   //    指導者の救援の順（`pitcherOrder`）が書かれて変わる。`archiveUnchanged` でも保存側は
