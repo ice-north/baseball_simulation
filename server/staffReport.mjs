@@ -62,6 +62,20 @@ function rivalsOf(league, teamName) {
   return same.filter((n) => n !== teamName && TEAMS_DATA[n]);
 }
 
+// もしもの試合の写しに載せない選手の重い記録（年度別の成績など）。試合は `cloneTeamForSim` で
+// 同じ項目を落とした写しで回し、写しのスタメン決め・作戦の当てはめもこれらを読まないので、
+// 結果は変わらない。⚠ 前は丸ごと写していて、記録が年々太るぶん編成会議の調べが重くなっていた
+const SHADOW_OMIT = ['growthHistory', 'statsHistory', 'careerHistory', 'careerStats', 'previousSeasonStats'];
+function shadowCopy(team) {
+  if (!Array.isArray(team.players)) return structuredClone(team);
+  const players = (team.players || []).map((p) => {
+    const q = { ...p };
+    for (const k of SHADOW_OMIT) delete q[k];
+    return q;
+  });
+  return structuredClone({ ...team, players });
+}
+
 /**
  * 写しで1試合（`playExhibition` と同じ形）。`mod` は自球団の写しの作戦を差し替える。
  * @returns 自球団から見た得失点差と勝ち（勝ち1・負け0・引き分け0.5）
@@ -70,8 +84,8 @@ function shadowGame(league, me, rival, homeMe, seed, mod) {
   const home = homeMe ? me : rival;
   const away = homeMe ? rival : me;
   const saved = { [home]: TEAMS_DATA[home], [away]: TEAMS_DATA[away] };
-  TEAMS_DATA[home] = structuredClone(saved[home]);
-  TEAMS_DATA[away] = structuredClone(saved[away]);
+  TEAMS_DATA[home] = shadowCopy(saved[home]);
+  TEAMS_DATA[away] = shadowCopy(saved[away]);
   const log = console.log;
   console.log = () => {};
   try {
@@ -93,7 +107,7 @@ function shadowGame(league, me, rival, homeMe, seed, mod) {
 
 /** いまの作戦（指導者に任せていれば指導者の作戦）の方針4つ */
 function currentStrategy(league, teamName) {
-  const copy = structuredClone(TEAMS_DATA[teamName]);
+  const copy = shadowCopy(TEAMS_DATA[teamName]);
   applyStaffTactics(league, teamName, copy);
   return { ...STRATEGY_DEFAULTS, ...(copy.strategy || {}) };
 }
