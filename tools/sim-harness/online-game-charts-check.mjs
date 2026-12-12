@@ -4,7 +4,8 @@
 //    「本塁打はフェンスの外」「古い試合（打席・打球の記録なし）は描かずに済む」。
 import { quiet } from './lib/quiet.mjs';
 import assert from 'node:assert/strict';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { createLeague } from '../../server/leagueEngine.mjs';
+import { runLeagueDays } from './lib/leagueDays.mjs';
 import { plateGrid, hasPlateGrid, battedBalls, hasBattedBalls, placeOf, ballsOf, SPRAY_REACH } from '../../src/online/gameCharts.js';
 import { fenceOf } from '../../src/online/look/motionField.js';
 
@@ -66,23 +67,9 @@ import { fenceOf } from '../../src/online/look/motionField.js';
 // ③ 本物の試合: 全試合で数が合う
 let now = new Date('2026-10-28T00:00:00Z');
 const league = quiet(() => createLeague({ members: [{ userId: 'a' }], now: now.toISOString() }));
-const resolve = () => {
-  for (const m of league.members)
-    quiet(() =>
-      submitPhase(league, m.userId, { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()),
-    );
-};
-let days = 0;
 const gamesOf = () => league.records?.seasons?.[league.season.year]?.games || {};
-while (days < 80 && Object.keys(gamesOf()).length < 12) {
-  if (league.status === 'waiting') {
-    resolve();
-    continue;
-  }
-  now = new Date(now.getTime() + 4 * 3600000);
-  quiet(() => advanceLeagueDay(league, `charts:${days}`, now.toISOString()));
-  days++;
-}
+// 時計は進めた後も使わない。手続きは標準案で決め、来た扱いにはしない（前の書き写しと同じ）
+runLeagueDays(league, { now, key: 'charts', maxDays: 80, stop: () => Object.keys(gamesOf()).length >= 12, stopFirst: true, touch: false });
 const games = Object.values(gamesOf());
 assert.ok(games.length >= 6, `前提: 試合が足りない（${games.length}試合）`);
 

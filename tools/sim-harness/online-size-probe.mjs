@@ -4,8 +4,8 @@
 //   node tools/sim-harness/online-size-probe.mjs [年数=1]
 // ⚠ 記録（records）は軽い読みでも毎回読むので、年ごとにどれだけ増えるかが保存の速さに効く
 import { quiet } from './lib/quiet.mjs';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
-import { touchPresence } from '../../server/social.mjs';
+import { createLeague } from '../../server/leagueEngine.mjs';
+import { runLeagueDays, intoNextYear } from './lib/leagueDays.mjs';
 import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
 import { splitBundle, isGameBlockName } from '../../server/storage/snapshotParts.mjs';
 import { buildArchiveIndex } from '../../server/archiveIndex.mjs';
@@ -39,29 +39,17 @@ const report = (label) => {
   console.log(`  索引: 選手 ${kb(archive.players)} / 球団 ${kb(archive.teams)} / 試合 ${Object.entries(archive.games).map(([y, g]) => `${y}年 ${kb(g)}`).join(' ')}`);
 };
 report('開始');
-let days = 0;
 let reportedSeason = startYear;
-while (days < 1200) {
-  if (league.status === 'waiting') {
-    for (const m of league.members)
-      quiet(() =>
-        submitPhase(
-          league,
-          m.userId,
-          { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true },
-          now.toISOString(),
-        ),
-      );
-    continue;
-  }
-  if (league.season.year >= startYear + YEARS && league.season.results.length >= 20) break;
-  now = new Date(now.getTime() + 4 * 3600000);
-  for (const m of league.members) touchPresence(league, m.userId, now.toISOString());
-  quiet(() => advanceLeagueDay(league, `size:${days}`, now.toISOString()));
-  days++;
-  if (league.season.year !== reportedSeason) {
-    report(`${reportedSeason}年を終えて`);
-    reportedSeason = league.season.year;
-  }
-}
+runLeagueDays(league, {
+  now,
+  key: 'size',
+  maxDays: 1200,
+  stop: intoNextYear(league, startYear + YEARS - 1),
+  afterDay: () => {
+    if (league.season.year !== reportedSeason) {
+      report(`${reportedSeason}年を終えて`);
+      reportedSeason = league.season.year;
+    }
+  },
+});
 report('終わり');

@@ -14,8 +14,8 @@
 // ⚠ 今季の試合の塊（seasonGames）は、試合を足す処理と、軽い読みで要約（`gamesDigest`）で答えられない
 //    ときだけ読む（監査23 判断1）。前は記録に数えていた
 import { quiet } from './lib/quiet.mjs';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
-import { touchPresence } from '../../server/social.mjs';
+import { createLeague } from '../../server/leagueEngine.mjs';
+import { runLeagueDays, intoNextYear } from './lib/leagueDays.mjs';
 import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
 import { splitBundle, isGameBlockName } from '../../server/storage/snapshotParts.mjs';
 import { liteView } from '../../src/online/viewParts.js';
@@ -89,34 +89,23 @@ const mark = (label, { silent = false } = {}) => {
 };
 
 mark('開始');
-let days = 0;
 let seenYear = startYear;
-while (days < 800) {
-  if (league.status === 'waiting') {
-    for (const m of league.members)
-      quiet(() =>
-        submitPhase(
-          league,
-          m.userId,
-          { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true },
-          now.toISOString(),
-        ),
-      );
-    continue;
-  }
-  if (league.season.year > startYear && league.season.results.length >= 20) break;
-  now = new Date(now.getTime() + 4 * 3600000);
-  for (const m of league.members) touchPresence(league, m.userId, now.toISOString());
-  quiet(() => advanceLeagueDay(league, `budget:${days}`, now.toISOString()));
-  days++;
-  if (league.season.year !== seenYear) {
-    mark(`${seenYear}年目を終えて`);
-    seenYear = league.season.year;
-  } else if (days % EVERY === 0) {
-    const d = league.season.currentDate;
-    mark(`${league.season.year - startYear + 1}年目の${d?.month}月${d?.day}日`, { silent: true });
-  }
-}
+let days;
+({ now, days } = runLeagueDays(league, {
+  now,
+  key: 'budget',
+  maxDays: 800,
+  stop: intoNextYear(league, startYear),
+  afterDay: ({ days }) => {
+    if (league.season.year !== seenYear) {
+      mark(`${seenYear}年目を終えて`);
+      seenYear = league.season.year;
+    } else if (days % EVERY === 0) {
+      const d = league.season.currentDate;
+      mark(`${league.season.year - startYear + 1}年目の${d?.month}月${d?.day}日`, { silent: true });
+    }
+  },
+}));
 if (league.season.year <= startYear) {
   console.error(`✗ ${days}日進めても2年目に入らなかった（進行が止まっている）`);
   process.exit(1);
