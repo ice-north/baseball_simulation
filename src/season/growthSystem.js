@@ -1042,6 +1042,12 @@ const UNIVERSITY_OWNED_STATS = {
   fielder: new Set(['meet', 'power', 'eye', 'speed', 'arm', 'defense', 'bodyStamina', 'recovery']),
 };
 
+// 盗塁の技術を走力に寄せる（`applyAgeCurveChanges` の最後。2026-12-12 いしだ「オススメで」）
+const STEAL_CATCHUP_GAP = 5;     // 走力より 5 低いところを目安にする
+const STEAL_CATCHUP_RATE = 0.15; // 目安との差の 15% を毎年
+const STEAL_CATCHUP_MAX = 4;     // 1年に +4 まで
+const STEAL_CATCHUP_MAX_AGE = 33;
+
 // --- 年齢カーブによる成長・衰退 ---
 /**
  * @param opts.online オンラインの対人リーグの球団名（Set）。伸びる側だけ自然成長の倍率
@@ -1189,6 +1195,26 @@ export function applyAgeCurveChanges(allTeams, { online = null } = {}) {
             }
           }
         });
+
+        // 盗塁の技術を走力に寄せる（野手・33歳まで）。足の速い選手は走るうちに技術も身につく。
+        // ⚠ 盗塁は年齢カーブ（自然成長の倍率 0.35）とキャンプの走塁メニューでしか伸びず、新しく
+        //    入る選手の盗塁は走力より 25 ほど低い（大学・高校・社会人の若手）。10年の長期シミュで
+        //    野手の盗塁が 41→34 と下がり続け、1試合の盗塁が 0.58→0.12（10年）→0.02（20年）と
+        //    ほぼ消えていた（走力は変わらない）。走力-5 との差の 15%（最大+4）を毎年足す。
+        //    乱数は引かない（ほかの能力の伸び方を変えないため）
+        if (group === 'fielder' && age <= STEAL_CATCHUP_MAX_AGE) {
+          const speed = updatedPlayer.physical?.speed;
+          const steal = updatedPlayer.batting?.steal;
+          if (speed != null && steal != null) {
+            const add = Math.min(STEAL_CATCHUP_MAX, Math.round((speed - STEAL_CATCHUP_GAP - steal) * STEAL_CATCHUP_RATE));
+            const cap = STAT_GROWTH.steal ? STAT_GROWTH.steal.cap : 99;
+            const next = Math.min(Math.max(cap, steal), steal + add);
+            if (add > 0 && next > steal) {
+              updatedPlayer = setNestedValue(updatedPlayer, 'batting.steal', next);
+              changes.push({ stat: 'steal', statName: getStatName('steal'), before: steal, after: next, change: next - steal });
+            }
+          }
+        }
 
         if (changes.length > 0) {
           ageReports.push({
