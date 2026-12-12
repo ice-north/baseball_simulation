@@ -561,7 +561,7 @@ export const recoverAllPitcherFatigue = (recoveryAmount = 20) => {
 // 試合シミュレーション用のチーム複製。試合中に一切参照しない重い履歴/通算系
 // フィールドを除外して複製することで、1試合あたりのディープコピーを約2倍高速化する。
 // 成績は最後に TEAMS_DATA（原本）へ書き戻すため、コピーに履歴がなくても問題ない。
-const SIM_CLONE_OMIT = new Set([
+export const SIM_CLONE_OMIT = new Set([
   'growthHistory', 'statsHistory', 'careerHistory', 'careerStats', 'previousSeasonStats',
 ]);
 const cloneTeamForSim = (team) =>

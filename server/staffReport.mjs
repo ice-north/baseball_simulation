@@ -19,7 +19,7 @@
 // ⚠ 保存は小さく（1球団 2KB ほど）。選手は id と名前・守備位置だけ。
 // ============================================================
 import { TEAMS_DATA } from '../src/teams-data.js';
-import { autoSimulateGame } from '../src/game/autoSimulation.js';
+import { autoSimulateGame, SIM_CLONE_OMIT } from '../src/game/autoSimulation.js';
 import { withSeededRandom, hashSeed } from '../src/game/rng.js';
 import { STRATEGY_FIELDS, STRATEGY_DEFAULTS } from '../src/online/tactics.js';
 import { assertTradeAllowed } from '../src/online/trades.js';
@@ -62,15 +62,14 @@ function rivalsOf(league, teamName) {
   return same.filter((n) => n !== teamName && TEAMS_DATA[n]);
 }
 
-// もしもの試合の写しに載せない選手の重い記録（年度別の成績など）。試合は `cloneTeamForSim` で
-// 同じ項目を落とした写しで回し、写しのスタメン決め・作戦の当てはめもこれらを読まないので、
-// 結果は変わらない。⚠ 前は丸ごと写していて、記録が年々太るぶん編成会議の調べが重くなっていた
-const SHADOW_OMIT = ['growthHistory', 'statsHistory', 'careerHistory', 'careerStats', 'previousSeasonStats'];
+// もしもの試合の写しには、選手の重い記録（年度別の成績など。`SIM_CLONE_OMIT`）を載せない。試合は
+// `cloneTeamForSim` で同じ項目を落とした写しで回し、写しのスタメン決め・作戦の当てはめもこれらを
+// 読まないので、結果は変わらない。⚠ 前は丸ごと写していて、記録が年々太るぶん編成会議の調べが重くなっていた
 function shadowCopy(team) {
   if (!Array.isArray(team.players)) return structuredClone(team);
-  const players = (team.players || []).map((p) => {
+  const players = team.players.map((p) => {
     const q = { ...p };
-    for (const k of SHADOW_OMIT) delete q[k];
+    for (const k of SIM_CLONE_OMIT) delete q[k];
     return q;
   });
   return structuredClone({ ...team, players });

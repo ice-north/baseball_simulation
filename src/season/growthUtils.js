@@ -148,7 +148,8 @@ export function setNestedValue(obj, path, value) {
   let current = result;
   for (let i = 0; i < keys.length - 1; i++) {
     const next = current[keys[i]];
-    current[keys[i]] = next && typeof next === 'object' ? (Array.isArray(next) ? [...next] : { ...next }) : {};
+    // 空なら作る（前と同じ）。数などの値はそのまま残す（下の代入が前と同じく例外になる）
+    current[keys[i]] = !next ? {} : typeof next === 'object' ? (Array.isArray(next) ? [...next] : { ...next }) : next;
     current = current[keys[i]];
   }
   current[keys[keys.length - 1]] = value;
