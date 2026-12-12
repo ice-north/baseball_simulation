@@ -44,6 +44,15 @@ const names = league.season.settings.teamNames;
 const t0 = Date.now();
 const totals = tacticTotals(season, names);
 const took = Date.now() - t0;
+// 継投の失点は試合を記録するときに数えて置く（`box.relief`）。置いた数と、打席の記録から数え直した数が同じこと
+//（置いていない古い試合はその場で数える。2026-12-11 毎晩チェック: 調べのたびに全試合を数え直していた）
+const played = Object.values(season.games).filter((g) => g.plays);
+assert.ok(played.length > 0 && played.every((g) => g.relief), '記録した試合に継投の失点（relief）が置かれていない');
+assert.deepEqual(
+  tacticTotals({ ...season, games: Object.fromEntries(Object.entries(season.games).map(([k, g]) => [k, { ...g, relief: undefined }])) }, names),
+  totals,
+  '置いた継投の失点と、打席の記録から数え直した数が違う',
+);
 // 継投の回数は、試合の記録の投手交代（`pitcherChanges`）と同じ。ただし打者に投げる前に同じ半回のうちに
 // また代わった投手（代打が出た投手の代わりにいったん入り、すぐクローザーへ代わるなど）は、打席の記録に出ないので1回に数える
 const changes = Object.fromEntries(names.map((n) => [n, [0, 0]]));

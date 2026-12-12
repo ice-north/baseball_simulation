@@ -10,6 +10,10 @@
 //
 // 編成会議を作り直すとき（`server/staffReport.mjs` の `refreshStaffReports`。世界も今季の試合も読んである）に
 // 数えて調べの中に残し、画面は文を並べるだけ。決まり・試合の計算は何も変えない
+// ⚠ 継投の失点は**試合を記録するときに1回だけ**数えて試合の記録に置く（`box.relief`。`reliefOf`。
+//    `server/recordedStats.mjs`）。2026-12-11 毎晩チェック: 調べの番が来るたびに今季の全試合の打席を
+//    場面に組み直していた（1年で約1.7秒、シーズンの終盤ほど重い）。`relief` の無い試合（この直しより前に
+//    記録した今季の試合）だけ、その場で数える（同じ関数なので答えは変わらない）
 // ============================================================
 import { liveScenes } from './look/playByPlay.js';
 import { liveBoard } from './look/liveBoard.js';
@@ -32,20 +36,37 @@ export function tacticTotals(season, teamNames) {
   }
   for (const game of Object.values(season?.games || {})) {
     if (!game?.plays || !(out[game.home] || out[game.away])) continue;
-    const scenes = liveScenes(game);
-    const board = liveBoard(scenes);
-    scenes.forEach((s, i) => {
-      if (board[i]?.change?.kind !== 'pitcher') return;
-      const team = game[s.offense === 'home' ? 'away' : 'home'];
-      if (!out[team]) return;
-      let runs = 0;
-      for (let j = i; j < scenes.length && scenes[j].inning === s.inning && scenes[j].half === s.half; j++) runs += scenes[j].runs || 0;
-      const r = out[team].relief;
-      r.n += 1;
-      r.runs += runs;
-      r.sq += runs * runs;
-    });
+    const relief = game.relief || reliefOf(game);
+    for (const side of ['home', 'away']) {
+      const r = out[game[side]]?.relief;
+      if (!r) continue;
+      for (const runs of relief?.[side] || []) {
+        r.n += 1;
+        r.runs += runs;
+        r.sq += runs * runs;
+      }
+    }
   }
+  return out;
+}
+
+/**
+ * 1試合の継投: 試合の途中の投手交代ごとの「代えた回の、代えた後の失点」を、代えた側（守っていた側）ごとに
+ * `{ home: [失点…], away: [失点…] }`（交代の無い側は書かない）。打席の記録（`plays`）が無い試合は null。
+ * 試合を記録するとき（`server/recordedStats.mjs`）に呼んで `box.relief` に置く
+ */
+export function reliefOf(game) {
+  if (!game?.plays) return null;
+  const scenes = liveScenes(game);
+  const board = liveBoard(scenes);
+  const out = {};
+  scenes.forEach((s, i) => {
+    if (board[i]?.change?.kind !== 'pitcher') return;
+    const side = s.offense === 'home' ? 'away' : 'home';
+    let runs = 0;
+    for (let j = i; j < scenes.length && scenes[j].inning === s.inning && scenes[j].half === s.half; j++) runs += scenes[j].runs || 0;
+    (out[side] ||= []).push(runs);
+  });
   return out;
 }
 
