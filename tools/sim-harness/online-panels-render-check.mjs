@@ -1124,9 +1124,10 @@ try {
   //    決定したのか下書きなのか、トレードが成立したのか申し込んだだけなのか分からなかった。
   //    文の表は画面の部品の中にあるので、字面で押さえる
   {
-    const service = await readFile(join(here, '..', '..', 'server', 'leagueService.mjs'), 'utf8');
+    // 命令の名前は命令の表（`server/leagueCommands.mjs`）から取る
+    const { COMMAND_TYPES } = await import('../../server/leagueCommands.mjs');
     const app = await readFile(join(here, '..', '..', 'src', 'online', 'OnlineApp.jsx'), 'utf8');
-    const types = [...new Set([...service.matchAll(/command\.type === '([a-zA-Z]+)'/g)].map((m) => m[1]))];
+    const types = [...COMMAND_TYPES];
     const table = app.slice(app.indexOf('const COMMAND_MESSAGES = {'), app.indexOf('\n};', app.indexOf('const COMMAND_MESSAGES = {')));
     assert.ok(types.length > 10 && table, '命令の一覧か文の表が見つからない');
     const missing = types.filter((type) => !new RegExp(`^  ${type}:`, 'm').test(table));

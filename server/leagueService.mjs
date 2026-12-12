@@ -2,9 +2,6 @@ import { tickHealth } from '../src/online/tickHealth.js';
 import { cleanReport, addClientError, projectClientErrors, emptyClientErrors } from './clientErrors.mjs';
 import { isLiveSession, withLogin, withLogout } from './sessions.mjs';
 import { createHash, randomUUID } from 'node:crypto';
-import { applyJoin, applyProfile } from '../src/online/membership.js';
-import { isDeepStrictEqual } from 'node:util';
-import { gzipSync, gunzipSync } from 'node:zlib';
 import {
   requireOnline,
   nextProgressionAt,
@@ -40,17 +37,15 @@ const attemptKey = (league, kind, at) => `${league.seed ?? ''}|${kind}|${at}`;
 import { isCurrent, migrateLeague } from '../src/online/leagueMigration.js';
 import {
   projectLeague,
-  projectLineup,
   projectPlayerInfo,
   projectTeamInfo,
   projectGames,
   projectGameInfo,
   projectTransactions,
 } from './projection.mjs';
-import { saveLineup } from './lineupCommand.mjs';
 import { isLazyPart, viewPartOf } from '../src/online/viewParts.js';
 import { touchPresence } from './social.mjs';
-import { setStarterPick } from './starterPicks.mjs';
+import { commandSpec, archiveUnchangedAfter } from './leagueCommands.mjs';
 import {
   inviteList,
   createInvite,
@@ -87,42 +82,6 @@ function cloneLeague(league) {
   for (const [key, games] of Object.entries(held)) copy.records.seasons[key].games = games;
   return copy;
 }
-// 世界（リーグ外の球団・高校生の母集団など）を必ず読む命令。保存側は最初から全体を読む。
-// ⚠ ここに無い命令も、世界に触れば保存側が全体で読み直してやり直すので正しさは崩れない。
-//    並べるのはやり直しの1回ぶん（数秒）を省くためだけ（`server/storage/snapshotParts.mjs`）
-const FULL_COMMANDS = new Set([
-  'create',
-  'reset',
-  'backup',
-  'restore',
-  'step',
-  'resolve',
-  'campRound',
-  // 提出は手続きの案を確かめるのに世界を読み込む（`submitPhase` → `loadLeagueWorld`）
-  'submit',
-  'tradeOffer',
-  'tradeRespond',
-  // 守備位置の変更も世界を読み込む（`convertPosition` の前の `loadLeagueWorld`）
-  'convert',
-  // 主将・永久欠番も世界の球団を書き換える（`teamFace.mjs`）
-  'teamFace',
-  // 球団をCPUに戻すと編成を作り直す。練習試合を受けるとその場で1試合する
-  'releaseMember',
-  'challengeRespond',
-]);
-// ⚠ **バックアップは圧縮した文字列で持つ**。リーグ（世界の写し込み）をそのまま
-//    抱えると、操作のたびに読み書きする一式が倍の大きさになり、
-//    取り込み・書き出しの時間とメモリも倍かかっていた。
-//    文字列なら JSON の読み書きは一瞬で、中身は復元のときだけ開く。
-//    以前の形（`backup.league` に生のリーグ）もそのまま読める。
-const packBackup = (league, takenAt) => ({
-  packed: gzipSync(JSON.stringify(league)).toString('base64'),
-  takenAt,
-});
-const unpackBackup = (backup) =>
-  typeof backup?.packed === 'string'
-    ? JSON.parse(gunzipSync(Buffer.from(backup.packed, 'base64')).toString())
-    : clone(backup?.league);
 // エンジンはグローバル世界を使うため、同一Nodeプロセス内でも全storeをまたいで直列化する。
 let engineQueue = Promise.resolve();
 /**
@@ -574,37 +533,12 @@ export class LeagueService {
       );
       const now = this.clock();
       const previousStatus = l?.status;
-      // 任せ方の変更で手続きが進んだか（進んだら記録の索引を作り直す。下の archiveUnchanged）
-      let settledByModes = false;
-      if (command.type === 'create') {
-        requireOnline(
-          userId === this.adminId && !l,
-          'リーグを作成できません',
-          403,
-        );
-        bundle.league = await this.engine((engine) =>
-          // ⚠ 作成時の参加者は**管理者1人**。以降はログインした人が空き球団に入る
-          engine.createLeague({
-            members: this.members.length
-              ? this.members
-              : [{ userId: this.adminId, label: '管理者' }],
-            now,
-            // ⚠ **作るたびに違う世界にする**（いしだ要望: 土地と愛称の幅）。
-            //    種を既定値のままにすると、どのリーグも同じ12球団になり、
-            //    名前の候補を増やしても出てくる顔ぶれが変わらない
-            seed: engine.worldSeedFromTime(now),
-          }),
-        );
-      } else if (command.type === 'join') {
-        // ⚠ **参加者チェックより前に置くこと**。参加する人はまだ参加者ではない
-        requireOnline(l, 'リーグがまだありません', 409);
-        assertLeagueVersion(l);
-        applyJoin(l, {
-          userId,
-          teamName: command.payload?.teamName,
-          now,
-        });
-        l.revision++; // ⚠ 上と同じ理由
+      const spec = commandSpec(command.type);
+      const ctx = { service: this, bundle, l, userId, command, now };
+      // 命令の戻り値（任せ方の変更で手続きが進んだか。下の archiveUnchanged）
+      let result;
+      if (spec?.member === false) {
+        result = await spec.run(ctx);
       } else {
         requireOnline(
           l?.members.some((m) => m.userId === userId),
@@ -614,289 +548,17 @@ export class LeagueService {
         // 最後に来た時刻。⚠ **命令の前に**おるすばんを解く（来た人の操作を、留守の扱いのまま通さない）
         touchPresence(l, userId, now);
         // ⚠ 指導者の命令（任せ方・人事）も版を見る。移行前のリーグには指導者がいない
-        if (['submit', 'lineup', 'step', 'resume', 'staffModes', 'staff'].includes(command.type))
-          assertLeagueVersion(l);
-        if (['submit', 'lineup'].includes(command.type))
+        if (spec?.versioned) assertLeagueVersion(l);
+        if (spec?.objectPayload)
           requireOnline(
             command.payload &&
               typeof command.payload === 'object' &&
               !Array.isArray(command.payload),
             '提出内容が不正です',
           );
-        if (command.type === 'submit') {
-          requireOnline(
-            Object.hasOwn(command.payload, 'baseSubmission'),
-            '画面を再読み込みしてから提出してください',
-            400,
-            'edit_base',
-          );
-          const submitted = l.phase?.submissions?.[userId] || null;
-          requireOnline(
-            isDeepStrictEqual(
-              JSON.parse(JSON.stringify(submitted)),
-              command.payload.baseSubmission,
-            ),
-            '保存済みの提出が更新されています。最新の提出を読み直してください',
-            409,
-            'edit_conflict',
-          );
-          await this.engine((engine) =>
-            engine.submitPhase(l, userId, command.payload, now),
-          );
-        } else if (command.type === 'lineup') {
-          requireOnline(
-            command.payload.baseLineup &&
-              typeof command.payload.baseLineup === 'object',
-            '画面を再読み込みしてから編成を保存してください',
-            400,
-            'edit_base',
-          );
-          const member = l.members.find((m) => m.userId === userId);
-          const currentLineup = JSON.parse(
-            JSON.stringify(projectLineup(l.game.teams[member.teamName])),
-          );
-          requireOnline(
-            isDeepStrictEqual(currentLineup, command.payload.baseLineup),
-            // ⚠ 取り消しのボタンは画面ごとに名前が違う（PCの各ページとスマホの「打順」は
-            //    「変更を取り消す」、スマホの投手起用（全画面の編成）は閉じて開き直す）。
-            //    どの画面から保存しても分かる案内にする
-            '編成がほかの画面で更新されています。PCの各ページとスマホの「打順」は「変更を取り消す」、スマホの投手起用（全画面）は閉じて開き直して、最新の編成から編集し直してください',
-            409,
-            'edit_conflict',
-          );
-          saveLineup(l, userId, command.payload);
-        } else if (command.type === 'pause') {
-          requireOnline(
-            userId === this.adminId && l.status === 'running',
-            '進行中に管理者が停止してください',
-            403,
-          );
-          l.status = 'paused';
-          l.nextAdvanceAt = null;
-        } else if (command.type === 'resume') {
-          requireOnline(
-            userId === this.adminId && ['paused', 'error'].includes(l.status),
-            '再開できません',
-            403,
-          );
-          l.status = l.phase ? 'waiting' : 'running';
-          l.nextAdvanceAt = l.phase ? null : nextProgressionAt(now);
-          delete l.error;
-        } else if (command.type === 'backup') {
-          requireOnline(
-            userId === this.adminId && l.status !== 'running',
-            '進行を停止してからバックアップしてください',
-            403,
-          );
-          bundle.backup = packBackup(l, now);
-        } else if (command.type === 'restore') {
-          requireOnline(
-            userId === this.adminId &&
-              ['paused', 'error'].includes(l.status) &&
-              bundle.backup,
-            '停止中に保存済みバックアップを復元できます',
-            409,
-          );
-          const revision = l.revision;
-          // ⚠ **古い版で取ったバックアップは移行してから戻す**。版を上げたあとに
-          //    復元すると、以前は「バージョンが対応していません」で必ず失敗した。
-          //    直せない版（作り直すしかない形）は従来どおり断る。
-          const restored = unpackBackup(bundle.backup);
-          if (restored && !isCurrent(restored))
-            migrateLeague(restored, { now: this.clock() });
-          assertLeagueVersion(restored);
-          bundle.league = restored;
-          bundle.league.revision = revision;
-          bundle.league.status = bundle.league.phase ? 'waiting' : 'paused';
-          bundle.league.nextAdvanceAt = null;
-          // 復元前の操作を再実行させない。過去のログイン権限を復活させない。
-        } else if (command.type === 'profile') {
-          // ⚠ 参加のときしか名前を付けられず、管理者には機会すら無かった
-          applyProfile(l, {
-            userId,
-            // ⚠ 画面とアプリは地域名とチーム名を分けて送る（いしだ 2026-11-20・要望 #13）。
-            //    更新していない古いアプリは `teamName` だけ送ってくるので、どちらも受ける
-            teamName: command.payload?.teamName,
-            cityName: command.payload?.cityName,
-            nickname: command.payload?.nickname,
-            region: command.payload?.region,
-            playerName: command.payload?.playerName,
-            comment: command.payload?.comment,
-            // 球団ロゴ（null は自動に戻す。送ってこなければ触らない）
-            logo: command.payload?.logo,
-            now,
-          });
-        } else if (command.type === 'staffModes') {
-          // 分野ごとの任せ方（自分で / 意見を聞く / 任せる）。⚠ スタメン・投手起用を
-          //    任せたときだけ世界を読んで編成を作り直す（`updateStaffModes`）
-          // ⚠ 手続きを待っていた最後の1人が任せると、その場で手続きが進む（選手が動く）
-          settledByModes = await this.engine((e) =>
-            e.updateStaffModes(l, userId, command.payload?.modes, now),
-          );
-        } else if (command.type === 'staff') {
-          // 指導者の解任・市場から呼ぶ・役職の入れ替え（キャンプの間だけ）
-          await this.engine((e) => e.updateStaff(l, userId, command.payload || {}));
-        } else if (command.type === 'tradeOffer') {
-          // ⚠ **選手が動くのでエンジンの中で行う**。`TEAMS_DATA` を触るものは
-          //    必ず `loadLeagueWorld` → 処理 → `captureLeagueWorld` の順で囲む（`inWorld`）
-          await this.inWorld(l, (e) => e.openTrade(l, userId, command.payload || {}, now));
-        } else if (command.type === 'convert') {
-          // ⚠ **選手の登録が変わるのでエンジンの中で行う**。`TEAMS_DATA` を
-          //    触るものは `loadLeagueWorld` → 処理 → `captureLeagueWorld` の順で囲む（`inWorld`）
-          await this.inWorld(l, (e) => e.convertPosition(l, userId, command.payload || {}));
-        } else if (command.type === 'teamFace') {
-          // 主将・永久欠番（球団の顔。効き目は無い。`teamFace.mjs`）
-          await this.inWorld(l, (e) => e.setTeamFace(l, userId, command.payload || {}));
-        } else if (command.type === 'tradeRespond') {
-          await this.inWorld(l, (e) => e.respondTrade(l, userId, command.payload || {}, now));
-        } else if (command.type === 'freeAgentClaim') {
-          // 自由契約の選手の申し込み・取り下げ（先方要望 #18）。世界は読まない（芯の一覧で確かめ、
-          //    決めるのは次の定期進行。`freeAgents.mjs`）
-          await this.engine((e) => e.claimFreeAgent(l, userId, command.payload || {}, now));
-        } else if (command.type === 'starterPick') {
-          // 予告先発（改善案 B1）。世界は読まない（保存した世界の名簿で確かめる）
-          setStarterPick(l, userId, command.payload || {});
-        } else if (command.type === 'challenge') {
-          // 練習試合の申し込み（改善案 B4）
-          await this.engine((e) => e.openChallenge(l, userId, command.payload || {}, now));
-        } else if (command.type === 'challengeRespond') {
-          // ⚠ 受けるとその場で1試合する。**世界は保存し直さない**（写しで行う。`respondChallenge`）
-          await this.engine((e) => e.respondChallenge(l, userId, command.payload || {}, now));
-        } else if (command.type === 'releaseMember') {
-          // 来なくなった人の球団をCPUに戻す（改善案 A3）。管理者だけ
-          requireOnline(userId === this.adminId, '球団をCPUに戻せるのは管理者だけです', 403);
-          assertLeagueVersion(l);
-          await this.engine((e) =>
-            e.releaseMember(l, this.adminId, command.payload?.userId, now),
-          );
-        } else if (command.type === 'campRound') {
-          // ⚠ **キャンプは1クールずつ自分で実行する**（一人用と同じ）。
-          //    伸びた能力を見てから次のクールを決められるようにするため、
-          //    締め切りを待たずにその場で反映する。
-          requireOnline(l.phase?.kind === 'camp', 'キャンプ中ではありません', 409);
-          const me = l.members.find((m) => m.userId === userId);
-          // ⚠ 参加していない人（管理者だけの人）は球団が無い。見ないと
-          //    `me.teamName` で落ち、理由の分からない500になる
-          requireOnline(me, '参加者ではありません', 403);
-          l.phase.camp = l.phase.camp || {};
-          const state = (l.phase.camp[userId] = l.phase.camp[userId] || {
-            rounds: 0,
-          });
-          const engine = await import('./leagueEngine.mjs');
-          requireOnline(
-            state.rounds < engine.CAMP_ROUNDS,
-            'キャンプは終わっています',
-            409,
-          );
-          // ⚠ **同じクールを2回走らせないこと**。押し直しや再送で成長が二重に
-          //    積まれる。クール番号を送らせて、次の1つだけを受け付ける
-          requireOnline(
-            Number(command.payload?.round) === state.rounds + 1,
-            '別のクールが進行中です。最新状態を読み直してください',
-            409,
-          );
-          const plan = engine.validateCampRound(l, me.teamName, command.payload);
-          // ⚠ キャンプを指導者に任せていたのに自分で回したら、キャンプは「意見を聞く」に戻す
-          //    （任せたままだと、締め切りで残りのクールが指導者の方針に変わる）
-          engine.takeBackCamp(l, me);
-          // ⚠ 経験値の消費は**最後のクールで1回だけ**（覚醒率を均すため）
-          const result = await this.inWorld(l, (e) =>
-            e.runCampRound(l, me.teamName, plan, {
-              lastRound: Number(command.payload?.round) >= engine.CAMP_ROUNDS,
-            }),
-          );
-          engine.recordCampRound(state, result);
-          state.plan = plan;
-          // ⚠ 4クール終わったら**提出する**。全員が終われば締め切りを待たずに
-          //    次へ進む（手続きの仕組みをそのまま使う）。
-          // ⚠ **印（`submissions[...].ready`）を直に立てないこと**。手続きを
-          //    解決するのは `submitPhase` の中（最後の1人が決定した瞬間）で、
-          //    印だけ立てても誰も解決しない。実測で、4クール終えてもキャンプが
-          //    終わらず、日付が1月1日のまま止まっていた。
-          if (state.rounds >= engine.CAMP_ROUNDS)
-            await this.engine((e) =>
-              e.submitPhase(
-                l,
-                userId,
-                {
-                  phaseId: l.phase.id,
-                  plan: {
-                    menu: 'standard',
-                    assignments: plan.main,
-                    subAssignments: plan.sub,
-                    policy: plan.policy,
-                    players: plan.players,
-                  },
-                  ready: true,
-                },
-                now,
-              ),
-            );
-        } else if (command.type === 'pack') {
-          // ⚠ **途中参加した人だけの選択**。リーグ全体の手続き（`submit`）とは別。
-          //    選んだセットは次のキャンプで名簿に入る。
-          const me = l.members.find((m) => m.userId === userId);
-          requireOnline(
-            me?.packSeed,
-            '初期メンバーを選ぶ段階ではありません',
-            409,
-          );
-          // ⚠ **セットを使わず、いまの名簿のまま自分の球団にする**（いしだ 2026-12-12: 開幕前に参加して
-          //    引き継いだ選手とシーズンを戦った人が、契約更改で「いまいる選手たちの更改」をしたかった）。
-          //    印を消すだけで名簿は触らない。開いている手続きは、この人の決定を待つようになる（`waitsFor`）
-          if (command.payload?.keep === true) {
-            delete me.packSeed;
-            delete me.packStyle;
-            delete me.pendingPackId;
-          } else {
-            const ids = new Set(
-              (await this.engine((engine) => engine.packIdsFor(me))) || [],
-            );
-            requireOnline(
-              typeof command.payload?.packId === 'string' &&
-                ids.has(command.payload.packId),
-              '初期メンバーの選択が不正です',
-            );
-            me.pendingPackId = command.payload.packId;
-          }
-        } else if (command.type === 'testmode') {
-          // ⚠ 切り替えは管理者だけ。ONの間は管理者が好きな時に進められるので、
-          //    遊び始めたらOFFに戻すこと
-          requireOnline(
-            userId === this.adminId,
-            '検証モードの切り替えは管理者専用です',
-            403,
-          );
-          l.testMode = command.payload?.on === true;
-        } else if (command.type === 'resolve') {
-          // ⚠ 手続きを**いま**締め切る。未提出の人には標準案を当てる。
-          //    時間を待たずに試せるようにするためで、検証モード中だけ。
-          requireOnline(this.canStep(l), '検証モードが入っていません', 403);
-          requireOnline(
-            userId === this.adminId,
-            '検証用の進行操作は管理者専用です',
-            403,
-          );
-          requireOnline(l.phase, '決定待ちの手続きはありません', 409);
-          await this.engine((engine) => engine.resolvePhaseNow(l, now));
-        } else if (command.type === 'step') {
-          requireOnline(this.canStep(l), '検証モードが入っていません', 403);
-          requireOnline(
-            userId === this.adminId,
-            '検証用の進行操作は管理者専用です',
-            403,
-          );
-          requireOnline(l.status === 'running', '試合の期間ではありません', 409);
-          // ⚠ 1ターン（`TURN_MINUTES`＝45分）＝ゲーム内の1日。まとめて進めるときも**1日ずつ繰り返す**。
-          //    日付を飛ばすと、間の日の試合・疲労回復・コンディション更新が落ちる
-          const turns = Math.max(1, Math.min(24, Number(command.payload?.turns) || 1));
-          for (let i = 0; i < turns; i += 1) {
-            if (l.status !== 'running') break;
-            await this.engine((engine) =>
-              engine.advanceLeagueDay(l, `step:${command.requestId}:${i}`, now),
-            );
-          }
-        } else requireOnline(false, '未対応の操作です');
+        // ⚠ `reset`・`migrate` はここまで来ない（上で返している）
+        requireOnline(spec?.run, '未対応の操作です');
+        result = await spec.run(ctx);
         bundle.league.revision++;
       }
       const completedAt = this.clock();
@@ -934,23 +596,11 @@ export class LeagueService {
       }
       return {
         value: view ? { ...value, view } : value,
-        // ⚠ 編成の保存は選手・試合の記録の索引に関わらない。索引の作り直し
-        //    （全試合をなめる）を省くよう保存側に伝える（球団の索引は今の起用を含むので保存側が作り直す）。
-        //    選手の能力や名簿を変える命令には付けないこと
-        //    （`online-service-check` で、保存の前後で索引が同じことを確かめている）
-        // ⚠ 任せ方（`staffModes`）も同じ。任せた編成を作り直しても、索引の選手・球団は変わらない
-        //    （`online-coach-check` で確かめている）。人事（`staff`）は球団の指導者の欄が変わるので作り直す
-        // ⚠ ただし**任せ方の変更で手続きが進んだときは作り直す**（トライアウト・退団・キャンプで
-        //    選手と能力が動く。`updateStaffModes`）
-        // ⚠ 予告先発・練習試合の申し込みと返事・ひとことも索引に関わらない（選手も能力も動かない。
-        //    練習試合は写しで行い、世界を保存し直さない）
-        ...(command.type === 'lineup' ||
-        (command.type === 'staffModes' && !settledByModes) ||
-        ['starterPick', 'challenge', 'challengeRespond', 'freeAgentClaim'].includes(command.type)
-          ? { archiveUnchanged: true }
-          : {}),
+        // ⚠ 選手・試合の記録の索引が変わらない命令は、索引の作り直し（全試合をなめる）を省くよう
+        //    保存側に伝える（命令ごとの決まりは `leagueCommands.mjs` の `archiveUnchanged`）
+        ...(archiveUnchangedAfter(command.type, result) ? { archiveUnchanged: true } : {}),
       };
-    }, { full: FULL_COMMANDS.has(command?.type), label: command?.type });
+    }, { full: !!commandSpec(command?.type)?.full, label: command?.type });
   }
   /**
    * 選手（`TEAMS_DATA`）を触る命令を、`loadLeagueWorld` → `fn(engine)` → `captureLeagueWorld` で囲む。
