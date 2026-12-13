@@ -197,6 +197,7 @@ const DIST_UI = [
   { name: 'online-auth-ui-check', slow: 6 }, // check:online:auth-ui
   { name: 'online-invite-ui-check', slow: 8 }, // check:online:invite-ui
   { name: 'online-edit-ui-check', slow: 10 }, // check:online:edit-ui
+  { name: 'online-stove-ui-check', slow: 25 }, // ストーブリーグの手続きの画面（下書きを保存 → 確定。監査26）
   { name: 'online-label-ui-check', slow: 17 }, // check:online:label-ui
   { name: 'online-replay-ui-check', slow: 21 }, // check:online:replay-ui
   { name: 'online-mobile-gameplay-ui-check', slow: 33 }, // check:online:mobile-gameplay-ui

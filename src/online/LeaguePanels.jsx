@@ -849,8 +849,10 @@ function MobilePlanContents({ phase, plan, view }) {
 /**
  * ストーブリーグ（契約更改とトライアウトを1つに。土 0:00〜24:00）の手順の帯。いまの段を明るく出す
  * （いしだ 2026-12-12「画面を見やすく」案1）
+ * ⚠ **締め切りの日時は PC では出さない**（`showDeadline` はスマホだけ）。PC は1年の流れの帯（`SeasonFlow`）と
+ *    ページの見出しの下に出ていて、ここにも書くと同じ日時が1画面に3回並んだ（監査26。下の `rulesText` の注意と同じ）
  */
-function StoveSteps({ phase }) {
+function StoveSteps({ phase, showDeadline = false }) {
   const steps = [
     ['contract', '① 契約更改（確定すると取り消せません）'],
     ['tryout', '② トライアウト（締め切りまで何度でも出し直せます）'],
@@ -862,7 +864,9 @@ function StoveSteps({ phase }) {
           {label}
         </li>
       ))}
-      {phase.deadline && <li className="online-stove-deadline">締め切り {formatDeadline(phase.deadline)}</li>}
+      {showDeadline && phase.deadline && (
+        <li className="online-stove-deadline">締め切り {formatDeadline(phase.deadline)}</li>
+      )}
     </ol>
   );
 }
@@ -1258,7 +1262,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
       <section className="online-card online-decision">
         <SeasonFlow view={view} compact />
         <h2>{PHASE_LABELS[phase.kind]}</h2>
-        {phase.stove && <StoveSteps phase={phase} />}
+        {phase.stove && <StoveSteps phase={phase} showDeadline />}
         <p>{rulesText}</p>
         {readyList}
         {body}
@@ -1358,7 +1362,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
             いまは1〜12人で、締め切りが来れば未提出でも先へ進む */}
         {/* ⚠ 「決定後も出し直せる」のは**ほかに検討中の人がいる間だけ**。
             最後の1人が決定した瞬間に処理されるので、無条件には書かない */}
-        {phase.stove && <StoveSteps phase={phase} />}
+        {phase.stove && <StoveSteps phase={phase} showDeadline />}
         <p>{rulesText}</p>
         {staffNote}
         {readyList}
