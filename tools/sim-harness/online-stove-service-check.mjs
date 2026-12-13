@@ -145,8 +145,41 @@ try {
   });
   assert.equal((await viewOf('admin')).phase.submission?.ready, true);
 
+  // --- 開いた後に解雇を任せる → 契約更改がその場で済み、ビューはトライアウトの段 -------------
+  {
+    const teamB = teamOf(live, 'b');
+    const rosterB = rosterOf(live, 'b');
+    await send('b', 'submit', { phaseId: contractId, plan: { releaseIds: [] }, ready: false, baseSubmission: null });
+    assert.equal((await viewOf('b')).phase.kind, 'contract');
+    await send('b', 'staffModes', { modes: { release: 'delegate' } });
+    const viewB = await viewOf('b');
+    assert.equal(viewB.phase.kind, 'tryout', '解雇を任せたのに契約更改の段のまま（締め切りまでリストを出せない）');
+    assert.equal(viewB.phase.submission, null);
+    const after = (await store.read()).league;
+    assert.ok(after.phase.contracts[teamB], '任せた球団の契約更改が済んでいない');
+    assert.equal(after.phase.contractDrafts?.b, undefined, '任せた人の下書きが残った');
+    assert.ok(rosterOf(after, 'b').length < rosterB.length, '任せた契約更改の解雇が保存に載っていない');
+    // すぐリストを出せる
+    await send('b', 'submit', { phaseId: after.phase.id, plan: { rankedIds: [], count: 0 }, ready: true, baseSubmission: null });
+  }
+
+  // --- 管理者が球団を CPU に戻す → その球団の契約更改がその場で済む ------------------------
+  {
+    const before = (await store.read()).league;
+    const teamC = teamOf(before, 'c');
+    const sizeC = rosterOf(before, 'c').length;
+    assert.equal(before.phase.contracts[teamC], undefined, '前提: c は契約更改を確定していない');
+    await send('admin', 'releaseMember', { userId: 'c' });
+    const after = (await store.read()).league;
+    assert.ok(!after.members.some((m) => m.userId === 'c'));
+    assert.ok(after.phase?.stove, '全員が出し終えたら締め切りの前に閉じた');
+    assert.ok(after.phase.contracts[teamC], 'CPU に戻した球団の契約更改が済んでいない');
+    assert.ok(after.game.teams[teamC].players.length < sizeC, 'CPU に戻した球団の解雇が保存に載っていない');
+    assert.ok(after.phase.cpuLists?.[teamC], 'CPU に戻した球団の狙い（見込み）が無い');
+  }
+
   console.log(
-    'online-stove-service-check PASS（下書きがビューに載る / 下書きを土台に保存し直し・確定 / 古い土台は 409 / 確定でトライアウトの段 / 標準案の宛先）',
+    'online-stove-service-check PASS（下書きがビューに載る / 下書きを土台に保存し直し・確定 / 古い土台は 409 / 確定でトライアウトの段 / 標準案の宛先 / 解雇を任せるとその場で済む / CPU に戻すとその場で済む）',
   );
 } finally {
   await rm(dir, { recursive: true, force: true });

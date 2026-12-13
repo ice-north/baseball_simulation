@@ -9,6 +9,8 @@
 //   - ストーブリーグの間はトレードできない
 //   - 締め切りで、確定していない人は下書き（無ければ標準案）で契約更改をしてからトライアウトを行う
 //   - 締め切りは土曜 24:00（JST）
+//   - 契約更改を確定していない球団が取り残されない（監査26）: CPU に戻した球団・開いた後に解雇を任せた人は
+//     その場で済む。締め切りを過ぎて定期処理より先に閉じる道でも、契約更改を先に済ませる
 import assert from 'node:assert/strict';
 import './lib/bootstrap.mjs';
 import {
@@ -19,6 +21,8 @@ import {
   defaultPhasePlan,
   resolvePhaseNow,
   openTrade,
+  releaseMember,
+  updateStaffModes,
 } from '../../server/leagueEngine.mjs';
 import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { projectLeague } from '../../server/projection.mjs';
@@ -160,6 +164,98 @@ for (const name of league.season.settings.teamNames)
   assert.ok(TEAMS_DATA[c.teamName].players.length >= size, '下書き（誰も解雇しない）で決まらず、標準案で解雇された');
 }
 
+// --- 監査26: 契約更改を確定していない球団が、締め切りの自動決定のほかの道で取り残されない ---------------
+/** 開幕前の手続きを済ませて、ストーブリーグを開いたリーグ */
+function stoveLeague(userIds) {
+  const l = quiet(() => createLeague({ members: userIds.map((userId) => ({ userId })), now }));
+  for (let guard = 0; l.phase && guard < 10; guard++) quiet(() => submitDefaults(l, now));
+  quiet(() => {
+    loadLeagueWorld(l);
+    openPhase(l, 'tryout', now, { stove: true });
+    l.game = captureWorld();
+  });
+  return l;
+}
+const idsOf = (name) => TEAMS_DATA[name].players.map((p) => p.id);
+
+// (a) 管理者が、契約更改を確定していない人の球団を CPU に戻す → その球団の契約更改はその場で標準案で済む
+{
+  const l = stoveLeague(['a', 'b']);
+  const [, mb] = l.members;
+  const team = mb.teamName;
+  const standard = defaultPhasePlan(l, team).releaseIds;
+  assert.ok(standard.length, '前提: 標準案で解雇する選手が居ない');
+  // 下書き（誰も解雇しない）は、CPU に戻したら使わない
+  quiet(() => submitPhase(l, mb.userId, { phaseId: stoveContractId(l.phase), plan: { releaseIds: [] }, ready: false }, now));
+  assert.ok(l.phase.contractDrafts.b, '前提: 下書きが控えられていない');
+  quiet(() => releaseMember(l, 'a', 'b', now));
+  assert.ok(l.phase.contracts[team], 'CPU に戻した球団の契約更改が済んでいない（その年の契約更改が抜ける）');
+  assert.equal(l.phase.contractDrafts.b, undefined, 'CPU に戻した人の下書きが残った');
+  assert.ok(
+    idsOf(team).every((id) => !standard.includes(id)),
+    'CPU に戻した球団が標準案の解雇をしていない',
+  );
+  assert.deepEqual(
+    l.game.teams[team].players.map((p) => p.id),
+    idsOf(team),
+    'CPU に戻した後の名簿が保存に載っていない',
+  );
+  // 締め切りで二重に解雇しない
+  const size = idsOf(team).length;
+  quiet(() => resolvePhaseNow(l, now));
+  assert.equal(l.phase, null);
+  assert.ok(idsOf(team).length >= size, 'CPU に戻した球団が締め切りでもう一度契約更改をした');
+}
+
+// (b) 開いた後に「解雇」を指導者に任せる → 契約更改はその場で指導者の案で済み、すぐトライアウトのリストを出せる
+{
+  const l = stoveLeague(['a', 'b']);
+  const [ma, mb] = l.members;
+  // 指導者の案（任せたときの標準案。監督の時間軸が入るので「自分で」の標準案とは違うことがある）
+  const modesBefore = mb.staffModes;
+  mb.staffModes = { ...(modesBefore || {}), release: 'delegate' };
+  const standard = defaultPhasePlan(l, mb.teamName).releaseIds;
+  mb.staffModes = modesBefore;
+  assert.ok(standard.length, '前提: 指導者の案で解雇する選手が居ない');
+  quiet(() => submitPhase(l, mb.userId, { phaseId: stoveContractId(l.phase), plan: { releaseIds: [] }, ready: false }, now));
+  const settled = quiet(() => updateStaffModes(l, mb.userId, { release: 'delegate' }, now));
+  assert.equal(settled, true, '任せて契約更改が済んだのに、手続きが動いたと返さない（索引が作り直されない）');
+  assert.equal(stoveStepKind(l.phase, mb.teamName), 'tryout', '解雇を任せたのに契約更改が済まない（締め切りまでリストを出せない）');
+  assert.equal(l.phase.contractDrafts.b, undefined, '任せた人の下書きが残った');
+  assert.ok(
+    idsOf(mb.teamName).every((id) => !standard.includes(id)),
+    '任せた契約更改が指導者の案（標準案）でない',
+  );
+  assert.deepEqual(l.game.teams[mb.teamName].players.map((p) => p.id), idsOf(mb.teamName), '任せた後の名簿が保存に載っていない');
+  // すぐリストを出せる
+  quiet(() => submitPhase(l, mb.userId, { phaseId: l.phase.id, plan: defaultPhasePlan(l, mb.teamName), ready: true }, now));
+  assert.equal(l.phase.submissions.b.ready, true);
+  // まだ確定していない人（a）が居るので閉じない。任せ方を変えただけ（手続きが動かない）なら false
+  assert.ok(l.phase?.stove);
+  assert.equal(quiet(() => updateStaffModes(l, ma.userId, { tactics: 'delegate' }, now)), false, '手続きが動いていないのに動いたと返した');
+  assert.equal(stoveStepKind(l.phase, ma.teamName), 'contract');
+}
+
+// (c) 締め切りを過ぎて定期処理が届く前に、ほかの道（誰かの提出）で閉じる → 確定していない球団の契約更改を先に済ませる
+{
+  const l = stoveLeague(['a', 'b']);
+  const [ma, mb] = l.members;
+  quiet(() => submitPhase(l, ma.userId, { phaseId: stoveContractId(l.phase), plan: defaultPhasePlan(l, ma.teamName), ready: true }, now));
+  // b は契約更改を確定しないまま、おるすばん（全部の分野を任せた扱い。待たれなくなる）
+  mb.away = true;
+  const standard = defaultPhasePlan(l, mb.teamName).releaseIds;
+  assert.ok(standard.length, '前提: 標準案で解雇する選手が居ない');
+  const late = new Date(Date.parse(l.phase.deadline) + 60000).toISOString();
+  // ⚠ 以前はここで `plan.rankedIds.map` の TypeError（500）。b の案が契約更改の段の標準案のままトライアウトへ渡っていた
+  quiet(() => submitPhase(l, ma.userId, { phaseId: l.phase.id, plan: defaultPhasePlan(l, ma.teamName), ready: true }, late));
+  assert.equal(l.phase, null, '締め切りを過ぎた提出でストーブリーグが閉じない');
+  assert.equal(l.season._stoveDone, true);
+  assert.ok(
+    idsOf(mb.teamName).every((id) => !standard.includes(id)),
+    '締め切りを過ぎた提出で閉じたとき、確定していない球団の契約更改が行われなかった',
+  );
+}
+
 console.log(
-  'online-stove-flow-check PASS（CPU の契約更改は開いた時 / 契約更改の段で見せる / 確定は1回きり・その場で済む / 解雇した選手がくじで加わる・新の印 / 自分で解雇した選手は取れない / リストは何度でも・締め切りまで閉じない / トレード不可 / 締め切りで下書きの契約更改 / 土曜24時）',
+  'online-stove-flow-check PASS（CPU の契約更改は開いた時 / 契約更改の段で見せる / 確定は1回きり・その場で済む / 解雇した選手がくじで加わる・新の印 / 自分で解雇した選手は取れない / リストは何度でも・締め切りまで閉じない / トレード不可 / 締め切りで下書きの契約更改 / 土曜24時 / CPU に戻した球団・後から任せた人の契約更改はその場 / 締め切り後の提出で閉じても契約更改が先）',
 );

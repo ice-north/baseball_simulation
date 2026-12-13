@@ -27,6 +27,8 @@ import {
   reserveStaffMoves,
 } from '../coachEngine.mjs';
 import { refreshTeamPlan, releasePlayers } from './roster.mjs';
+import { validatePhasePlan } from './phasePlan.mjs';
+import { stoveStepKind } from '../../src/online/shared.js';
 
 /**
  * 今までのトライアウトで、解雇された選手が受験者に入る割合の目安（`generateTryoutCandidates` の FA 枠は
@@ -96,7 +98,8 @@ export function addStoveCandidates(league, released, now) {
 }
 
 /**
- * 人がストーブリーグの契約更改を確定する（その場で済む。取り消せない）。
+ * ストーブリーグの契約更改を1球団ぶん確定する（その場で済む。取り消せない）。`member` は `teamName` だけ見る
+ * （人の確定・解雇を任せたとき・CPU に戻された球団）。`plan` が無ければ標準案。
  * 解雇した選手は受験者に加わり（くじ）、成り立たなくなったトレードの提案は取り下げる
  */
 export function confirmStoveContract(league, member, plan, now) {
@@ -104,4 +107,41 @@ export function confirmStoveContract(league, member, plan, now) {
   league.phase.contracts = { ...(league.phase.contracts || {}), [member.teamName]: now };
   addStoveCandidates(league, released, now);
   pruneTrades(league, TEAMS_DATA, now);
+}
+
+/**
+ * まだ契約更改を確定していない球団を、まとめて済ませる（締め切りのとき・締め切りを過ぎてほかの道で閉じるとき）。
+ * 人の球団は保存した下書き（いま通らなければ標準案）、人の居ない球団（開いた後に CPU に戻された球団）は標準案。
+ * 世界は読み込んであること。済ませた球団の数を返す。
+ * ⚠ **閉じる道はどれもここを通す**（監査26）。以前は締め切りの自動決定（`autoResolvePhase`）の中にだけ書いてあり、
+ *    締め切りを過ぎて定期処理が届く前に誰かの提出・任せ方の変更で閉じる（`resolveSettledPhase`）と、確定して
+ *    いない人の案が契約更改の段のまま（`rankedIds` が無い）トライアウトへ渡って落ち、CPU に戻された球団は
+ *    その年の契約更改が抜けていた
+ * ⚠ 人の球団は参加者の順（今までの締め切りの順のまま）。その後に人の居ない球団
+ */
+export function settleStoveContracts(league, now) {
+  const phase = league.phase;
+  if (!phase?.stove) return 0;
+  let settled = 0;
+  for (const member of league.members || []) {
+    if (stoveStepKind(phase, member.teamName) !== 'contract') continue;
+    const draft = phase.contractDrafts?.[member.userId];
+    let plan = null;
+    if (draft) {
+      try {
+        plan = validatePhasePlan(league, member.teamName, draft);
+      } catch {
+        plan = null;
+      }
+      delete phase.contractDrafts[member.userId];
+    }
+    confirmStoveContract(league, member, plan, now);
+    settled++;
+  }
+  for (const teamName of league.season.settings.teamNames) {
+    if (phase.contracts?.[teamName] || !TEAMS_DATA[teamName]) continue;
+    confirmStoveContract(league, { teamName }, null, now);
+    settled++;
+  }
+  return settled;
 }

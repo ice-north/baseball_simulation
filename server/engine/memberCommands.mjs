@@ -12,10 +12,11 @@ import {
   playExhibition,
   dropChallengesOf,
 } from '../exhibition.mjs';
-import { requireOnline, CONVERT_POSITIONS } from '../../src/online/shared.js';
+import { requireOnline, CONVERT_POSITIONS, stoveStepKind } from '../../src/online/shared.js';
 import { clearTeamSplitName, clearTeamLogo } from '../../src/online/membership.js';
-import { effectiveStaffModes, setStaffModes, staffCommand } from '../coachEngine.mjs';
-import { resolveSettledPhase, anyoneWaited } from './phases.mjs';
+import { effectiveStaffModes, setStaffModes, staffCommand, phaseDelegated } from '../coachEngine.mjs';
+import { resolveSettledPhase, anyoneWaited, refreshCpuLists } from './phases.mjs';
+import { confirmStoveContract } from './stove.mjs';
 import { refreshTeamPlan } from './roster.mjs';
 import { loadLeagueWorld, seeded, memberTeam } from './shared.mjs';
 
@@ -74,6 +75,16 @@ export function releaseMember(league, adminId, targetUserId, now) {
     TEAMS_DATA,
     league.members.map((m) => m.teamName),
   );
+  // ⚠ **ストーブリーグで契約更改を確定する前に CPU に戻された球団は、その場で CPU として契約更改を済ませる**
+  //    （標準案。解雇した選手はくじで受験者に加わる）。CPU 球団の契約更改は開いた時にしか行わないので、
+  //    ここで済ませないとその球団だけその年の契約更改が抜けた（監査26）。控えてあった下書きは使わない
+  if (league.phase?.stove) {
+    delete league.phase.contractDrafts?.[targetUserId];
+    if (stoveStepKind(league.phase, member.teamName) === 'contract')
+      confirmStoveContract(league, { teamName: member.teamName }, null, now);
+    // CPU になった球団の狙い（見込み）を足し、加わった受験者で作り直す
+    refreshCpuLists(league);
+  }
   refreshTeamPlan(league, member.teamName, { force: true });
   resolveSettledPhase(league, now);
   league.game = captureWorld();
@@ -129,7 +140,7 @@ export function setTeamFace(league, userId, payload) {
 }
 
 /**
- * 人の球団の任せ方を変える（`staffModes` 命令）。手続きを進めたら true を返す。
+ * 人の球団の任せ方を変える（`staffModes` 命令）。手続きが動いたら（閉じた・契約更改が済んだ）true を返す。
  * ⚠ スタメン・投手起用を**いま任せた**ときは、その場で指導者の編成に作り直す
  *    （次の手続きや年度更新まで人の編成のまま、にならないように）。世界を読むのはそのときだけ
  * ⚠ **手続きを待っていた最後の1人が任せたら、その場で手続きを進める**（`waitsFor`）。
@@ -146,13 +157,32 @@ export function updateStaffModes(league, userId, modes, now) {
   const rebuild = ['lineup', 'pitching'].some(
     (area) => after[area] === 'delegate' && before[area] !== 'delegate',
   );
+  // ⚠ **ストーブリーグの契約更改の段で「解雇」を任せたら、その場で指導者の案で契約更改を済ませる**（監査26）。
+  //    開く前に任せていた人は開いた時に済んでいる（`openPhase`）。開いた後に任せた人だけ締め切りまで済まず、
+  //    トライアウトのリストも出せなかった（「先に契約更改を確定してください」）。控えてあった下書きは使わない
+  //    （任せた手続きは指導者の案で決める）。おるすばんで任せた扱いになっただけの人はここでは済ませない
+  const contractNow =
+    league.status === 'waiting' &&
+    !!league.phase?.stove &&
+    stoveStepKind(league.phase, member.teamName) === 'contract' &&
+    phaseDelegated(league, { ...member, away: false });
+  if (contractNow) {
+    loadLeagueWorld(league);
+    delete league.phase.contractDrafts?.[userId];
+    confirmStoveContract(league, member, null, now);
+    refreshCpuLists(league);
+  }
+  // ⚠ 契約更改を済ませた後の段（トライアウト）で数える
   const settle = waited && !anyoneWaited(league);
-  if (!rebuild && !settle) return false;
-  loadLeagueWorld(league);
+  if (!rebuild && !settle && !contractNow) return false;
+  // ⚠ 世界を読むのは1回だけ（読み直すと、上で済ませた契約更改が保存の前の名簿に巻き戻る）
+  if (!contractNow) loadLeagueWorld(league);
   if (rebuild) refreshTeamPlan(league, member.teamName);
-  if (settle) resolveSettledPhase(league, now);
+  // ⚠ **実際に手続きが動いたかを返す**（`staffModes` 命令が記録の索引を作り直すかを決める）。ストーブリーグは
+  //    待つ人が居なくなっても締め切りまで閉じない（`resolveSettledPhase` が false）ので、決め打ちで true にしない
+  const resolved = settle ? resolveSettledPhase(league, now) : false;
   league.game = captureWorld();
-  return settle;
+  return resolved || contractNow;
 }
 
 /**
