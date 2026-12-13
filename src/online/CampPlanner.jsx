@@ -9,6 +9,7 @@ import {
   describeMood,
   resolveTraining,
   playerPolicy,
+  policyForMenu,
 } from '../season/trainingPolicy.js';
 import { POS, POS_FULL } from './api.js';
 import { getPitchTypeName, FORM_SHORT, BATS_SHORT } from '../utils/constants.js';
@@ -843,6 +844,12 @@ export default function CampPlanner({
   };
   const mainOf = (p) => clampMenu(main[p.id] || trainingOf(p).main, p);
   const subOf = (p) => clampSub(sub[p.id] || trainingOf(p).sub, p);
+  // ⚠ やる気は**実際に選んだメイン練習**で見る（方針を希望どおりにしてから個別に替えても
+  //    意欲的のままになる抜けを塞ぐ。サーバーの `runCampRound` も同じ見方）
+  const moodPolicyOf = (p) => {
+    const own = policyOf(p);
+    return policyForMenu(p, mainOf(p), own.direction, own.phase);
+  };
   // ⚠ 方針を変えたら**割り当ても引き直す**。方針はやる気にも効くので、
   //    方針だけ変わって練習が前のままだと噛み合いが読めない
   //    ⚠ 1人ずつの上書きも消す（決め方を選び直したら、全員その決め方に従う）
@@ -1048,7 +1055,7 @@ export default function CampPlanner({
         <CampPolicyGuide
           policy={policy}
           roster={roster}
-          policyOf={policyOf}
+          policyOf={moodPolicyOf}
           note={
             (policy.mode || 'team') === 'team'
               ? `${DIRECTIONS[policy.direction]?.description}／${PHASES[policy.phase]?.description}`
@@ -1142,7 +1149,7 @@ export default function CampPlanner({
                     main={mainOf(p)}
                     sub={subOf(p)}
                     busy={busy || finished}
-                    policy={policyOf(p)}
+                    policy={moodPolicyOf(p)}
                     onFitWish={fitWish}
                     gains={camp?.last?.gains?.[p.id]}
                     events={camp?.last?.events?.[p.id]}
