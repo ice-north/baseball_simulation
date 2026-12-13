@@ -27,6 +27,8 @@ import {
   migrationState,
   migrateLeague,
   isCurrent,
+  eachSavedPlayer,
+  SAVED_PLAYER_PLACES,
 } from '../../src/online/leagueMigration.js';
 
 // --- 手順表そのもの --------------------------------------------------
@@ -168,6 +170,40 @@ assert.ok(
   assert.equal(JSON.stringify(at30), before, '2度目に当てたら変わった');
   step.apply({});
   step.apply({ phase: { kind: 'camp' }, game: {} });
+}
+
+// --- 選手に項目を足す段の道具（`eachSavedPlayer`）が、選手の居る場所を全部回るか（監査26 の整理） ----------
+// ⚠ 版25〜27の段は場所を手で並べていて2回漏らした。場所ごとに1人ずつ置いて、1回ずつ渡ることを見る
+{
+  const league = {
+    game: {
+      teams: { A: { players: [{ id: 'team-a' }] }, B: { players: [{ id: 'team-b' }] }, C: null },
+      released: [{ id: 'released' }],
+      pools: {
+        university: { 1: [{ player: { id: 'pool-univ' } }, {}], broken: 'x' },
+        highSchool: { players: [{ id: 'pool-high' }, null] },
+      },
+    },
+    packs: [{ players: [{ id: 'pack' }] }, null],
+    phase: { candidates: [{ id: 'candidate' }] },
+  };
+  const seen = [];
+  eachSavedPlayer(league, (p, place) => seen.push(`${place}:${p.id}`));
+  assert.deepEqual(
+    seen,
+    ['teams:team-a', 'teams:team-b', 'released:released', 'pools:pool-univ', 'pools:pool-high', 'packs:pack', 'candidates:candidate'],
+    '選手の居る場所を回りきっていない',
+  );
+  assert.deepEqual(
+    [...new Set(seen.map((s) => s.split(':')[0]))],
+    SAVED_PLAYER_PLACES,
+    '回った場所が `SAVED_PLAYER_PLACES` と合わない',
+  );
+  // 場所を絞れる・何も無い保存でも落ちない
+  const some = [];
+  eachSavedPlayer(league, (p) => some.push(p.id), ['candidates', 'released']);
+  assert.deepEqual(some, ['released', 'candidate']);
+  eachSavedPlayer({}, () => assert.fail('何も無い保存で呼ばれた'));
 }
 
 // --- 7→8（セットの作り方を型ごとに変えた）が、待っている人のセットを変えないか ---
