@@ -256,9 +256,33 @@ export const TYPE_TRAITS = {
 
 const traitsOf = (type) => TYPE_TRAITS[type] || {};
 
-/** C型の打ち分けの癖（+1 引っ張り / −1 流し）。名前と id から決まる（引っ張り7割） */
+const isSide = (v) => v === 1 || v === -1;
+/** 名前と id から決まる癖（引っ張り7割） */
+const cSideByHash = (player) => (playerHash('cSide', player) % 100 < 70 ? 1 : -1);
+
+/**
+ * C型の打ち分けの癖（+1 引っ張り / −1 流し）。選手が覚えていればそれ（`batting.cSide`）、無ければ名前と id から決まる。
+ * ⚠ 前は毎回 id と名前から求めるだけだったので、試合をした後に id を振り直すと癖が引き直されて、引っ張り型が
+ *    流し型に変わることがあった（監査26）。**id を振り直す所は、その前に `pinCSide` で覚えさせる**
+ *    （いまは一人用のトレード `TradeScreen.jsx`）。覚えていない選手は今までどおり id と名前から決まる
+ *    （足すだけの項目。保存の版は上げない。オンラインのビューは `batting` をそのまま載せるので、画面も同じ値を読む）。
+ * ⚠ 生まれたとき（`assignBatterType`）に覚えさせないこと。世界を作るとき、企業・独立の選手は生まれた後に id を
+ *    付け直すので、生まれたときの id で覚えるとC型の約17%（種 20261123 で 4743人のうち 822人）の癖が今と入れ替わり、
+ *    固定の種の結果（`check:replay`）がオンラインで変わる。覚えさせるのは「試合をした後の振り直し」の前だけ
+ */
 export function cSideOf(player) {
-  return playerHash('cSide', player) % 100 < 70 ? 1 : -1;
+  const own = player?.batting?.cSide;
+  return isSide(own) ? own : cSideByHash(player);
+}
+
+/**
+ * いまの癖を選手に覚えさせる（`batting.cSide`。持っていれば触らない）。**id や名前を変える前に呼ぶ**。
+ * @returns 覚えさせたら true
+ */
+export function pinCSide(player) {
+  if (!player?.batting || isSide(player.batting.cSide)) return false;
+  player.batting.cSide = cSideByHash(player);
+  return true;
 }
 
 /**
