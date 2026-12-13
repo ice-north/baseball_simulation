@@ -82,6 +82,7 @@ on:
       # 注にファイル名だけで書いてある写し元（app-paths-check が拾えるようになった。監査26）
       - 'src/online/GameHistory.jsx'
       - 'src/online/LeaguePanels.jsx'
+      - 'src/online/phaseTexts.js'
       - 'src/online/OnlineApp.jsx'
       - 'src/online/StrategyStats.jsx'
       - 'src/online/PlayerYears.jsx'
@@ -160,6 +161,7 @@ on:
       # 注にファイル名だけで書いてある写し元（app-paths-check が拾えるようになった。監査26）
       - 'src/online/GameHistory.jsx'
       - 'src/online/LeaguePanels.jsx'
+      - 'src/online/phaseTexts.js'
       - 'src/online/OnlineApp.jsx'
       - 'src/online/StrategyStats.jsx'
       - 'src/online/PlayerYears.jsx'

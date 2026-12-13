@@ -39,6 +39,7 @@ import AgeOutlook from './AgeOutlook.jsx';
 import { fillsAutomatically, plannedPicks, signTotal } from './tryoutPlan.js';
 import PackSelect, { TeamIdentity } from './PackSelect.jsx';
 import { packWaiting, phaseStatusLabel } from './notices.js';
+import { phaseTexts, STOVE_STEPS } from './phaseTexts.js';
 import { ReadContext } from './useRead.js';
 import CampPlanner from './CampPlanner.jsx';
 import ContractPlanner, { staffMoveLines } from './ContractPlanner.jsx';
@@ -850,16 +851,12 @@ function MobilePlanContents({ phase, plan, view }) {
  * ストーブリーグ（契約更改とトライアウトを1つに。土 0:00〜24:00）の手順の帯。いまの段を明るく出す
  * （いしだ 2026-12-12「画面を見やすく」案1）
  * ⚠ **締め切りの日時は PC では出さない**（`showDeadline` はスマホだけ）。PC は1年の流れの帯（`SeasonFlow`）と
- *    ページの見出しの下に出ていて、ここにも書くと同じ日時が1画面に3回並んだ（監査26。下の `rulesText` の注意と同じ）
+ *    ページの見出しの下に出ていて、ここにも書くと同じ日時が1画面に3回並んだ（監査26。`phaseTexts.js` の頭の注意と同じ）
  */
 function StoveSteps({ phase, showDeadline = false }) {
-  const steps = [
-    ['contract', '① 契約更改（確定すると取り消せません）'],
-    ['tryout', '② トライアウト（締め切りまで何度でも出し直せます）'],
-  ];
   return (
     <ol className="online-stove-steps" aria-label="ストーブリーグの手順">
-      {steps.map(([kind, label]) => (
+      {STOVE_STEPS.map(([kind, label]) => (
         <li key={kind} aria-current={phase.kind === kind ? 'step' : undefined}>
           {label}
         </li>
@@ -1060,29 +1057,13 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
         throw error;
       }
     });
-  // ⚠ **キャンプは文面が別**。提出して待つものではなく、その場で1クールずつ
-  //    実行する。「下書き」「決定」の言い方をすると、何を押せば進むのか
-  //    分からなくなる
-  // ⚠ **締め切りの日時はここに書かない**。1年の流れの帯（`SeasonFlow`）が「いまは○○
-  //    （締め切り …）」と出し、PCはページの見出しの下・キャンプは `CampPlanner` の見出しの
-  //    横にも出している。ここにも書くと同じ日時が1画面に3回並んでいた。ここは決まりだけ
-  // ⚠ 解雇された選手が受験者に加わるのは**一部**（33歳未満で、65%のくじ。`server/engine/stove.mjs`）。「加わります」と
-  //    言い切らない（監査26）。ストーブリーグの文はアプリの `rulesText`（ProceduresScreen.kt）と同じにする
-  const rulesText = phase.stove
-    ? phase.oneShot
-      ? '契約更改とトライアウトは1つの手続きです（土 0:00〜24:00）。契約更改を確定するとすぐトライアウトへ進みます。確定した契約更改は取り消せません（解雇した選手の一部は、ほかの球団のトライアウトの受験者に加わります）。確定しなければ締め切りで保存した下書き（無ければ標準案）になります。'
-      : 'トライアウトのリストは締め切り（土 24:00）まで何度でも出し直せます。出すたびにその内容が使われます。ほかの球団が契約更改で解雇した選手の一部が、受験者に随時加わります（「新」の札）。全員が出し終えても締め切りまでは閉じません。'
-    : phase.kind === 'camp'
-      ? phase.deadline
-        ? '全員が4クール終えた時点で次へ進みます（指導者に任せた球団は待ちません）。締め切りまでに終わらなかったぶんは、最後に指示した内容で自動で行われます。'
-        : '全員が4クール終えると次へ進みます（指導者に任せた球団は待ちません）。'
-      : phase.deadline
-    ? mobile
-      ? '全員が決定するか、締め切りで進みます。'
-      : '全員が決定した時点で処理します（指導者に任せた球団は待ちません）。締め切りを過ぎると、未決定の球団は保存した下書き（無ければ標準案）で進みます。ほかに検討中の球団がいる間は、決定後も出し直せます。'
-    : mobile
-      ? '全員が決定すると進みます。'
-      : '全員が決定した時点で処理します（指導者に任せた球団は待ちません）。この手続きに締め切りはありません。ほかに検討中の球団がいる間は、決定後も出し直せます。';
+  // 決まり・見出しの下・確認・ボタンの名前は、手続きの形ごとに `phaseTexts.js` が決める
+  // （ストーブリーグの契約更改の段／トライアウトの段／それ以外。アプリの `rulesText` の写し元もそこ）
+  const texts = phaseTexts(phase, {
+    mobile,
+    othersReady: view.members.every((m) => m.teamName === view.teamName || m.ready || m.cpu),
+  });
+  const rulesText = texts.rules;
   // 標準案を出した指導者（「山田監督の案です」）と、キャンプでの指導者の入れ替え。
   // ⚠ 文はサーバーが作る（`projection.mjs` の `phasePlanBy`）
   // ⚠ **キャンプのぶんは出さない**。キャンプはPCではホームに出していて
@@ -1282,11 +1263,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
         sub={
           phase.stove
             ? `${phase.deadline ? `締め切り ${formatDeadline(phase.deadline)} · ` : ''}` +
-              (phase.oneShot
-                ? '契約更改を確定するとトライアウトへ進みます'
-                : phase.submission
-                  ? 'リストを出しました（締め切りまで出し直せます）'
-                  : 'まだリストを出していません') +
+              texts.stoveStatus +
               (dirty ? ' · 保存していない変更があります' : '')
             : `${phase.deadline ? `締め切り ${formatDeadline(phase.deadline)} · ` : ''}決定済み ${readyCount}/${view.members.length}球団` +
               (dirty ? ' · 保存していない変更があります' : phase.submission?.ready ? ' · あなたは決定済みです' : '')
@@ -1448,17 +1425,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
                 role="group"
                 aria-label="決定の確認"
               >
-                <p>
-                  {phase.stove
-                    ? phase.oneShot
-                      ? '確定するとその場で契約更改が済み、取り消せません。すぐトライアウトへ進みます。'
-                      : 'このリストを出します。締め切りまで何度でも出し直せます。'
-                    : view.members.every(
-                          (m) => m.teamName === view.teamName || m.ready || m.cpu,
-                        )
-                      ? 'ほかの球団は決定済みです。決定するとすぐに処理され、取り消せません。'
-                      : '全員が決定した時点で処理され、そのあとは取り消せません。'}
-                </p>
+                <p>{texts.confirm}</p>
                 <button
                   className="online-primary"
                   disabled={busy}
@@ -1467,7 +1434,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
                     submit(true);
                   }}
                 >
-                  {phase.stove ? (phase.oneShot ? '確定する' : 'リストを出す') : '決定する'}
+                  {texts.confirmButton}
                 </button>
                 <button disabled={busy} onClick={() => setConfirming(false)}>
                   戻る
@@ -1489,12 +1456,12 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
                     setConfirming(true);
                   }}
                 >
-                  {phase.stove ? (phase.oneShot ? '確定する（取り消せません）' : 'このリストを出す') : 'この内容で決定'}
+                  {texts.submitButton}
                 </button>
                 {/* ⚠ **PC・アプリと同じ2つ目のボタン**（決定前は「下書きを保存」）。編集できるのに
                     保存の手段が決定しか無いと、決めかねたまま離れた編集は締め切りで標準案に戻る */}
                 {/* ⚠ ストーブリーグのトライアウトは出すたびに有効（下書き・決定の取り消しは無い） */}
-                {(phase.submission?.ready || mobileEditLabel) && !(phase.stove && !phase.oneShot) && (
+                {(phase.submission?.ready || mobileEditLabel) && texts.keepsDraft && (
                   <button disabled={busy} onClick={() => submit(false)}>
                     {phase.submission?.ready ? '決定を取り消す' : '下書きを保存'}
                   </button>

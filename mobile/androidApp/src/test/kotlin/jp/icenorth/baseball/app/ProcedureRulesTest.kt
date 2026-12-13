@@ -4,7 +4,7 @@ import jp.icenorth.baseball.app.ui.rulesText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 手続きの決まりの文（Web 版 LeaguePanels.jsx の rulesText のスマホの文と同じ） */
+/** 手続きの決まりの文（Web 版 phaseTexts.js の決まりの文 `rules` のスマホの文と同じ） */
 class ProcedureRulesTest {
     private val deadline = "2026-11-11T15:00:00Z"
 
@@ -16,7 +16,7 @@ class ProcedureRulesTest {
     }
 
     @Test fun stoveLeagueTellsItsOwnRules() {
-        // ストーブリーグ（監査26）: 前の流れの文（全員が決定するか、締め切りで進みます）を出さない。Web の rulesText と同じ文
+        // ストーブリーグ（監査26）: 前の流れの文（全員が決定するか、締め切りで進みます）を出さない。Web 版 phaseTexts.js の `rules` と同じ文
         val contract = rulesText("contract", deadline, showDate = false, stove = true, oneShot = true)
         assertEquals(
             "契約更改とトライアウトは1つの手続きです（土 0:00〜24:00）。契約更改を確定するとすぐトライアウトへ進みます。確定した契約更改は取り消せません（解雇した選手の一部は、ほかの球団のトライアウトの受験者に加わります）。確定しなければ締め切りで保存した下書き（無ければ標準案）になります。",

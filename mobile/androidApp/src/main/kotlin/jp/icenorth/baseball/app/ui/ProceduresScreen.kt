@@ -344,7 +344,7 @@ fun ProcedureNotice(procedure: PendingProcedure, onOpen: () -> Unit, modifier: M
 }
 
 /**
- * 手続きの決まり（Web 版の rulesText のスマホの文と同じ）。
+ * 手続きの決まり（Web 版 phaseTexts.js の決まりの文 `rules` のスマホの文と同じ）。
  * ⚠ 以前は PC 向けの長い文をそのまま出していた。長い文は見出しの ⓘ（[rulesDetail]）へ回す。
  * ⚠ 締め切りの日時は上の「1年の流れ」の帯（いまは○○（締め切り …））に出ているので繰り返さない。
  *    帯に締め切りが出ないとき（[showDate]）だけ日時を書く
@@ -353,7 +353,7 @@ internal fun rulesText(kind: String?, deadline: String?, showDate: Boolean, stov
     val due = formatDeadline(deadline)
     val shown = due?.takeIf { showDate }
     return when {
-        // ストーブリーグ（契約更改とトライアウトを1つに）。Web の rulesText のストーブリーグの文と同じ（PC・スマホ共通）。
+        // ストーブリーグ（契約更改とトライアウトを1つに）。Web 版 phaseTexts.js のストーブリーグの文と同じ（PC・スマホ共通）。
         // ⚠ 「全員が決定するか、締め切りで進みます」は当たらない（契約更改は確定でその場で済み、トライアウトは締め切りまで閉じない）
         stove && oneShot -> "契約更改とトライアウトは1つの手続きです（土 0:00〜24:00）。契約更改を確定するとすぐトライアウトへ進みます。確定した契約更改は取り消せません（解雇した選手の一部は、ほかの球団のトライアウトの受験者に加わります）。確定しなければ締め切りで保存した下書き（無ければ標準案）になります。"
         stove -> "トライアウトのリストは締め切り（土 24:00）まで何度でも出し直せます。出すたびにその内容が使われます。ほかの球団が契約更改で解雇した選手の一部が、受験者に随時加わります（「新」の札）。全員が出し終えても締め切りまでは閉じません。"
@@ -364,7 +364,7 @@ internal fun rulesText(kind: String?, deadline: String?, showDate: Boolean, stov
     }
 }
 
-/** 手続きの決まりの詳しい文（Web 版の PC の rulesText と同じ。日時は除く）。ストーブリーグでは出さない（[rulesText] が全部） */
+/** 手続きの決まりの詳しい文（Web 版 phaseTexts.js の PC の決まりの文と同じ。日時は除く）。ストーブリーグでは出さない（[rulesText] が全部） */
 private fun rulesDetail(deadline: String?): String =
     if (formatDeadline(deadline) != null) "全員が決定した時点で処理します（指導者に任せた球団は待ちません）。締め切りを過ぎると、未決定の球団は保存した下書き（無ければ標準案）で進みます。ほかに検討中の球団がいる間は、決定後も出し直せます。"
     else "全員が決定した時点で処理します（指導者に任せた球団は待ちません）。この手続きに締め切りはありません。ほかに検討中の球団がいる間は、決定後も出し直せます。"
