@@ -111,7 +111,12 @@ const COMMAND_MESSAGES = {
   reset: 'すべて消しました。リーグを作り直してください',
   // 手続きの提出。決定・下書き・決定の取り消しで文を変える
   submit: (payload, before) =>
-    payload?.ready
+    // ストーブリーグ（契約更改とトライアウトを1つに）の契約更改の確定・トライアウトのリスト
+    payload?.ready && before?.phase?.stove
+      ? before.phase.oneShot
+        ? '契約更改を確定しました。トライアウトのリストを出してください（締め切りまで何度でも出し直せます）'
+        : 'トライアウトのリストを出しました（締め切りまで何度でも出し直せます）'
+      : payload?.ready
       ? '決定しました'
       : before?.phase?.submission?.ready
         ? '決定を取り消しました（下書きとして残っています）'

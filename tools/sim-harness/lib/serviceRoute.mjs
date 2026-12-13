@@ -26,7 +26,7 @@ export const AUTH_KEY = 'baseball-online-auth-v1';
  * 作り方は online-tryout-plan-check と同じ: セットを選んで名簿を作り、
  * 区分ごとに残す人数を決めて戦力外を出し（空き8人）、トライアウトを開く。
  */
-export async function tryoutService() {
+export async function tryoutService({ stove = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'online-tryout-ui-'));
   const store = createTestStore(join(dir, 'league.json'));
   const clock = () => '2026-10-26T15:00:00.000Z';
@@ -67,7 +67,9 @@ export async function tryoutService() {
         return true;
       });
     }
-    openPhase(l, 'tryout', '2026-11-10T15:00:00.000Z');
+    // ストーブリーグ（契約更改とトライアウトを1つに）は土曜0時（JST）に開く。人の球団は契約更改の段から
+    if (stove) openPhase(l, 'tryout', '2026-11-06T15:00:00.000Z', { stove: true });
+    else openPhase(l, 'tryout', '2026-11-10T15:00:00.000Z');
     l.game = captureWorld();
     return { value: null };
   });

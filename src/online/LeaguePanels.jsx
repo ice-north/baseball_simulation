@@ -1325,6 +1325,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
               0人の年（3割）も「指名なし」と出す（`whenEmpty`） */}
           {phase.kind === 'contract' && <ProDraftResult view={view} whenEmpty />}
           <section className="online-card online-phase-rules">
+            {phase.stove && <StoveSteps phase={phase} />}
             <p>{rulesText}</p>
             {staffNote}
             {readyList}
@@ -1355,6 +1356,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
             いまは1〜12人で、締め切りが来れば未提出でも先へ進む */}
         {/* ⚠ 「決定後も出し直せる」のは**ほかに検討中の人がいる間だけ**。
             最後の1人が決定した瞬間に処理されるので、無条件には書かない */}
+        {phase.stove && <StoveSteps phase={phase} />}
         <p>{rulesText}</p>
         {staffNote}
         {readyList}

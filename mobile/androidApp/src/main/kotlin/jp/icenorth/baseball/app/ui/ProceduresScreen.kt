@@ -598,7 +598,17 @@ private fun PhasePanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, 
                 dirty = editing.dirty,
                 stove = stove,
                 oneShot = oneShot,
-                onDecide = { submit(model, phaseId, plan, true, editing.base) },
+                onDecide = {
+                    submit(
+                        model, phaseId, plan, true, editing.base,
+                        // ストーブリーグの契約更改の確定・トライアウトのリスト（Web の COMMAND_MESSAGES と同じ文）
+                        done = when {
+                            stove && oneShot -> "契約更改を確定しました。トライアウトのリストを出してください（締め切りまで何度でも出し直せます）"
+                            stove -> "トライアウトのリストを出しました（締め切りまで何度でも出し直せます）"
+                            else -> null
+                        },
+                    )
+                },
                 onSave = { submit(model, phaseId, plan, false, editing.base) },
                 // 保存済みの提出に戻す（無ければ null にして標準案を読み直す）
                 onDiscard = { model.phaseDraft = savedPhaseDraft(raw, phaseId) },

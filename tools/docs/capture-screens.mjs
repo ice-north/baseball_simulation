@@ -16,6 +16,7 @@
 //   online-pc      オンラインの PC。シーズン中のリーグ（参加者1人・`days` 日進めた）を開く
 //   online-sp      オンラインのスマホ幅（390x844）。同じリーグ
 //   online-tryout  オンラインの PC。年末のトライアウトが開いているリーグ
+//   online-stove   オンラインの PC。ストーブリーグ（契約更改とトライアウトを1つに）が開いているリーグ
 //   solo           一人用（dist/index.html を vite preview で配る）のタイトル画面
 //   リーグはサーバーを立てずに検査の道具（tools/sim-harness/lib/serviceRoute.mjs）で作る。
 //   乱数は種で固定する（Node 側も画面側も）ので、同じコードなら同じ絵になる。
@@ -88,7 +89,7 @@ const BASE = 'http://localhost:3000';
 //    （前の行の操作が次の絵に写らないように）。
 const fixtures = new Map();
 async function fixtureFor(st) {
-  const key = st.kind === 'online-tryout' ? 'tryout' : `season:${st.days}`; // PC とスマホ幅は同じリーグ
+  const key = st.kind === 'online-tryout' ? 'tryout' : st.kind === 'online-stove' ? 'stove' : `season:${st.days}`; // PC とスマホ幅は同じリーグ
   const hit = fixtures.get(key);
   // どの行から撮っても同じになるように、使い回すときも種を入れ直す（ビューを作るときの抽選も同じにする）
   Math.random = createSeededRandom(SEED);
@@ -96,7 +97,12 @@ async function fixtureFor(st) {
     const revision = (await hit.fixture.store.read()).league?.revision;
     if (revision === hit.revision) return hit.fixture;
   }
-  const fixture = st.kind === 'online-tryout' ? await tryoutService() : await seasonService({ days: st.days });
+  const fixture =
+    st.kind === 'online-tryout'
+      ? await tryoutService()
+      : st.kind === 'online-stove'
+        ? await tryoutService({ stove: true })
+        : await seasonService({ days: st.days });
   fixtures.set(key, { fixture, revision: (await fixture.store.read()).league?.revision });
   return fixture;
 }
