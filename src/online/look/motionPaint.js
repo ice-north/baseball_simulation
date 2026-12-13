@@ -127,7 +127,11 @@ export function makeStage({ scene, before, home, away, names, numbers = null, ho
   // きわどい判定で一瞬止める（流す時計だけ長くなる）
   const closeCall = closeCallOf(motion, scene);
   const freeze = closeCall ? { at: lead + closeCall.t, hold: FREEZE_HOLD, call: closeCall } : null;
-  return { scene, motion, camera: cameraTrack(motion), relief, foul, lead, length: lead + motion.duration + (freeze ? freeze.hold : 0), freeze, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, confetti, seed: Math.floor(r() * 1e6) };
+  const stage = { scene, motion, camera: cameraTrack(motion), relief, foul, lead, length: lead + motion.duration + (freeze ? freeze.hold : 0), freeze, kits, off, def, home, away, names: names || { home: '', away: '' }, numbers, offenseHome, fireworks, confetti, seed: Math.floor(r() * 1e6) };
+  // 継投の場面・切れるファウルを描くときの場面: 動きとカメラだけ差し替え、花火・紙吹雪は出さない。
+  // ここで1度だけ作る（`paintFrame` が毎コマ作っていた）。⚠ `stage` の写しなので、`stage` に項目を足すならこの上で
+  const partStage = (part) => (part ? { ...stage, motion: part.motion, camera: part.camera, fireworks: [], confetti: [] } : null);
+  return { ...stage, reliefStage: partStage(relief), foulStage: partStage(foul) };
 }
 
 /** 動かないカメラ（頭の引いた所のまま。継投の場面） */
@@ -784,8 +788,8 @@ function paintReplayBadge(ctx, reason, t) {
 export function paintFrame(ctx, stage, stadium, t, width, { replay = null, still = false, frozen = null } = {}) {
   // 切れるファウルを流している間は、その動きで描く（ファウルの後は決着の動きの頭から）
   // 継投の場面（あれば頭に）→ 切れるファウル（あれば）→ 決着の動き
-  if (stage.relief && !replay && t < stage.relief.length) return paintMotion(ctx, { ...stage, motion: stage.relief.motion, camera: stage.relief.camera, fireworks: [], confetti: [] }, stadium, t, width, {});
-  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, { ...stage, motion: stage.foul.motion, camera: stage.foul.camera, fireworks: [], confetti: [] }, stadium, t - (stage.foul.from || 0), width, {});
+  if (stage.relief && !replay && t < stage.relief.length) return paintMotion(ctx, stage.reliefStage, stadium, t, width, {});
+  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, stage.foulStage, stadium, t - (stage.foul.from || 0), width, {});
   return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay, still, frozen: replay ? null : frozen });
 }
 
