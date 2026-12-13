@@ -170,6 +170,27 @@ export default function FieldDiagram({
           strokeWidth="1.2"
           opacity="0.3"
         />
+        {/* 守備範囲: 守備ランクの色の半透明の円（広いほど大きい）。選手の丸の下に敷く */}
+        {Object.entries(COORDS).map(([pos, { x, y }]) => {
+          const { player } = at[pos] || {};
+          if (!player) return null;
+          const range = defenseRange(player, pos);
+          const g = gradeOf(range);
+          return (
+            <circle
+              key={`range-${pos}`}
+              cx={x}
+              cy={y}
+              r={22 + Math.max(0, Math.min(1, range)) * 56}
+              fill={g.color}
+              fillOpacity="0.22"
+              stroke={g.color}
+              strokeOpacity="0.55"
+              strokeWidth="1.5"
+              pointerEvents="none"
+            />
+          );
+        })}
         {Object.entries(COORDS).map(([pos, { x, y }]) => {
           const { player, index } = at[pos] || {};
           // 投手は動かせない。見るだけの図（`onPick` 無し）は全部押せない
@@ -331,8 +352,8 @@ export default function FieldDiagram({
           : selected !== null
             ? '入れ替える守備位置を押してください（図でも表でも）'
             : onPick
-              ? '守備位置を押すと選べます。数字は今の位置の守備適性、丸の色も適性です。'
-              : '数字は今の位置の守備適性、丸の色も適性です。'}
+              ? '守備位置を押すと選べます。数字は今の位置の守備適性、丸の枠の色も適性です。半透明の大きな円は守備範囲（広いほど大きい）です。'
+              : '数字は今の位置の守備適性、丸の枠の色も適性です。半透明の大きな円は守備範囲（広いほど大きい）です。'}
       </p>
     </aside>
   );
