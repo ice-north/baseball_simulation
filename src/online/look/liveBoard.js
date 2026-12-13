@@ -37,7 +37,10 @@ const fitBases = (occ, mask) => [null, ...[1, 2, 3].map((b) => (mask & (1 << (b 
 
 /**
  * 場面ごとの情報欄の中身。
- * @returns `[{ change, before, after }]`（`before` は打席の前、`after` はその場面の後）。
+ * @returns `[{ change, changes, before, after }]`（`before` は打席の前、`after` はその場面の後）。
+ *   `changes` はその場面の頭の交代の全部（投手交代・代打の順。無ければ空）。`change` はその1つ目（無ければ null）で、
+ *   投手交代と代打が同じ打席に重なったら投手交代（⚠ `reliefOf`・`turningPoints.js`・継投の場面は `change` を読む。
+ *   監査26 より前は `change` だけで、重なった打席の代打が落ちていた）。
  *   `change` はその場面の頭の交代（`{ kind: 'pitcher', from, to }` 投手交代・`{ kind: 'pinch', to, sure }` 代打）か null。
  *   代打の `sure` は、試合の記録の代打の印（`batter.pinch`。2026-12-13 から）で分かった本物の代打か。印の無い古い試合は
  *   打順の巡りからの見立て（守備固め・代走で入った人の最初の打席も入る）で `sure: false`。
@@ -56,9 +59,9 @@ export function liveBoard(scenes) {
     const defense = scene.offense === 'home' ? 'away' : 'home';
     // 投手交代: 同じ守る側の前の場面と投手が違う（試合の頭の先発は交代にしない）
     const pk0 = pitcherKey(scene);
-    let change = null;
+    const changes = [];
     if (pk0 && lastPitcher[defense] && lastPitcher[defense].key !== pk0)
-      change = { kind: 'pitcher', from: lastPitcher[defense].pitcher, to: scene.pitcher };
+      changes.push({ kind: 'pitcher', from: lastPitcher[defense].pitcher, to: scene.pitcher });
     if (pk0) lastPitcher[defense] = { key: pk0, pitcher: scene.pitcher };
     // 代打: 試合の記録に代打の印があれば（`batter.pinch` が true・false）、印の付いた人の最初の打席だけ。
     // ⚠ 以前はどの試合も打順の巡りから見立てていて、守備固め・残った代走・投手と一緒に代わった野手の最初の打席も
@@ -75,7 +78,7 @@ export function liveBoard(scenes) {
       // ⚠ 見立てでは、代わった投手が打席に立つのは代打にしない（守備位置が投手の人は除く）
       const guessed = !!L.slots[slot] && L.slots[slot] !== id && scene.batter.position !== 'pitcher';
       if (!L.seen.has(id) && (known ? scene.batter.pinch === true : guessed))
-        change = change || { kind: 'pinch', to: scene.batter, sure: known };
+        changes.push({ kind: 'pinch', to: scene.batter, sure: known });
       L.slots[slot] = id;
       L.seen.add(id);
       L.turn += 1;
@@ -140,7 +143,8 @@ export function liveBoard(scenes) {
       batters.set(bk, b1);
     }
     return {
-      change,
+      change: changes[0] || null,
+      changes,
       before: { pitcher: p0, batter: b0, runners: runnersBefore },
       after: { pitcher: p1, batter: b1, runners: occ },
     };
@@ -316,13 +320,13 @@ export const ownChange = (game, scene, change, ownTeam) =>
 
 /**
  * 「見どころだけ」に足す采配の場面（代打・継投のあった打席）の番号。自球団の試合なら自球団の采配だけ、
- * ほかの試合なら両方の采配（先方 Issue #30 の C）。見立ての代打（古い試合）は足さない
+ * ほかの試合なら両方の采配（先方 Issue #30 の C）。見立ての代打（古い試合）は足さない。
+ * 投手交代と代打が重なった打席は、どちらかが当てはまれば足す（`changes`）
  */
 export function tacticIndexes(game, scenes, board, ownTeam = null) {
   const mine = ownTeam && (game?.home === ownTeam || game?.away === ownTeam);
   return scenes.flatMap((s, i) => {
-    const change = board[i]?.change;
-    const team = sureChange(change) ? changeTeamOf(game, s, change) : null;
-    return team && (!mine || team === ownTeam) ? [i] : [];
+    const teams = (board[i]?.changes || []).filter(sureChange).map((change) => changeTeamOf(game, s, change));
+    return teams.some((team) => team && (!mine || team === ownTeam)) ? [i] : [];
   });
 }

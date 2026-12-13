@@ -182,21 +182,25 @@ function MotionCard({ side, hideAt, speed, line, testid, children }) {
  * 打席の結果が出たら閉じる。打球が枠の側へ飛ぶときは打った時に消す（プレイを隠さない）。
  * 球団の色の細い線は `teamLook` の表から（色を新しく書かない）
  */
-// change: その打席の頭の交代（代打・継投）。mine: その交代が見ている人の球団の采配か
-function MotionCards({ game, scene, state, showPitcher, before, speed, change = null, mine = false }) {
+// changes: その打席の頭の交代（継投・代打。重なれば両方）。ownTeam: 見ている人の球団（その球団の采配に印）
+function MotionCards({ game, scene, state, showPitcher, before, speed, changes = [], ownTeam = null }) {
   // 継投の場面（あれば頭に流す）の後から数える
-  const lead = hasRelief(change) ? RELIEF_LENGTH : 0;
+  const lead = hasRelief(changes[0]) ? RELIEF_LENGTH : 0;
   // 打つ時（切れるファウルがあれば、その後の決着の打球）
   const contact = lead + (foulMotionOf(scene, before)?.duration || 0) + CONTACT;
   const until = (side) => (cardInTheWay(scene, side) ? Math.min(lead + CARD_SECONDS, contact) : lead + CARD_SECONDS);
   // 采配の印（先方 Issue #30 の C）。自球団の采配なら「あなたの采配」
-  const tactic = (kind) =>
-    change?.kind === kind ? (
+  const tactic = (kind) => {
+    const change = changes.find((c) => c.kind === kind);
+    if (!change) return null;
+    const mine = ownChange(game, scene, change, ownTeam);
+    return (
       <span className="online-motion-tactic" data-testid="motion-tactic" data-mine={mine || undefined}>
         {kind === 'pinch' ? '代打' : '継投'}
         {mine ? '（あなたの采配）' : ''}
       </span>
-    ) : null;
+    );
+  };
   const offenseTeam = scene.offense === 'home' ? game.home : game.away;
   const defenseTeam = scene.offense === 'home' ? game.away : game.home;
   const lineOf = (team) => teamLook(team)?.c1 || '#94a3b8';
@@ -498,8 +502,6 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
     setRested(-1);
   }
   const scene = scenes[now];
-  // いまの打席の頭の交代が、見ている人の球団の采配か
-  const mineChange = ownChange(game, scene, board[now]?.change, ownTeam);
   const beforeNow = scene ? basesBeforeOf(scenes, now) : 0;
   // 三振の結果が出たら、S を3つ目まで灯してから消す（動きで見るのときだけ）
   const [strikeFlash, setStrikeFlash] = useState(-1);
@@ -573,7 +575,11 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
           )}
         </span>
       </header>
-      {!revealed && <ChangeAlert change={board[now].change} mine={mineChange} />}
+      {/* 投手交代と代打が同じ打席に重なったら両方出す（監査26） */}
+      {!revealed &&
+        board[now].changes.map((change) => (
+          <ChangeAlert key={change.kind} change={change} mine={ownChange(game, scene, change, ownTeam)} />
+        ))}
       {clutch && (
         <div className="online-live-clutch" role="status" data-testid="live-clutch">
           <b>{clutch.head}</b>
@@ -607,8 +613,8 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
               showPitcher={pitcherCardDue(scenes, board, now)}
               before={before}
               speed={speed}
-              change={board[now].change}
-              mine={mineChange}
+              changes={board[now].changes}
+              ownTeam={ownTeam}
             />
           )}
           {!revealed && <InningBreak key={`brk:${now}:${replay}`} game={game} scenes={scenes} board={board} now={now} speed={speed} />}

@@ -882,7 +882,7 @@ let reliefs = 0;
 let tacticScenes = 0;
 let surePinch = 0;
 let guessedPinch = 0;
-let hiddenPinch = 0;
+let bothChanges = 0;
 for (const game of games) {
   const list = liveScenes(game);
   const board = liveBoard(list);
@@ -925,14 +925,26 @@ for (const game of games) {
   const own = game.home;
   const mineOnly = tacticIndexes(game, list, board, own);
   const all = tacticIndexes(game, list, board, null);
-  for (const i of mineOnly) assert.equal(changeTeamOf(game, list[i], board[i].change), own, '自球団の試合でほかの球団の采配が入る');
+  for (const i of mineOnly) assert.ok(board[i].changes.some((c) => changeTeamOf(game, list[i], c) === own), '自球団の試合でほかの球団の采配が入る');
   assert.ok(mineOnly.length <= all.length);
-  assert.equal(all.length, board.filter((b) => sureChange(b?.change)).length, 'ほかの試合で采配の場面が欠ける');
+  assert.equal(all.length, board.filter((b) => b.changes.some(sureChange)).length, 'ほかの試合で采配の場面が欠ける');
   for (const i of all) {
-    const c = board[i].change;
     const offense = list[i].offense === 'home' ? game.home : game.away;
-    assert.equal(changeTeamOf(game, list[i], c) === offense, c.kind === 'pinch', `采配の球団の向き: ${c.kind}`);
+    for (const c of board[i].changes) assert.equal(changeTeamOf(game, list[i], c) === offense, c.kind === 'pinch', `采配の球団の向き: ${c.kind}`);
   }
+  // 監査26: 投手交代と代打が同じ打席に重なったら両方持つ（`changes`）。`change` は前と同じ1つ目（投手交代が先）
+  board.forEach((b, i) => {
+    assert.equal(b.change, b.changes[0] || null);
+    assert.ok(b.changes.length <= 2 && new Set(b.changes.map((c) => c.kind)).size === b.changes.length);
+    if (b.changes.length < 2) return;
+    bothChanges += 1;
+    assert.deepEqual(b.changes.map((c) => c.kind), ['pitcher', 'pinch']);
+    // 守る側の継投と攻める側の代打: どちらの球団の試合として見ても「見どころだけ」に入り、印はそれぞれ自分の交代にだけ
+    for (const team of [game.home, game.away]) {
+      assert.ok(tacticIndexes(game, list, board, team).includes(i), '重なった打席が自球団の采配の場面に入らない');
+      assert.equal(b.changes.filter((c) => ownChange(game, list[i], c, team)).length, 1, '重なった打席の「あなたの采配」が1つでない');
+    }
+  });
   tacticScenes += all.length;
   assert.ok(highlightIndexes(list).every((i) => i < list.length));
   // 監査26: 代打の印は試合の記録の代打（`ph`）だけ。守備固め・代走で入った人の最初の打席に付けない
@@ -941,21 +953,12 @@ for (const game of games) {
   assert.ok(flagged.every((p) => p.ph === 1), '代打でない人に ph を書いている');
   assert.equal(flagged.length, game.ph);
   board.forEach((b, i) => {
-    if (b?.change?.kind !== 'pinch') return;
-    assert.equal(b.change.sure, true);
+    const pinch = b.changes.find((c) => c.kind === 'pinch');
+    if (!pinch) return;
+    assert.equal(pinch.sure, true);
     assert.equal(list[i].batter.pinch, true, '代打の記録の無い人に代打の印');
     surePinch += 1;
   });
-  // 投手交代と同じ打席の代打は、いまは投手交代の陰に隠れる（`change` は1つ）
-  {
-    const seen = new Set();
-    list.forEach((s, i) => {
-      if (!s.batter || s.code === '走' || s.code === '刺') return;
-      const k = `${s.offense}:${s.batter.id}`;
-      if (!seen.has(k) && s.batter.pinch && board[i].change?.kind === 'pitcher') hiddenPinch += 1;
-      seen.add(k);
-    });
-  }
   // 代打の記録の無い古い試合: 打順の巡りからの見立て（「代打」とは出す）。「あなたの采配」も付けず、見どころにも足さない
   const old = { ...game, ph: undefined, teams: Object.fromEntries(Object.entries(game.teams).map(([t, ps]) => [t, ps.map(({ ph: _ph, ...rest }) => rest)])) };
   const oldList = liveScenes(old);
@@ -963,21 +966,23 @@ for (const game of games) {
   const oldTactics = new Set(tacticIndexes(old, oldList, oldBoard, null));
   oldBoard.forEach((b, i) => {
     assert.equal(b.change?.kind === 'pitcher', board[i].change?.kind === 'pitcher', '代打の記録の有無で投手交代の見つけ方が変わる');
-    if (b?.change?.kind !== 'pinch') return;
+    const pinch = b.changes.find((c) => c.kind === 'pinch');
+    if (!pinch) return;
     guessedPinch += 1;
-    assert.equal(b.change.sure, false);
-    assert.ok(!oldTactics.has(i), '見立ての代打が見どころに入る');
-    for (const team of [old.home, old.away]) assert.equal(ownChange(old, oldList[i], b.change, team), false, '見立ての代打に「あなたの采配」');
+    assert.equal(pinch.sure, false);
+    assert.equal(oldTactics.has(i), b.change.kind === 'pitcher', '見立ての代打が見どころに入る');
+    for (const team of [old.home, old.away]) assert.equal(ownChange(old, oldList[i], pinch, team), false, '見立ての代打に「あなたの采配」');
   });
-  for (const i of all) for (const team of [game.home, game.away])
-    assert.equal(ownChange(game, list[i], board[i].change, team), changeTeamOf(game, list[i], board[i].change) === team);
+  for (const i of all) for (const team of [game.home, game.away]) for (const c of board[i].changes)
+    assert.equal(ownChange(game, list[i], c, team), changeTeamOf(game, list[i], c) === team);
 }
 // 代打の印の数は、選手の今季の記録の「代打の打席」（編成会議の「今季の采配の成績」が数える本物の代打）と同じ
 {
   const season = sampleLeague.records.seasons[sampleLeague.season.year];
   const real = Object.values(season.players).reduce((n, p) => n + (p.splits?.batting?.pinch?.pa || 0), 0);
   assert.ok(real > 0, '見本の試合に代打が無い');
-  assert.equal(surePinch + hiddenPinch, real, `代打の印 ${surePinch}（＋投手交代の陰 ${hiddenPinch}）が記録の代打の打席 ${real} と違う`);
+  assert.equal(surePinch, real, `代打の印 ${surePinch} が記録の代打の打席 ${real} と違う`);
+  assert.ok(bothChanges > 0, '投手交代と代打の重なった打席が見本に無い');
   assert.ok(guessedPinch > surePinch, '見立ての代打が本物より多くない（検査の前提が変わった）');
 }
 assert.ok(reliefs > games.length, `継投の場面が少なすぎる（${reliefs}）`);

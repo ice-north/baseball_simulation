@@ -341,9 +341,10 @@ await withDeadline(
         await next.click();
       }
       assert.ok(tacticFound, '見どころだけに自球団の采配（代打・継投）の場面が無い');
-      const changeAlert = motion.locator('[data-testid="live-change"]');
+      // ⚠ 投手交代と代打が同じ打席に重なるとテロップは2つ出る（監査26）ので、自球団の印の付いたほうを読む
+      const changeAlert = motion.locator('[data-testid="live-change"][data-mine]');
       assert.match(await changeAlert.textContent(), /(ピッチャー交代|代打)あなたの采配/, 'テロップに「あなたの采配」が無い');
-      assert.match(await motion.locator('[data-testid="motion-tactic"]').first().textContent(), /^(代打|継投)（あなたの采配）$/, '枠に采配の印が無い');
+      assert.match(await motion.locator('[data-testid="motion-tactic"][data-mine]').first().textContent(), /^(代打|継投)（あなたの采配）$/, '枠に采配の印が無い');
       if (process.env.LOOK_SHOTS) {
         await p.waitForTimeout(900);
         await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-pc-tactic.png` });
