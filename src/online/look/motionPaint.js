@@ -19,7 +19,7 @@ import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
 import { shadowAt } from './motionField.js';
 import { paintStadium, scoreboardRect } from './motionStadium.js';
-import { withHomerCaption, withWalkOff, withFinePlay, closeCallOf, FREEZE_HOLD, WALK_OFF_HOLD } from './motionShow.js';
+import { withHomerCaption, withWalkOff, withFinePlay, closeCallOf, leadOf, FREEZE_HOLD, WALK_OFF_HOLD } from './motionShow.js';
 
 const HEAD_FONT = 'LookHead, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
 const BODY_FONT = 'LookJP, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
@@ -123,7 +123,7 @@ export function makeStage({ scene, before, home, away, names, numbers = null, ho
   const relief = reliefMotion ? { motion: reliefMotion, camera: stillCamera(reliefMotion), length: reliefMotion.duration } : null;
   const reliefLength = relief ? relief.length : 0;
   const foul = foulMotion ? { motion: foulMotion, camera: cameraTrack(foulMotion), from: reliefLength } : null;
-  const lead = reliefLength + (foul ? foulMotion.duration : 0);
+  const lead = leadOf(scene, change);
   // きわどい判定で一瞬止める（流す時計だけ長くなる）
   const closeCall = closeCallOf(motion, scene);
   const freeze = closeCall ? { at: lead + closeCall.t, hold: FREEZE_HOLD, call: closeCall } : null;

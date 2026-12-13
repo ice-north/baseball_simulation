@@ -21,7 +21,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayField, TeamMark, PlayerFace } from './Art.jsx';
 import { liveScenes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
-import { basesBeforeOf, foulMotionOf, CONTACT } from './playMotion.js';
+import { basesBeforeOf, CONTACT } from './playMotion.js';
+import { leadOf } from './motionShow.js';
 import { callOf, clutchOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
 import { situationalAt, rispText, vsText } from './situational.js';
 import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, ownChange, highlightScenes } from './liveBoard.js';
@@ -183,11 +184,11 @@ function MotionCard({ side, hideAt, speed, line, testid, children }) {
  * 球団の色の細い線は `teamLook` の表から（色を新しく書かない）
  */
 // changes: その打席の頭の交代（継投・代打。重なれば両方）。ownTeam: 見ている人の球団（その球団の采配に印）
-function MotionCards({ game, scene, state, showPitcher, before, speed, changes = [], ownTeam = null }) {
+function MotionCards({ game, scene, state, showPitcher, speed, changes = [], ownTeam = null }) {
   // 継投の場面（あれば頭に流す）の後から数える
   const lead = hasRelief(changes[0]) ? RELIEF_LENGTH : 0;
   // 打つ時（切れるファウルがあれば、その後の決着の打球）
-  const contact = lead + (foulMotionOf(scene, before)?.duration || 0) + CONTACT;
+  const contact = leadOf(scene, changes[0]) + CONTACT;
   const until = (side) => (cardInTheWay(scene, side) ? Math.min(lead + CARD_SECONDS, contact) : lead + CARD_SECONDS);
   // 采配の印（先方 Issue #30 の C）。自球団の采配なら「あなたの采配」
   const tactic = (kind) => {
@@ -616,7 +617,6 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
               scene={scene}
               state={board[now].before}
               showPitcher={pitcherCardDue(scenes, board, now)}
-              before={before}
               speed={speed}
               changes={board[now].changes}
               ownTeam={ownTeam}

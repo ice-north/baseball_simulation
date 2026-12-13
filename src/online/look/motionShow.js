@@ -9,7 +9,8 @@
 // ⚠ どれも試合の結果は変えず、`Math.random` も引かない（場面から決める）。
 // ⚠ 絵（canvas）も React も知らない。描くのは `motionPaint.js`、時計を進めるのは `PlayMotion.jsx`。
 // ============================================================
-import { sample } from './playMotion.js';
+import { sample, foulLengthOf } from './playMotion.js';
+import { RELIEF_LENGTH, hasRelief } from './motionRelief.js';
 import { isWalkOff, finePlay } from './playCall.js';
 
 /**
@@ -88,6 +89,13 @@ export function closeCallOf(motion, scene) {
   const { gap, ...call } = best;
   return call;
 }
+
+/**
+ * 決着の動きの前に流す長さ（秒）: 継投の場面（あれば頭に）＋ 切れるファウル（あれば）。
+ * `makeStage` の `stage.lead` と、打席の枠を消す時（`LivePlays.jsx` の `MotionCards`）が同じ数を読む。動きは作らない
+ * @param change その打席の頭の交代（`liveBoard` の `change`）
+ */
+export const leadOf = (scene, change = null) => (hasRelief(change) ? RELIEF_LENGTH : 0) + foulLengthOf(scene);
 
 /**
  * 流す時計 `t`（`stage.length` まで）を、描く動きの時間へ写す。きわどい判定の所で `FREEZE_HOLD` 秒だけ止める。
