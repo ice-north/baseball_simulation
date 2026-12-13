@@ -131,3 +131,37 @@ export function NextProcedure({ view }) {
     </section>
   );
 }
+
+/** 週末の予定を出すのはシーズンの残りがこのターン数以下から（1日＝32ターンなので、金曜のうち） */
+const WEEKEND_PLAN_TURNS = 32;
+/**
+ * 週末の予定（いしだ 2026-12-12「画面を見やすく」案6）。シーズンの終わりの日（金曜）からストーブリーグが
+ * 開くまで、ホームに「土 0:00〜24:00 契約更改とトライアウト／日 キャンプ／月 0:00 開幕」を出す。
+ * ⚠ 時刻の文は `SEASON_STEPS` と同じ所から作る（2か所に書かない）
+ */
+export function WeekendPlan({ view }) {
+  const stage = view?.stage;
+  if (!stage) return null;
+  const turn = stage.key === 'season' ? turnOfDate(view.currentDate, view.seasonTurns) : null;
+  const left = turn && view.seasonTurns ? view.seasonTurns - turn + 1 : null;
+  const soon =
+    stage.key === 'postseason' || (stage.key === 'season' && left != null && left <= WEEKEND_PLAN_TURNS);
+  if (!soon) return null;
+  const step = (key) => SEASON_STEPS.find((s) => s.key === key);
+  return (
+    <section className="online-card online-weekend-plan" aria-label="週末の予定">
+      <h2>週末の予定</h2>
+      <ul>
+        <li>
+          <b>土 0:00〜24:00</b> 契約更改とトライアウト（契約更改を確定するとすぐトライアウト。リストは締め切りまで何度でも出し直せます）
+        </li>
+        <li>
+          <b>{step('camp')?.when}</b> キャンプ（4クール）
+        </li>
+        <li>
+          <b>{step('opening')?.when}</b> 開幕
+        </li>
+      </ul>
+    </section>
+  );
+}

@@ -348,13 +348,25 @@ private fun originOf(p: JsonObject, label: (String) -> String): String? {
 @Composable
 private fun ListedByChips(p: JsonObject, short: (String) -> String) {
     val rows = p.at("listedBy").list().mapNotNull { it.obj() }
-    if (rows.isEmpty()) return
+    // ストーブリーグの途中で加わった受験者（ほかの球団が解雇した選手。サーバーの `addedAt`）の「新」の札（Web の NewMark と同じ）
+    val fresh = p.at("addedAt").str() != null
+    if (rows.isEmpty() && !fresh) return
     // ⚠ 折り返さない行なので、札は先に指名する球団（赤）から3枚まで、残りは「+N」（監査 2026-11-21）。
     //    CPU はどこも同じ選び方で標準案を作るので、上位の候補にはほぼ全球団の札が付き、名前を押し潰していた。
     //    Web 版は折り返して全部出す
     val sorted = rows.sortedByDescending { it.at("first").bool() == true }
     val shown = sorted.take(LISTED_BY_MAX)
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (fresh)
+            Text(
+                "新",
+                modifier = Modifier.background(Color(0xFFF59E0B), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp),
+                fontSize = 9.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF1F2937),
+                maxLines = 1,
+            )
         shown.forEach { r ->
             val first = r.at("first").bool() == true
             Text(

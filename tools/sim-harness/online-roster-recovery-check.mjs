@@ -6,21 +6,14 @@ import {
   submitPhase,
   advanceLeagueDay,
 } from '../../server/leagueEngine.mjs';
+import { submitDefaults, stepKindOf, stepPhaseId } from './lib/leagueDays.mjs';
 const now = '2026-10-28T00:00:00.000Z';
 const league = createLeague({
   members: [{ userId: 'a' }, { userId: 'b' }],
   now,
 });
-function resolveDefaults() {
-  const phaseId = league.phase.id;
-  for (const member of league.members)
-    submitPhase(
-      league,
-      member.userId,
-      { phaseId, plan: defaultPhasePlan(league, member.teamName), ready: true },
-      now,
-    );
-}
+// ⚠ ストーブリーグ（契約更改とトライアウトを1つに）は段ごとに出す（`submitDefaults`）
+const resolveDefaults = () => submitDefaults(league, now);
 resolveDefaults();
 resolveDefaults();
 // ドラフトで人数が減った状態のfixture。日付を飛ばす通年受入ではない。
@@ -32,18 +25,16 @@ roster.players = roster.players
 league.season.currentDate = { year: 2024, month: 11, day: 8 };
 league.season.phase = 'off_season';
 advanceLeagueDay(league, 'recovery:contract', now);
-assert.equal(
-  league.phase.kind,
-  'contract',
-  '試合のない日は編成不足でも契約日まで進める',
-);
+// 11/9 にストーブリーグ（契約更改とトライアウトを1つに）が開き、人の球団は契約更改の段から
+assert.ok(league.phase?.stove, '試合のない日は編成不足でもストーブリーグまで進める');
+assert.equal(stepKindOf(league, member.teamName), 'contract');
 assert.throws(
   () =>
     submitPhase(
       league,
       'a',
       {
-        phaseId: league.phase.id,
+        phaseId: stepPhaseId(league, member.teamName),
         plan: { releaseIds: [roster.players[0].id] },
         ready: true,
       },
@@ -54,22 +45,23 @@ assert.throws(
 submitPhase(
   league,
   'a',
-  { phaseId: league.phase.id, plan: { releaseIds: [] }, ready: true },
+  { phaseId: stepPhaseId(league, member.teamName), plan: { releaseIds: [] }, ready: true },
   now,
 );
 submitPhase(
   league,
   'b',
   {
-    phaseId: league.phase.id,
+    phaseId: stepPhaseId(league, league.members[1].teamName),
     plan: defaultPhasePlan(league, league.members[1].teamName),
     ready: true,
   },
   now,
 );
-advanceLeagueDay(league, 'recovery:tryout', now);
-assert.equal(league.phase.kind, 'tryout');
+// 契約更改を確定したら、同じ手続きのままトライアウトの段へ
+assert.equal(stepKindOf(league, member.teamName), 'tryout');
 resolveDefaults();
+assert.equal(league.phase, null, 'ストーブリーグが締め切れない');
 const recovered = league.game.teams[member.teamName];
 // ⚠ 人の球団が人数を決めなければ標準の人数（`ROSTER_STANDARD`）まで埋まる（上限 `ROSTER_LIMIT` ではない）。
 //    直に書くと枠を変えたときに取り残される

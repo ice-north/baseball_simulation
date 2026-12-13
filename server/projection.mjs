@@ -21,6 +21,9 @@ import {
   seasonStage,
   ROSTER_LIMIT,
   ROSTER_STANDARD,
+  stoveStepKind,
+  stoveContractId,
+  ownReleaseOf,
 } from '../src/online/shared.js';
 import { isCurrent, migrationState } from '../src/online/leagueMigration.js';
 import {
@@ -612,6 +615,8 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
   const wide = leagueWideOf(l, shared);
   const { statistics, teamLabels, labelOf, seasonStatsOf, chronicle, proWatch, watchById } = wide;
   const phase = l.phase;
+  // この人のいまの段（ストーブリーグは契約更改を確定するまで 'contract'。`stoveStepKind`）
+  const step = stoveStepKind(phase, member.teamName);
   // 予告先発の重ね方。自球団の指名は確定前から、ほかの球団の指名は確定してから出す
   // ⚠ 確定したときに控えた先発（`lockStarters`）も重ねる。試合の日はその投手が投げる
   const pickContext = starterContext(l, member.teamName);
@@ -642,7 +647,9 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
     lastOffseason: l.offseasonResults?.[userId] || null,
     // いまの段階（1年の流れの帯）。`seasonStage` の説明を参照
     stage: seasonStage({
-      phaseKind: phase?.kind,
+      // ⚠ ストーブリーグはその人の段（契約更改を確定するまでは契約更改。`stoveStepKind`）
+      phaseKind: stoveStepKind(phase, member.teamName),
+      stoveDone: !!l.season._stoveDone,
       regularLeft: l.season.schedule.some(
         (g) => g.phase === 'regular_season' && !g.result,
       ),
@@ -795,19 +802,24 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
       : null,
     phase: phase
       ? {
-          id: phase.id,
-          kind: phase.kind,
-          label: PHASE_LABELS[phase.kind],
+          // ⚠ **ストーブリーグ（契約更改とトライアウトを1つに。`phase.stove`）は、その人の段で見せる**。
+          //    契約更改を確定するまでは契約更改の手続き（id は `…:contract`）、確定した後はトライアウト。
+          //    画面（Web・アプリ・古いアプリ）は今までの2つの手続きの画面をそのまま使える
+          id: step === 'contract' && phase.stove ? stoveContractId(phase) : phase.id,
+          kind: step,
+          label: PHASE_LABELS[step],
           // ⚠ 締め切りの有無で画面の文面が変わる
           deadline: phase.deadline || null,
+          // ストーブリーグか。契約更改は確定すると取り消せず（`oneShot`）、トライアウトのリストは締め切りまで何度でも直せる
+          ...(phase.stove ? { stove: true, oneShot: step === 'contract' } : {}),
           packs: l.packs?.map(packView),
           // ⚠ 甲子園で名を上げた人には、その年の成績を添える（`koshien`）
           candidates: (() => {
-            if (!phase.candidates) return undefined;
+            if (!phase.candidates || step !== phase.kind) return undefined;
             // ⚠ ほかの球団のリスト（先方要望 2026-11-21）。参加者は保存した交渉リスト、CPU は狙いの見込み
             //    （`openPhase` の `cpuLists`）。`first` は自分より先に指名する球団（前年の順位が上）
             const interest =
-              phase.kind === 'tryout'
+              step === 'tryout'
                 ? tryoutInterest({
                     ownTeam: member.teamName,
                     order: tryoutPickOrder(l.season.standings),
@@ -830,7 +842,8 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
                     ),
                   })
                 : new Map();
-            return phase.candidates.map((c) => {
+            // ⚠ **自分がその年に解雇した選手は出さない**（取り直せない。`ownReleaseOf`）
+            return phase.candidates.filter((c) => !ownReleaseOf(c, member.teamName, l.season.year)).map((c) => {
               const view = playerViewWithGrowth(c, team);
               const note = koshienNoteOf(l, c.id);
               const listed = interest.get(c.id);
@@ -840,6 +853,8 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
                 ...(listed ? { listedBy: listed } : {}),
                 // 年度替わりの自主トレで伸びた人（`freeAgents.mjs` の `applySelfTraining`）。「自主トレ明け」の札
                 ...(c.selfTrained != null && c.selfTrained === l.season.year ? { selfTrained: true } : {}),
+                // ストーブリーグの途中で加わった受験者（ほかの球団が契約更改で解雇した選手）。画面の「新」の札
+                ...(phase.added?.[c.id] ? { addedAt: phase.added[c.id] } : {}),
               };
             });
           })(),
@@ -848,7 +863,7 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
           //    （選び方そのもの `getAIReleaseCandidates` / `releaseScore` から）
           // ⚠ 指導者の考え（監督の時間軸）を、標準案と同じく当てる（`releaseBiasFor`）
           releaseAdvice:
-            phase.kind === 'contract'
+            step === 'contract'
               ? Object.fromEntries(
                   getAIReleaseCandidates(
                     team.players,
@@ -860,12 +875,13 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
                 )
               : undefined,
           // 標準案を出した人（「山田監督の案」）と、任せているか。手続きの画面の見出しに出す
-          planBy: phasePlanBy(l, member.teamName, phase.kind),
+          planBy: phasePlanBy(l, member.teamName, step),
           // ⚠ この手続きを指導者に任せているか。任せた手続きはこの人の決定を待たない
           //    （`coachEngine` の `waitsFor`）ので、「決めてください」の知らせを出さない（`notices.js`）。
           //    `planBy` は案を出す人が居ないと null になるので、これとは別に渡す
           delegated: phaseDelegated(l, member),
-          submission: phase.submissions[userId] || null,
+          // ⚠ ストーブリーグの契約更改の段は提出を持たない（確定でその場で済む）
+          submission: step === phase.kind ? phase.submissions[userId] || null : null,
           // ⚠ キャンプは1クールずつ自分で実行する。どこまで終わったかを渡す
           //    （渡さないと、押すたびに「第1クール」のままに見える）
           camp:

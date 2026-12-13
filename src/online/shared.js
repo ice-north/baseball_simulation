@@ -3,6 +3,8 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 // ⚠ **保存された世界の形を変えたら上げること**。上げないと、古い形のリーグが
 //    `assertLeagueVersion` を素通りして読み込まれ、どこか遠くで落ちる。
 //    上げれば「ゲームのバージョンが対応していません」で止まるので原因が分かる。
+//    30 = ストーブリーグ（契約更改とトライアウトを1つの手続きに。`phase.stove`・`contracts`・`contractDrafts`・`added`、`season._stoveDone`）、
+//    29 = 任せ方の分野に「トレード」・監督がまとめたトレードの記録に staff、
 //    28 = 選手ごとの打球方向（記録の spray・sprayAllowed と、年の記録の数え始めた日 sprayFrom）、
 //    27 = 打者の型を生まれつきの個性にした（batting.batterType）、
 //    26 = 重い球の印を高校・大学の母集団と保存済みの初期セットにも付けた（版25の付け漏れ）、
@@ -31,7 +33,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 //    1 = 固定4球団・2人・1日7枠）。
 // ⚠ 上げてもリーグは**作り直せない**（`create` は既存リーグがあると拒む）。
 //    `docs/online/PRODUCTION_SETUP.md` の作り直し手順で制御行を空にすること。
-export const ONLINE_SCHEMA = 29;
+export const ONLINE_SCHEMA = 30;
 /**
  * 試合の計算方法の版（`online-N`）。
  * ⚠ 前は**上げると「リーグを作り直してください」で止まる**作りだったので、計算をこの1か月で何度も
@@ -235,6 +237,24 @@ export const CONVERT_POSITIONS = [
   'right',
 ];
 
+/**
+ * ストーブリーグ（契約更改とトライアウトを1つにした手続き。`phase.stove`）で、その球団がいまどちらの段か。
+ * 契約更改を確定するまでは 'contract'、確定した後は手続きの kind（'tryout'）。ストーブリーグでなければ kind のまま。
+ * ⚠ いしだ 2026-12-12: 契約更改 12時間・トライアウト 9時間が忙しなく、仕事でトライアウトを逃した。
+ *    土曜の24時間を両方で使い、契約更改を確定するとすぐトライアウトへ進む。画面（Web・アプリ）には
+ *    この段で今までの契約更改・トライアウトの手続きとして見せる（`server/projection.mjs`）
+ */
+export const stoveStepKind = (phase, teamName) =>
+  phase?.stove && !phase.contracts?.[teamName] ? 'contract' : phase?.kind;
+/**
+ * その球団がその年に自分で解雇した選手か（トライアウトで取り直せない。自由契約の選手の `releasedByOwn` と同じ考え）。
+ * ⚠ いしだ 2026-12-12: ストーブリーグで受験者がいつでも見えるようになり、「解雇して空きを作ってから取り直す」が目立つため
+ */
+export const ownReleaseOf = (candidate, teamName, year) =>
+  !!candidate && candidate.previousTeam === teamName && candidate.releasedYear === year;
+/** ストーブリーグの契約更改の段の手続きの id（画面の下書き・提出の宛先） */
+export const stoveContractId = (phase) => `${phase.id}:contract`;
+
 export const PHASE_LABELS = {
   pack_select: '初期メンバー選択',
   // ⚠ 初期編成はセット選択に置き換えた。移行の途中でしか現れないが、
@@ -255,7 +275,7 @@ export const PHASE_LABELS = {
 //    1年を7段階に並べ、**サーバーが段階を決めて**ビューに載せる（`stage`）。
 //    画面（PC・スマホ・アプリ）はこの表で帯を描く。
 // ⚠ アプリ（`mobile/.../Tables.kt` の `SEASON_STEPS`）と同じ文にすること。
-// ⚠ 時刻の文は `PHASE_WINDOW_HOURS` と揃える（土曜の0〜12時・12〜21時）。
+// ⚠ 時刻の文は `PHASE_WINDOW_HOURS` と揃える（土曜の0〜24時。契約更改とトライアウトは1つの手続き `stove`）。
 // ============================================================
 export const SEASON_STEPS = [
   {
@@ -273,14 +293,14 @@ export const SEASON_STEPS = [
   {
     key: 'contract',
     label: '契約更改',
-    when: '土 0:00〜12:00',
-    todo: '来季に残さない選手を選んで「この内容で決定」を押します。決めなければ標準案で進みます。',
+    when: '土 0:00〜24:00（トライアウトと一緒）',
+    todo: '来季に残さない選手を選んで確定します（確定すると取り消せません）。確定するとすぐトライアウトへ進みます。決めなければ締め切りで標準案になります。',
   },
   {
     key: 'tryout',
     label: 'トライアウト',
-    when: '土 12:00〜21:00',
-    todo: '空いた枠に獲りたい選手の希望リストを作って決定します。決めなければ標準案で進みます。',
+    when: '土 0:00〜24:00（契約更改の後）',
+    todo: '空いた枠に獲りたい選手の希望リストを出します。締め切りまで何度でも直せます。ほかの球団が解雇した選手は随時加わります。決めなければ標準案で進みます。',
   },
   {
     key: 'year_end',
@@ -311,9 +331,9 @@ export const SEASON_STEPS = [
  *    画面が止まって見えていた。
  * ⚠ 日付の境は `leagueEngine` の `openPhase` の呼び出し（11/9 契約更改・
  *    11/10 トライアウト・11/30 年度更新）と揃える。
- * @param {{ phaseKind?: string, regularLeft: boolean, regularPlayed: boolean, date: {month:number, day:number} }} s
+ * @param {{ phaseKind?: string, regularLeft: boolean, regularPlayed: boolean, date: {month:number, day:number}, stoveDone?: boolean }} s
  */
-export function seasonStage({ phaseKind, regularLeft, regularPlayed, date }) {
+export function seasonStage({ phaseKind, regularLeft, regularPlayed, date, stoveDone = false }) {
   if (phaseKind === 'pack_select' || phaseKind === 'initial_tryout')
     return { key: 'pack_select', open: true };
   if (phaseKind === 'offseason') return { key: 'year_end', open: true };
@@ -324,7 +344,8 @@ export function seasonStage({ phaseKind, regularLeft, regularPlayed, date }) {
       : { key: 'opening', open: false };
   const md = (date?.month || 0) * 100 + (date?.day || 0);
   if (md < 1109) return { key: 'postseason', open: true };
-  if (md < 1110) return { key: 'tryout', open: false };
+  // ⚠ ストーブリーグ（契約更改とトライアウトを一緒に。`stove`）が済んだ後は、次は年度更新
+  if (md < 1110 && !stoveDone) return { key: 'tryout', open: false };
   return { key: 'year_end', open: false };
 }
 
@@ -812,8 +833,10 @@ export const LATE_PHASE_GRACE_HOURS = {
  */
 export const PHASE_WINDOW_HOURS = {
   // 土曜（ストーブリーグ）= 32ターン
+  // ⚠ 2026-12-12 から契約更改とトライアウトは1つの手続き（`stove`）で土 0:00〜24:00。
+  //    契約更改の12は、前からある保存（契約更改が開いたまま）のためだけに残す
   contract: 12, //  0:00〜12:00（16ターン）
-  tryout: 21, // 12:00〜21:00（12ターン）
+  tryout: 24, // 0:00〜24:00（ストーブリーグ。前は 12:00〜21:00）
   offseason: 24, // 21:00〜24:00（4ターン）
   // 日曜（キャンプ）= 32ターン
   camp: 24,

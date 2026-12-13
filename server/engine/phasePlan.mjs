@@ -7,6 +7,8 @@ import { menuFitsPlayer, canonicalSubMenu, subMenuFitsPlayer } from '../../src/s
 import {
   ONLINE_ROSTER_TARGETS,
   requireOnline,
+  stoveStepKind,
+  ownReleaseOf,
   CAMP_MENUS,
   CAMP_SUB_MENUS,
   ROSTER_LIMIT,
@@ -19,7 +21,8 @@ import { hasPendingPack, seeded, clone, autoRosterTarget } from './shared.mjs';
 
 export function defaultPhasePlan(league, teamName) {
   const team = league.game.teams[teamName];
-  const kind = league.phase.kind;
+  // ⚠ ストーブリーグはその球団の段（契約更改を確定するまでは契約更改。`stoveStepKind`）
+  const kind = stoveStepKind(league.phase, teamName);
   if (kind === 'pack_select') {
     // ⚠ 決めなかった人にも渡す。空いているセットから、球団名で決まる位置を取る
     //    （乱数だと、やり直しで違うセットになって再現しない）
@@ -69,7 +72,8 @@ export function defaultPhasePlan(league, teamName) {
   // ⚠ 監督の考え（育成か勝負か・好む選手）。人の球団で「自分で」なら null（従来どおり）
   const context = tryoutContextFor(league, teamName);
   return seeded(league, `default:${league.phase.id}:${teamName}`, () => {
-    const pool = clone(league.phase.candidates);
+    // ⚠ 自分がその年に解雇した選手は取り直せない（`ownReleaseOf`）
+    const pool = clone(league.phase.candidates).filter((c) => !ownReleaseOf(c, teamName, league.season.year));
     const roster = clone(team.players);
     const rankedIds = [];
     // ⚠ **空き枠ぶんまで**（交渉できる人数 `TRYOUT_WISH_MAX` が上限）。以前は候補360人を
@@ -101,7 +105,7 @@ export function validatePhasePlan(league, teamName, plan) {
     '提出内容が不正です',
   );
   const team = TEAMS_DATA[teamName];
-  switch (league.phase.kind) {
+  switch (stoveStepKind(league.phase, teamName)) {
     case 'contract': {
       requireOnline(
         Array.isArray(plan.releaseIds) &&
@@ -204,7 +208,12 @@ export function validatePhasePlan(league, teamName, plan) {
       return { packId: plan.packId };
     }
     case 'tryout': {
-      const candidates = new Set(league.phase.candidates.map((p) => p.id));
+      // ⚠ 自分がその年に解雇した選手は取り直せない（`ownReleaseOf`。画面にも出さない）
+      const candidates = new Set(
+        league.phase.candidates
+          .filter((p) => !ownReleaseOf(p, teamName, league.season.year))
+          .map((p) => p.id),
+      );
       // ⚠ 人数が空き枠を超えていても**拒まず空き枠に切る**。下書きを保存したあとトレードで
       //    名簿が増えると、保存済みの人数が空き枠を超える。拒むと締め切りで下書きが捨てられ、
       //    交渉した選手が誰も取られないまま標準案で決まっていた（監査 2026-11-14）

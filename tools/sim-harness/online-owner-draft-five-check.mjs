@@ -20,6 +20,7 @@ import { validateTactics } from '../../server/lineupTactics.mjs';
 import { TACTIC_DEFAULTS } from '../../src/online/tactics.js';
 import { REST_LINES, restFatigueOf, FIELDER_REST_FATIGUE } from '../../src/online/shared.js';
 import { tryoutInterest, tryoutPickOrder } from '../../src/online/tryoutPlan.js';
+import { submitDefaults, stepKindOf, stepPhaseId } from './lib/leagueDays.mjs';
 
 let now = new Date('2026-10-28T00:00:00Z');
 const iso = () => now.toISOString();
@@ -29,16 +30,8 @@ const view = (userId) => projectLeague({ league, sessions: {} }, userId, null, n
 const team = (name) => league.game.teams[name];
 
 /** 手続きを出す。`extra` で人ごとの案を足す（コーチ打診など） */
-function resolve(extra = {}) {
-  const phase = league.phase;
-  for (const member of league.members)
-    submitPhase(
-      league,
-      member.userId,
-      { phaseId: phase.id, plan: { ...defaultPhasePlan(league, member.teamName), ...(extra[member.userId] || {}) }, ready: true },
-      iso(),
-    );
-}
+// ⚠ ストーブリーグ（契約更改とトライアウトを1つに）は段ごとに出す（`submitDefaults`）
+const resolve = (extra = {}) => submitDefaults(league, iso(), extra);
 
 // ------------------------------------------------------------------ ④ 休ませる目安（単体）
 {
@@ -59,7 +52,8 @@ let days = 0;
 const startYear = league.season.year;
 while (days < 600) {
   if (league.status === 'waiting') {
-    const kind = league.phase.kind;
+    // ⚠ ストーブリーグは A の段で見る（契約更改を確定するまでは 'contract'）
+    const kind = stepKindOf(league, A.teamName);
     if (kind === 'tryout' && !tryoutChecked) {
       // ③ B だけ先に下書きを保存する（決定はまだ）。A の画面には B の球団の札が出る
       const plan = defaultPhasePlan(league, B.teamName);
@@ -111,7 +105,7 @@ while (days < 600) {
       offered = { id: pitcher.id, name: pitcher.name, age: pitcher.age, before: seats.pitching };
       // 解雇と重ねた案は弾く
       assert.throws(
-        () => submitPhase(league, A.userId, { phaseId: league.phase.id, plan: { ...plan, releaseIds: [...plan.releaseIds, pitcher.id], coachOffers: { pitching: pitcher.id } } }, iso()),
+        () => submitPhase(league, A.userId, { phaseId: stepPhaseId(league, A.teamName), plan: { ...plan, releaseIds: [...plan.releaseIds, pitcher.id], coachOffers: { pitching: pitcher.id } } }, iso()),
         /コーチ打診/,
       );
       resolve({ [A.userId]: { coachOffers: { pitching: pitcher.id } } });

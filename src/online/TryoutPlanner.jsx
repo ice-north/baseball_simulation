@@ -145,6 +145,19 @@ export function ListedBy({ listed }) {
   );
 }
 
+/**
+ * ストーブリーグの途中で加わった受験者（ほかの球団が契約更改で解雇した選手。サーバーの `addedAt`）の「新」の札
+ * （いしだ 2026-12-12「画面を見やすく」案3）
+ */
+function NewMark({ player }) {
+  if (!player?.addedAt) return null;
+  return (
+    <span className="online-tryout-new" title="ストーブリーグの途中で加わった受験者（ほかの球団が解雇した選手）">
+      新
+    </span>
+  );
+}
+
 /** 選手1人の1行（名前・年齢・位置・主な能力）。交渉する選手の欄と、スマホの受験者で使う */
 export function Line({ player, score, fit, extra = [] }) {
   if (!player) return null;
@@ -152,6 +165,7 @@ export function Line({ player, score, fit, extra = [] }) {
     <>
       <PlayerStatsButton player={player} panel="abilities" />
       <FitMark fit={fit} />
+      <NewMark player={player} />
       <ListedBy listed={player.listedBy} />
       {/* 甲子園で名を上げた人（サーバーが付ける。`koshienNoteOf`） */}
       {player.koshien && <span className="online-tryout-fit">{player.koshien}</span>}
@@ -406,6 +420,7 @@ export function PoolTable({
               <td className="online-lineup-person online-tryout-person">
                 <PlayerStatsButton player={p} panel="abilities" />
                 <FitMark fit={fitOf(p)} />
+                <NewMark player={p} />
                 <ListedBy listed={p.listedBy} />
                 {p.koshien && (
                   <span className="online-tryout-fit">{p.koshien}</span>
@@ -520,6 +535,9 @@ export default function TryoutPlanner({
   const scoreOf = (p) => scores.get(p.id) ?? 0;
   const fitOf = (p) => teamFitRank(p, roster, weights);
   const [query, setQuery] = useState('');
+  // ストーブリーグの途中で加わった受験者だけ（「新」の札）
+  const [onlyNew, setOnlyNew] = useState(false);
+  const newCount = candidates.filter((p) => p.addedAt).length;
   // 能力で絞り込む条件 [{ key, min }]（`AbilityFilters`）
   const [abilityFilters, setAbilityFilters] = useState([]);
   const activeFilters = activeAbilityFilters(abilityFilters);
@@ -577,9 +595,16 @@ export default function TryoutPlanner({
   const wantedSet = useMemo(() => new Set(wanted), [wanted.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pool = useMemo(
-    () => filterCandidates(candidates, { group, query, sortKey, scoreOf, abilities: activeFilters }),
+    () =>
+      filterCandidates(onlyNew ? candidates.filter((p) => p.addedAt) : candidates, {
+        group,
+        query,
+        sortKey,
+        scoreOf,
+        abilities: activeFilters,
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scoreOf は scores から、activeFilters は filterKey から決まる
-    [candidates, group, query, sortKey, scores, filterKey],
+    [candidates, group, query, sortKey, scores, filterKey, onlyNew],
   );
   const shown = pool.slice(0, limitShown);
   // PCは投手と野手で表を分ける。⚠ **出ている人だけ**（空の表は出さない）
@@ -955,6 +980,19 @@ export default function TryoutPlanner({
                 }}
               />
             </label>
+            {newCount > 0 && (
+              <label className="online-tryout-only-new">
+                <input
+                  type="checkbox"
+                  checked={onlyNew}
+                  onChange={(e) => {
+                    setOnlyNew(e.target.checked);
+                    setShown(step);
+                  }}
+                />
+                新しく加わった人だけ（{newCount}人）
+              </label>
+            )}
           </div>
           <AbilityFilters
             filters={abilityFilters}

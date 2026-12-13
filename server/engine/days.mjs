@@ -329,8 +329,11 @@ function advanceOneDay(league, key, now) {
       runProDraft(league, now);
       season._draftDone = true;
     }
-    if (month === 11 && day === 9) openPhase(league, 'contract', now);
-    else if (month === 11 && day === 10) openPhase(league, 'tryout', now);
+    // ⚠ **ストーブリーグ（契約更改とトライアウトを1つに。土 0:00〜24:00。`stove.mjs`）**。いしだ 2026-12-12:
+    //    契約更改 12時間・トライアウト 9時間が忙しなく、昼から仕事の人がトライアウトを逃した。
+    //    11/10 のトライアウトは、ストーブリーグの前に開いた契約更改（前からある保存）の後だけ開く
+    if (month === 11 && day === 9) openPhase(league, 'tryout', now, { stove: true });
+    else if (month === 11 && day === 10 && !season._stoveDone) openPhase(league, 'tryout', now);
     // ⚠ **年度更新は決めることが無いので、開いたその場で済ませる**
     //    （いしだ指摘: 押す意味の無い「決定」が「何をすればいいか分からない」を
     //    生んでいた）。以前は土曜21時〜24時の4時間を手続きとして待っていた。

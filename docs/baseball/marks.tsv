@@ -20,6 +20,10 @@ online/lineup-pc.png	4	css:.online-lineup-bench	控え
 online/moves-pc.png	1	css:.online-season-flow	1年の流れ
 online/moves-pc.png	2	css:.online-next-procedure	次の手続き
 online/free-agent-pc.png	1	css:.online-free-agents	自由契約
+online/stove-contract-pc.png	1	css:.online-page-actions	確定
+online/stove-contract-pc.png	2	css:.online-stove-steps	手順
+online/stove-tryout-pc.png	1	css:.online-page-actions	リストを出す
+online/stove-tryout-pc.png	2	css:.online-stove-steps	手順
 online/trade-pc.png	1	css:.online-trade-search	補強から探す
 online/trade-pc.png	2	css:.online-trade-partners	相手の球団
 solo/modes.png	1	css:.lift-card >> nth=0	大学

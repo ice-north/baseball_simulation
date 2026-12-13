@@ -23,7 +23,7 @@ import { teamLabel } from './gameText.js';
 import { noticeCounts, packWaiting, pendingProcedure } from './notices.js';
 import { CompletedCamp } from './CampPlanner.jsx';
 import TryoutResult from './TryoutResult.jsx';
-import SeasonFlow, { NextProcedure, stageLines } from './SeasonFlow.jsx';
+import SeasonFlow, { NextProcedure, stageLines, WeekendPlan } from './SeasonFlow.jsx';
 import YearSummary from './YearSummary.jsx';
 import ProDraftResult from './ProDraftResult.jsx';
 import { ReporterMemo, EventScene } from './look/Story.jsx';
@@ -147,6 +147,7 @@ export default function MobileView(props) {
             <small>次の進行 {nextAdvanceText(view)}</small>
           </section>
           {view.stage?.key !== 'season' && <SeasonFlow view={view} compact />}
+          <WeekendPlan view={view} />
           {/* その年のNPBドラフト（指名から年度更新まで。PC版と同じ） */}
           <ProDraftResult view={view} />
           {/* 開幕した月のあいだの「その年のまとめ」（キャンプで見逃した人のため。PC版と同じ） */}

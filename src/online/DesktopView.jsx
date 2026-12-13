@@ -25,7 +25,7 @@ import { ReporterMemo, EventScene } from './look/Story.jsx';
 import TradeScreen from './TradeScreen.jsx';
 import CampPlanner, { CompletedCamp } from './CampPlanner.jsx';
 import TryoutResult from './TryoutResult.jsx';
-import SeasonFlow, { NextProcedure, nextProcedureShown, stageLines } from './SeasonFlow.jsx';
+import SeasonFlow, { NextProcedure, nextProcedureShown, stageLines, WeekendPlan } from './SeasonFlow.jsx';
 import YearSummary from './YearSummary.jsx';
 import ProDraftResult from './ProDraftResult.jsx';
 import { nextAdvanceText, STATUS } from './api.js';
@@ -672,6 +672,8 @@ export default function DesktopView(props) {
               {/* ⚠ シーズン中は出さない（毎日同じ帯が場所を取るだけ）。
                   シーズン後から開幕までは、いまの段階とやることを先頭に出す */}
               {view.stage?.key !== 'season' && <SeasonFlow view={view} />}
+              {/* 週末の予定（シーズンの最後の日からストーブリーグが開くまで。`WeekendPlan`） */}
+              <WeekendPlan view={view} />
               {/* ⚠ **シーズンが終わって最初に見るのがここ**。その年のNPBドラフトで
                   誰が抜かれたかを出す（いしだ 2026-11-19「指名の演出もほしい」）。
                   年度更新で消える */}

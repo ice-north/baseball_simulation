@@ -252,6 +252,17 @@ function getReleasedCandidatesFromPool(maxPlayers = null, exProFirst = false) {
 }
 
 /**
+ * 解雇されたばかりの選手（退団者の池の1人）を、トライアウトの受験者の形にする（オンラインのストーブリーグで
+ * 途中から加える受験者。`server/engine/stove.mjs`）。解雇直後なので能力は下げない（池で過ごした年 0）
+ */
+export function releasedTryoutCandidate(poolPlayer) {
+  const c = JSON.parse(JSON.stringify(poolPlayer));
+  c.isReleasedCandidate = true;
+  if (!c.scoutComment) c.scoutComment = generateScoutComment(c);
+  return c;
+}
+
+/**
  * クラブチーム（社会人クラブ）の選手からトライアウト受験者を抽出する。
  * クラブ選手はプロ志向でトライアウトを受けに来る想定。若手中心に抽出しクローンを返す。
  * @param {number} count - 抽出人数
