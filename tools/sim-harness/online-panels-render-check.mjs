@@ -920,7 +920,7 @@ try {
     //    `PhasePanel` 自体は下書きの保存や通信を抱えていて素で描けないので、
     //    ここは字面で押さえる。
     const panels = await readFile(
-      join(here, '..', '..', 'src', 'online', 'LeaguePanels.jsx'),
+      join(here, '..', '..', 'src', 'online', 'panels', 'PhasePanel.jsx'),
       'utf8',
     );
     const call = panels.slice(

@@ -560,7 +560,7 @@ private fun PhasePanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, 
                             }
                         }
                     }
-                    // 年齢構成と3年後の見込み（若手を取るか即戦力か。Web 版 LeaguePanels.jsx と同じく交渉の下）
+                    // 年齢構成と3年後の見込み（若手を取るか即戦力か。Web 版 PhasePanel.jsx と同じく交渉の下）
                     AgeOutlookCard(ageOutlook, compact = true)
                 }
                 plan["releaseIds"] != null -> {
@@ -998,5 +998,5 @@ private fun releaseSummary(raw: JsonObject, plan: JsonObject): String {
 /** 名簿の残りの枠（トライアウトの獲得希望人数の上限）。上限はビューの `rosterLimit`（[rosterLimitOf]） */
 internal fun rosterRoom(raw: JsonObject): Int = (rosterLimitOf(raw) - raw.at("roster").list().size).coerceAtLeast(0)
 
-/** 獲得する人数を決めていないときに埋める人数（標準の人数まで。ビューの `rosterStandard`。Web 版 LeaguePanels の `fillCount`） */
+/** 獲得する人数を決めていないときに埋める人数（標準の人数まで。ビューの `rosterStandard`。Web 版 PhasePanel.jsx の `fillCount`） */
 internal fun rosterFill(raw: JsonObject): Int = (rosterStandardOf(raw) - raw.at("roster").list().size).coerceAtLeast(0)
