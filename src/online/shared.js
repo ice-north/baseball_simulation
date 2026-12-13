@@ -3,6 +3,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 // ⚠ **保存された世界の形を変えたら上げること**。上げないと、古い形のリーグが
 //    `assertLeagueVersion` を素通りして読み込まれ、どこか遠くで落ちる。
 //    上げれば「ゲームのバージョンが対応していません」で止まるので原因が分かる。
+//    31 = 重い球の印と打者の型を、開いている手続きの受験者（phase.candidates）と、そこから入団した選手にも付けた（版25〜27の付け漏れ）、
 //    30 = ストーブリーグ（契約更改とトライアウトを1つの手続きに。`phase.stove`・`contracts`・`contractDrafts`・`added`、`season._stoveDone`）、
 //    29 = 任せ方の分野に「トレード」・監督がまとめたトレードの記録に staff、
 //    28 = 選手ごとの打球方向（記録の spray・sprayAllowed と、年の記録の数え始めた日 sprayFrom）、
@@ -33,7 +34,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 //    1 = 固定4球団・2人・1日7枠）。
 // ⚠ 上げてもリーグは**作り直せない**（`create` は既存リーグがあると拒む）。
 //    `docs/online/PRODUCTION_SETUP.md` の作り直し手順で制御行を空にすること。
-export const ONLINE_SCHEMA = 30;
+export const ONLINE_SCHEMA = 31;
 /**
  * 試合の計算方法の版（`online-N`）。
  * ⚠ 前は**上げると「リーグを作り直してください」で止まる**作りだったので、計算をこの1か月で何度も

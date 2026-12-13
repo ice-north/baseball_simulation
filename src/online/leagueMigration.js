@@ -412,7 +412,8 @@ export const MIGRATIONS = [
       //    - `member.staffModes.trade` … 無ければ既定（意見を聞く。前と同じく CPU からの提案が届くだけ）
       //    - 取引の記録の `staff`（監督がまとめた人の球団）… 前の記録には無い（CPU同士なら cpuOnly のまま）
     },
-  },  {
+  },
+  {
     from: 29,
     to: 30,
     note: 'ストーブリーグ（契約更改とトライアウトを1つの手続きに）の項目を足した',
@@ -421,6 +422,24 @@ export const MIGRATIONS = [
       //    - `phase.stove`・`contracts`・`contractDrafts`・`added` … 新しく開いたストーブリーグにだけある。
       //      契約更改・トライアウトが開いたままの保存は、前と同じ2つの手続きのまま最後まで進む
       //    - `season._stoveDone` … 無ければ 11/10 に前と同じトライアウトを開く（`server/engine/days.mjs`）
+    },
+  },
+  {
+    from: 30,
+    to: 31,
+    note: '重い球の印と打者の型を、開いている手続きの受験者（と、そこから入団した選手）にも付けた（版25〜27の段の付け漏れ）',
+    apply(league) {
+      // ⚠ 監査26: 版25〜27の段は球団・自由契約・母集団・初期セットだけ見ていて、開いているトライアウトの
+      //    受験者（`phase.candidates`。選手そのもので、指名されるとそのまま名簿に入る `resolveTryout`）に
+      //    付けていなかった。その受験者から入団した選手は、名簿に入った後も印と型を持たないまま。
+      //    受験者と、もう一度球団・自由契約の選手に当てる（どちらも持っていれば触らない。何度当てても同じ）
+      const fix = (p) => {
+        markHeavyBall(p);
+        freezeBatterType(p);
+      };
+      for (const p of league.phase?.candidates || []) fix(p);
+      for (const team of Object.values(league.game?.teams || {})) for (const p of team?.players || []) fix(p);
+      for (const p of league.game?.released || []) fix(p);
     },
   },
 ];
