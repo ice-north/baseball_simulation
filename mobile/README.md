@@ -54,7 +54,7 @@
   - `clientError` はアプリが落ちた記録を次に開いたときに送る（`app/CrashLog.kt`・`shared/.../OnlineApi.kt` の `reportClientError`）。送る項目は `client: "app"`・`kind: "crash"`・`message`・`source`・`stack`・`page`・`agent`・`version`（サーバーの `server/clientErrors.mjs` の `cleanReport`）。サーバーは形が違っても `{ ok: true }` を返して捨てるので、名前を変えると黙って届かなくなる。
   - `presence` の返事は `{ ok: true }`。おるすばんを解いたときは `{ ok: true, returned: true }` で、アプリはそのときもう一度ビューを読む（一緒に走らせた読み直しが解ける前のビューを読んでいて、自分が「おるすばん」のまま見えるため）。`returned` が無ければ解いていない扱い（`shared/.../OnlineApi.kt` の `presence`）。
   - 版（`revision`）は、最終ログインを書いただけなら上がらない（ほかの人の画面を読み直させない）。おるすばんを解いたときは上がる。ただしビューの世代（`viewGeneration`）は、書き込みを保存するたび（`presence` が最終ログインを書いたときも）上がる（`server/storage/supabaseStore.mjs` の `online_publish`。公開は世代を必ず1つ上げる）。なので `since` を添えた次の `view` は中身をまるごと返す。
-- ⚠ `tools/view-contract.mjs`（ビューの約束）は、下の「名前を変えると黙って出なくなる」項目のうち**主なもの**（約70項目。
+- ⚠ `tools/view-contract.mjs`（ビューの約束）は、下の「名前を変えると黙って出なくなる」項目のうち**主なもの**（約80項目。
   画面の主な表・通知・ウィジェット・チーム分析・年代記・指導者の入口の項目）を載せた一覧で、下の文の項目を全部は載せていない
   （例: `trades[]` の中の項目・`chronicle.face` の中身・`seasonReview`・`transactions` の `items[]` の中身）。
   載っている項目は、本物のサーバーの答えにあるかを `online-view-contract-check`（`check`。開幕直後の `live`）と
@@ -108,9 +108,20 @@
   - 送る: 契約更改の `staffMoves`（`{ manager: leave|pitching|batting, pitching: leave, batting: leave }`。続投は送らない。`Commands.withStaffMove`）。
   - ⚠ 古いサーバーは `staffMoves` を黙って捨てる（`coachOffers` と同じ）。サーバーを先に出してからアプリで使う。
   - トライアウトの能力の絞り込み（`Tables.kt` の `ABILITY_FILTERS`）は画面の中だけ。サーバーには送らない。
-- 自由契約の選手のシーズン中の獲得（先方要望 #18、2026-12-01）で読む項目。申し込みの画面は Web だけで、アプリは読むだけ。古いサーバーには無く、無ければ出さない:
+- 自由契約の選手のシーズン中の獲得（先方要望 #18、2026-12-01。アプリの申し込みは先方 Issue #29 の1、2026-12-09）で読む・送る項目。古いサーバーには無く、無ければ出さない:
+  - 読む: ビューの `freeAgents`（公式戦の間だけ。ほかの時期は `null`。`server/projection.mjs` の `freeAgentsView`）の `players[]`（選手の能力に加えて `yearsFree`（自由契約になって何年目か）・`ownRelease`（自分がその年に解雇した選手。獲れない。当たる選手にだけ付く））・`claim`（いま申し込んでいる選手の id。無ければ `null`）・`weekUsed`（今週もう1人獲った）・`rosterFull`（名簿が上限）・`blocked`（初期メンバーへ入れ替わる前）。手続きタブの「自由契約」に出す（`TryoutPanel.kt`）。申し込めない理由と並びは Web と同じ計算（`Tryout.kt` の `freeAgentBlock`・`freeAgentOrder`。答え合わせは `RecordsWebTest`）。
+  - 送る: `command` の `freeAgentClaim`（`{ playerId }` で申し込む・出し直すと差し替え、`{ withdraw: true }` で取り下げ。`Commands.freeAgentClaim`）。決まるのは次の定期進行。
   - 読む: 名簿の `roster[].freeSigned`（その年に自由契約で獲った選手。CPU が受け取るときの値段は1、出すときはふつう。`server/projection.mjs` の `freeSignedMark`）、お知らせ（`inbox`）の種類 `freeAgentSigned`・`freeAgentMissed`（`EventNotice.kt`）。
   - ⚠ Web の選手の札「今季、自由契約で獲得（トレードの価値なし）」（`FreeAgentBadge`）はアプリの選手の画面にはまだ無い。
+- ストーブリーグ・順位の推移・試合の分かれ目など（2026-12-03〜12-12）で読む・送る項目。どれも古いサーバーには無く、無ければ出さない（版は上げていない）。名前を変えると黙って出なくなる:
+  - ストーブリーグ（契約更改とトライアウトを1つの手続きに。`ProceduresScreen.kt`）: ビューの `phase.stove`（ストーブリーグか）・`phase.oneShot`（確定すると取り消せない段か。契約更改の段だけ true）。契約更改を確定する前は、ビューの `phase.id` が `<手続きの id>:contract`・`phase.kind` が `contract` で載る（`src/online/shared.js` の `stoveContractId`）。アプリは載ってきた `phase.id` をそのまま `phaseId` に送り返す（自分で `:contract` を付けない）。確定した後は同じ手続きが `kind: tryout` で載る。
+  - `phase.candidates[].addedAt`（ストーブリーグの途中で加わった受験者＝ほかの球団が解雇した選手。あれば名前の横に「新」の札。`TryoutPanel.kt`）。
+  - `pendingPack.seasonEnd`（途中参加の人の初期メンバーが、今季の試合が終わった後に入るか。true のとき `joinsAt` は `null`。`Notices.kt` の `PackWaiting`）。
+  - `standingsTrend`（部の id → `{ days: [月×100＋日], teams: { 球団: { r: [順位], w: [勝], l: [敗] } } }`。順位表の下の順位の推移。`StandingsTrend.kt` の `trendSeriesOf`。サーバーは `server/standingsTrend.mjs`）。
+  - `player` と名簿の選手の成績の期間 `periods[].slots`（`{ order: { 打順: 試合数 }, pos: { 守備位置: 試合数 } }`。打順・守備位置ごとの試合数の2行。記録を始めた 2026-12-03 より前の年には無い。`PlayerSheet.kt` の `SlotSection`）。
+  - `game`（試合の詳細）の `turningPoints[]`（試合の分かれ目。`text`・`team`（勝った球団。引き分けは本拠地）・`before`・`after`（その球団の勝つ見込み。0〜100）・`half`（`b` が裏）・`tactic`（`pinch` 代打・`pitcher` 継投。采配の打席にだけ付く）。サーバーは `src/online/turningPoints.js`。`GamesScreen.kt` の `TurningPoints` と紙面の `FrontPagePaper.kt` の `turningArticle`。打席の記録が無い古い試合には無い）。
+  - 送る: `command` の `pack` に `{ keep: true }`（途中参加した人が、セットを使わずにいまの名簿のまま自分の球団にする。`Commands.keepRoster`。古いサーバーは `packId` が無いので断る）。
+  - 任せ方の分野 `trade`（監督にトレードを任せる。版29）。分野はビューの `staff.modes[]`（`key`・`label`・`mode`）に載ってきた行をそのまま出して `staffModes` で送るので、アプリの表に足すものは無い。
 - 手続きの任せ方は、ビューの `phase.delegated`（自分がその手続きを指導者に任せているか）と `members` の `ready`・`cpu`・`delegated` を読む。任せた手続きは決定の帯を出さず、`defaults` の案（指導者の案）を読むだけで見せる。待たれている最後の1人が手続きの分野を「任せる」にして保存すると、サーバーはその場で手続きを決めるので、アプリは送る前に確かめる（`shared/.../Staff.kt` の `delegationSettles`。`server/leagueEngine.mjs` の `waitsFor` と同じ見方）。
 
 ### 検査に使う実際の窓口の答え（`shared/src/jvmTest/resources/`）
