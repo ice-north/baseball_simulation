@@ -202,6 +202,8 @@ export function TradeComposer({
   submitLabel,
   confirmLabel,
   busy,
+  // 提案できない理由（ストーブリーグの間など。空なら提案できる）。ボタンを止めて、理由を下に出す
+  blocked = '',
   onSubmit,
   onCancel,
 }) {
@@ -429,7 +431,7 @@ export function TradeComposer({
             <div className="online-actions">
               <button
                 className="online-primary"
-                disabled={busy || !partner || empty || problems.length > 0 || !theirRoster}
+                disabled={busy || !!blocked || !partner || empty || problems.length > 0 || !theirRoster}
                 onClick={() => {
                   setResult(null);
                   setConfirming(true);
@@ -445,6 +447,7 @@ export function TradeComposer({
             </div>
           )}
           <TradeResult result={result} />
+          {blocked && <p className="online-muted">{blocked}</p>}
           {problems.length > 0 && (
             <p className="online-muted">
               交換のあとどちらかの名簿が成り立たないため、提案できません。

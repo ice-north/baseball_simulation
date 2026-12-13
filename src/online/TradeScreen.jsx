@@ -9,6 +9,10 @@ import { TradeResult, offerResultText } from './trade/TradeResult.jsx';
 import { useLeagueRosters } from './trade/tradeRosters.js';
 export { MobileTradeReplies } from './trade/TradeCards.jsx';
 
+/** ストーブリーグの間の知らせ（サーバーの断りの文 `server/engine/trades.mjs` と同じ言い方。アプリの TradeScreen.kt も同じ文） */
+export const STOVE_TRADE_NOTE =
+  'ストーブリーグ（契約更改とトライアウト）の間はトレードできません。締め切りの後にまた提案できます。';
+
 export default function TradeScreen({
   view,
   busy,
@@ -34,6 +38,9 @@ export default function TradeScreen({
     ...others.filter((name) => humans.has(name)),
     ...others.filter((name) => !humans.has(name)),
   ];
+  // ⚠ **ストーブリーグ（契約更改とトライアウト。`phase.stove`）の間はトレードできない**（サーバーの `assertNotStove`）。
+  //    以前は提案を最後まで組めて、送ったときに初めて断られた（監査26）。先に上で知らせて、提案のボタンを止める
+  const stoveNote = view.phase?.stove ? STOVE_TRADE_NOTE : '';
   const trades = view.trades || [];
   const waiting = trades.filter((t) => t.myTurn);
   const sent = trades.filter((t) => !t.myTurn);
@@ -98,6 +105,11 @@ export default function TradeScreen({
           </button>
         }
       >
+        {stoveNote && (
+          <div role="status" className="online-edit-notice">
+            <p>{stoveNote}</p>
+          </div>
+        )}
         <TradeResult result={answered} />
         {partners.length > 0 && (
           <ReinforcePanel
@@ -144,6 +156,7 @@ export default function TradeScreen({
                 initialGroup={seed?.group}
                 submitLabel="この内容で提案する"
                 confirmLabel="提案を送る"
+                blocked={stoveNote}
                 busy={busy}
                 onSubmit={async (to, give, get, players) => {
                   let text = '';
