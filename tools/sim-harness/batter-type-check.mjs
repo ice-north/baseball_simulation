@@ -82,7 +82,7 @@ import { migrateSaveData } from '../../src/game/saveMigration.js';
   assert.ok(at('B', { row: 4, inZone: false }).swing < 1, 'B型が低めのボール球を追っている');
   assert.ok(at('B', { row: 3, inZone: true }).swing < 1, 'B型が低めいっぱいに手を出している');
   assert.equal(at('B', { row: 2, inZone: true }).swing, 1);
-  // C型: 長打が多く打率が低い。低めをすくい上げ、高めの直球に振り遅れる
+  // C型: 長打が多く打率が低い。低めをすくい上げ、高めの直球は打ち上げる
   assert.ok(at('C', {}).power > 0 && at('C', {}).meet < 0);
   assert.ok(at('C', { row: 4 }).angle > 0, 'C型が低めをすくい上げない');
   assert.ok(at('C', { row: 0, isBreaking: false }).angle > 0, 'C型が高めの直球を打ち上げない');
