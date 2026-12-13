@@ -205,6 +205,8 @@ export default function OnlineApp() {
     () => ({
       on: true,
       ownTeam: view?.teamName || null,
+      // 途中から球団を引き継いだ年（それより前の年の試合の采配は自分のものではない。`GameHistory.jsx`）
+      joinedYear: view?.joinedYear ?? null,
       // 成績の札の物差し（その球団と同じ部の平均。選手の小窓など、ビューを受け取らない部品が引く）
       baselineOf: (team) => (view && team ? leagueBaseline(view, team) : null),
     }),

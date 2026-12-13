@@ -976,6 +976,9 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
     strategyStats: strategyStatsOf(l.records?.seasons?.[l.season.year]?.games, member.teamName),
     // 参加した時刻（はじめての1週間の案内。`firstWeek.js`。リーグを作ったときの人には無い）
     joinedAt: member.joinedAt || null,
+    // 途中から球団を引き継いだ年（それより前の年の試合に「あなたの采配」の印を付けない。`GameHistory.jsx`。
+    // リーグを作ったときからの人には無い）
+    joinedYear: member.joinedYear ?? null,
     notices: l.notices.slice(0, 4),
     // あなたへのお知らせ（トレードの返事・取り下げ、練習試合、予告先発の回避、おるすばん）
     // ⚠ 残している件数（`INBOX_LIMIT`）を全部送る。以前は10件に切っていて、残した後ろ半分が読めなかった

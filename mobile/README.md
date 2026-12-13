@@ -122,7 +122,7 @@
   - `game`（試合の詳細）の `turningPoints[]`（試合の分かれ目。`text`・`team`（勝った球団。引き分けは本拠地）・`before`・`after`（その球団の勝つ見込み。0〜100）・`half`（`b` が裏）・`tactic`（`pinch` 代打・`pitcher` 継投。采配の打席にだけ付く）。サーバーは `src/online/turningPoints.js`。`GamesScreen.kt` の `TurningPoints` と紙面の `FrontPagePaper.kt` の `turningArticle`。打席の記録が無い古い試合には無い）。
   - 送る: `command` の `pack` に `{ keep: true }`（途中参加した人が、セットを使わずにいまの名簿のまま自分の球団にする。`Commands.keepRoster`。古いサーバーは `packId` が無いので断る）。
   - 任せ方の分野 `trade`（監督にトレードを任せる。版29）。分野はビューの `staff.modes[]`（`key`・`label`・`mode`）に載ってきた行をそのまま出して `staffModes` で送るので、アプリの表に足すものは無い。
-- 手続きの任せ方は、ビューの `phase.delegated`（自分がその手続きを指導者に任せているか）と `members` の `ready`・`cpu`・`delegated` を読む。任せた手続きは決定の帯を出さず、`defaults` の案（指導者の案）を読むだけで見せる。待たれている最後の1人が手続きの分野を「任せる」にして保存すると、サーバーはその場で手続きを決めるので、アプリは送る前に確かめる（`shared/.../Staff.kt` の `delegationSettles`。`server/leagueEngine.mjs` の `waitsFor` と同じ見方）。
+- 手続きの任せ方は、ビューの `phase.delegated`（自分がその手続きを指導者に任せているか）と `members` の `ready`・`cpu`・`delegated` を読む。任せた手続きは決定の帯を出さず、`defaults` の案（指導者の案）を読むだけで見せる。待たれている最後の1人が手続きの分野を「任せる」にして保存すると、サーバーはその場で手続きを決めるので、アプリは送る前に確かめる（`shared/.../Staff.kt` の `delegationSettles`。`server/leagueEngine.mjs` の `waitsFor` と同じ見方）。ストーブリーグ（`phase.stove`）は別で、契約更改の段で「退団」を任せるとその場で契約更改が済むのでそれを確かめ、トライアウトの段は締め切りまで閉じないので聞かない。
 
 ### 検査に使う実際の窓口の答え（`shared/src/jvmTest/resources/`）
 
