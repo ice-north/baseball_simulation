@@ -31,6 +31,7 @@ const CHECKS = [
   { name: 'scope-check', group: 'quick', slow: 3 },
   { name: 'save-check', group: 'quick', slow: 4 },
   { name: 'review-check', group: 'quick', slow: 1 },
+  { name: 'long-run-report-check', group: 'quick', slow: 1 },   // 週1の長期シミュの見張りの表・絵・ずれの決まり（Issue #33）
   { name: 'oneplayer-fix-check', group: 'quick', slow: 20 },
   // 采配の試合が自動の試合の正本（1球・CPU の采配）で動く
   { name: 'managed-game-check', group: 'quick', slow: 2 },

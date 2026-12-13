@@ -1,11 +1,18 @@
 name: long-sim
 
-# 10年の長期シミュ（tools/sim-harness/long-run-probe.mjs、計測だけで合否なし）を種4本で同時に回す。
-# 1本30〜40分かかるので、いつもの check には入れず、sim/** のブランチに push したときと手動のときだけ回す。
-# 結果の JSON は成果物（long-sim-<種>）に残る。
+# 10年の長期シミュ（tools/sim-harness/long-run-probe.mjs、計測だけ）を種4本で同時に回す。
+# 1本30〜40分かかるので、いつもの check には入れず、sim/** のブランチに push したとき・手動のとき・
+# 週1（日曜 17:00 UTC＝月曜 2:00 JST、main）に回す。結果の JSON は成果物（long-sim-<種>）に残る。
+# 回し終えたら report が4本をまとめる（tools/sim-harness/long-run-report.mjs。Issue #33）: 年ごとの平均と幅の表を
+# 実行の要約に、折れ線の絵（SVG）を成果物 long-sim-report に出し、前回（refs/long-sim/main）と比べ、
+# 年をまたいでずれていく数字（決まりは tools/sim-harness/long-run-budget.json）があれば落ちる。
+# main の週1と手動（10年）の結果だけ、次回の比べ用に refs/long-sim/main に置く（ブランチではないので
+# ふつうの clone・fetch には付いてこない。取り出し方: git fetch origin refs/long-sim/main && git show FETCH_HEAD:report.md）。
 on:
   push:
     branches: ['sim/**']
+  schedule:
+    - cron: '0 17 * * 0'
   workflow_dispatch:
     inputs:
       years:
@@ -14,6 +21,8 @@ on:
 
 jobs:
   probe:
+    # 週1はリポジトリの持ち主の側だけ（フォークの main では回さない）
+    if: github.event_name != 'schedule' || github.repository == 'ice-north/baseball_simulation'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -47,6 +56,80 @@ jobs:
         with:
           name: long-sim-${{ matrix.seed }}
           path: long-sim-${{ matrix.seed }}.*
+
+  # 4本の結果をまとめる。表は実行の要約、絵とまとめ（summary.json）は成果物 long-sim-report。
+  # ⚠ 置き場（refs/long-sim/main）を書くのは main の週1と手動の10年だけ（sim/ の試しで前回の比べを上書きしない）。
+  #    ずれで落ちても、置き場は先に書く（次回は今回と比べる）
+  report:
+    needs: probe
+    # ⚠ 取り消した実行はまとめない（途中の JSON で前回の置き場を書かない）
+    if: ${{ !cancelled() && needs.probe.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 前回からの main のコミットを並べるため（落ちた文に出す）
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          # ⚠ long-sim-report（このジョブの成果物）を拾わない
+          pattern: long-sim-[0-9]*
+          path: runs
+          merge-multiple: true
+      - name: Previous run
+        run: |
+          mkdir -p prev
+          if git fetch --quiet origin refs/long-sim/main:refs/long-sim/main 2>/dev/null; then
+            git archive refs/long-sim/main | tar -x -C prev
+            echo "前回: $(git log -1 --format=%s refs/long-sim/main)"
+          else
+            echo "前回の結果はまだ無い"
+          fi
+      - name: Report
+        id: report
+        env:
+          YEARS: ${{ github.event.inputs.years || '10' }}
+        run: |
+          ls runs/*.json
+          set +e
+          node tools/sim-harness/long-run-report.mjs --out report --prev prev --years "$YEARS" --commit "$GITHUB_SHA" runs/long-sim-*.json
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-sim-report
+          path: report
+      - name: Keep for next time
+        # 4本とも最後まで回ったときだけ（落ちた種の途中の結果を次回の比べに使わない）
+        if: needs.probe.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.years == '10'))
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/long-sim-index"
+          git read-tree --empty
+          (cd report && git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=. add -A .)
+          tree=$(git write-tree)
+          parent=$(git rev-parse -q --verify refs/long-sim/main || true)
+          commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "long-sim ${GITHUB_SHA::8} $(date -u +%F)")
+          if git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$commit:refs/long-sim/main"; then
+            echo "置いた: refs/long-sim/main（${GITHUB_SHA::8}）" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::結果を refs/long-sim/main に置けなかった"
+          fi
+      - name: Drift
+        if: steps.report.outputs.code != '0'
+        run: |
+          echo "::error::年をまたいでずれた数字がある（または表を作れなかった）。実行の要約の表を見る"
+          exit 1
 
   # 計測が済んだら、push で作った sim/ のブランチを消す（PR を経ないので、マージで消える設定が効かず
   # origin に計測のブランチが溜まっていた。いしだ 2026-12-10「収拾がつかなくなってます」）。
