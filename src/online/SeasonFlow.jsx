@@ -106,15 +106,22 @@ const nextProcedureOf = (view) => {
 };
 export const nextProcedureShown = (view) => !!nextProcedureOf(view);
 
+/**
+ * シーズンの残りのターン数（シーズンの間だけ。ほかの段階・ターン数が分からないときは null）。
+ * ⚠ `currentDate` は**これから行う**ターン（LeagueBoard の直近の試合も now - 1 までを済んだ回とする）。
+ *    残りはそのターンも数える（以前は1少なく、最終ターンの前に「残り0ターン」と出た。監査16）
+ */
+function seasonTurnsLeft(view) {
+  const turn =
+    view.stage.key === 'season' ? turnOfDate(view.currentDate, view.seasonTurns) : null;
+  return turn && view.seasonTurns ? view.seasonTurns - turn + 1 : null;
+}
+
 export function NextProcedure({ view }) {
   const stage = view?.stage;
   const next = nextProcedureOf(view);
   if (!next) return null;
-  const turn =
-    stage.key === 'season' ? turnOfDate(view.currentDate, view.seasonTurns) : null;
-  // ⚠ `currentDate` は**これから行う**ターン（LeagueBoard の直近の試合も now - 1 までを済んだ回とする）。
-  //    残りはそのターンも数える（以前は1少なく、最終ターンの前に「残り0ターン」と出た。監査16）
-  const left = turn && view.seasonTurns ? view.seasonTurns - turn + 1 : null;
+  const left = seasonTurnsLeft(view);
   const lines = stageLines(view);
   return (
     <section className="online-card online-next-procedure" aria-label="次の手続き">
@@ -142,8 +149,7 @@ const WEEKEND_PLAN_TURNS = 32;
 export function WeekendPlan({ view }) {
   const stage = view?.stage;
   if (!stage) return null;
-  const turn = stage.key === 'season' ? turnOfDate(view.currentDate, view.seasonTurns) : null;
-  const left = turn && view.seasonTurns ? view.seasonTurns - turn + 1 : null;
+  const left = seasonTurnsLeft(view);
   const soon =
     stage.key === 'postseason' || (stage.key === 'season' && left != null && left <= WEEKEND_PLAN_TURNS);
   if (!soon) return null;
