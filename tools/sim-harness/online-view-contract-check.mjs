@@ -16,7 +16,8 @@ import { join } from 'node:path';
 import { quiet, quietAsync } from './lib/quiet.mjs';
 import { FileStore } from '../../server/storage/fileStore.mjs';
 import { LeagueService } from '../../server/leagueService.mjs';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { createLeague, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { submitDefaults } from './lib/leagueDays.mjs';
 import { projectLeague, projectTeamInfo, projectPlayerInfo, projectTransactions } from '../../server/projection.mjs';
 import { VIEW_CONTRACT, hasPath } from '../../mobile/tools/view-contract.mjs';
 
@@ -91,9 +92,9 @@ try {
         if (league.status === 'waiting') {
           readAll('手続き');
           if (league.phase?.kind === 'camp' && league.season.year > startYear) break;
-          for (const m of league.members)
-            if (league.phase)
-              submitPhase(league, m.userId, { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString());
+          // ⚠ 標準案の出し方は共通の道具で（ストーブリーグは契約更改を確定してからリストを出し、全員が出したら締め切る。
+          //    前は自前で `phase.id` に出していて、ストーブリーグが閉じないまま400回まわって落ちていた。監査26）
+          submitDefaults(league, now.toISOString());
           continue;
         }
         now = new Date(now.getTime() + 4 * 3600000);
