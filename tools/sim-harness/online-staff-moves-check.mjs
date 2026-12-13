@@ -16,6 +16,7 @@ import { touchPresence } from '../../server/social.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { validateStaffMoves, staffCommand } from '../../server/coachEngine.mjs';
 import { staffMoveLines } from '../../src/online/contractTable.js';
+import { submitDefaults, stepKindOf, stepPhaseId } from './lib/leagueDays.mjs';
 
 let now = new Date('2026-10-28T00:00:00Z');
 const iso = () => now.toISOString();
@@ -24,16 +25,8 @@ const [A, B] = league.members;
 const view = (userId) => projectLeague({ league, sessions: {} }, userId, null, null);
 const team = (name) => league.game.teams[name];
 
-function resolve(extra = {}) {
-  const phase = league.phase;
-  for (const member of league.members)
-    submitPhase(
-      league,
-      member.userId,
-      { phaseId: phase.id, plan: { ...defaultPhasePlan(league, member.teamName), ...(extra[member.userId] || {}) }, ready: true },
-      iso(),
-    );
-}
+// ⚠ ストーブリーグ（契約更改とトライアウトを1つに）は段ごとに出す（`submitDefaults`）
+const resolve = (extra = {}) => submitDefaults(league, iso(), extra);
 
 let before = null; // 契約更改のときの席 { A: {...}, B: {...} }
 let offered = null;
@@ -44,7 +37,8 @@ let days = 0;
 const startYear = league.season.year;
 while (days < 700) {
   if (league.status === 'waiting') {
-    const kind = league.phase.kind;
+    // ⚠ ストーブリーグは A の段で見る（契約更改を確定するまでは 'contract'）
+    const kind = stepKindOf(league, A.teamName);
     if (kind === 'contract' && !before) {
       const seatsA = { ...league.coaches.teams[A.teamName] };
       const seatsB = { ...league.coaches.teams[B.teamName] };
@@ -57,7 +51,7 @@ while (days < 700) {
       // おかしな案は弾く
       const base = defaultPhasePlan(league, A.teamName);
       const bad = (staffMoves, re) =>
-        assert.throws(() => submitPhase(league, A.userId, { phaseId: league.phase.id, plan: { ...base, staffMoves } }, iso()), re);
+        assert.throws(() => submitPhase(league, A.userId, { phaseId: stepPhaseId(league, A.teamName), plan: { ...base, staffMoves } }, iso()), re);
       bad({ manager: 'fire' }, /異動/);
       bad({ pitching: 'batting' }, /異動/);
       bad({ manager: 'pitching', pitching: 'leave' }, /退任/);

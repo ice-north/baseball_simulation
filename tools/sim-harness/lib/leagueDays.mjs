@@ -25,26 +25,41 @@ export const DAY_STEP_MS = 4 * 3600000;
  * 開いている手続きを、参加者の順に標準案で決める。
  * ⚠ 手続きの id は1人ずつ読み直す（前の人の決定で手続きが進むことがある）
  */
-export function submitDefaults(league, now) {
+/** その球団がいま出す手続きの id（ストーブリーグで契約更改を確定する前は `…:contract`。`stoveContractId`） */
+export const stepPhaseId = (league, teamName) =>
+  league.phase?.stove && stoveStepKind(league.phase, teamName) === 'contract'
+    ? stoveContractId(league.phase)
+    : league.phase.id;
+/** その球団のいまの段（ストーブリーグは契約更改を確定するまで 'contract'） */
+export const stepKindOf = (league, teamName) => stoveStepKind(league.phase, teamName);
+
+/**
+ * 開いている手続きの、いまの段を参加者の順に標準案で出す（`extra` で人ごとの案を足す）。
+ * ⚠ ストーブリーグ（`phase.stove`）は1回目で契約更改を確定し、2回目でトライアウトのリストを出す。
+ *    全員がリストを出したら（締め切りまで閉じないので）いま締め切る（`resolvePhaseNow`）
+ */
+export function submitDefaults(league, now, extra = {}) {
+  const phase = league.phase;
   for (const m of league.members) {
-    if (!league.phase) break;
-    // ⚠ ストーブリーグ（`phase.stove`）は、契約更改の段なら先に確定する（`stoveContractId` に出す）
-    if (stoveStepKind(league.phase, m.teamName) === 'contract')
-      submitPhase(
-        league,
-        m.userId,
-        { phaseId: stoveContractId(league.phase), plan: defaultPhasePlan(league, m.teamName), ready: true },
-        now,
-      );
+    if (league.phase !== phase) break;
     submitPhase(
       league,
       m.userId,
-      { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true },
+      {
+        phaseId: stepPhaseId(league, m.teamName),
+        plan: { ...defaultPhasePlan(league, m.teamName), ...(extra[m.userId] || {}) },
+        ready: true,
+      },
       now,
     );
   }
-  // ⚠ ストーブリーグは全員が出しても締め切りまで閉じない（`resolveSettledPhase`）。検査ではいま締め切る
-  if (league.phase?.stove) resolvePhaseNow(league, now);
+  if (
+    league.phase?.stove &&
+    league.members.every(
+      (m) => stoveStepKind(league.phase, m.teamName) !== 'contract' && league.phase.submissions[m.userId]?.ready,
+    )
+  )
+    resolvePhaseNow(league, now);
 }
 
 /**

@@ -79,6 +79,7 @@ import { migrateLeague } from '../../src/online/leagueMigration.js';
 import { projectLeague, projectLineup, projectTeamInfo } from '../../server/projection.mjs';
 import { hashSeed, withSeededRandom } from '../../src/game/rng.js';
 import { buildArchiveIndex } from '../../server/archiveIndex.mjs';
+import { submitDefaults } from './lib/leagueDays.mjs';
 import { phaseStatusLabel } from '../../src/online/notices.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -226,16 +227,8 @@ console.log(
 }
 
 // ------------------------------------------------------------------ 3. 任せ方
-function resolve(l) {
-  const phase = l.phase;
-  for (const member of l.members)
-    submitPhase(
-      l,
-      member.userId,
-      { phaseId: phase.id, plan: defaultPhasePlan(l, member.teamName), ready: true },
-      iso(),
-    );
-}
+// ⚠ ストーブリーグ（契約更改とトライアウトを1つに）は段ごとに出す（`submitDefaults`）
+const resolve = (l) => submitDefaults(l, iso());
 // 名簿が配られたあと（初期メンバーを選んでキャンプに入ったところ）
 const inCamp = clone(league);
 while (inCamp.phase && inCamp.phase.kind !== 'camp') resolve(inCamp);

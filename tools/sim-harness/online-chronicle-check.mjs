@@ -13,22 +13,15 @@ import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
 import { leagueRaces, CAREER_MILESTONES, SEASON_MILESTONES } from '../../server/chronicle.mjs';
 import { PRO_DRAFT_MAX } from '../../server/proDraft.mjs';
 import { standingsByLeague } from '../../src/online/pyramidLeague.js';
+import { submitDefaults, stepKindOf } from './lib/leagueDays.mjs';
 
 let now = new Date('2026-10-28T00:00:00Z');
 const league = createLeague({
   members: [{ userId: 'a' }, { userId: 'b' }],
   now: now.toISOString(),
 });
-function resolve() {
-  const phase = league.phase;
-  for (const member of league.members)
-    submitPhase(
-      league,
-      member.userId,
-      { phaseId: phase.id, plan: defaultPhasePlan(league, member.teamName), ready: true },
-      now.toISOString(),
-    );
-}
+// ⚠ ストーブリーグ（契約更改とトライアウトを1つに）は段ごとに出す（`submitDefaults`）
+const resolve = () => submitDefaults(league, now.toISOString());
 const bundle = () => ({ league, sessions: {} });
 const startYear = league.season.year;
 let days = 0;
@@ -96,7 +89,7 @@ while (days < 500) {
   //    しましょう」）。画面（`ProDraftResult.jsx`）は `view.chronicle.proDrafted` の
   //    **今年の行**だけを拾うので、契約更改が開いた時点で投影に乗っていることを確かめる。
   //    指名は10月下旬で、そこから11/9の契約更改までの日はまとめて進む
-  if (league.phase?.kind === 'contract' && league.season.year === startYear && !contractViewChecked) {
+  if (league.phase && stepKindOf(league, league.members[0].teamName) === 'contract' && league.season.year === startYear && !contractViewChecked) {
     contractViewChecked = true;
     const view = projectLeague(bundle(), 'a', null, null);
     assert.equal(view.year, startYear, '契約更改の時点で年が進んでいる（画面が去年の指名を落とす）');
