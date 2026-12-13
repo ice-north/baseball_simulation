@@ -22,7 +22,7 @@ import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, 
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround, shadowAt, SHADOW } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
-import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard, changeTeamOf, tacticIndexes } from '../../src/online/look/liveBoard.js';
+import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard, changeTeamOf, tacticIndexes, sureChange, ownChange } from '../../src/online/look/liveBoard.js';
 import { reliefMotionOf, RELIEF_LENGTH } from '../../src/online/look/motionRelief.js';
 import { highlightIndexes } from '../../src/online/look/playByPlay.js';
 import { otherGamesOf, otherScoresAt, OTHER_GAMES_MAX } from '../../src/online/look/otherGames.js';
@@ -880,6 +880,9 @@ assert.ok(tickers > 0, '他球場の試合のある日が無い');
 //    姿勢が数になる・人が窓の中。采配の場面は「見どころだけ」に入り、自球団の試合では自球団の交代だけ
 let reliefs = 0;
 let tacticScenes = 0;
+let surePinch = 0;
+let guessedPinch = 0;
+let hiddenPinch = 0;
 for (const game of games) {
   const list = liveScenes(game);
   const board = liveBoard(list);
@@ -924,7 +927,7 @@ for (const game of games) {
   const all = tacticIndexes(game, list, board, null);
   for (const i of mineOnly) assert.equal(changeTeamOf(game, list[i], board[i].change), own, '自球団の試合でほかの球団の采配が入る');
   assert.ok(mineOnly.length <= all.length);
-  assert.equal(all.length, board.filter((b) => b?.change).length, 'ほかの試合で采配の場面が欠ける');
+  assert.equal(all.length, board.filter((b) => sureChange(b?.change)).length, 'ほかの試合で采配の場面が欠ける');
   for (const i of all) {
     const c = board[i].change;
     const offense = list[i].offense === 'home' ? game.home : game.away;
@@ -932,9 +935,53 @@ for (const game of games) {
   }
   tacticScenes += all.length;
   assert.ok(highlightIndexes(list).every((i) => i < list.length));
+  // 監査26: 代打の印は試合の記録の代打（`ph`）だけ。守備固め・代走で入った人の最初の打席に付けない
+  assert.ok(Number.isInteger(game.ph), '試合の記録に代打の人数（ph）が無い');
+  const flagged = Object.values(game.teams).flat().filter((p) => p.ph !== undefined);
+  assert.ok(flagged.every((p) => p.ph === 1), '代打でない人に ph を書いている');
+  assert.equal(flagged.length, game.ph);
+  board.forEach((b, i) => {
+    if (b?.change?.kind !== 'pinch') return;
+    assert.equal(b.change.sure, true);
+    assert.equal(list[i].batter.pinch, true, '代打の記録の無い人に代打の印');
+    surePinch += 1;
+  });
+  // 投手交代と同じ打席の代打は、いまは投手交代の陰に隠れる（`change` は1つ）
+  {
+    const seen = new Set();
+    list.forEach((s, i) => {
+      if (!s.batter || s.code === '走' || s.code === '刺') return;
+      const k = `${s.offense}:${s.batter.id}`;
+      if (!seen.has(k) && s.batter.pinch && board[i].change?.kind === 'pitcher') hiddenPinch += 1;
+      seen.add(k);
+    });
+  }
+  // 代打の記録の無い古い試合: 打順の巡りからの見立て（「代打」とは出す）。「あなたの采配」も付けず、見どころにも足さない
+  const old = { ...game, ph: undefined, teams: Object.fromEntries(Object.entries(game.teams).map(([t, ps]) => [t, ps.map(({ ph: _ph, ...rest }) => rest)])) };
+  const oldList = liveScenes(old);
+  const oldBoard = liveBoard(oldList);
+  const oldTactics = new Set(tacticIndexes(old, oldList, oldBoard, null));
+  oldBoard.forEach((b, i) => {
+    assert.equal(b.change?.kind === 'pitcher', board[i].change?.kind === 'pitcher', '代打の記録の有無で投手交代の見つけ方が変わる');
+    if (b?.change?.kind !== 'pinch') return;
+    guessedPinch += 1;
+    assert.equal(b.change.sure, false);
+    assert.ok(!oldTactics.has(i), '見立ての代打が見どころに入る');
+    for (const team of [old.home, old.away]) assert.equal(ownChange(old, oldList[i], b.change, team), false, '見立ての代打に「あなたの采配」');
+  });
+  for (const i of all) for (const team of [game.home, game.away])
+    assert.equal(ownChange(game, list[i], board[i].change, team), changeTeamOf(game, list[i], board[i].change) === team);
+}
+// 代打の印の数は、選手の今季の記録の「代打の打席」（編成会議の「今季の采配の成績」が数える本物の代打）と同じ
+{
+  const season = sampleLeague.records.seasons[sampleLeague.season.year];
+  const real = Object.values(season.players).reduce((n, p) => n + (p.splits?.batting?.pinch?.pa || 0), 0);
+  assert.ok(real > 0, '見本の試合に代打が無い');
+  assert.equal(surePinch + hiddenPinch, real, `代打の印 ${surePinch}（＋投手交代の陰 ${hiddenPinch}）が記録の代打の打席 ${real} と違う`);
+  assert.ok(guessedPinch > surePinch, '見立ての代打が本物より多くない（検査の前提が変わった）');
 }
 assert.ok(reliefs > games.length, `継投の場面が少なすぎる（${reliefs}）`);
-assert.ok(tacticScenes > reliefs, '代打の場面が無い');
+assert.ok(tacticScenes > reliefs && surePinch > 0, '代打の場面が無い');
 
 console.log(
   `online-motion-check PASS（継投の場面 ${reliefs}・采配の場面 ${tacticScenes}・回の変わり目 ${breaks}（三者凡退 ${perfects}）・他球場の帯 ${tickers}試合・きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,

@@ -24,7 +24,7 @@ import PlayMotion from './PlayMotion.jsx';
 import { basesBeforeOf, foulMotionOf, CONTACT } from './playMotion.js';
 import { callOf, clutchOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
 import { situationalAt, rispText, vsText } from './situational.js';
-import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, changeTeamOf, tacticIndexes } from './liveBoard.js';
+import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, ownChange, tacticIndexes } from './liveBoard.js';
 import { RELIEF_LENGTH, hasRelief } from './motionRelief.js';
 import { otherScoresAt } from './otherGames.js';
 import { teamLook } from './teamLook.js';
@@ -499,7 +499,7 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
   }
   const scene = scenes[now];
   // いまの打席の頭の交代が、見ている人の球団の采配か
-  const mineChange = !!ownTeam && changeTeamOf(game, scene, board[now]?.change) === ownTeam;
+  const mineChange = ownChange(game, scene, board[now]?.change, ownTeam);
   const beforeNow = scene ? basesBeforeOf(scenes, now) : 0;
   // 三振の結果が出たら、S を3つ目まで灯してから消す（動きで見るのときだけ）
   const [strikeFlash, setStrikeFlash] = useState(-1);

@@ -175,6 +175,8 @@ export function liveScenes(game, short = (t) => t) {
     const offense = half === 'b' ? 'home' : 'away';
     const team = game[offense];
     const players = game.teams?.[team] || [];
+    // 代打の記録のある試合か（試合の記録の `ph`。2026-12-13 から。`server/recordedStats.mjs`）
+    const pinchKnown = Number.isInteger(game.ph);
     let outs = 0;
     rows.forEach(([index, code, runs, rowOuts, bases, pos, dir, dist, la, count, swung]) => {
       const before = { ...score };
@@ -211,6 +213,8 @@ export function liveScenes(game, short = (t) => t) {
               season: Array.isArray(player.seasonBat) ? player.seasonBat : null,
               // その試合の後の今季の本塁打（打った人だけ。記録達成のテロップ「今季20号」。`playCall.js` の `homerNumberOf`）
               seasonHomeruns: Number.isInteger(player.seasonHomeruns) ? player.seasonHomeruns : null,
+              // 代打で出た人か（true・false。代打の記録の無い古い試合は null ＝分からない。`liveBoard.js` が読む）
+              pinch: pinchKnown ? player.ph === 1 : null,
             }
           : null,
         // 投げている投手と、最後の1球の前のカウント（記録の10個目。2026-12-01 より前の試合は null）。
