@@ -66,5 +66,16 @@ class NoticesTest {
         val inCamp = packWaiting(view("""{"pendingPack":{"packs":[{"id":"pack-3","name":"セット3"}],"chosen":"pack-3","joinsAt":"2026-11-08T15:00:00.000Z","joinsInCamp":true}}"""))
         assertEquals(false, inCamp?.estimated)
         assertNull(inCamp?.feature)
+        assertEquals(false, inCamp?.afterStove)
+        // ストーブリーグが開いている間に参加した人は、その年の契約更改・トライアウトに間に合わない（監査26。Web 版と同じ文）
+        val lateRaw = view("""{"pendingPack":{"packs":[{"id":"pack-3","name":"セット3"}],"chosen":"pack-3","joinsAt":"2026-11-07T15:00:00.000Z","joinsInCamp":true,"afterStove":true},"phase":{"kind":"contract","stove":true}}""")
+        assertEquals(true, packWaiting(lateRaw)?.afterStove)
+        assertEquals(true, packAfterStove(lateRaw))
+        assertEquals(false, packAfterStove(view("""{"pendingPack":{"packs":[],"chosen":null}}""")))
+        assertEquals(false, packAfterStove(view("""{"phase":{"kind":"contract","stove":true}}""")))
+        assertEquals(
+            "今年のストーブリーグ（契約更改・トライアウト）には間に合いません。選んだセットはストーブリーグの後に名簿へ入り、キャンプから自分で決められます。",
+            PACK_AFTER_STOVE_TEXT,
+        )
     }
 }

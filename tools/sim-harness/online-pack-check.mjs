@@ -17,9 +17,10 @@ import {
   openPhase,
   loadLeagueWorld,
   advanceLeagueDay,
+  autoResolvePhase,
 } from '../../server/leagueEngine.mjs';
 import { captureWorld } from '../../server/worldSnapshot.mjs';
-import { packWaiting, pendingProcedure } from '../../src/online/notices.js';
+import { packWaiting, pendingProcedure, PACK_AFTER_STOVE_TEXT } from '../../src/online/notices.js';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import { projectLeague } from '../../server/projection.mjs';
 import { jstWeekday } from '../../src/online/shared.js';
@@ -650,6 +651,59 @@ try {
         wanted.players.map((p) => p.id).sort(),
         '契約更改の前に選んだセットが入っていない',
       );
+    }
+
+    // ⚠ **ストーブリーグがもう開いている間に参加した人は、その年の契約更改・トライアウトに間に合わない**
+    //    （監査26。仕様として残す: 開いた手続きの途中で名簿を入れ替えると、済んだ解雇と受験者が合わなくなる）。
+    //    セットはストーブリーグの後に入り、キャンプから自分で決める。ビューはそれを `afterStove` で知らせ、
+    //    画面は「契約更改・トライアウト・キャンプはあなたが決めます」の代わりに1行出す（`PACK_AFTER_STOVE_TEXT`）
+    assert.equal(pickedView.pendingPack.afterStove, undefined, 'ストーブリーグが開いていないのに「間に合わない」の印が付いた');
+    assert.equal(ready.afterStove, false, 'ストーブリーグが開いていないのに「間に合わない」と出る');
+    {
+      const stove = structuredClone(picked);
+      const [sa, sb] = stove.season.settings.teamNames;
+      stove.season.results = [{ gameId: 'x', home: sa, away: sb, date: stove.season.currentDate, result: { homeScore: 1, awayScore: 0 } }];
+      stove.season._draftDone = true;
+      // 開いた後に参加した形にする（開く時に待っていた人のセットは、開く前に入る）
+      const late = stove.members.find((m) => m.userId === 'late1');
+      const mark = { packSeed: late.packSeed, packStyle: late.packStyle, pendingPackId: late.pendingPackId };
+      delete late.packSeed;
+      delete late.packStyle;
+      delete late.pendingPackId;
+      stove.phase = null;
+      loadLeagueWorld(stove);
+      openPhase(stove, 'tryout', now, { stove: true });
+      Object.assign(late, mark);
+      stove.game = captureWorld();
+      const view = projectLeague({ league: stove, sessions: {}, receipts: {} }, 'late1', null, 'admin');
+      assert.equal(view.phase?.stove, true, '前提: ストーブリーグが開いている');
+      assert.equal(view.pendingPack?.afterStove, true, 'ストーブリーグの途中で参加した人に「間に合わない」の印が無い');
+      assert.equal(packWaiting(view)?.afterStove, true, '参加待ちの知らせに「間に合わない」が載らない');
+      assert.match(PACK_AFTER_STOVE_TEXT, /間に合いません.*ストーブリーグの後に名簿へ入り、キャンプから/, '間に合わない知らせの文が変わった');
+      // 締め切りで解決しても、その人の名簿は引き継いだ選手のまま（取らない・入れ替えない）
+      const before = TEAMS_DATA[myTeam].players.length;
+      stove.phase.deadline = now;
+      autoResolvePhase(stove, now);
+      assert.equal(stove.phase, null, '前提: ストーブリーグが締め切りで閉じる');
+      assert.ok(stove.members.find((m) => m.userId === 'late1').packSeed, 'ストーブリーグの途中で名簿を入れ替えた');
+      assert.ok(TEAMS_DATA[myTeam].players.length <= before, 'セットを待っている球団がトライアウトで選手を取った');
+      assert.ok(
+        !TEAMS_DATA[myTeam].players.some((p) => wanted.players.some((w) => w.id === p.id)),
+        'ストーブリーグの間に選んだセットが入った',
+      );
+      // 次に開く手続き（キャンプ）の前に入り、キャンプは自分で決める
+      openPhase(stove, 'camp', now);
+      assert.ok(!stove.members.find((m) => m.userId === 'late1').packSeed, 'ストーブリーグの後のキャンプでセットが入らない');
+      assert.deepEqual(
+        TEAMS_DATA[myTeam].players.map((p) => p.id).sort(),
+        wanted.players.map((p) => p.id).sort(),
+        'ストーブリーグの後のキャンプの名簿が選んだセットでない',
+      );
+      stove.game = captureWorld();
+      const campView = projectLeague({ league: stove, sessions: {}, receipts: {} }, 'late1', null, 'admin');
+      assert.equal(campView.pendingPack, null, 'キャンプが開いたのに初期メンバー選択のまま');
+      assert.equal(campView.phase?.kind, 'camp', 'ストーブリーグに間に合わなかった人にキャンプが出ない');
+      assert.equal(pendingProcedure(campView)?.kind, 'camp', 'ストーブリーグに間に合わなかった人がキャンプを自分で決められない');
     }
 
     // 今季の試合が無い間に手続き（キャンプ）を開くと、その前に入れ替わる。その人もキャンプを自分で決める

@@ -925,6 +925,11 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
             // ⚠ 名前は古いまま（古いアプリが読む）。いまの意味は「joinsAt が決まった時刻か」
             joinsInCamp: !seasonEnd && !!joinsAt,
           }))(packJoinsAt(l)),
+          // ⚠ ストーブリーグ（契約更改・トライアウト）がもう開いている間に参加した人。セットが名簿に入るのは
+          //    ストーブリーグの後（開いた手続きの途中では入れ替えない: 済んだ解雇と受験者が合わなくなる）なので、
+          //    その年の契約更改とトライアウトは CPU が済ませ、自分で決めるのはキャンプから。画面はこれを見て
+          //    「間に合いません」と書く（監査26）。開いていないときは項目ごと無い
+          ...(phase && (phase.kind === 'tryout' || phase.kind === 'contract') ? { afterStove: true } : {}),
         }
       : null,
     // ⚠ **自分が当事者のものだけ**渡す。他人同士の交渉が見えると、

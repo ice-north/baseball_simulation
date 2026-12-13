@@ -99,6 +99,7 @@ export const VIEW_CONTRACT = {
     { path: 'phase.stove', when: 'offseason', why: 'ストーブリーグか（契約更改を確定してからトライアウトのリスト。手続きの id は確定する前だけ `…:contract`）' },
     { path: 'phase.oneShot', when: 'offseason', why: '確定すると取り消せない段か（契約更改の段だけ true）' },
     { path: 'phase.candidates[].addedAt', when: 'elsewhere', why: 'ストーブリーグの途中で加わった受験者の札（ほかの球団が解雇したときだけ。TryoutPanel.kt）' },
+    { path: 'pendingPack.afterStove', when: 'elsewhere', why: 'ストーブリーグが開いている間に途中参加した人か（その年の契約更改・トライアウトに間に合わない知らせ。Notices.kt の packAfterStove。その間に参加した人にだけ）' },
     { path: 'pendingPack.seasonEnd', when: 'elsewhere', why: '途中参加の人の名簿が今季の後に入るか（Notices.kt の PackWaiting。途中参加の人にだけ）' },
     // 順位の推移・自由契約の選手
     { path: 'standingsTrend', live: true, why: '順位表の下の順位の推移（StandingsTrend.kt の trendSeriesOf）' },

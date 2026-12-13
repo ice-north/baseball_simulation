@@ -24,7 +24,7 @@ import { ShowMore } from './PageNav.jsx';
 import { Page } from './Page.jsx';
 import { gamesBehind, gapText } from './standingsGap.js';
 import PackSelect, { TeamIdentity } from './PackSelect.jsx';
-import { packWaiting } from './notices.js';
+import { packWaiting, PACK_AFTER_STOVE_TEXT } from './notices.js';
 import {
   PYRAMID_LEAGUES,
   PROMOTION_PLACES,
@@ -653,10 +653,18 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
           </div>
         </dl>
         {/* ⚠ 日本語の文は JSX の中で改行しない（改行が空白になって「それまでは 引き継いだ」と出る） */}
+        {/* ⚠ ストーブリーグがもう開いているときは「契約更改・トライアウト…はあなたが決めます」と言わない（`PACK_AFTER_STOVE_TEXT`） */}
+        {waiting.afterStove && (
+          <p>
+            <strong>{PACK_AFTER_STOVE_TEXT}</strong>
+          </p>
+        )}
         <p className="online-muted">
-          {'選んだ24人は、今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り、' +
-            '契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦い、' +
-            'トレードもできません。セットは名簿に入るまで選び直せます。'}
+          {waiting.afterStove
+            ? 'それまでは引き継いだ選手でCPUが戦い、トレードもできません。セットは名簿に入るまで選び直せます。'
+            : '選んだ24人は、今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り、' +
+              '契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦い、' +
+              'トレードもできません。セットは名簿に入るまで選び直せます。'}
         </p>
         <TeamIdentity view={view} busy={busy} run={run} command={command} />
         <div className="online-actions">
@@ -692,16 +700,27 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
   const status = chosen
     ? `いま選んでいるのは「${chosen.name}」です。名簿に入るまでは何度でも選び直せます。`
     : 'まだ選んでいません。決めずに名簿に入る時を迎えると、1つ目のセットになります。';
+  const startText = packStartText({ joinsAt: pending.joinsAt, seasonEnd: pending.seasonEnd, estimated: !pending.joinsInCamp });
   const body = (
     <>
       {/* ⚠ PCは「20セットから1つ選びます」をセットの一覧の説明に任せる（2回出さない） */}
-      <p>
-        {mobile && '20セットから1つ選びます。'}
-        {'選んだ24人は'}
-        <strong>今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り</strong>
-        {`、${packStartText({ joinsAt: pending.joinsAt, seasonEnd: pending.seasonEnd, estimated: !pending.joinsInCamp })}あなたの球団になります。` +
-          '契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦います。'}
-      </p>
+      {/* ⚠ ストーブリーグがもう開いているときは、その年の契約更改・トライアウトに間に合わないと先に書く
+          （「契約更改・トライアウト・キャンプはあなたが決めます」とは言わない。`PACK_AFTER_STOVE_TEXT`） */}
+      {pending.afterStove ? (
+        <p>
+          {mobile && '20セットから1つ選びます。'}
+          <strong>{PACK_AFTER_STOVE_TEXT}</strong>
+          {`${startText}あなたの球団になります。それまでは引き継いだ選手でCPUが戦います。`}
+        </p>
+      ) : (
+        <p>
+          {mobile && '20セットから1つ選びます。'}
+          {'選んだ24人は'}
+          <strong>今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り</strong>
+          {`、${startText}あなたの球団になります。` +
+            '契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦います。'}
+        </p>
+      )}
       {mobile && <p className="online-muted">{status}</p>}
       {waiting && (
         <div className="online-actions">

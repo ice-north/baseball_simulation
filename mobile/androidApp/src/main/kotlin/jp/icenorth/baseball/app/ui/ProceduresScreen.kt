@@ -70,6 +70,8 @@ import jp.icenorth.baseball.shared.obj
 import jp.icenorth.baseball.shared.pid
 import jp.icenorth.baseball.shared.PendingProcedure
 import jp.icenorth.baseball.shared.pendingProcedure
+import jp.icenorth.baseball.shared.PACK_AFTER_STOVE_TEXT
+import jp.icenorth.baseball.shared.packAfterStove
 import jp.icenorth.baseball.shared.PackWaiting
 import jp.icenorth.baseball.shared.packWaiting
 import jp.icenorth.baseball.shared.waitingTradeCount
@@ -217,6 +219,9 @@ private fun PendingPack(model: AppViewModel, raw: JsonObject, pending: JsonObjec
     //    選び終えた画面（上の PackReady）では取りに行かない（試合が進んで版が上がるたびに読み直すことになる）
     val packPart = rememberViewPart(model, raw, "pendingPacks")
     val packs = withPackPlayers(summaries, packPart.items)
+    // ストーブリーグが開いている間に参加した人（その年の契約更改・トライアウトには間に合わない）
+    val afterStove = packAfterStove(raw)
+    val startText = packStartText(pending.at("joinsAt").str(), pending.at("joinsInCamp").bool() != true, pending.at("seasonEnd").bool() == true)
     if (waiting != null) {
         OutlinedButton(onClick = { choosing = false }) { Text("選び直さずに戻る") }
     }
@@ -227,10 +232,15 @@ private fun PendingPack(model: AppViewModel, raw: JsonObject, pending: JsonObjec
                 "初期メンバー選択",
                 // ⚠ セットの型（版2）が無ければ、前から待っている人のセット（版1・全部同じ構成）。
                 //    Web 版（PackSelect）と同じく説明を分ける
+                // ⚠ ストーブリーグがもう開いているときは「契約更改・トライアウト…はあなたが決めます」と言わない（[PACK_AFTER_STOVE_TEXT]）
                 listOf(
-                    "20セットから1つ選びます。選んだ24人は今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り、" +
-                        packStartText(pending.at("joinsAt").str(), pending.at("joinsInCamp").bool() != true, pending.at("seasonEnd").bool() == true) +
-                        "あなたの球団になります。契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦います。",
+                    if (afterStove)
+                        "20セットから1つ選びます。" + PACK_AFTER_STOVE_TEXT + startText +
+                            "あなたの球団になります。それまでは引き継いだ選手でCPUが戦います。"
+                    else
+                        "20セットから1つ選びます。選んだ24人は今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り、" +
+                            startText +
+                            "あなたの球団になります。契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦います。",
                 ) + (
                     if (packs.any { it.at("feature").str() != null }) listOf(
                         "セットごとに構成（投手厚め・野手厚め・二刀流・捕手3人など）と格付けの配り方（少数精鋭・粒ぞろい・大黒柱など）が違います。年齢は${ageRange}歳です。",
@@ -245,7 +255,11 @@ private fun PendingPack(model: AppViewModel, raw: JsonObject, pending: JsonObjec
             )
         },
     ) {
-        Muted(if (chosenName != null) "いま選んでいるのは「$chosenName」です。名簿に入るまでは何度でも選び直せます。" else "まだ選んでいません。決めずに名簿に入る時を迎えると、1つ目のセットになります。")
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // ⚠ 説明（ⓘ）の中だけに書かない。押さないと読めず、契約更改ができるつもりで選んでしまう
+            if (afterStove) Text(PACK_AFTER_STOVE_TEXT, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("pack-after-stove"))
+            Muted(if (chosenName != null) "いま選んでいるのは「$chosenName」です。名簿に入るまでは何度でも選び直せます。" else "まだ選んでいません。決めずに名簿に入る時を迎えると、1つ目のセットになります。")
+        }
     }
     PackPicker(model, packs, packPart, chosen, scroll, packOpen, { packOpen = it }) { id ->
         model.command("pack", Commands.pack(id), done = "初期メンバーを選びました") { choosing = false }
@@ -286,7 +300,12 @@ private fun PackReady(model: AppViewModel, raw: JsonObject, waiting: PackWaiting
         trailing = {
             InfoButton(
                 "参加の準備ができました",
-                listOf(
+                // ⚠ ストーブリーグがもう開いているときは「契約更改・トライアウト…はあなたが決めます」と言わない（[PACK_AFTER_STOVE_TEXT]）
+                if (waiting.afterStove) listOf(
+                    PACK_AFTER_STOVE_TEXT,
+                    "それまでは引き継いだ選手でCPUが戦い、トレードもできません。",
+                    "セットは名簿に入るまで選び直せます。球団名はホームのメニューで変えられます。",
+                ) else listOf(
                     "選んだ24人は、今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入ります。",
                     "契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦い、トレードもできません。",
                     "セットは名簿に入るまで選び直せます。球団名はホームのメニューで変えられます。",
@@ -299,6 +318,7 @@ private fun PackReady(model: AppViewModel, raw: JsonObject, waiting: PackWaiting
             Text("「${waiting.packName}」" + (waiting.feature?.let { "  $it" } ?: ""), fontWeight = FontWeight.Bold)
             Muted("あなたの球団になる日")
             Text(packStartText(waiting.joinsAt, waiting.estimated, waiting.seasonEnd), fontWeight = FontWeight.Bold)
+            if (waiting.afterStove) Text(PACK_AFTER_STOVE_TEXT, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("pack-after-stove"))
             if (!team.isNullOrBlank()) {
                 Muted("球団名")
                 Text(team, fontWeight = FontWeight.Bold)
