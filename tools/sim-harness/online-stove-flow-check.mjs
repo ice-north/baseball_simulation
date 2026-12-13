@@ -85,8 +85,20 @@ assert.throws(
 );
 
 // 下書き（ready: false）は控えるだけ（契約更改は済まない）
-const draftA = defaultPhasePlan(league, a.teamName);
-assert.ok(draftA.releaseIds?.length, '前提: 標準案で解雇する選手が居ない');
+// ⚠ **くじに通る選手を必ず混ぜる**（監査26）。標準案の解雇だけだと、種によっては誰もくじに通らず、
+//    下の「新の印」「自分で解雇した選手は出ない・取れない」が何も見ないまま通っていた
+const standardA = defaultPhasePlan(league, a.teamName);
+assert.ok(standardA.releaseIds?.length, '前提: 標準案で解雇する選手が居ない');
+const passing = TEAMS_DATA[a.teamName].players
+  .filter((p) => (p.age || 20) < 33 && !standardA.releaseIds.includes(p.id) && stoveAddPasses(phase.id, p.id))
+  .slice(0, 2)
+  .map((p) => p.id);
+assert.equal(passing.length, 2, '前提: くじに通る33歳未満の選手が2人居ない');
+const draftA = { ...standardA, releaseIds: [...standardA.releaseIds, ...passing] };
+// 加わるはずの選手（33歳未満で、くじに通る）と、加わらないはずの選手
+const expectAdded = TEAMS_DATA[a.teamName].players
+  .filter((p) => draftA.releaseIds.includes(p.id) && (p.age || 20) < 33 && stoveAddPasses(phase.id, p.id))
+  .map((p) => p.id);
 quiet(() => submitPhase(league, a.userId, { phaseId: stoveContractId(phase), plan: draftA, ready: false }, now));
 assert.equal(stoveStepKind(league.phase, a.teamName), 'contract', '下書きで契約更改が済んだ');
 
@@ -104,8 +116,14 @@ assert.throws(
   () => submitPhase(league, a.userId, { phaseId: stoveContractId(phase), plan: draftA, ready: true }, now),
   /このイベントは終了しています/,
 );
-// 加わった受験者には「新」の印（くじなので0人のこともある。加わった人は必ず印付き）
+// 加わった受験者には「新」の印。加わるのは、33歳未満でくじに通った選手だけ
 const added = league.phase.candidates.slice(before);
+assert.ok(added.length >= 2, '前提: 解雇した選手が受験者に加わっていない');
+assert.deepEqual(
+  added.map((c) => c.id).sort(),
+  [...expectAdded].sort(),
+  '加わった受験者が、33歳未満でくじに通った解雇選手と合わない',
+);
 assert.ok(added.every((c) => league.phase.added?.[c.id]), '途中で加わった受験者に印が無い');
 assert.ok(added.every((c) => releasedIds.includes(c.id)), '確定した解雇以外の選手が加わった');
 
@@ -117,11 +135,11 @@ assert.ok(
   '自分で解雇した選手が自分の受験者に出た',
 );
 const own = league.phase.candidates.find((c) => ownReleaseOf(c, a.teamName, league.season.year));
-if (own)
-  assert.throws(
-    () => submitPhase(league, a.userId, { phaseId: phase.id, plan: { rankedIds: [own.id], count: 1 }, ready: true }, now),
-    /希望順位に無効/,
-  );
+assert.ok(own && added.some((c) => c.id === own.id), '前提: 自分で解雇した選手が受験者に居ない');
+assert.throws(
+  () => submitPhase(league, a.userId, { phaseId: phase.id, plan: { rankedIds: [own.id], count: 1 }, ready: true }, now),
+  /希望順位に無効/,
+);
 
 // リストは何度でも出し直せ、全員が出しても締め切りまで閉じない
 const listA = defaultPhasePlan(league, a.teamName);
@@ -134,13 +152,28 @@ quiet(() => {
   submitPhase(league, b.userId, { phaseId: league.phase.id, plan: defaultPhasePlan(league, b.teamName), ready: true }, now);
 });
 assert.ok(league.phase?.stove, '全員が出し終えたら締め切りの前に閉じた');
+// ほかの人（b）の画面には、a が解雇した選手が「新」の札付きで出る
+{
+  const viewB = projectLeague({ league, sessions: {}, receipts: {} }, b.userId, null, 'admin');
+  assert.equal(viewB.phase.kind, 'tryout');
+  for (const id of expectAdded) {
+    const shown = viewB.phase.candidates.find((c) => c.id === id);
+    assert.ok(shown, 'ほかの球団が解雇した選手が受験者に出ない');
+    assert.ok(shown.addedAt, '途中で加わった受験者に「新」の札（addedAt）が無い');
+  }
+  assert.ok(
+    viewB.phase.candidates.filter((c) => !expectAdded.includes(c.id)).every((c) => !c.addedAt),
+    '開いた時から居た受験者に「新」の札が付いた',
+  );
+}
 
 // 締め切り（いま締め切る）でトライアウトを行う。自分で解雇した選手は取らない
 const rosterBefore = TEAMS_DATA[a.teamName].players.length;
 quiet(() => resolvePhaseNow(league, now));
 assert.equal(league.phase, null, '締め切りでストーブリーグが閉じない');
 assert.equal(league.season._stoveDone, true, '済んだ印が無い（11/10 にトライアウトが開いてしまう）');
-assert.ok(TEAMS_DATA[a.teamName].players.length >= rosterBefore, 'トライアウトで入っていない');
+// a は標準案より多く解雇して空きがあり、リスト（1人）のあとは自動で埋まる
+assert.ok(TEAMS_DATA[a.teamName].players.length > rosterBefore, 'トライアウトで入っていない');
 for (const name of league.season.settings.teamNames)
   assert.ok(
     TEAMS_DATA[name].players.every((p) => !(p.previousTeam === name && p.releasedYear === league.season.year && p.isReleasedCandidate)),
@@ -158,11 +191,17 @@ for (const name of league.season.settings.teamNames)
   });
   const c = second.members[0];
   const keep = { releaseIds: [] };
+  // ⚠ 標準案なら誰かが解雇されること（そうでないと、下書きが捨てられても通る）
+  assert.ok(defaultPhasePlan(second, c.teamName).releaseIds.length, '前提: 標準案で解雇する選手が居ない');
   quiet(() => submitPhase(second, c.userId, { phaseId: stoveContractId(second.phase), plan: keep, ready: false }, now));
-  const size = TEAMS_DATA[c.teamName].players.length;
+  const original = TEAMS_DATA[c.teamName].players.map((p) => p.id);
   quiet(() => resolvePhaseNow(second, now));
   assert.equal(second.phase, null);
-  assert.ok(TEAMS_DATA[c.teamName].players.length >= size, '下書き（誰も解雇しない）で決まらず、標準案で解雇された');
+  const remaining = new Set(TEAMS_DATA[c.teamName].players.map((p) => p.id));
+  assert.ok(
+    original.every((id) => remaining.has(id)),
+    '下書き（誰も解雇しない）で決まらず、標準案で解雇された',
+  );
 }
 
 // --- 監査26: 後から解雇された選手のくじは、番号の近い選手でそろわない -------------------------------
