@@ -426,6 +426,9 @@ function FinalSummary({ game, summary }) {
   );
 }
 
+/** 端末の「動きを減らす」設定か（`PlayMotion.jsx` が1枚だけ描いてすぐ終える条件と同じ） */
+const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 /** 三振の後、S を3つ灯したままにする間 */
 const STRIKE_FLASH_MS = 900;
 
@@ -514,6 +517,9 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
   if (!scene) return <p className="online-muted">この試合の打席の記録はありません。</p>;
   // 動きで見る: 動きが終わるまでは、打席の前の点・アウト・塁を出す
   const revealed = !motion || finished === now;
+  // 「動きを減らす」設定の「動きで見る」: 絵は結果の1枚だけですぐ終わるので、打席の前だけ出す枠（投手・打者の成績・
+  // 交代のテロップ）を見る間が無い。打席速報と同じ情報欄と交代のテロップを、結果と一緒に出しておく（監査26）
+  const still = motion && reducedMotion();
   const before = beforeNow;
   // 勝負所の帯（打席の前だけ。動きで見るときだけ）
   const clutch = motion && !revealed ? clutchOf(scene, before) : null;
@@ -576,7 +582,7 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
         </span>
       </header>
       {/* 投手交代と代打が同じ打席に重なったら両方出す（監査26） */}
-      {!revealed &&
+      {(!revealed || still) &&
         board[now].changes.map((change) => (
           <ChangeAlert key={change.kind} change={change} mine={ownChange(game, scene, change, ownTeam)} />
         ))}
@@ -587,7 +593,7 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
         </div>
       )}
       {/* 動きで見るときは、投手・打者の成績は球場の上の枠に出す（上の帯はスコアボードだけ。先方 Issue #28） */}
-      {!motion && <Board scene={scene} state={state} upcoming={!revealed} />}
+      {(!motion || still) && <Board scene={scene} state={state} upcoming={!revealed} />}
       {motion ? (
         <div className="online-motion">
           <PlayMotion
