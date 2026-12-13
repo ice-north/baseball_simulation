@@ -14,9 +14,6 @@
 import assert from 'node:assert/strict';
 import './lib/bootstrap.mjs';
 import {
-  createLeague,
-  loadLeagueWorld,
-  openPhase,
   submitPhase,
   defaultPhasePlan,
   resolvePhaseNow,
@@ -24,7 +21,6 @@ import {
   releaseMember,
   updateStaffModes,
 } from '../../server/leagueEngine.mjs';
-import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { stoveAddPasses, STOVE_ADD_SHARE } from '../../server/engine/stove.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { TEAMS_DATA } from '../../src/teams-data.js';
@@ -35,21 +31,14 @@ import {
   phaseDeadlineAt,
   jstWeekday,
 } from '../../src/online/shared.js';
-import { submitDefaults } from './lib/leagueDays.mjs';
+import { stoveLeague as openedStoveLeague } from './lib/stoveLeague.mjs';
 import { quiet } from './lib/quiet.mjs';
 
 const now = '2026-11-07T00:00:00.000Z'; // 土曜 9:00（JST）
-const league = quiet(() => createLeague({ members: [{ userId: 'a' }, { userId: 'b' }], now }));
-// 開幕前の手続き（セット選び・キャンプ）を済ませる
-for (let guard = 0; league.phase && guard < 10; guard++) quiet(() => submitDefaults(league, now));
-assert.equal(league.phase, null, '前提: 開幕前の手続きが済んでいない');
-
+/** 開幕前の手続き（セット選び・キャンプ）を済ませて、ストーブリーグを開いたリーグ（`lib/stoveLeague.mjs`） */
+const stoveLeague = (userIds) => openedStoveLeague(userIds, now);
+const league = stoveLeague(['a', 'b']);
 const [a, b] = league.members;
-quiet(() => {
-  loadLeagueWorld(league);
-  openPhase(league, 'tryout', now, { stove: true });
-  league.game = captureWorld();
-});
 const phase = league.phase;
 assert.ok(phase?.stove && phase.kind === 'tryout', 'ストーブリーグが開かない');
 
@@ -182,13 +171,7 @@ for (const name of league.season.settings.teamNames)
 
 // 締め切りまで確定しなかった人は、下書き（無ければ標準案）で契約更改をしてから決まる
 {
-  const second = quiet(() => createLeague({ members: [{ userId: 'c' }], now }));
-  for (let guard = 0; second.phase && guard < 10; guard++) quiet(() => submitDefaults(second, now));
-  quiet(() => {
-    loadLeagueWorld(second);
-    openPhase(second, 'tryout', now, { stove: true });
-    second.game = captureWorld();
-  });
+  const second = stoveLeague(['c']);
   const c = second.members[0];
   const keep = { releaseIds: [] };
   // ⚠ 標準案なら誰かが解雇されること（そうでないと、下書きが捨てられても通る）
@@ -226,17 +209,6 @@ for (const name of league.season.settings.teamNames)
 }
 
 // --- 監査26: 契約更改を確定していない球団が、締め切りの自動決定のほかの道で取り残されない ---------------
-/** 開幕前の手続きを済ませて、ストーブリーグを開いたリーグ */
-function stoveLeague(userIds) {
-  const l = quiet(() => createLeague({ members: userIds.map((userId) => ({ userId })), now }));
-  for (let guard = 0; l.phase && guard < 10; guard++) quiet(() => submitDefaults(l, now));
-  quiet(() => {
-    loadLeagueWorld(l);
-    openPhase(l, 'tryout', now, { stove: true });
-    l.game = captureWorld();
-  });
-  return l;
-}
 const idsOf = (name) => TEAMS_DATA[name].players.map((p) => p.id);
 
 // (a) 管理者が、契約更改を確定していない人の球団を CPU に戻す → その球団の契約更改はその場で標準案で済む

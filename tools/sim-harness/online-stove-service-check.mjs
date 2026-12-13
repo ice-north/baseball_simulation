@@ -18,8 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestStore } from './lib/testStore.mjs';
 import { LeagueService } from '../../server/leagueService.mjs';
-import { loadLeagueWorld, openPhase } from '../../server/leagueEngine.mjs';
-import { captureWorld } from '../../server/worldSnapshot.mjs';
+import { openStove } from './lib/stoveLeague.mjs';
 import * as shared from '../../src/online/shared.js';
 import { quiet } from './lib/quiet.mjs';
 
@@ -65,11 +64,7 @@ try {
   // ストーブリーグを直に開く（1シーズン回すと長い。`online-tryout-plan-check` と同じ作り方）
   await store.transaction((bundle) => {
     const l = bundle.league;
-    quiet(() => {
-      loadLeagueWorld(l);
-      openPhase(l, 'tryout', clock, { stove: true });
-      l.game = captureWorld();
-    });
+    quiet(() => openStove(l, clock));
     return { value: null };
   });
   const opened = (await store.read()).league;
