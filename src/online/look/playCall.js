@@ -2,7 +2,6 @@
 // 「動きで見る」の中継の演出（要望 #17 の2段目）。
 //   - 実況の一言（`callOf`）: 結果に合わせた短く勢いのある言い方。型ごとに何通りか持ち、場面で決まった1つを選ぶ
 //   - 勝負所（`clutchOf`）: 「同点の8回裏、2死満塁」のような場面の帯
-//   - リプレイ（`replayReasonOf`）: 本塁打・勝ち越し・好守のあとにスローで流すか
 //   - 記録達成（`homerNumberOf`）: 「今季20号」（3段目）
 //   - 試合終了のまとめ（`finalSummaryOf`）: 勝利投手・敗戦投手・セーブ・決勝打・本塁打（3段目）
 //
@@ -188,32 +187,6 @@ export const finePlay = (scene, motion) => {
   const run = Math.hypot(main.at[0] - home[0], main.at[1] - home[1]);
   return run >= FINE_PLAY_RUN && run / Math.max(0.3, main.t - CONTACT) >= FINE_PLAY_SPEED;
 };
-
-/** 本塁打の理由に添える（「サヨナラ」「勝ち越し」のときは、そちらを先に出す） */
-const turnLabel = (scene) => {
-  const turn = scoreTurn(scene);
-  if (isWalkOff(scene, turn)) return 'サヨナラホームラン';
-  if (turn === 'ahead') return '勝ち越しホームラン';
-  if (turn === 'tie') return '同点ホームラン';
-  if (turn === 'first') return '先制ホームラン';
-  return null;
-};
-
-/**
- * リプレイ（スロー）を流すか。流すなら理由の文字（帯に出す）、流さないなら null。
- * 本塁打・先制・勝ち越し・同点に追いついた打席・好守
- */
-export function replayReasonOf(scene, motion) {
-  if (!scene) return null;
-  if (scene.code === '本') return turnLabel(scene) || 'ホームラン';
-  const turn = scoreTurn(scene);
-  if (isWalkOff(scene, turn)) return 'サヨナラ';
-  if (turn === 'first') return '先制';
-  if (turn === 'ahead') return '勝ち越し';
-  if (turn === 'tie') return '同点';
-  if (finePlay(scene, motion)) return 'ファインプレー';
-  return null;
-}
 
 /**
  * その本塁打が今季何号か（記録の `seasonHomeruns` はその試合の後の本数なので、この試合でこの後に打った分を引く）。

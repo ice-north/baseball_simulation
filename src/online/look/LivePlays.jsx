@@ -11,7 +11,7 @@
 //    結果の文と点は、動きが終わってから出す（先に出すと、見る前に結果が分かってしまう）。
 // ⚠ 2段目（#17）: 実況の一言・勝負所の帯。中身は `playCall.js`。
 //    どちらも「動きで見る」のときだけ（打席速報の文はアプリの写し元なので変えない）。
-//    ⚠ スローのリプレイ（本塁打・勝ち越し・好守のあと）は先方 Issue #24 で外した（一式は残してあるが呼ばない。`motionCamera.js` の「リプレイ」の注）。
+//    ⚠ スローのリプレイ（本塁打・勝ち越し・好守のあと）は先方 Issue #24 で外した（残してあった一式も 2026-12-13 の監査26で消した。戻すなら履歴から）。
 // ⚠ 先方 Issue #24: 見出しの上にその日のスコアボード（いまの打席までの点）。回の数字を押すと、その回の打席だけを送る。
 // ⚠ 3段目（#17）: 状況の数字（得点圏打率・この投手との対戦。中身は `situational.js`、試合の前の分はサーバーが
 //    `situational` として添える）、本塁打の「今季N号」、試合終了のまとめ（勝敗投手・セーブ・決勝打・本塁打）。
@@ -545,7 +545,7 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
   const factsText = facts ? [rispText(facts.risp), vsText(scene.pitcher?.name, facts.vs)].filter(Boolean) : [];
   // 記録達成（本塁打の今季の号数）
   const homerNo = revealed ? homerNumberOf(scenes, now) : null;
-  // 試合終了のまとめ（最後の打席の結果が出て、動きで見るならリプレイまで終わってから）
+  // 試合終了のまとめ（最後の打席の結果が出て、動きで見るなら動きが終わってから）
   const final = revealed && now === scenes.length - 1 && (!motion || rested === now) ? finalSummaryOf(game, scenes, teamShort) : null;
   // その半回の、いまの打席までの流れ（新しい順に4つ）
   const flow = scenes

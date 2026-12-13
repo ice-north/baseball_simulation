@@ -14,7 +14,7 @@ import { teamLook, NEUTRAL_LOOK } from './teamLook.js';
 import { stadiumScene } from './sceneArt.js';
 import { makeStage, stadiumOf, paintFrame } from './motionPaint.js';
 import { playClock } from './motionShow.js';
-import { VIEW_W, VIEW_H, replayWindow } from './motionCamera.js';
+import { VIEW_W, VIEW_H } from './motionCamera.js';
 import { teamCity, teamShort } from '../gameText.js';
 
 /** 絵の中で使う字（`look.css` の @font-face。canvas は使うだけでは読みにいかないので先に読む） */
@@ -56,18 +56,12 @@ function useMotionFonts() {
  * @param replayKey 変えると頭から
  * @param onDone 動きが終わったとき
  */
-// リプレイ（スロー）の速さ
-const REPLAY_SPEED = 0.4;
 // 打席と打席のつなぎ: 前の打席の最後の絵を、この秒数かけて次の絵へ溶かす（急に切り替わらないように。先方 Issue #21）
 const CROSSFADE = 0.45;
 
-/**
- * @param replay リプレイ（スロー）で流すなら理由の文字（「ホームラン」など）。`replayWindow` の区間だけを、
- *   寄ったカメラ（`replayTrack`）でゆっくり流す。null ならふだんの動き
- */
 // homerNo: 本塁打なら今季何号か（大きな文字の下の行に出す。記録の無い試合は null）
 // change: その打席の頭の交代（`liveBoard`）。投手交代なら打席の前に継投の場面を流す（先方 Issue #30 の C）
-export default function PlayMotion({ game, scene, before, runners = null, speed = 1, replayKey = 0, replay = null, homerNo = null, change = null, onDone }) {
+export default function PlayMotion({ game, scene, before, runners = null, speed = 1, replayKey = 0, homerNo = null, change = null, onDone }) {
   const canvasRef = useRef(null);
   const fonts = useMotionFonts();
   const home = teamLook(game.home) || NEUTRAL_LOOK;
@@ -124,10 +118,10 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     }
     const height = Math.round((width * VIEW_H) / VIEW_W);
     const { motion } = stage;
-    // ふだんは切れるファウル（あれば `stage.lead` 秒）から決着の終わりまで。リプレイは決着の打球だけ
-    const [from, to] = replay ? replayWindow(motion) : [0, stage.length];
-    const fresh = clock.current.stage !== stage || clock.current.replay !== replayKey || clock.current.slow !== replay;
-    // 前の打席（・前のリプレイ）の最後の絵を写しておく（大きさが変わるときは写さない）
+    // 継投の場面・切れるファウル（あれば `stage.lead` 秒）から決着の終わりまで
+    const to = stage.length;
+    const fresh = clock.current.stage !== stage || clock.current.replay !== replayKey;
+    // 前の打席の最後の絵を写しておく（大きさが変わるときは写さない）
     let fadeFrom = null;
     if (fresh && clock.current.stage && canvas.width === width && canvas.height === height) {
       fadeFrom = document.createElement('canvas');
@@ -140,7 +134,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       canvas.width = width;
       canvas.height = height;
     }
-    if (fresh) clock.current = { stage, replay: replayKey, slow: replay, t: from, done: false, fadeFrom, fadeAt: from, leadFaded: false, reliefFaded: false };
+    if (fresh) clock.current = { stage, replay: replayKey, t: 0, done: false, fadeFrom, fadeAt: 0, leadFaded: false, reliefFaded: false };
     // ⚠ 溶かしている途中で大きさが変わったら（窓の大きさ・スマホの向き）、前の絵は古い大きさなので捨てる。
     //    残すと左上にずれた絵が重なる（監査 2026-12-03）
     else if (resized) clock.current.fadeFrom = null;
@@ -157,16 +151,16 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
         c.fadeFrom = snap;
         c.fadeAt = at;
       };
-      if (!replay && stage.relief && !c.reliefFaded && t >= stage.relief.length) {
+      if (stage.relief && !c.reliefFaded && t >= stage.relief.length) {
         c.reliefFaded = true;
         snapAt(stage.relief.length);
       }
-      if (!replay && stage.foul && !c.leadFaded && t >= stage.lead) {
+      if (stage.foul && !c.leadFaded && t >= stage.lead) {
         c.leadFaded = true;
         snapAt(stage.lead);
       }
-      const clockAt = still ? { t, frozen: null } : playClock(stage, t, !!replay);
-      paintFrame(ctx, stage, stadium, clockAt.t, width, { replay, still, frozen: clockAt.frozen });
+      const clockAt = still ? { t, frozen: null } : playClock(stage, t);
+      paintFrame(ctx, stage, stadium, clockAt.t, width, { still, frozen: clockAt.frozen });
       // 前の絵を重ねて薄くしていく（動きの時間で数えるので、×2 のときは速く溶ける）
       const k = c.fadeFrom ? 1 - (t - c.fadeAt) / CROSSFADE : 0;
       if (k > 0) {
@@ -188,12 +182,11 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       c.leadFaded = true;
       c.reliefFaded = true;
       const last = motion.marks[motion.marks.length - 1];
-      // ⚠ リプレイも流さない（同じ絵になるので、すぐ終わったことにする）
       // still: 止めた1枚には紙吹雪を描かない（舞う物が宙で止まって見える）
       // サヨナラは集まり終えた所（動きの最後）
       // 好守は飛びついて倒れている所
       const at = motion.finePlay?.dive ? motion.finePlay.t + 0.5 : last && !motion.walkOff ? Math.min(motion.duration, last.t + 0.6) : motion.duration;
-      paint((replay ? 0 : stage.lead || 0) + at, true);
+      paint((stage.lead || 0) + at, true);
       finish();
       return undefined;
     }
@@ -201,7 +194,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     let prev = null;
     const tick = (now) => {
       // 1コマで進むのは最大0.1秒（タブを離れていた間のぶんを飛ばさない）
-      const rate = speedRef.current * (replay ? REPLAY_SPEED : 1);
+      const rate = speedRef.current;
       if (prev != null) c.t = Math.min(to, c.t + Math.min(0.1, (now - prev) / 1000) * rate);
       prev = now;
       paint(c.t);
@@ -213,7 +206,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [stage, home, away, homeCity, width, fonts, replayKey, replay]);
+  }, [stage, home, away, homeCity, width, fonts, replayKey]);
   return (
     <canvas
       ref={canvasRef}
@@ -221,8 +214,7 @@ export default function PlayMotion({ game, scene, before, runners = null, speed 
       width={VIEW_W}
       height={VIEW_H}
       role="img"
-      aria-label={`動きで見る${replay ? '（リプレイ）' : ''}: ${scene.batter?.name || ''} ${scene.phrase || ''}`}
-      data-replay={replay ? 'on' : undefined}
+      aria-label={`動きで見る: ${scene.batter?.name || ''} ${scene.phrase || ''}`}
     />
   );
 }

@@ -14,7 +14,7 @@ import { hash, rng } from './rng.js';
 import { shade } from './art.js';
 import { motionOf, foulMotionOf, sample, CONTACT, PITCH_RELEASE } from './playMotion.js';
 import { reliefMotionOf } from './motionRelief.js';
-import { cameraTrack, cameraAt, replayTrack, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
+import { cameraTrack, cameraAt, project, figureM, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M } from './motionCamera.js';
 import { actorsAt, holderAt, batterBoxOf } from './motionPose.js';
 import { drawFigure, kitOf } from './motionFigure.js';
 import { shadowAt } from './motionField.js';
@@ -745,52 +745,17 @@ function paintScorePops(ctx, stage, cam, t) {
 }
 
 /**
- * 時間 t の絵を描く。
+ * 時間 t の1コマを描く。
  * @param ctx 画面の canvas（幅 `width` 画素。縦は 9/16）
  * @param stadium `stadiumOf` の返り値
+ * @param still 止めた1枚か（紙吹雪を描かない）、`frozen` きわどい判定で止めている割合（`playClock`。止めていなければ null）
  */
-/**
- * リプレイのときの帯（左上の「REPLAY」と理由）と、絵の縁の暗い帯
- */
-function paintReplayBadge(ctx, reason, t) {
-  ctx.save();
-  // 上下の帯（映画のような黒い縁）
-  ctx.fillStyle = 'rgba(2,6,23,0.55)';
-  ctx.fillRect(0, 0, VIEW_W, 22);
-  ctx.fillRect(0, VIEW_H - 22, VIEW_W, 22);
-  // 「REPLAY」の札（点滅する赤い丸）
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = Math.floor(t * 2) % 2 ? 'rgba(239,68,68,0.45)' : '#ef4444';
-  ctx.beginPath();
-  ctx.arc(16, 11, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '900 13px LookHead, sans-serif';
-  ctx.fillText('REPLAY', 26, 11.5);
-  if (reason) {
-    ctx.font = '700 11px LookJP, sans-serif';
-    ctx.fillStyle = '#fde68a';
-    ctx.fillText(reason, 88, 11.5);
-  }
-  // ⚠ 下の帯は窓の下の釦（もう一度・×2）と重なるので、字は上の帯の右に置く
-  ctx.textAlign = 'right';
-  ctx.font = '700 11px LookJP, sans-serif';
-  ctx.fillStyle = 'rgba(248,250,252,0.8)';
-  ctx.fillText('スロー', VIEW_W - 12, 11.5);
-  ctx.restore();
-}
-
-/**
- * 時間 t の1コマを描く。
- * @param replay リプレイ（スロー）で描くなら理由の文字（`playCall.js` の `replayReasonOf`）。カメラを寄せ、帯を出す
- */
-export function paintFrame(ctx, stage, stadium, t, width, { replay = null, still = false, frozen = null } = {}) {
+export function paintFrame(ctx, stage, stadium, t, width, { still = false, frozen = null } = {}) {
   // 切れるファウルを流している間は、その動きで描く（ファウルの後は決着の動きの頭から）
   // 継投の場面（あれば頭に）→ 切れるファウル（あれば）→ 決着の動き
-  if (stage.relief && !replay && t < stage.relief.length) return paintMotion(ctx, stage.reliefStage, stadium, t, width, {});
-  if (stage.foul && !replay && t < stage.lead) return paintMotion(ctx, stage.foulStage, stadium, t - (stage.foul.from || 0), width, {});
-  return paintMotion(ctx, stage, stadium, t - (replay ? 0 : stage.lead || 0), width, { replay, still, frozen: replay ? null : frozen });
+  if (stage.relief && t < stage.relief.length) return paintMotion(ctx, stage.reliefStage, stadium, t, width, {});
+  if (stage.foul && t < stage.lead) return paintMotion(ctx, stage.foulStage, stadium, t - (stage.foul.from || 0), width, {});
+  return paintMotion(ctx, stage, stadium, t - (stage.lead || 0), width, { still, frozen });
 }
 
 /** きわどい判定で止めている間に寄る強さ（窓の倍率に掛ける分）と、塁の方へ寄せる割合 */
@@ -807,12 +772,10 @@ export function freezeCamera(cam, call, frozen) {
   return { ...cam, zoom: cam.zoom * (1 + FREEZE_ZOOM * k), x: cam.x + (bx - cam.x) * FREEZE_PULL * k, y: cam.y + (by - 6 - cam.y) * FREEZE_PULL * k };
 }
 
-function paintMotion(ctx, stage, stadium, t, width, { replay = null, still = false, frozen = null } = {}) {
+function paintMotion(ctx, stage, stadium, t, width, { still = false, frozen = null } = {}) {
   const { motion } = stage;
   const S = width / VIEW_W;
-  // ⚠ リプレイのカメラは流すときに1度だけ作る（ふだんは作らない）
-  if (replay && !stage.replayCamera) stage.replayCamera = replayTrack(motion);
-  let cam = cameraAt(replay ? stage.replayCamera : stage.camera, t);
+  let cam = cameraAt(stage.camera, t);
   // きわどい判定で止めている間: 塁の方へ少し寄る（止まった絵に寄っていく）
   const call = frozen != null ? stage.freeze?.call : null;
   if (call) cam = freezeCamera(cam, call, frozen);
@@ -877,9 +840,8 @@ function paintMotion(ctx, stage, stadium, t, width, { replay = null, still = fal
   if (call) paintFreeze(ctx, frozen);
   paintNameTag(ctx, stage, cam, t);
   paintScorePops(ctx, stage, cam, t);
-  if (!replay && !still) paintConfetti(ctx, stage, t);
+  if (!still) paintConfetti(ctx, stage, t);
   paintMarks(ctx, stage, t);
-  if (replay) paintReplayBadge(ctx, replay, t);
 }
 
 /**

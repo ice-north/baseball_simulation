@@ -99,11 +99,11 @@ export const leadOf = (scene, change = null) => (hasRelief(change) ? RELIEF_LENG
 
 /**
  * 流す時計 `t`（`stage.length` まで）を、描く動きの時間へ写す。きわどい判定の所で `FREEZE_HOLD` 秒だけ止める。
- * `{ t: 描く時, frozen: 止めている割合 0〜1 | null }`。リプレイは止めない
+ * `{ t: 描く時, frozen: 止めている割合 0〜1 | null }`
  */
-export function playClock(stage, t, replay = false) {
+export function playClock(stage, t) {
   const f = stage.freeze;
-  if (replay || !f || t < f.at) return { t, frozen: null };
+  if (!f || t < f.at) return { t, frozen: null };
   if (t < f.at + f.hold) return { t: f.at, frozen: (t - f.at) / f.hold };
   return { t: t - f.hold, frozen: null };
 }
