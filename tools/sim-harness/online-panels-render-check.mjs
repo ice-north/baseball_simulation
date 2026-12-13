@@ -1108,6 +1108,20 @@ try {
     assert.equal(delegationSettles(view('tryout', [['A', { ready: true, delegated: true }]], { delegated: true }), { tryout: 'delegate' }), null);
     assert.equal(delegationSettles(view('offseason', [['A', {}]]), { tryout: 'delegate' }), null);
     assert.equal(delegationSettles({ teamName: 'A', members: [] }, { tryout: 'delegate' }), null, '手続きが無いときに確認を出す');
+    // ストーブリーグ（監査26）: 契約更改の段で退団を任せると、ほかの人が決めていなくてもその場で済む（聞く）。
+    // トライアウトの段は、最後の1人が任せても締め切りまで閉じない（聞かない）
+    assert.equal(
+      delegationSettles(view('contract', [['A', {}], ['B', {}]], { stove: true }), { release: 'delegate' }),
+      '契約更改',
+      'ストーブリーグの契約更改の段で退団を任せるのに、確認を出さない',
+    );
+    assert.equal(delegationSettles(view('contract', [['A', {}]], { stove: true }), { tryout: 'delegate' }), null);
+    assert.equal(delegationSettles(view('contract', [['A', {}]], { stove: true, delegated: true }), { release: 'delegate' }), null);
+    assert.equal(
+      delegationSettles(view('tryout', [['A', {}], ...others], { stove: true }), { tryout: 'delegate' }),
+      null,
+      'ストーブリーグのトライアウトの段は締め切りまで閉じないのに「決まります」と聞く',
+    );
     // 知らせ: 手続きが終わったときだけ言い分ける
     const before = view('tryout', [['A', {}]]);
     assert.equal(

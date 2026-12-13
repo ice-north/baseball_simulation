@@ -277,6 +277,9 @@ fun delegationSettles(view: LeagueView, changes: Map<String, String>): String? {
     val phase = view.phase ?: return null
     val area = PHASE_STAFF_AREA[phase.kind] ?: return null
     if (changes[area] != "delegate" || phase.delegated) return null
+    // ⚠ ストーブリーグ（phase.stove）は別（監査26）。契約更改の段で「退団」を任せると、ほかの人を待たずにその場で
+    //    指導者の案で契約更改が済む（取り消せない）。トライアウトの段は、最後の1人が任せても締め切りまで閉じないので聞かない
+    if (phase.stove) return if (phase.kind == "contract") PHASE_LABELS["contract"] else null
     val me = view.members.firstOrNull { it.teamName == view.teamName } ?: return null
     if (me.ready || me.cpu || !nobodyElseWaited(view)) return null
     return PHASE_LABELS[phase.kind] ?: "手続き"

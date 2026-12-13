@@ -82,6 +82,10 @@ export function delegationSettles(view, changes) {
   const phase = view?.phase;
   const area = PHASE_STAFF_AREA[phase?.kind];
   if (!area || changes?.[area] !== 'delegate' || phase.delegated) return null;
+  // ⚠ **ストーブリーグ（`phase.stove`）は別**（監査26）。契約更改の段で「退団」を任せると、ほかの人を待たずに
+  //    その場で指導者の案で契約更改が済む（取り消せない。`updateStaffModes`）。トライアウトの段は、最後の1人が
+  //    任せても締め切りまで閉じない（`resolveSettledPhase`）ので聞かない。アプリの Staff.kt も同じ
+  if (phase.stove) return phase.kind === 'contract' ? PHASE_LABELS.contract : null;
   const members = view.members || [];
   const me = members.find((m) => m.teamName === view.teamName);
   if (!me || me.ready || me.cpu) return null;
