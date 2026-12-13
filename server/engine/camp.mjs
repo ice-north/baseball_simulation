@@ -12,7 +12,7 @@ import {
   canonicalSubMenu,
   subMenuFitsPlayer,
 } from '../../src/season/campTraining.js';
-import { CAMP_POLICY_MODES, playerPolicy, resolveTraining, moodMultiplier } from '../../src/season/trainingPolicy.js';
+import { CAMP_POLICY_MODES, playerPolicy, resolveTraining, moodMultiplier, policyForMenu } from '../../src/season/trainingPolicy.js';
 import { getTeamStaffBonus } from '../../src/corporate/staffData.js';
 import {
   CAMP_DIRECTIONS,
@@ -152,7 +152,10 @@ export function runCampRound(
       : player.position === 'pitcher'
         ? 'control'
         : 'batting';
-    moods[player.id] = moodMultiplier(player, direction, phase);
+    // ⚠ やる気は方針ではなく**実際に当てる練習**で決める（希望どおりの方針にしてから
+    //    個別に別の練習へ替えて、意欲だけ残す抜けを塞ぐ。先方要望 #34）
+    const felt = policyForMenu(player, assignments[player.id], direction, phase);
+    moods[player.id] = moodMultiplier(player, felt.direction, felt.phase);
   }
   const { updatedTeam, allReports } = executeTeamCampTraining(
     team,

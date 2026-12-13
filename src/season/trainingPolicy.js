@@ -230,6 +230,33 @@ export function moodMultiplier(player, direction, phase) {
   return raw + (1 - raw) * resist;
 }
 
+/**
+ * **実際に選んだメイン練習**から見た方針（やる気を決めるのに使う）。
+ * ⚠ やる気を「画面の方針」だけで決めると、一度「希望どおり」にして意欲を最大にし、
+ *    そのあと個別に希望と違う練習へ替えても意欲的のままになり、気の乗らない練習を
+ *    効率よく回せてしまった（いしだ指摘 #34）。練習そのものが方針と違うなら、
+ *    その練習がどの方針に当たるかで見る。
+ *   ・方針どおりの練習（`resolveTraining` の結果と同じ）なら方針のまま（今までどおり）
+ *   ・違うなら、その練習になる方針のうち本人の希望にいちばん近いもの
+ *   ・どの方針にも当たらない練習は、希望とどちらも噛み合わない扱い
+ */
+export function policyForMenu(player, menu, direction, phase) {
+  if (!menu) return { direction, phase };
+  const matches = (d, p) => resolveTraining(player, d, p).main === menu;
+  if (matches(direction, phase)) return { direction, phase };
+  const wish = playerWish(player);
+  let best = null;
+  let bestHit = -1;
+  for (const d of Object.keys(DIRECTIONS)) {
+    for (const p of Object.keys(PHASES)) {
+      if (!matches(d, p)) continue;
+      const hit = (wish.direction === d ? 1 : 0) + (wish.phase === p ? 1 : 0);
+      if (hit > bestHit) { bestHit = hit; best = { direction: d, phase: p }; }
+    }
+  }
+  return best || { direction: null, phase: null };
+}
+
 /** 画面表示用: 希望と指示の関係を一言で */
 export function describeMood(player, direction, phase) {
   const wish = playerWish(player);
