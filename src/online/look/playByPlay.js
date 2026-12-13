@@ -12,7 +12,7 @@
 //    `node mobile/tools/expect-look.mjs > mobile/shared/src/jvmTest/resources/look-expected.json`
 //    で期待値を書き出し直す（答え合わせはアプリの `LookTest`）。
 // ============================================================
-import { SPRAY_DIRS, sprayDirOf } from '../sprayZones.js';
+import { SPRAY_DIRS, sprayDirOf, batterSideOf } from '../sprayZones.js';
 
 /** 守備位置の番号（1 投手 … 9 ライト）→ 実況の呼び方 */
 export const FIELDERS = ['', 'ピッチャー', 'キャッチャー', 'ファースト', 'セカンド', 'サード', 'ショート', 'レフト', 'センター', 'ライト'];
@@ -149,10 +149,6 @@ export function pitcherOrder(game, team) {
   return order.map((entry) => ({ entry, faced: entry.pitching?.battersFaced ?? null }));
 }
 
-/** 打席の左右（'L' | 'R'）。両打ちは投手の逆 */
-export const batterSide = (entry, throws) =>
-  entry?.bats === 'left' ? 'L' : entry?.bats === 'switch' ? (throws === 'L' ? 'R' : 'L') : 'R';
-
 export function liveScenes(game, short = (t) => t) {
   const scenes = [];
   const score = { away: 0, home: 0 };
@@ -195,7 +191,8 @@ export function liveScenes(game, short = (t) => t) {
         // 投げ方（記録の短い印 → 'overhand' | 'threeQuarter' | 'sidearm' | 'submarine'。記録に無い古い試合・スリークォーターは
         // 書いていないので threeQuarter。「動きで見る」だけが読む。先方 Issue #20）
         pitcherForm: PITCH_FORM_OF_CODE[pitcher?.form] || 'threeQuarter',
-        batterBats: batterSide(player, throws),
+        // 打席の左右（両打ちは投手の逆。決め方の正本は `sprayZones.js`。選手ごとの打球方向の記録と同じ）
+        batterBats: batterSideOf(player?.bats, pitcher?.throws),
         inning,
         half,
         team,
