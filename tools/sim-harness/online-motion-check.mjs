@@ -22,7 +22,7 @@ import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, 
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround, shadowAt, SHADOW } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
-import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard, changeTeamOf, tacticIndexes, sureChange, ownChange } from '../../src/online/look/liveBoard.js';
+import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard, changeTeamOf, tacticIndexes, sureChange, ownChange, highlightScenes } from '../../src/online/look/liveBoard.js';
 import { reliefMotionOf, RELIEF_LENGTH } from '../../src/online/look/motionRelief.js';
 import { highlightIndexes } from '../../src/online/look/playByPlay.js';
 import { otherGamesOf, otherScoresAt, OTHER_GAMES_MAX } from '../../src/online/look/otherGames.js';
@@ -883,6 +883,7 @@ let tacticScenes = 0;
 let surePinch = 0;
 let guessedPinch = 0;
 let bothChanges = 0;
+let tacticOnly = 0;
 for (const game of games) {
   const list = liveScenes(game);
   const board = liveBoard(list);
@@ -947,6 +948,10 @@ for (const game of games) {
   });
   tacticScenes += all.length;
   assert.ok(highlightIndexes(list).every((i) => i < list.length));
+  // 監査26: 采配の場面を「見どころだけ」に足すのは「動きで見る」だけ（打席速報は交代のテロップが出ない）
+  assert.deepEqual(highlightScenes(game, list, board, { ownTeam: own }), highlightIndexes(list), '打席速報の見どころに采配の場面が入る');
+  assert.deepEqual(highlightScenes(game, list, board, { ownTeam: own, motion: true }), [...new Set([...highlightIndexes(list), ...mineOnly])].sort((a, b) => a - b));
+  if (mineOnly.some((i) => !highlightIndexes(list).includes(i))) tacticOnly += 1;
   // 監査26: 代打の印は試合の記録の代打（`ph`）だけ。守備固め・代走で入った人の最初の打席に付けない
   assert.ok(Number.isInteger(game.ph), '試合の記録に代打の人数（ph）が無い');
   const flagged = Object.values(game.teams).flat().filter((p) => p.ph !== undefined);
@@ -983,6 +988,7 @@ for (const game of games) {
   assert.ok(real > 0, '見本の試合に代打が無い');
   assert.equal(surePinch, real, `代打の印 ${surePinch} が記録の代打の打席 ${real} と違う`);
   assert.ok(bothChanges > 0, '投手交代と代打の重なった打席が見本に無い');
+  assert.ok(tacticOnly > 0, '采配だけで見どころに入る場面が見本に無い');
   assert.ok(guessedPinch > surePinch, '見立ての代打が本物より多くない（検査の前提が変わった）');
 }
 assert.ok(reliefs > games.length, `継投の場面が少なすぎる（${reliefs}）`);

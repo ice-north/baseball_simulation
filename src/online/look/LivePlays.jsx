@@ -19,12 +19,12 @@
 // ============================================================
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayField, TeamMark, PlayerFace } from './Art.jsx';
-import { liveScenes, highlightIndexes, orderPosition, basesText } from './playByPlay.js';
+import { liveScenes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
 import { basesBeforeOf, foulMotionOf, CONTACT } from './playMotion.js';
 import { callOf, clutchOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
 import { situationalAt, rispText, vsText } from './situational.js';
-import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, ownChange, tacticIndexes } from './liveBoard.js';
+import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, ownChange, highlightScenes } from './liveBoard.js';
 import { RELIEF_LENGTH, hasRelief } from './motionRelief.js';
 import { otherScoresAt } from './otherGames.js';
 import { teamLook } from './teamLook.js';
@@ -432,14 +432,13 @@ const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: 
 /** 三振の後、S を3つ灯したままにする間 */
 const STRIKE_FLASH_MS = 900;
 
-// ownTeam: 見ている人の球団（その球団の采配に印を付け、「見どころだけ」に采配の場面を足す。先方 Issue #30 の C）
+// ownTeam: 見ている人の球団（その球団の采配に印を付け、「動きで見る」の「見どころだけ」に采配の場面を足す。先方 Issue #30 の C）
 export default function LivePlays({ game, motion = false, ownTeam = null }) {
   const scenes = useMemo(() => liveScenes(game, teamShort), [game]);
   const board = useMemo(() => liveBoard(scenes), [scenes]);
-  const highlights = useMemo(
-    () => [...new Set([...highlightIndexes(scenes), ...tacticIndexes(game, scenes, board, ownTeam)])].sort((a, b) => a - b),
-    [game, scenes, board, ownTeam],
-  );
+  // ⚠ 采配の場面を足すのは「動きで見る」だけ。打席速報（動かない図）は結果だけを出していて交代のテロップ・枠が
+  //    出ないので、足すと、ただの凡打がわけも分からず見どころに並ぶ（監査26）
+  const highlights = useMemo(() => highlightScenes(game, scenes, board, { ownTeam, motion }), [game, scenes, board, ownTeam, motion]);
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(false);
   const [only, setOnly] = useState(false);

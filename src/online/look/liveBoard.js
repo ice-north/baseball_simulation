@@ -14,6 +14,7 @@
 // ⚠ 画面は Web だけ（アプリの打席速報には無い）。
 // ============================================================
 import { basesBeforeOf, runnerMovesOf } from './playMotion.js';
+import { highlightIndexes } from './playByPlay.js';
 import { eraValue, formatRate } from '../../utils/pitchingRates.js';
 import { POS_FULL } from '../api.js';
 
@@ -329,4 +330,14 @@ export function tacticIndexes(game, scenes, board, ownTeam = null) {
     const teams = (board[i]?.changes || []).filter(sureChange).map((change) => changeTeamOf(game, s, change));
     return teams.some((team) => team && (!mine || team === ownTeam)) ? [i] : [];
   });
+}
+
+/**
+ * 「見どころだけ」の場面の番号（点の入った打席・長打など `highlightIndexes` に、采配の場面を足す）。
+ * ⚠ 采配の場面を足すのは「動きで見る」（`motion`）だけ。打席速報（動かない図）は結果だけを出していて交代の
+ *    テロップ・枠が出ないので、足すと、ただの凡打がわけも分からず見どころに並ぶ（監査26）
+ */
+export function highlightScenes(game, scenes, board, { ownTeam = null, motion = false } = {}) {
+  const tactics = motion ? tacticIndexes(game, scenes, board, ownTeam) : [];
+  return [...new Set([...highlightIndexes(scenes), ...tactics])].sort((a, b) => a - b);
 }
