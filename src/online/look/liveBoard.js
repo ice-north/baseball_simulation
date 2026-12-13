@@ -40,8 +40,8 @@ const fitBases = (occ, mask) => [null, ...[1, 2, 3].map((b) => (mask & (1 << (b 
  * 場面ごとの情報欄の中身。
  * @returns `[{ change, changes, before, after }]`（`before` は打席の前、`after` はその場面の後）。
  *   `changes` はその場面の頭の交代の全部（投手交代・代打の順。無ければ空）。`change` はその1つ目（無ければ null）で、
- *   投手交代と代打が同じ打席に重なったら投手交代（⚠ `reliefOf`・`turningPoints.js`・継投の場面は `change` を読む。
- *   監査26 より前は `change` だけで、重なった打席の代打が落ちていた）。
+ *   投手交代と代打が同じ打席に重なったら投手交代（⚠ `reliefOf`・継投の場面は `change` を読む。
+ *   監査26 より前は `change` だけで、重なった打席の代打が落ちていた。試合の分かれ目の文 `turningPoints.js` は `changes` を読む）。
  *   `change` はその場面の頭の交代（`{ kind: 'pitcher', from, to }` 投手交代・`{ kind: 'pinch', to, sure }` 代打）か null。
  *   代打の `sure` は、試合の記録の代打の印（`batter.pinch`。2026-12-13 から）で分かった本物の代打か。印の無い古い試合は
  *   打順の巡りからの見立て（守備固め・代走で入った人の最初の打席も入る）で `sure: false`。

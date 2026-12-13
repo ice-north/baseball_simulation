@@ -458,7 +458,8 @@ internal fun heroTalk(hero: PaperHero?, tone: FrontPage.Tone, pen: Pen): FrontPa
  * 試合の分かれ目（先方 Issue #30 の B）。サーバーが試合の詳細に載せた `turningPoints` から、
  * 勝つ見込みがいちばん大きく動いた打席を1つ選び、自球団から見た見込みで書く。
  * 自球団の采配（代打は攻める側・継投は守る側）の打席なら、采配が当たったか・裏目に出たかを書き添える。
- * 相手の采配の打席は、見出しだけそれに触れる。古い試合（打席の記録が無い）には載せない。Web の `paper.js` の `turningArticle` の写し
+ * 相手の采配の打席は、見出しだけそれに触れる。古い試合（打席の記録が無い）には載せない。
+ * 継投と代打が重なった打席（`tactics`。継投は守る側・代打は攻める側で、両方の球団が動いた）は、自球団の采配のほうで書く。Web の `paper.js` の `turningArticle` の写し
  */
 internal fun turningArticle(game: JsonObject?, team: String, me: String): FrontPage.Article? {
     val turns = game.at("turningPoints").list().mapNotNull { it.obj() }
@@ -470,12 +471,16 @@ internal fun turningArticle(game: JsonObject?, team: String, me: String): FrontP
     val up = after > before
     val top = t.at("half").str() != "b"
     val batting = if (top) game.at("away").str() else game.at("home").str()
-    val kind = t.at("tactic").str()
-    val mine = when (kind) {
-        "pinch" -> batting == team
-        "pitcher" -> batting != team
-        else -> false
+    val kinds = t.at("tactics").list().mapNotNull { it.str() }.ifEmpty { listOfNotNull(t.at("tactic").str()) }
+    val own = kinds.firstOrNull {
+        when (it) {
+            "pinch" -> batting == team
+            "pitcher" -> batting != team
+            else -> false
+        }
     }
+    val kind = own ?: kinds.firstOrNull()
+    val mine = own != null
     val what = if (kind == "pinch") "代打策" else "継投"
     val whenText = "${t.at("inning").int() ?: 0}回${if (top) "表" else "裏"}"
     val title = when {
