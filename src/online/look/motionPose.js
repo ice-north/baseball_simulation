@@ -79,13 +79,22 @@ function actOf(motion, who, t) {
   return found;
 }
 
+/** サヨナラで決まった後、野手が足を止めるまでの秒数（`walkOff.t` から。その後はうなだれる） */
+const WALK_OFF_STOP = 0.4;
+
 function fielderPose(motion, n, t, ball) {
   const track = motion.fielders[n];
-  const pos = sample(track, t);
-  const v = velocity(track, t);
+  // ⚠ サヨナラで決まった後は、野手はその場で足を止める（中継・送球に向かう途中のまま走り続けない）。
+  //    キャンプの直しで試合の中身が変わり、11回裏のサヨナラ安打で9人とも最後まで走っていて、
+  //    誰もうなだれなかった（`online-motion-check`）
+  const stopAt = motion.walkOff ? motion.walkOff.t + WALK_OFF_STOP : Infinity;
+  const pos = sample(track, Math.min(t, stopAt));
+  const v = t > stopAt ? { speed: 0, from: pos, to: pos } : velocity(track, t);
   const act = actOf(motion, n, t);
   const toBall = screenDir(pos, ball);
   const toHome = screenDir(pos, [0, 0]);
+  // サヨナラ（先方 Issue #28 の4段目）: 決まった後、足を止めた野手はうなだれる（捕る・投げるしぐさより先に見る）
+  if (t > stopAt) return { pos, pose: { kind: 'slump', face: [0.3, 1] } };
   if (act) {
     const [before, after] = ACT_WINDOW[act.kind];
     const u = clamp01((t - (act.t - before)) / (before + after));
