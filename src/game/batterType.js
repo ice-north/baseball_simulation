@@ -43,13 +43,16 @@ export function getBatterType(player) {
   return isType(own) ? own : batterTypeByAbility(player);
 }
 
-/** 名前と id から決まるくじ（0〜1）。`Math.random` は引かない */
-function batterTypeDraw(player) {
-  const key = `batterType:${player?.id ?? ''}:${player?.name ?? ''}`;
+/** 選手の id と名前から決まる数（FNV-1a）。型のくじと C型の癖が使う。⚠ 式を変えると、いまいる選手の癖が入れ替わる */
+function playerHash(tag, player) {
+  const key = `${tag}:${player?.id ?? ''}:${player?.name ?? ''}`;
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 100000) / 100000;
+  return h >>> 0;
 }
+
+/** 名前と id から決まるくじ（0〜1）。`Math.random` は引かない */
+const batterTypeDraw = (player) => (playerHash('batterType', player) % 100000) / 100000;
 
 /**
  * 生まれた選手に型を付ける（持っていれば触らない）。くじは `BATTER_TYPE_SHARE` の割合。
@@ -255,10 +258,7 @@ const traitsOf = (type) => TYPE_TRAITS[type] || {};
 
 /** C型の打ち分けの癖（+1 引っ張り / −1 流し）。名前と id から決まる（引っ張り7割） */
 export function cSideOf(player) {
-  const key = `cSide:${player?.id ?? ''}:${player?.name ?? ''}`;
-  let h = 2166136261;
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 100) < 70 ? 1 : -1;
+  return playerHash('cSide', player) % 100 < 70 ? 1 : -1;
 }
 
 /**
