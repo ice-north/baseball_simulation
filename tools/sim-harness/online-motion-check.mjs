@@ -18,7 +18,8 @@ import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, W
 import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf, finePlay } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
 import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB, holderAt } from '../../src/online/look/motionPose.js';
-import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, CONFETTI, closeCallOf, playClock, freezeCamera, FREEZE_HOLD, CLOSE_GAP } from '../../src/online/look/motionPaint.js';
+import { makeStage, CONFETTI, freezeCamera } from '../../src/online/look/motionPaint.js';
+import { withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, closeCallOf, playClock, FREEZE_HOLD, CLOSE_GAP } from '../../src/online/look/motionShow.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround, shadowAt, SHADOW } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';

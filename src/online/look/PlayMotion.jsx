@@ -3,6 +3,7 @@
 //
 // ここは canvas と時計だけ。中身は別の所が決める:
 //   どこへ・いつ = `playMotion.js`、カメラ = `motionCamera.js`、姿勢 = `motionPose.js`、
+//   見せ方として動きに足すもの・流す時計 = `motionShow.js`、
 //   1コマの絵 = `motionPaint.js`（人 `motionFigure.js`・球場 `motionStadium.js`）
 //
 // ⚠ 入のときだけ出す（呼ぶ側の `LivePlays` が見る）。動きを減らす設定の端末では結果の絵を1枚だけ出す。
@@ -11,7 +12,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { teamLook, NEUTRAL_LOOK } from './teamLook.js';
 import { stadiumScene } from './sceneArt.js';
-import { makeStage, stadiumOf, paintFrame, playClock } from './motionPaint.js';
+import { makeStage, stadiumOf, paintFrame } from './motionPaint.js';
+import { playClock } from './motionShow.js';
 import { VIEW_W, VIEW_H, replayWindow } from './motionCamera.js';
 import { teamCity, teamShort } from '../gameText.js';
 
