@@ -52,10 +52,13 @@ jobs:
   # origin に計測のブランチが溜まっていた。いしだ 2026-12-10「収拾がつかなくなってます」）。
   # ⚠ 消すのは**回した版のままのときだけ**（回している間に足された計測を消さない）。
   # ⚠ sim/nightly（毎晩の置き場）と sim/keep-* （残しておきたい計測）は消さない。
+  # ⚠ 消すのは**種4本とも通ったときだけ**（`needs.probe.result == 'success'`）。前は `always()` で、落ちた・止めた
+  #    ときもブランチを消していて、計測を足したコミットを指すものが何も残らなかった（監査26）。
+  #    落ちたときは残るので、直して push し直すか、手で消す。
   # 結果は消した後も、この実行の成果物とログ（`gh api .../actions/runs?branch=<名前>`）で読める。
   cleanup:
     needs: probe
-    if: always() && github.event_name == 'push' && github.ref_name != 'sim/nightly' && !startsWith(github.ref_name, 'sim/keep-')
+    if: needs.probe.result == 'success' && github.event_name == 'push' && github.ref_name != 'sim/nightly' && !startsWith(github.ref_name, 'sim/keep-')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
