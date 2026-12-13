@@ -8,6 +8,7 @@ import {
   loadLeagueWorld,
 } from '../../server/leagueEngine.mjs';
 import { touchPresence } from '../../server/social.mjs';
+import { submitDefaults } from './lib/leagueDays.mjs';
 import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { gzipSync } from 'node:zlib';
 import { nextProgressionAt } from '../../src/online/shared.js';
@@ -42,6 +43,14 @@ const league = createLeague({
 const seen = [];
 function resolve() {
   const phase = league.phase;
+  // ⚠ ストーブリーグ（契約更改とトライアウトが1つの手続き。`phase.stove`）は人ごとに段があるので、
+  //    共通の道具で出す（1回目で契約更改を確定、2回目でリストを出して締め切る）。前は `phase.id` へ
+  //    そのまま出して「先に契約更改を確定してください」で落ちていた（監査26）
+  if (phase.stove) {
+    if (seen.at(-1) !== 'stove') seen.push('stove');
+    submitDefaults(league, now.toISOString());
+    return;
+  }
   seen.push(phase.kind);
   const defaults = league.members.map((m) =>
     defaultPhasePlan(league, m.teamName),
@@ -192,8 +201,8 @@ assert.ok(
 assert.deepEqual(seen, [
   'pack_select',
   'camp',
-  'contract',
-  'tryout',
+  // 契約更改とトライアウトは1つの手続き（ストーブリーグ）
+  'stove',
 ]);
 assert.equal(league.phase?.kind, 'camp', '年度更新の直後にキャンプが開く');
 // 年度更新の伸び・衰えが参加者ごとに残る（画面の「オフの成長」）
