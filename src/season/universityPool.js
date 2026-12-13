@@ -13,12 +13,9 @@ import {
 } from '../state/schoolPools.js';
 export {
   HIGH_SCHOOL_CLASS_SIZE,
-  batTaperHigh,
   generateHighSchoolClass,
-  assignCareerPaths,
 } from './schoolPool/highSchoolPlayers.js';
 export {
-  processHighSchoolNPBDraft,
   balanceRankByPosition,
   distributeHighSchoolGraduates,
 } from './schoolPool/highSchoolPaths.js';
@@ -33,7 +30,6 @@ export {
   processUniversityYear,
   enrollInUniversity,
   applyUniversityYear,
-  countUniversityStudents,
   absorbUniversityPoolIntoRosters,
   seedInitialUniversityClasses,
 } from './schoolPool/universityYear.js';

@@ -66,13 +66,7 @@ import {
 import { simulateParallelWorldStats } from './yearEnd/parallelWorldStats.js';
 import { collectAllPlayers, recordAwardsToPlayers, resetSeasonStats } from './yearEnd/playerSeason.js';
 import { processRetirements } from './yearEnd/retirement.js';
-export {
-  cleanupPlayerReferences,
-  releasePlayer,
-  resetSeasonStats,
-  finalizePlayerSeason,
-  recordAwardsToPlayers,
-} from './yearEnd/playerSeason.js';
+export { cleanupPlayerReferences, releasePlayer, finalizePlayerSeason } from './yearEnd/playerSeason.js';
 export {
   draftAbilityScore,
   checkNPBDraftEligibility,
@@ -80,7 +74,7 @@ export {
 } from './yearEnd/draftEligibility.js';
 export { checkHallOfFame, checkRetirement, processRetirements } from './yearEnd/retirement.js';
 
-export { TRAINING_MENUS, SUB_TRAINING_MENUS, executeTeamCampTraining, executeSubTraining, executeCampTraining, ALL_PITCH_TYPES, getPitchTypeName, FORM_PITCH_AFFINITY, calcSecondAffinity, calculateSeasonExperience, updateAllPlayersExperience, applyMotivationEffect, applyBatteryMentalEffect } from './campTraining.js';
+export { TRAINING_MENUS, SUB_TRAINING_MENUS, executeTeamCampTraining, executeSubTraining, executeCampTraining, ALL_PITCH_TYPES, getPitchTypeName, FORM_PITCH_AFFINITY, calcSecondAffinity, updateAllPlayersExperience, applyMotivationEffect, applyBatteryMentalEffect } from './campTraining.js';
 
 export { DISPATCH_DESTINATIONS, DISPATCH_LIMITS, calcPlayerOverall, checkDispatchEligibility, executeDispatchTraining, resolveDispatchTraining, getUniversityDispatchOptions, getAvailableDispatchKeys } from './dispatchSystem.js';
 
