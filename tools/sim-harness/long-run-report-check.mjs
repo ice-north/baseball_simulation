@@ -6,12 +6,13 @@
 //      差から引く。base が null の数字は見ない。短い実行は base を年の割合で縮める
 //   ④ コマンドとして回すと、ずれで終了コード 1、--no-fail で 0。表・まとめ・絵のファイルを書く
 //   ⑤ 決まりのファイル（long-run-budget.json）の数字の名前が、表の数字にある
+//   ⑥ 年数が届かない・手続きが進まない（stuck）・例外は、ずれが無くても落とす
 import { readFileSync, mkdtempSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { METRICS, collect, driftCheck, markdown, chartSvg, summaryJson, limitOf } from './long-run-report.mjs';
+import { METRICS, collect, driftCheck, markdown, chartSvg, summaryJson, limitOf, runProblems } from './long-run-report.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let failed = 0;
@@ -54,10 +55,10 @@ ok(md2.includes('打率') && md2.includes('上がり続けた') && md2.includes(
 const dir = mkdtempSync(join(tmpdir(), 'long-run-report-'));
 const runs = [1, 2, 3, 4].map((s) => { const f = join(dir, `long-sim-${s}.json`); writeFileSync(f, JSON.stringify(fake(s, s === 4 ? 0 : 0.05))); return f; });
 const prevDir = join(dir, 'prev');
-const first = spawnSync(process.execPath, [join(here, 'long-run-report.mjs'), '--out', prevDir, '--no-fail', '--commit', 'deadbeef', ...runs], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+const first = spawnSync(process.execPath, [join(here, 'long-run-report.mjs'), '--out', prevDir, '--years', '2', '--no-fail', '--commit', 'deadbeef', ...runs], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
 ok(first.status === 0, `--no-fail なら終了コード 0（${first.status}）`);
 const outDir = join(dir, 'out');
-const second = spawnSync(process.execPath, [join(here, 'long-run-report.mjs'), '--out', outDir, '--prev', prevDir, '--commit', 'cafebabe', ...runs], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+const second = spawnSync(process.execPath, [join(here, 'long-run-report.mjs'), '--out', outDir, '--years', '2', '--prev', prevDir, '--commit', 'cafebabe', ...runs], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
 ok(second.status === 1, `ずれがあれば終了コード 1（${second.status}）`);
 ok(existsSync(join(outDir, 'report.md')) && existsSync(join(outDir, 'summary.json')), '表とまとめを書く');
 ok(readdirSync(join(outDir, 'charts')).filter((f) => f.endsWith('.svg')).length === METRICS.length, `絵が数字の数（${METRICS.length}枚）`);
@@ -65,6 +66,14 @@ const sum2 = JSON.parse(readFileSync(join(outDir, 'summary.json'), 'utf8'));
 ok(sum2.commit === 'cafebabe' && sum2.seeds.length === 4, 'まとめに今回のコミットと種');
 ok(readFileSync(join(outDir, 'report.md'), 'utf8').includes('前回: ') && second.stdout.includes('deadbeef'.slice(0, 8)), '前回のまとめを読んで比べる');
 ok(JSON.stringify(summaryJson(data)).length > 100, 'まとめの形');
+
+// ⑥ 回し方の不具合: 年数が届かない・手続きが進まない・例外は落とす。不整合は落とさない
+ok(runProblems([mini], 2).length === 0, '2年回った結果は不具合なし');
+ok(runProblems([mini], 10).some((p) => p.includes('2年で止まった')), '年数が届かなければ不具合');
+ok(runProblems([{ ...mini, issues: { 'stuck: 手続き tryout が進まない': 1, 'invariant: y1 終わり 捕手なし': 1 } }], 2).length === 1, 'stuck は不具合・invariant は数えない');
+const okRuns = [1, 2].map((s) => { const f = join(dir, `ok-${s}.json`); writeFileSync(f, JSON.stringify(fake(s, 0))); return f; });
+const short = spawnSync(process.execPath, [join(here, 'long-run-report.mjs'), '--out', join(dir, 'short'), '--years', '10', ...okRuns], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+ok(short.status === 1 && short.stdout.includes('最後まで回らなかった'), `ずれが無くても年数が届かなければ終了コード 1（${short.status}）`);
 
 // ⑤ 決まりのファイル
 const keys = new Set(METRICS.map((m) => m.key));

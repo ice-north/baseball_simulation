@@ -62,7 +62,8 @@ jobs:
   #    ずれで落ちても、置き場は先に書く（次回は今回と比べる）
   report:
     needs: probe
-    if: always() && needs.probe.result != 'skipped'
+    # ⚠ 取り消した実行はまとめない（途中の JSON で前回の置き場を書かない）
+    if: ${{ !cancelled() && needs.probe.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -77,7 +78,8 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          pattern: long-sim-*
+          # ⚠ long-sim-report（このジョブの成果物）を拾わない
+          pattern: long-sim-[0-9]*
           path: runs
           merge-multiple: true
       - name: Previous run
@@ -91,10 +93,12 @@ jobs:
           fi
       - name: Report
         id: report
+        env:
+          YEARS: ${{ github.event.inputs.years || '10' }}
         run: |
           ls runs/*.json
           set +e
-          node tools/sim-harness/long-run-report.mjs --out report --prev prev --commit "$GITHUB_SHA" runs/long-sim-*.json
+          node tools/sim-harness/long-run-report.mjs --out report --prev prev --years "$YEARS" --commit "$GITHUB_SHA" runs/long-sim-*.json
           echo "code=$?" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -102,7 +106,8 @@ jobs:
           name: long-sim-report
           path: report
       - name: Keep for next time
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.years == '10'))
+        # 4本とも最後まで回ったときだけ（落ちた種の途中の結果を次回の比べに使わない）
+        if: needs.probe.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.years == '10'))
         env:
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com

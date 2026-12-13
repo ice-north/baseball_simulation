@@ -2,7 +2,7 @@
 //   node tools/sim-harness/long-run-probe.mjs [年数=10] [種=20261028] [出力JSON]
 //   HUMAN_CAMP=push で人の球団がキャンプで集中練習を当て続ける（野手はミートかパワー・投手は制球）
 //   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
-// 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（契約更改の前。ストーブリーグが開く 11/9 の前）ごとに
+// 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
 // 勝率の散らばり・打撃投手の成績・能力の平均と上位・年齢・名簿・保存の大きさ・不整合を記録する。
 // console.error / console.warn と例外も数える。
 import { quiet } from './lib/quiet.mjs';
@@ -50,7 +50,7 @@ function scanNumbers(obj, path, found) {
   for (const [k, v] of Object.entries(obj)) scanNumbers(v, `${path}.${k}`, found);
 }
 
-function invariants(label) {
+function invariants(label, { roster = true } = {}) {
   const teams = league.game.teams;
   const seen = new Map();
   for (const name of names()) {
@@ -65,14 +65,14 @@ function invariants(label) {
       ? (league.chronicle?.proDrafted || []).filter((r) => r.year === league.season.year && r.team === name).length
       : 0;
     //    （指名で抜けても15人を切るのは別の不具合として出す）
-    if (ps.length + drafted < 20 || ps.length < 15) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
+    if (roster && (ps.length + drafted < 20 || ps.length < 15)) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
     const pitchers = ps.filter(isP).length;
-    if (pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
+    if (roster && pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
     // ⚠ シーズンの終わりは、ただ1人の捕手がプロ指名で抜けた後のことがある（2026-12-12 種88: 1年目に
     //    福山の捕手1人が指名）。年度更新の後に捕手を足す（fillMissingCatchers）ので、そのときは数えない
     const draftedCatcher = label.endsWith('終わり')
       && (league.chronicle?.proDrafted || []).some((r) => r.year === league.season.year && r.team === name && r.position === 'catcher');
-    if (!ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
+    if (roster && !ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
     for (const p of ps) {
       const key = p.onlinePlayerId || p.id;
       if (seen.has(p.id)) note('invariant', `${label} 同じ選手idが2球団 ${p.name} ${seen.get(p.id)}/${name}`);
@@ -248,14 +248,17 @@ function abilityMeans() {
   return { meet: m(b, (p) => p.batting?.meet), power: m(b, (p) => p.batting?.power), eye: m(b, (p) => p.batting?.eye),
     control: m(q, (p) => p.pitching?.control), velocity: m(q, (p) => p.pitching?.velocity), young: ps.filter((p) => p.age <= 22).length, age: r1(avg(ps.map((p) => p.age))) };
 }
-// その年の終わりの記録を取る。⚠ 2026-12-13（#196）から契約更改とトライアウトは1つの手続き（ストーブリーグ、
-// 11/9 に開く。`phase.stove`）で、開いた時点で CPU 球団の契約更改（解雇）が済んでいる。前と同じ「解雇の前」を
-// 取るため、11/9 を進める前に取る。前の形（契約更改だけの手続き、kind が contract）の版は手続きが開いた時に取る
+// その年の終わりの記録を取る。手続きが開いた時（トライアウトの補充の前）に取る。
+// ⚠ 2026-12-13（#196）から契約更改とトライアウトは1つの手続き（ストーブリーグ、11/9 に開く。`phase.stove`）で、
+//    **開いた時点で CPU 球団（と解雇を任せた人）の契約更改（解雇）が済んでいる**。前の形（契約更改だけの手続き、
+//    kind が contract。解雇は締め切りの時）より、解雇された選手の分だけ名簿が少ない。解雇の前には取れない
+//    （試合の無い日は1回の進行で最大60日まとめて進む＝ドラフトから 11/9 までが1回で過ぎる。`IDLE_DAYS_PER_TICK`）。
+//    なので、ストーブリーグの年の終わりは名簿の人数（20人未満・投手8人未満・捕手なし）を見ない（年度更新の後に見る）
 const snappedYears = new Set();
 function takeSnapshot() {
   if (snappedYears.has(league.season.year)) return;
   snappedYears.add(league.season.year);
-  invariants(`y${league.season.year} 終わり`);
+  invariants(`y${league.season.year} 終わり`, { roster: !league.phase?.stove });
   const snap = seasonSnapshot();
   snap.size = sizes();
   snap.cohort = cohortSnapshot();
@@ -281,7 +284,7 @@ let tYear = Date.now();
 while (days < 20000) {
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
-    if (phase.kind === 'contract' && lastPhase !== phase.id) takeSnapshot();
+    if ((phase.kind === 'contract' || phase.stove) && lastPhase !== phase.id) takeSnapshot();
     if (lastPhase !== phase.id) phaseLog.push({ year: league.season.year, at: `${phase.kind}:open`, ...abilityMeans() });
     lastPhase = phase.id;
     // 全員が標準案で決める（ストーブリーグは契約更改の確定→トライアウトのリストの2段。検査と同じ lib/leagueDays.mjs）
@@ -295,7 +298,7 @@ while (days < 20000) {
       try { quiet(() => submitDefaults(league, now.toISOString(), extra)); }
       catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); break; }
     }
-    if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); break; }
+    if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); process.exitCode = 1; break; }
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
       const h = league.history.at(-1);
       if (h && offseasons.at(-1)?.year !== h.year) {
@@ -306,7 +309,6 @@ while (days < 20000) {
     continue;
   }
   if (league.season.year >= startYear + YEARS) break;
-  { const cd = league.season.currentDate; if (cd && cd.month === 11 && cd.day >= 9) takeSnapshot(); }
   now = new Date(now.getTime() + 4 * 3600000);
   for (const m of league.members) touchPresence(league, m.userId, now.toISOString());
   try { quiet(() => advanceLeagueDay(league, `long:${days}`, now.toISOString())); }

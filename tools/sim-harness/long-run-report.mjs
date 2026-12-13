@@ -6,6 +6,7 @@
 //     --prev <dir>      前回の summary.json がある場所（無ければ比べない）
 //     --budget <file>   ずれの上限（既定 tools/sim-harness/long-run-budget.json）
 //     --commit <sha>    今回の main のコミット（summary.json に残し、次回の「前回からのコミット」に使う）
+//     --years <n>       回したはずの年数（既定は決まりの years）。届かなかった種があれば落とす
 //     --no-fail         上限を超えても終了コードを 0 にする（表だけ欲しいとき）
 //   GITHUB_STEP_SUMMARY があれば、表をそこへ足す（GitHub の実行の要約に出る）。
 //
@@ -104,11 +105,43 @@ export function driftCheck(data, budget) {
 const fmt = (v, d) => (isNum(v) ? v.toFixed(d) : '—');
 const cell = (r, d) => (r ? (r.n > 1 && r.max - r.min > 0 ? `${fmt(r.mean, d)} (${fmt(r.min, d)}〜${fmt(r.max, d)})` : fmt(r.mean, d)) : '—');
 
+/**
+ * 回し方の不具合（ずれとは別に落とす）: 年数が届かなかった種・手続きが進まなかった（stuck）・例外。
+ * ⚠ 計測の道具は止まっても JSON を書いて終わるので、見ないと「ずれなし」で緑になる（2026-12-13、#196 の後に
+ *    long-run-probe.mjs が1年目で止まっていた）。不整合（invariant）と console の出力は数だけ知らせる（落とさない）
+ */
+export function runProblems(runs, expectedYears) {
+  const out = [];
+  for (const r of runs) {
+    const n = (r.years || []).length;
+    if (isNum(expectedYears) && n < expectedYears) out.push(`種 ${r.seed}: ${n}年で止まった（${expectedYears}年のはず）`);
+    for (const [k, v] of Object.entries(r.issues || {})) if (/^(stuck|exception)/.test(k)) out.push(`種 ${r.seed}: ${v}× ${k}`);
+  }
+  return out;
+}
+
+export function issueNotes(runs) {
+  return runs.map((r) => {
+    const e = Object.entries(r.issues || {}).filter(([k]) => !/^(stuck|exception)/.test(k));
+    return e.length ? `種 ${r.seed}: ${e.slice(0, 5).map(([k, v]) => `${v}× ${k}`).join(' / ')}${e.length > 5 ? ` ほか${e.length - 5}件` : ''}` : null;
+  }).filter(Boolean);
+}
+
 /** Markdown の表（年ごとの平均（幅）・1年目→最終年・前回の最終年との差） */
-export function markdown(data, drift, prev, { commits = [] } = {}) {
+export function markdown(data, drift, prev, { commits = [], problems = [], notes = [] } = {}) {
   const lines = [];
   const prevMetrics = prev?.metrics || {};
   lines.push(`## 長期シミュの見張り（種 ${data.seeds.join('・')}、${data.years[0] ?? '-'}〜${data.years.at(-1) ?? '-'}年）`, '');
+  if (problems.length) {
+    lines.push('### ⚠ 計測が最後まで回らなかった', '');
+    for (const p of problems) lines.push(`- ${p}`);
+    lines.push('');
+  }
+  if (notes.length) {
+    lines.push('不整合などの知らせ（落とさない）:', '');
+    for (const p of notes) lines.push(`- ${p}`);
+    lines.push('');
+  }
   if (drift.results.length) {
     lines.push(`### ⚠ 年をまたいでずれた数字（種 ${drift.need}本以上が同じ向き）`, '');
     for (const r of drift.results) lines.push(`- **${r.label}** が${r.dir === 'up' ? '上がり' : '下がり'}続けた: 1年目→最終年 ${r.delta >= 0 ? '+' : ''}${fmt(r.delta, 3)}（今の main の動き ${r.base >= 0 ? '+' : ''}${fmt(r.base, 3)} ±${r.allow}、種 ${r.seeds}/${r.of}）。${r.startIndex}年目（${r.startYear}年）から上限の外`);
@@ -194,6 +227,7 @@ function main(argv) {
     else if (a === '--prev') opts.prev = argv[++i];
     else if (a === '--budget') opts.budget = argv[++i];
     else if (a === '--commit') opts.commit = argv[++i];
+    else if (a === '--years') opts.years = Number(argv[++i]);
     else if (a === '--no-fail') opts.fail = false;
     else files.push(a);
   }
@@ -205,13 +239,16 @@ function main(argv) {
   const prev = prevFile && existsSync(prevFile) ? JSON.parse(readFileSync(prevFile, 'utf8')) : null;
   const drift = driftCheck(data, budget);
   const commits = drift.results.length ? commitsSince(prev?.commit, opts.commit) : [];
-  const md = markdown(data, drift, prev, { commits });
+  const problems = runProblems(runs, Number.isFinite(opts.years) ? opts.years : budget.years);
+  const md = markdown(data, drift, prev, { commits, problems, notes: issueNotes(runs) });
   mkdirSync(join(opts.out, 'charts'), { recursive: true });
   writeFileSync(join(opts.out, 'report.md'), md + '\n');
   writeFileSync(join(opts.out, 'summary.json'), JSON.stringify(summaryJson(data, { commit: opts.commit, date: new Date().toISOString().slice(0, 10) }), null, 1));
   for (const m of METRICS) { const svg = chartSvg(m, data, prev?.metrics?.[m.key]); if (svg) writeFileSync(join(opts.out, 'charts', `${m.key}.svg`), svg + '\n'); }
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
   console.log(md);
+  for (const p of problems) console.error(`回らなかった: ${p}`);
+  if (problems.length && opts.fail) return 1;
   if (drift.results.length) {
     for (const r of drift.results) console.error(`ずれ: ${r.label} ${r.dir === 'up' ? '上がり' : '下がり'}続け（種 ${r.seeds}/${r.of}、${r.startIndex}年目から）`);
     return opts.fail ? 1 : 0;
