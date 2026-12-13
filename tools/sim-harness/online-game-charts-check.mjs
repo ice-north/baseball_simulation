@@ -6,7 +6,7 @@ import { quiet } from './lib/quiet.mjs';
 import assert from 'node:assert/strict';
 import { createLeague } from '../../server/leagueEngine.mjs';
 import { runLeagueDays } from './lib/leagueDays.mjs';
-import { plateGrid, hasPlateGrid, battedBalls, hasBattedBalls, placeOf, ballsOf, SPRAY_REACH } from '../../src/online/gameCharts.js';
+import { plateGrid, hasPlateGrid, battedBalls, hasBattedBalls, placeOf, ballsOf, SPRAY_REACH } from '../../src/online/gamePlays.js';
 import { fenceOf } from '../../src/online/look/motionField.js';
 
 // ① 古い試合: 打席も打球も無ければ図は描かない（落ちない）

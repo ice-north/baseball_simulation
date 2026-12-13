@@ -9,12 +9,12 @@ import {
   ballsOf,
   placeOf,
   SPRAY_REACH,
-} from './gameCharts.js';
+} from './gamePlays.js';
 import { SPRAY_DIRS, SPRAY_DIR_EDGES, SPRAY_DEPTH_KEYS, hitRateBand } from './sprayZones.js';
 import { CONDITION_FACE_COLORS } from './look/art.js';
 
 // ============================================================
-// 試合結果の図（先方 Issue #23）。中身の計算は `gameCharts.js`。
+// 試合結果の図（先方 Issue #23）。中身の計算は `gamePlays.js`。
 //   - `PlateGridTable` … 打者ごとに打席の順のマス目（安打は赤・四死球は青・アウトは灰）
 //   - `SprayChart`     … 球場の上に打球を点で落とす（球場は `SprayField`。選手の打球方向 `SprayZoneChart` と同じ）
 // ⚠ 一人用には出さない（オンラインの試合成績の小窓だけ）。
@@ -206,7 +206,7 @@ const HIT_RATE_BANDS = ['.150未満', '.250未満', '.350未満', '.500未満', 
 
 /**
  * 球場の図の上の打球。安打＝色付き・アウト＝白抜き・本塁打＝星（フェンスの外）
- * @param balls `gameCharts.js` の `battedBalls` の形
+ * @param balls `gamePlays.js` の `battedBalls` の形
  * @param colorOf 打球 → 色（球団ごとの色分けのとき）。無ければ安打は赤
  */
 export function SprayChart({ balls, colorOf, label = '打球図' }) {

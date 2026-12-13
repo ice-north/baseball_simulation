@@ -15,7 +15,7 @@ import { playerPeriods } from '../../server/recordedViews.mjs';
 import { migrateLeague } from '../../src/online/leagueMigration.js';
 import { ONLINE_SCHEMA } from '../../src/online/shared.js';
 import { getBatterType, cSideOf } from '../../src/game/batterType.js';
-import { battedBalls } from '../../src/online/gameCharts.js';
+import { battedBalls } from '../../src/online/gamePlays.js';
 import {
   sprayDirOf,
   SPRAY_DIRS,
