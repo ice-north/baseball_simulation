@@ -846,6 +846,78 @@ function MobilePlanContents({ phase, plan, view }) {
   );
 }
 
+/**
+ * ストーブリーグ（契約更改とトライアウトを1つに。土 0:00〜24:00）の手順の帯。いまの段を明るく出す
+ * （いしだ 2026-12-12「画面を見やすく」案1）
+ */
+function StoveSteps({ phase }) {
+  const steps = [
+    ['contract', '① 契約更改（確定すると取り消せません）'],
+    ['tryout', '② トライアウト（締め切りまで何度でも出し直せます）'],
+  ];
+  return (
+    <ol className="online-stove-steps" aria-label="ストーブリーグの手順">
+      {steps.map(([kind, label]) => (
+        <li key={kind} aria-current={phase.kind === kind ? 'step' : undefined}>
+          {label}
+        </li>
+      ))}
+      {phase.deadline && <li className="online-stove-deadline">締め切り {formatDeadline(phase.deadline)}</li>}
+    </ol>
+  );
+}
+
+/**
+ * ストーブリーグの PC の操作（見出しの右）。契約更改は「確定（取り消せません）」を1回確かめてから送る。
+ * トライアウトは「このリストを出す」だけ（出すたびに有効。下書き・決定の取り消しは無い）
+ */
+function StoveActions({ phase, busy, dirty, onReset, onSubmit }) {
+  const [asking, setAsking] = useState(false);
+  if (!phase.oneShot)
+    return (
+      <>
+        <button disabled={busy || !dirty} onClick={onReset}>
+          変更を取り消す
+        </button>
+        <button className="online-primary" disabled={busy} onClick={() => onSubmit(true)}>
+          {phase.submission ? 'このリストに出し直す' : 'このリストを出す'}
+        </button>
+      </>
+    );
+  if (asking)
+    return (
+      <>
+        <span className="online-stove-confirm">確定するとその場で契約更改が済み、取り消せません。</span>
+        <button disabled={busy} onClick={() => setAsking(false)}>
+          戻る
+        </button>
+        <button
+          className="online-primary"
+          disabled={busy}
+          onClick={() => {
+            setAsking(false);
+            onSubmit(true);
+          }}
+        >
+          確定する
+        </button>
+      </>
+    );
+  return (
+    <>
+      <button disabled={busy || !dirty} onClick={onReset}>
+        変更を取り消す
+      </button>
+      <button disabled={busy} onClick={() => onSubmit(false)}>
+        下書きを保存
+      </button>
+      <button className="online-primary" disabled={busy} onClick={() => setAsking(true)}>
+        確定する（取り消せません）
+      </button>
+    </>
+  );
+}
+
 export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
   const phase = view.phase;
   const [plan, setPlan] = useDraftState(
@@ -990,8 +1062,11 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
   // ⚠ **締め切りの日時はここに書かない**。1年の流れの帯（`SeasonFlow`）が「いまは○○
   //    （締め切り …）」と出し、PCはページの見出しの下・キャンプは `CampPlanner` の見出しの
   //    横にも出している。ここにも書くと同じ日時が1画面に3回並んでいた。ここは決まりだけ
-  const rulesText =
-    phase.kind === 'camp'
+  const rulesText = phase.stove
+    ? phase.oneShot
+      ? '契約更改とトライアウトは1つの手続きです（土 0:00〜24:00）。契約更改を確定するとすぐトライアウトへ進みます。確定した契約更改は取り消せません（解雇した選手はほかの球団のトライアウトの受験者に加わります）。確定しなければ締め切りで保存した下書き（無ければ標準案）になります。'
+      : 'トライアウトのリストは締め切り（土 24:00）まで何度でも出し直せます。出すたびにその内容が使われます。ほかの球団が契約更改で解雇した選手は、受験者に随時加わります（「新」の札）。全員が出し終えても締め切りまでは閉じません。'
+    : phase.kind === 'camp'
       ? phase.deadline
         ? '全員が4クール終えた時点で次へ進みます（指導者に任せた球団は待ちません）。締め切りまでに終わらなかったぶんは、最後に指示した内容で自動で行われます。'
         : '全員が4クール終えると次へ進みます（指導者に任せた球団は待ちません）。'
@@ -1170,6 +1245,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
         >
           <SeasonFlow view={view} />
           <section className="online-card online-phase-rules">
+            {phase.stove && <StoveSteps phase={phase} />}
             <p>{rulesText}</p>
             {readyList}
           </section>
@@ -1180,6 +1256,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
       <section className="online-card online-decision">
         <SeasonFlow view={view} compact />
         <h2>{PHASE_LABELS[phase.kind]}</h2>
+        {phase.stove && <StoveSteps phase={phase} />}
         <p>{rulesText}</p>
         {readyList}
         {body}
@@ -1197,14 +1274,31 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
         title={PHASE_LABELS[phase.kind]}
         sticky
         sub={
-          `${phase.deadline ? `締め切り ${formatDeadline(phase.deadline)} · ` : ''}決定済み ${readyCount}/${view.members.length}球団` +
-          (dirty ? ' · 保存していない変更があります' : phase.submission?.ready ? ' · あなたは決定済みです' : '')
+          phase.stove
+            ? `${phase.deadline ? `締め切り ${formatDeadline(phase.deadline)} · ` : ''}` +
+              (phase.oneShot
+                ? '契約更改を確定するとトライアウトへ進みます'
+                : phase.submission
+                  ? 'リストを出しました（締め切りまで出し直せます）'
+                  : 'まだリストを出していません') +
+              (dirty ? ' · 保存していない変更があります' : '')
+            : `${phase.deadline ? `締め切り ${formatDeadline(phase.deadline)} · ` : ''}決定済み ${readyCount}/${view.members.length}球団` +
+              (dirty ? ' · 保存していない変更があります' : phase.submission?.ready ? ' · あなたは決定済みです' : '')
         }
         actions={
           /* ⚠ **キャンプには決定の操作を出さない**（PCのキャンプはホームで、ここへは来ない。
              来ても出さない）。1クールずつその場で実行する形なので、提出して締め切りを
              待つものが無い。出すと「決定したのにクールが残っている」状態が作れてしまう */
           plan && phase.kind !== 'camp' && (
+            phase.stove ? (
+              <StoveActions
+                phase={phase}
+                busy={busy}
+                dirty={dirty}
+                onReset={resetSubmission}
+                onSubmit={submit}
+              />
+            ) : (
             <>
               <button disabled={busy || !dirty} onClick={resetSubmission}>
                 変更を取り消す
@@ -1220,6 +1314,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
                 この内容で決定
               </button>
             </>
+            )
           )
         }
       >
@@ -1346,11 +1441,15 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
                 aria-label="決定の確認"
               >
                 <p>
-                  {view.members.every(
-                    (m) => m.teamName === view.teamName || m.ready || m.cpu,
-                  )
-                    ? 'ほかの球団は決定済みです。決定するとすぐに処理され、取り消せません。'
-                    : '全員が決定した時点で処理され、そのあとは取り消せません。'}
+                  {phase.stove
+                    ? phase.oneShot
+                      ? '確定するとその場で契約更改が済み、取り消せません。すぐトライアウトへ進みます。'
+                      : 'このリストを出します。締め切りまで何度でも出し直せます。'
+                    : view.members.every(
+                          (m) => m.teamName === view.teamName || m.ready || m.cpu,
+                        )
+                      ? 'ほかの球団は決定済みです。決定するとすぐに処理され、取り消せません。'
+                      : '全員が決定した時点で処理され、そのあとは取り消せません。'}
                 </p>
                 <button
                   className="online-primary"
@@ -1360,7 +1459,7 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
                     submit(true);
                   }}
                 >
-                  決定する
+                  {phase.stove ? (phase.oneShot ? '確定する' : 'リストを出す') : '決定する'}
                 </button>
                 <button disabled={busy} onClick={() => setConfirming(false)}>
                   戻る
@@ -1382,11 +1481,12 @@ export function PhasePanel({ view, auth, busy, run, command, mobile, setTab }) {
                     setConfirming(true);
                   }}
                 >
-                  この内容で決定
+                  {phase.stove ? (phase.oneShot ? '確定する（取り消せません）' : 'このリストを出す') : 'この内容で決定'}
                 </button>
                 {/* ⚠ **PC・アプリと同じ2つ目のボタン**（決定前は「下書きを保存」）。編集できるのに
                     保存の手段が決定しか無いと、決めかねたまま離れた編集は締め切りで標準案に戻る */}
-                {(phase.submission?.ready || mobileEditLabel) && (
+                {/* ⚠ ストーブリーグのトライアウトは出すたびに有効（下書き・決定の取り消しは無い） */}
+                {(phase.submission?.ready || mobileEditLabel) && !(phase.stove && !phase.oneShot) && (
                   <button disabled={busy} onClick={() => submit(false)}>
                     {phase.submission?.ready ? '決定を取り消す' : '下書きを保存'}
                   </button>

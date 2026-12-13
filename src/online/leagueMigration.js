@@ -412,6 +412,16 @@ export const MIGRATIONS = [
       //    - `member.staffModes.trade` … 無ければ既定（意見を聞く。前と同じく CPU からの提案が届くだけ）
       //    - 取引の記録の `staff`（監督がまとめた人の球団）… 前の記録には無い（CPU同士なら cpuOnly のまま）
     },
+  },  {
+    from: 29,
+    to: 30,
+    note: 'ストーブリーグ（契約更改とトライアウトを1つの手続きに）の項目を足した',
+    apply() {
+      // ⚠ **足す方向だけの変更**（いしだ 2026-12-12「契約更改とトライアウトをミックス」）。
+      //    - `phase.stove`・`contracts`・`contractDrafts`・`added` … 新しく開いたストーブリーグにだけある。
+      //      契約更改・トライアウトが開いたままの保存は、前と同じ2つの手続きのまま最後まで進む
+      //    - `season._stoveDone` … 無ければ 11/10 に前と同じトライアウトを開く（`server/engine/days.mjs`）
+    },
   },
 ];
 

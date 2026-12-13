@@ -153,11 +153,10 @@ assert.equal(
   24,
   '土曜の最後の手続きが日曜0時に締まらない',
 );
-assert.ok(
-  PHASE_WINDOW_HOURS.contract < PHASE_WINDOW_HOURS.tryout &&
-    PHASE_WINDOW_HOURS.tryout < PHASE_WINDOW_HOURS.offseason,
-  '土曜の3つが順番に閉じない（同じ時刻だと2つ目以降が日曜へはみ出す）',
-);
+// ⚠ 2026-12-12 から契約更改とトライアウトは1つの手続き（ストーブリーグ。kind 'tryout'）で、土曜まるごと（24時間）。
+//    契約更改（12時間）は、前からある保存で契約更改が開いたままのリストのためだけに残す
+assert.equal(PHASE_WINDOW_HOURS.tryout, 24, 'ストーブリーグ（トライアウト）が土曜まるごとでない');
+assert.ok(PHASE_WINDOW_HOURS.contract < PHASE_WINDOW_HOURS.tryout, '前からある契約更改がトライアウトより後に閉じる');
 assert.equal(PHASE_WINDOW_HOURS.camp, 24, 'キャンプが日曜まるごとでない');
 // 土曜に開いたものは**自分の持ち時間まで**（日曜0時ではない）
 assert.equal(
@@ -166,9 +165,9 @@ assert.equal(
   '契約更改が土曜12時に締まらない',
 );
 assert.equal(
-  phaseDeadlineAt('tryout', '2026-10-31T03:00:00.000Z'), // 土曜12時JST
-  '2026-10-31T12:00:00.000Z',
-  'トライアウトが土曜21時に締まらない',
+  phaseDeadlineAt('tryout', '2026-10-30T15:00:00.000Z'), // 土曜0時JST（ストーブリーグが開く）
+  '2026-10-31T15:00:00.000Z',
+  'ストーブリーグ（トライアウト）が土曜24時に締まらない',
 );
 assert.equal(
   phaseDeadlineAt('offseason', '2026-10-31T12:30:00.000Z'), // 土曜21時半JST

@@ -142,7 +142,12 @@ function cpuDecisionCore(league, fromTeam, to, offerIds, wantIds, judge, theirs,
  *    変わった後に古い条件で成立させないため（いしだ承認の改善案 A1）。
  * ⚠ ひとこと（`note`）は人の球団宛てのときだけ残す。CPU球団はその場で答えるので読む人が居ない。
  */
+/** ⚠ **ストーブリーグ（`phase.stove`）の間はトレードしない**（いしだ 2026-12-12。取れる人数が動くため） */
+const assertNotStove = (league) =>
+  requireOnline(!league.phase?.stove, 'ストーブリーグの間はトレードできません', 409);
+
 export function openTrade(league, userId, { to, offer, want, note }, now) {
+  assertNotStove(league);
   league.trades = league.trades || [];
   const mine = memberTeam(league, userId);
   requireOnline(
@@ -233,6 +238,7 @@ export function openTrade(league, userId, { to, offer, want, note }, now) {
  * ⚠ 断るのは**どちらの側からでも**できる（取り下げも兼ねる）。
  */
 export function respondTrade(league, userId, { tradeId, action, offer, want, note }, now) {
+  if (action !== 'decline') assertNotStove(league);
   league.trades = league.trades || [];
   const trade = league.trades.find((t) => t.id === tradeId);
   requireOnline(trade, 'そのトレードはもうありません', 409);

@@ -9,7 +9,7 @@ import {
 import { removeDraftedFromGraduatePools } from '../../src/season/universityPool.js';
 import { renumberClashingIds } from '../../src/state/playerIds.js';
 import { teamLabelIn, recordTransaction, moveOf } from '../social.mjs';
-import { requireOnline, ROSTER_LIMIT, ONLINE_ROSTER_TARGETS } from '../../src/online/shared.js';
+import { requireOnline, ROSTER_LIMIT, ONLINE_ROSTER_TARGETS, ownReleaseOf } from '../../src/online/shared.js';
 import { tryoutPickOrder, signTotal, nextFromPlan, fillsAutomatically } from '../../src/online/tryoutPlan.js';
 import { tryoutContextFor } from '../coachEngine.mjs';
 import { refreshTeamPlan } from './roster.mjs';
@@ -130,9 +130,12 @@ export function resolveTryout(league, plans, now) {
     const at = plans[name]?.rankedIds?.indexOf(id) ?? -1;
     return at >= 0 ? at + 1 : null;
   };
+  const year = league.season.year;
   for (const pick of order) {
     // この指名を含めて、この球団に残っている指名の回数
     const picksLeft = picksLeftOf[pick.team]--;
+    // ⚠ **自分がその年に解雇した選手は取り直せない**（`ownReleaseOf`。CPU も人も）
+    const open = remaining.filter((p) => !ownReleaseOf(p, pick.team, year));
     const team = TEAMS_DATA[pick.team];
     const plan = plans[pick.team];
     const roster = [...team.players, ...acquired[pick.team]];
@@ -159,7 +162,7 @@ export function resolveTryout(league, plans, now) {
         : needCatcher
           ? (p) => p.position === 'catcher'
           : (p) => !isPitcher(p);
-      const pool = remaining.filter(want);
+      const pool = open.filter(want);
       // ⚠ **交渉した選手に足りない位置の人が居れば、その人から**（交渉の上から）。画面は
       //    「その位置の選手と交渉してください」と勧めているのに、補うときだけCPUの判断で
       //    別の選手を入れていた（監査 2026-11-14）
@@ -183,7 +186,7 @@ export function resolveTryout(league, plans, now) {
     // ⚠ 監督の考え（育成か勝負か・好む選手）を渡す（`coachEngine.tryoutContextFor`）
     const auto = () =>
       selectPlayerForAI(
-        remaining,
+        open,
         roster,
         tryoutContextFor(league, pick.team),
         ONLINE_ROSTER_TARGETS,
@@ -194,7 +197,7 @@ export function resolveTryout(league, plans, now) {
       plan && !planFull && !reached
         ? nextFromPlan(
             plan.rankedIds
-              .map((id) => remaining.find((p) => p.id === id))
+              .map((id) => open.find((p) => p.id === id))
               .filter(Boolean),
           )
         : null;

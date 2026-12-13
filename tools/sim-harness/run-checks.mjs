@@ -117,6 +117,8 @@ const CHECKS = [
   { name: 'online-client-error-check', group: 'quick', online: true, slow: 3 },
   { name: 'online-lineup-port-check', group: 'check', online: true, slow: 16 },
   { name: 'online-tryout-plan-check', group: 'check', online: true, slow: 30 },
+  // ストーブリーグ（契約更改とトライアウトを1つの手続きに。`server/engine/stove.mjs`。いしだ 2026-12-12）
+  { name: 'online-stove-flow-check', group: 'check', online: true, slow: 15 },
   { name: 'online-pack-check', group: 'check', online: true, slow: 45 },
   { name: 'online-board-check', group: 'check', online: true, slow: 85 },
   { name: 'online-camp-check', group: 'check', online: true, slow: 165 },

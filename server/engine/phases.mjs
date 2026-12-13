@@ -31,6 +31,8 @@ import {
   seasonStartAt,
   nextProgressionAt,
   requireOnline,
+  stoveStepKind,
+  stoveContractId,
 } from '../../src/online/shared.js';
 import { applyPyramidMovements } from '../../src/online/pyramidLeague.js';
 import { generateRosterPacks } from '../../src/online/rosterPack.js';
@@ -66,8 +68,24 @@ import {
   loadLeagueWorld,
 } from './shared.mjs';
 import { resolvePackSelect, resolveTryout } from './tryout.mjs';
+import { applyContract, confirmStoveContract } from './stove.mjs';
 
-export function openPhase(league, kind, now) {
+/**
+ * トライアウトの CPU 球団の狙い（見込み。`phase.cpuLists`）を作る。開いた時と、ストーブリーグで受験者が
+ * 加わった時（`confirmStoveContract`）
+ */
+function refreshCpuLists(league) {
+  const phase = league.phase;
+  const human = new Set((league.members || []).map((m) => m.teamName));
+  phase.cpuLists = Object.fromEntries(
+    league.season.settings.teamNames
+      .filter((n) => !human.has(n) && TEAMS_DATA[n])
+      .map((n) => [n, defaultPhasePlan(league, n).rankedIds || []])
+      .filter(([, ids]) => ids.length),
+  );
+}
+
+export function openPhase(league, kind, now, { stove = false } = {}) {
   // ⚠ 途中参加した人のセットは、ストーブリーグの手続きを開く前に名簿へ入れる（`applyPendingPacks`）。
   //    契約更改・トライアウト・キャンプを自分の24人で決められるように。開幕前のセット選び（`pack_select`）は別
   if (kind !== 'pack_select' && (seasonFinished(league) || seasonNotStarted(league))) applyPendingPacks(league);
@@ -88,6 +106,25 @@ export function openPhase(league, kind, now) {
       takenBy: null,
     }));
     phase.packIds = league.packs.map((p) => p.id);
+  }
+  if (kind === 'tryout' && stove) {
+    // ⚠ **ストーブリーグ（契約更改とトライアウトを1つに。`stove.mjs`）**。CPU 球団と、解雇を指導者に
+    //    任せた人（おるすばん中を含む）の契約更改は**受験者を作る前に**ここで済ませる（今までと同じく、
+    //    その年に解雇された選手も受験者の池に入ってから引く）。人は画面で確定する（`submitPhase`）
+    phase.stove = true;
+    phase.contracts = {};
+    phase.contractDrafts = {};
+    for (const name of league.season.settings.teamNames) {
+      const member = (league.members || []).find((m) => m.teamName === name);
+      if (member && effectiveStaffModes(league, member).release !== 'delegate') continue;
+      applyContract(league, name, null, now);
+      phase.contracts[name] = now;
+    }
+    // ⚠ **ストーブリーグの間はトレードしない**（いしだ 2026-12-12）。届いている提案も取り下げる
+    pruneTrades(league, TEAMS_DATA, now, {
+      all: true,
+      reason: 'ストーブリーグに入ったため、取り下げられました',
+    });
   }
   if (kind === 'tryout') {
     const names = league.season.settings.teamNames;
@@ -129,13 +166,7 @@ export function openPhase(league, kind, now) {
     //    中身は標準案（`defaultPhasePlan`。CPU が取るときと同じ `selectPlayerForAI` で空き枠ぶん並べたもの）。
     //    CPU は実際には指名の番ごとに選び直すので**見込み**（画面もそう書く）。開いた時に1回だけ作って残す
     //    （名簿は契約更改のあとで決まっていて、手続きの間は動かない）。手続きが終われば `phase` ごと消える。
-    const human = new Set((league.members || []).map((m) => m.teamName));
-    phase.cpuLists = Object.fromEntries(
-      league.season.settings.teamNames
-        .filter((n) => !human.has(n) && TEAMS_DATA[n])
-        .map((n) => [n, defaultPhasePlan(league, n).rankedIds || []])
-        .filter(([, ids]) => ids.length),
-    );
+    refreshCpuLists(league);
   }
   league.status = 'waiting';
   league.nextAdvanceAt = null;
@@ -210,49 +241,14 @@ export function resolvePhase(league, now) {
     ]),
   );
   if (kind === 'pack_select') resolvePackSelect(league, plans);
-  if (kind === 'tryout') resolveTryout(league, plans, now);
+  if (kind === 'tryout') {
+    resolveTryout(league, plans, now);
+    // ストーブリーグが済んだ（11/10 のトライアウトは開かない。`days.mjs`）
+    if (league.phase.stove) league.season._stoveDone = true;
+  }
   if (kind === 'contract') {
-    for (const name of league.season.settings.teamNames) {
-      const ids =
-        plans[name]?.releaseIds ||
-        getAIReleaseCandidates(
-          TEAMS_DATA[name].players,
-          releaseBiasFor(league, name),
-        );
-      // コーチ打診（人の球団だけ。`hirePlayerAsCoach`）。⚠ 解雇と違い、トライアウトの受験者（`releasePlayers` の
-      //    退団者の池）には入れない。名簿から外して、年度更新でコーチの席に就く
-      const offers = Object.entries(plans[name]?.coachOffers || {});
-      const coached = [];
-      for (const [role, id] of offers) {
-        const team = TEAMS_DATA[name];
-        const player = team.players.find((p) => p.id === id);
-        if (!player) continue;
-        hirePlayerAsCoach(league, name, player, role, careerSummaryOf(league, keyFor(name, player), player.position === 'pitcher'));
-        coached.push(player);
-        cleanupPlayerReferences(team, player.id);
-        team.players = team.players.filter((p) => p.id !== player.id);
-      }
-      if (coached.length) refreshTeamPlan(league, name);
-      // 指導者の異動（人の球団だけ）。年度更新で動く（`reserveStaffMoves` → `applyStaffMoves`）。
-      // ⚠ 締め切りまでに席が空いていたら（いまは契約更改の間に席は動かないが念のため）検め直して落とす
-      if (league.coaches && plans[name]?.staffMoves) {
-        let moves = null;
-        try {
-          moves = validateStaffMoves(league, name, plans[name].staffMoves);
-        } catch {
-          moves = null;
-        }
-        reserveStaffMoves(league, name, moves);
-      }
-      // 取引の記録（退団）。⚠ 名簿から消す前に名前を控える
-      const leaving = [...coached, ...TEAMS_DATA[name].players.filter((p) => ids.includes(p.id))];
-      releasePlayers(name, ids, league.season.year);
-      recordTransaction(
-        league,
-        { kind: 'release', teams: [name], moves: leaving.map((p) => moveOf(p, name, null)) },
-        now,
-      );
-    }
+    // 前からある保存（契約更改だけの手続きが開いたまま）。新しいリーグはストーブリーグ（`stove.mjs`）
+    for (const name of league.season.settings.teamNames) applyContract(league, name, plans[name], now);
   }
   if (kind === 'camp') {
     // ⚠ **自分で回したクールは数えること**。人の球団は画面で1クールずつ
@@ -518,21 +514,48 @@ export function anyoneWaited(league) {
  */
 export function resolveSettledPhase(league, now) {
   if (league.status !== 'waiting' || !league.phase || anyoneWaited(league)) return false;
+  // ⚠ **ストーブリーグは締め切りまで閉じない**（全員が出し終えても）。リストは締め切りまで何度でも
+  //    直せ、最後に契約更改を確定した人の解雇選手が加わってから、ほかの人が見直せるように
+  if (league.phase.stove && !(league.phase.deadline && league.phase.deadline <= now)) return false;
   seeded(league, `phase:${league.phase.id}`, () => resolvePhase(league, now));
   return true;
 }
 
 export function submitPhase(league, userId, { phaseId, plan, ready }, now) {
+  const member = league.members.find((m) => m.userId === userId);
+  // ストーブリーグの契約更改の段（画面には `…:contract` の手続きとして見せる。`stoveContractId`）
+  const stoveContract =
+    !!league.phase?.stove &&
+    !!member &&
+    phaseId === stoveContractId(league.phase) &&
+    stoveStepKind(league.phase, member.teamName) === 'contract';
   requireOnline(
-    league.status === 'waiting' && league.phase?.id === phaseId,
+    league.status === 'waiting' && (league.phase?.id === phaseId || stoveContract),
     'このイベントは終了しています。最新状態を確認してください',
     409,
     'phase',
   );
-  const member = league.members.find((m) => m.userId === userId);
   requireOnline(member, '参加者ではありません', 403);
+  // ⚠ ストーブリーグで契約更改を確定する前に、トライアウトの宛先（`phase.id`）へ出させない
+  requireOnline(
+    stoveContract || stoveStepKind(league.phase, member.teamName) === league.phase.kind,
+    '先に契約更改を確定してください',
+    409,
+    'phase',
+  );
   loadLeagueWorld(league);
   const normalized = validatePhasePlan(league, member.teamName, plan);
+  if (stoveContract) {
+    // ⚠ **確定（ready）はその場で済ませる**（取り消せない）。下書きは控えて、締め切りで確定していなければ使う
+    if (ready === true) {
+      delete league.phase.contractDrafts?.[userId];
+      confirmStoveContract(league, member, normalized, now);
+      refreshCpuLists(league);
+    } else league.phase.contractDrafts = { ...(league.phase.contractDrafts || {}), [userId]: normalized };
+    numberLeagueTeams(league.season.settings.teamNames, TEAMS_DATA);
+    league.game = captureWorld();
+    return;
+  }
   league.phase.submissions[userId] = {
     plan: normalized,
     ready: ready === true,
@@ -578,6 +601,23 @@ export function autoResolvePhase(league, now) {
     if (!phase?.deadline || phase.deadline > now) break;
     const id = phase.id;
     resolved.push(phase.kind);
+    // ⚠ ストーブリーグ: 契約更改を確定していない人は、下書きがあればそれで、無ければ標準案で先に確定する
+    //    （解雇された選手が受験者に加わってから、全員のトライアウトを決める）
+    if (phase.stove)
+      for (const member of league.members) {
+        if (stoveStepKind(phase, member.teamName) !== 'contract') continue;
+        const draft = phase.contractDrafts?.[member.userId];
+        let plan = null;
+        if (draft) {
+          try {
+            plan = validatePhasePlan(league, member.teamName, draft);
+          } catch {
+            plan = null;
+          }
+        }
+        confirmStoveContract(league, member, plan, now);
+      }
+    if (phase.stove) league.game = captureWorld();
     for (const member of league.members) {
       if (league.phase?.id !== id) break;
       const saved = phase.submissions[member.userId];
@@ -607,6 +647,12 @@ export function autoResolvePhase(league, now) {
         { phaseId: id, plan: defaultPhasePlan(league, member.teamName), ready: true },
         now,
       );
+    }
+    // ⚠ ストーブリーグは全員が出し終えていても締め切りまで閉じない（`resolveSettledPhase`）。
+    //    締め切りで誰も出し直さなかった（全員が出し終えていた）ときは、ここで閉じる
+    if (league.phase?.id === id && league.phase.stove) {
+      resolveSettledPhase(league, now);
+      league.game = captureWorld();
     }
     if (league.phase?.id === id) break; // 誰も居ない等で解決しなかった
   }

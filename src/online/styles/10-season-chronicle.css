@@ -1187,3 +1187,60 @@
   font-size: 11px;
 }
 
+
+/* ストーブリーグ（契約更改とトライアウトを1つに。`LeaguePanels.jsx` の `StoveSteps`・`StoveActions`、
+   `TryoutPlanner.jsx` の「新」の札、`SeasonFlow.jsx` の `WeekendPlan`。いしだ 2026-12-12） */
+.online-stove-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.online-stove-steps li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #536b85;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.online-stove-steps li[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.online-stove-steps .online-stove-deadline {
+  border-style: dashed;
+}
+.online-stove-confirm {
+  align-self: center;
+  font-size: 12px;
+  color: #fbbf24;
+}
+.online-tryout-new {
+  display: inline-block;
+  margin: 0 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f59e0b;
+  color: #1f2937;
+}
+.online-tryout-only-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.online-weekend-plan ul {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.online-weekend-plan b {
+  margin-right: 6px;
+}

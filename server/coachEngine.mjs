@@ -44,7 +44,7 @@ import {
   ROLE_LABELS,
 } from '../src/online/coaches.js';
 import { PYRAMID_LEAGUES } from '../src/online/pyramidLeague.js';
-import { requireOnline } from '../src/online/shared.js';
+import { requireOnline, stoveStepKind } from '../src/online/shared.js';
 import { teamNeeds, regularsOf } from '../src/online/teamNeeds.js';
 import { squadStrength } from '../src/online/tradeSearch.js';
 import { teamLabelIn } from '../src/online/membership.js';
@@ -201,7 +201,8 @@ export function effectiveStaffModes(league, member) {
  *    指導者の案で決めるので（`resolvePhase`）、待つ意味が無い。画面の「指導者に任せています」もこれ
  */
 export function phaseDelegated(league, member) {
-  const area = PHASE_STAFF_AREA[league.phase?.kind];
+  // ⚠ ストーブリーグ（`phase.stove`）はその人の段で見る（契約更改を確定するまでは「解雇」の任せ方）
+  const area = PHASE_STAFF_AREA[stoveStepKind(league.phase, member?.teamName)];
   return !!area && !!member && effectiveStaffModes(league, member)[area] === 'delegate';
 }
 

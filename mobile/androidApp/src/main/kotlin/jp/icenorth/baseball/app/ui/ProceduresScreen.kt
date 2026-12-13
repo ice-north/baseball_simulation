@@ -370,6 +370,10 @@ private fun PhasePanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, 
     val view = model.view ?: return
     val phaseId = phase.at("id").str().orEmpty()
     val kind = phase.at("kind").str()
+    // ストーブリーグ（契約更改とトライアウトを1つに。土 0:00〜24:00）。契約更改は確定すると取り消せず（oneShot）、
+    // トライアウトのリストは締め切りまで何度でも出し直せる（Web の PhasePanel と同じ）
+    val stove = phase.at("stove").bool() == true
+    val oneShot = phase.at("oneShot").bool() == true
     val submission = phase["submission"].obj()
     val members = raw.at("members").list().mapNotNull { it.obj() }
     val title = PHASE_LABELS[kind] ?: phase.at("label").str() ?: "手続き"
@@ -581,6 +585,9 @@ private fun PhasePanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, 
             else -> DecisionBar(
                 status = when {
                     editing.dirty -> "編集中（未保存）"
+                    stove && oneShot -> "確定するとその場で契約更改が済み、取り消せません。すぐトライアウトへ進みます"
+                    stove && submission != null -> "リストを出しました（締め切りまで出し直せます）"
+                    stove -> "まだリストを出していません（締め切りまで何度でも出し直せます）"
                     ready -> "決定済み。ほかに検討中の球団がいる間は出し直せます"
                     submission != null -> "下書きを保存済み"
                     // ⚠ 「標準案を表示しています」は何のことか分かりにくかった
@@ -589,6 +596,8 @@ private fun PhasePanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, 
                 summary = summary,
                 ready = ready,
                 dirty = editing.dirty,
+                stove = stove,
+                oneShot = oneShot,
                 onDecide = { submit(model, phaseId, plan, true, editing.base) },
                 onSave = { submit(model, phaseId, plan, false, editing.base) },
                 // 保存済みの提出に戻す（無ければ null にして標準案を読み直す）
@@ -623,7 +632,11 @@ private fun DecisionBar(
     onDecide: () -> Unit,
     onSave: () -> Unit,
     onDiscard: () -> Unit,
+    stove: Boolean = false,
+    oneShot: Boolean = false,
 ) {
+    // ストーブリーグの契約更改は、確定（取り消せません）を1回確かめてから送る
+    var asking by rememberSaveable { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth().testTag("decision-bar")) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             summary?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) }
@@ -632,8 +645,22 @@ private fun DecisionBar(
                 if (dirty) TextButton(onClick = onDiscard, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("変更を取り消す") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = onDecide, modifier = Modifier.weight(1f)) { Text("この内容で決定", maxLines = 1) }
-                OutlinedButton(onClick = onSave) { Text(if (ready) "決定を取り消す" else "下書きを保存", maxLines = 1) }
+                when {
+                    stove && oneShot && asking -> {
+                        Button(onClick = { asking = false; onDecide() }, modifier = Modifier.weight(1f)) { Text("確定する", maxLines = 1) }
+                        OutlinedButton(onClick = { asking = false }) { Text("戻る", maxLines = 1) }
+                    }
+                    stove && oneShot -> {
+                        Button(onClick = { asking = true }, modifier = Modifier.weight(1f)) { Text("確定する（取り消せません）", maxLines = 1) }
+                        OutlinedButton(onClick = onSave) { Text("下書きを保存", maxLines = 1) }
+                    }
+                    // ⚠ ストーブリーグのトライアウトは出すたびに有効（下書き・決定の取り消しは無い）
+                    stove -> Button(onClick = onDecide, modifier = Modifier.weight(1f)) { Text(if (ready) "このリストに出し直す" else "このリストを出す", maxLines = 1) }
+                    else -> {
+                        Button(onClick = onDecide, modifier = Modifier.weight(1f)) { Text("この内容で決定", maxLines = 1) }
+                        OutlinedButton(onClick = onSave) { Text(if (ready) "決定を取り消す" else "下書きを保存", maxLines = 1) }
+                    }
+                }
             }
         }
     }
