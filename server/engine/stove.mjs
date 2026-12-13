@@ -16,7 +16,7 @@ import { TEAMS_DATA, releasedPlayersPool } from '../../src/teams-data.js';
 import { cleanupPlayerReferences } from '../../src/season/yearProgressionSystem.js';
 import { releasedTryoutCandidate } from '../../src/season/tryoutSystem.js';
 import { getAIReleaseCandidates } from '../../src/game/contractRules.js';
-import { hashSeed } from '../../src/game/rng.js';
+import { hashSeed, createSeededRandom } from '../../src/game/rng.js';
 import { careerSummaryOf } from '../chronicle.mjs';
 import { keyFor } from '../recordedStats.mjs';
 import { recordTransaction, moveOf, pruneTrades } from '../social.mjs';
@@ -79,8 +79,17 @@ export function applyContract(league, name, plan, now) {
 }
 
 /**
+ * 後から解雇された選手が受験者に加わるか（選手ごとのくじ。`STOVE_ADD_SHARE` の割合で加わる）。
+ * ⚠ **`hashSeed` の値をそのまま割合にしない**（監査26）。FNV-1a は終わりの数文字では上の桁がほとんど動かず、
+ *    番号の近い選手（同じ球団の選手は番号が近い）がそろって同じ側に落ちて、1球団の解雇が「全員加わる／誰も
+ *    加わらない」になっていた（実測で 0.972・0.932・0.929）。種にして乱数を1つ引く（よく混ざる）
+ */
+export const stoveAddPasses = (phaseId, playerId) =>
+  createSeededRandom(hashSeed(`stove-add:${phaseId}:${playerId}`))() < STOVE_ADD_SHARE;
+
+/**
  * ストーブリーグの途中で解雇された選手を、今までと同じ割合（くじ）で受験者に加える。
- * ⚠ くじは選手ごとに決まる（`hashSeed`）。いつ・どの順で確定しても、同じ選手は同じ結果になる
+ * ⚠ くじは選手ごとに決まる（`stoveAddPasses`）。いつ・どの順で確定しても、同じ選手は同じ結果になる
  */
 export function addStoveCandidates(league, released, now) {
   const phase = league.phase;
@@ -89,7 +98,7 @@ export function addStoveCandidates(league, released, now) {
   let added = 0;
   for (const p of released) {
     if (have.has(p.id)) continue;
-    if (hashSeed(`stove-add:${phase.id}:${p.id}`) / 4294967296 >= STOVE_ADD_SHARE) continue;
+    if (!stoveAddPasses(phase.id, p.id)) continue;
     phase.candidates.push(releasedTryoutCandidate(p));
     phase.added = { ...(phase.added || {}), [p.id]: now };
     added++;

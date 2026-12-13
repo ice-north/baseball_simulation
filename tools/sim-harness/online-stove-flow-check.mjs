@@ -25,6 +25,7 @@ import {
   updateStaffModes,
 } from '../../server/leagueEngine.mjs';
 import { captureWorld } from '../../server/worldSnapshot.mjs';
+import { stoveAddPasses, STOVE_ADD_SHARE } from '../../server/engine/stove.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import {
@@ -164,6 +165,27 @@ for (const name of league.season.settings.teamNames)
   assert.ok(TEAMS_DATA[c.teamName].players.length >= size, '下書き（誰も解雇しない）で決まらず、標準案で解雇された');
 }
 
+// --- 監査26: 後から解雇された選手のくじは、番号の近い選手でそろわない -------------------------------
+// ⚠ 以前は `hashSeed` の値をそのまま割合にしていて、同じ球団の選手（番号が近い）が全員同じ側に落ちた
+{
+  const first = 20261035000;
+  const draws = Array.from({ length: 6000 }, (_, i) => stoveAddPasses('2026:tryout', first + i));
+  const share = draws.filter(Boolean).length / draws.length;
+  assert.ok(Math.abs(share - STOVE_ADD_SHARE) < 0.03, `くじの割合が ${STOVE_ADD_SHARE} から離れている: ${share.toFixed(3)}`);
+  // 続き番号6人がそろって同じ結果になる割合（独立なら 0.65^6 + 0.35^6 ≒ 8%）
+  let same = 0;
+  const groups = draws.length / 6;
+  for (let g = 0; g < groups; g++) {
+    const group = draws.slice(g * 6, g * 6 + 6);
+    if (group.every((d) => d === group[0])) same++;
+  }
+  assert.ok(same / groups < 0.15, `続き番号の選手のくじがそろいすぎ: ${(same / groups).toFixed(3)}`);
+  // 同じ選手は何度引いても同じ・手続き（年）が違えば別のくじ
+  assert.equal(stoveAddPasses('2026:tryout', first), stoveAddPasses('2026:tryout', first));
+  const other = Array.from({ length: 200 }, (_, i) => stoveAddPasses('2027:tryout', first + i));
+  assert.ok(other.some((d, i) => d !== draws[i]), '年が違っても同じくじになった');
+}
+
 // --- 監査26: 契約更改を確定していない球団が、締め切りの自動決定のほかの道で取り残されない ---------------
 /** 開幕前の手続きを済ませて、ストーブリーグを開いたリーグ */
 function stoveLeague(userIds) {
@@ -257,5 +279,5 @@ const idsOf = (name) => TEAMS_DATA[name].players.map((p) => p.id);
 }
 
 console.log(
-  'online-stove-flow-check PASS（CPU の契約更改は開いた時 / 契約更改の段で見せる / 確定は1回きり・その場で済む / 解雇した選手がくじで加わる・新の印 / 自分で解雇した選手は取れない / リストは何度でも・締め切りまで閉じない / トレード不可 / 締め切りで下書きの契約更改 / 土曜24時 / CPU に戻した球団・後から任せた人の契約更改はその場 / 締め切り後の提出で閉じても契約更改が先）',
+  'online-stove-flow-check PASS（CPU の契約更改は開いた時 / 契約更改の段で見せる / 確定は1回きり・その場で済む / 解雇した選手がくじで加わる・新の印 / 自分で解雇した選手は取れない / リストは何度でも・締め切りまで閉じない / トレード不可 / 締め切りで下書きの契約更改 / 土曜24時 / CPU に戻した球団・後から任せた人の契約更改はその場 / くじは番号の近い選手でそろわない / 締め切り後の提出で閉じても契約更改が先）',
 );
