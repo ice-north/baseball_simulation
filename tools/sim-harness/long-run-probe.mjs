@@ -64,14 +64,17 @@ function invariants(label) {
       ? (league.chronicle?.proDrafted || []).filter((r) => r.year === league.season.year && r.team === name).length
       : 0;
     //    （指名で抜けても15人を切るのは別の不具合として出す）
-    if (ps.length + drafted < 20 || ps.length < 15) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
+    // ⚠ ストーブリーグが開いた時点では、CPU 球団と解雇を任せた人の球団はもう契約更改（解雇）が済んでいる
+    //    （`phase.contracts`）。トライアウトで補う前なので、足りない数（人数・投手・捕手）は年度更新の後で見る
+    const released = label.endsWith('終わり') && !!league.phase?.stove && !!league.phase.contracts?.[name];
+    if (!released && (ps.length + drafted < 20 || ps.length < 15)) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
     const pitchers = ps.filter(isP).length;
-    if (pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
+    if (!released && pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
     // ⚠ シーズンの終わりは、ただ1人の捕手がプロ指名で抜けた後のことがある（2026-12-12 種88: 1年目に
     //    福山の捕手1人が指名）。年度更新の後に捕手を足す（fillMissingCatchers）ので、そのときは数えない
     const draftedCatcher = label.endsWith('終わり')
       && (league.chronicle?.proDrafted || []).some((r) => r.year === league.season.year && r.team === name && r.position === 'catcher');
-    if (!ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
+    if (!released && !ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
     for (const p of ps) {
       const key = p.onlinePlayerId || p.id;
       if (seen.has(p.id)) note('invariant', `${label} 同じ選手idが2球団 ${p.name} ${seen.get(p.id)}/${name}`);
