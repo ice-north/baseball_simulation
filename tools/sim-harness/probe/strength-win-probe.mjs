@@ -13,6 +13,7 @@ import '../lib/bootstrap.mjs';
 import {
   createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay, loadLeagueWorld,
 } from '../../../server/leagueEngine.mjs';
+import { submitDefaults, contractOpen } from '../lib/leagueDays.mjs';
 import { setStaffModes } from '../../../server/coachEngine.mjs';
 import { STAFF_AREA_KEYS } from '../../../src/online/coaches.js';
 import { TEAMS_DATA } from '../../../src/teams-data.js';
@@ -101,14 +102,12 @@ let days = 0, dayInYear = 0, lastYear = null, started = {}, done = false;
 while (days < 3000 && !done) {
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
-    if (phase.kind === 'contract') {
+    if (contractOpen(league)) {
       finishYear();
       if (league.season.year >= 2) break;
     }
-    for (const m of league.members) {
-      if (!league.phase || league.phase.id !== phase.id) break;
-      submitPhase(league, m.userId, { phaseId: phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString());
-    }
+    // 手続きは共通の道具で出す（ストーブリーグは1回目で契約更改、2回目でリスト。監査26）
+    submitDefaults(league, now.toISOString());
     continue;
   }
   if (league.season.year !== lastYear) { lastYear = league.season.year; dayInYear = 0; }

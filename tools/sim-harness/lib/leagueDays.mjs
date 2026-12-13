@@ -31,6 +31,14 @@ export const stepPhaseId = (league, teamName) => stepPhaseIdOf(league.phase, tea
 export const stepKindOf = (league, teamName) => stoveStepKind(league.phase, teamName);
 
 /**
+ * 契約更改がいま開いているか（前の形の契約更改の手続きか、ストーブリーグでまだ確定していない人が居る）。
+ * 計測の道具が「1年の終わり」を見つけるのに使う（ストーブリーグの2回目の提出＝リストの段では false）
+ */
+export const contractOpen = (league) =>
+  league.phase?.kind === 'contract' ||
+  (!!league.phase?.stove && (league.members || []).some((m) => stepKindOf(league, m.teamName) === 'contract'));
+
+/**
  * 開いている手続きの、いまの段を参加者の順に標準案で出す（`extra` で人ごとの案を足す）。
  * ⚠ ストーブリーグ（`phase.stove`）は1回目で契約更改を確定し、2回目でトライアウトのリストを出す。
  *    全員がリストを出したら（締め切りまで閉じないので）いま締め切る（`resolvePhaseNow`）

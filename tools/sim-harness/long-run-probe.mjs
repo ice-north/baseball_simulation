@@ -11,6 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { touchPresence } from '../../server/social.mjs';
+import { submitDefaults, contractOpen } from './lib/leagueDays.mjs';
 import { splitBundle } from '../../server/storage/snapshotParts.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
@@ -243,7 +244,8 @@ let tYear = Date.now();
 while (days < 20000) {
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
-    if (phase.kind === 'contract' && lastPhase !== phase.id) {
+    // ⚠ 1年の終わりの記録。ストーブリーグ（`phase.stove`）は開いた時に CPU 球団の解雇が済んでいる
+    if ((phase.kind === 'contract' || phase.stove) && lastPhase !== phase.id) {
       invariants(`y${league.season.year} 終わり`);
       const snap = seasonSnapshot();
       snap.size = sizes();
@@ -265,15 +267,18 @@ while (days < 20000) {
     }
     if (lastPhase !== phase.id) phaseLog.push({ year: league.season.year, at: `${phase.kind}:open`, ...abilityMeans() });
     lastPhase = phase.id;
-    for (const m of league.members) {
-      let plan = defaultPhasePlan(league, m.teamName);
-      // HUMAN_CAMP=push: 人の球団が毎年キャンプで集中練習を当て続ける（野手はミートかパワーの高い方、投手は制球）
-      if (phase.kind === 'camp' && process.env.HUMAN_CAMP === 'push')
-        plan = { ...plan, assignments: Object.fromEntries((league.game.teams[m.teamName]?.players || []).map((p) => [p.id,
-          isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) };
-      try { quiet(() => submitPhase(league, m.userId, { phaseId: phase.id, plan, ready: true }, now.toISOString())); }
-      catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); }
-    }
+    // ⚠ 手続きは共通の道具で出す（`submitDefaults`）。ストーブリーグは人ごとに段があり、1回目で契約更改を
+    //    確定、2回目でリストを出して締め切る。前は `phase.id` へそのまま出して「先に契約更改を確定してください」
+    //    で弾かれ、1年目の終わりで「進まない」と止まっていた（監査26）
+    const contractStep = contractOpen(league) && !!phase.stove;
+    // HUMAN_CAMP=push: 人の球団が毎年キャンプで集中練習を当て続ける（野手はミートかパワーの高い方、投手は制球）
+    const extra = phase.kind === 'camp' && process.env.HUMAN_CAMP === 'push'
+      ? Object.fromEntries(league.members.map((m) => [m.userId, { assignments: Object.fromEntries((league.game.teams[m.teamName]?.players || []).map((p) => [p.id,
+          isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) }]))
+      : {};
+    try { quiet(() => submitDefaults(league, now.toISOString(), extra)); }
+    catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); }
+    if (contractStep && league.phase?.id === phase.id && !contractOpen(league)) continue;
     if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); break; }
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
       const h = league.history.at(-1);

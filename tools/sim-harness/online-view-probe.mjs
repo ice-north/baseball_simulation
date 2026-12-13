@@ -3,6 +3,7 @@
 // 2人のリーグを2年目の20試合まで進め、いちばん大きくなる時点のビューを項目ごとに測る。
 import { quiet } from './lib/quiet.mjs';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { submitDefaults } from './lib/leagueDays.mjs';
 import { touchPresence } from '../../server/social.mjs';
 import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
 import { liteView } from '../../src/online/viewParts.js';
@@ -18,8 +19,7 @@ const startYear = league.season.year;
 let days = 0;
 while (days < 800) {
   if (league.status === 'waiting') {
-    for (const m of league.members)
-      quiet(() => submitPhase(league, m.userId, { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()));
+    quiet(() => submitDefaults(league, now.toISOString()));
     continue;
   }
   if (league.season.year > startYear && league.season.results.length >= 20) break;

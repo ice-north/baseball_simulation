@@ -22,6 +22,7 @@
 import '../lib/bootstrap.mjs';
 import fs from 'node:fs';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay, loadLeagueWorld } from '../../../server/leagueEngine.mjs';
+import { submitDefaults, contractOpen } from '../lib/leagueDays.mjs';
 import { prepareDailyLineup } from '../../../server/dailyLineup.mjs';
 import { applyStaffTactics } from '../../../server/coachEngine.mjs';
 import { TEAMS_DATA } from '../../../src/teams-data.js';
@@ -92,11 +93,9 @@ function run(league, stop, each = () => {}) {
   for (let day = 0; day < 1500; day++) {
     if (league.status === 'waiting' && league.phase) {
       const phase = league.phase;
-      if (phase.kind === 'contract') return;
-      for (const m of league.members) {
-        if (!league.phase || league.phase.id !== phase.id) break;
-        quiet(() => submitPhase(league, m.userId, { phaseId: phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()));
-      }
+      if (contractOpen(league)) return;
+      // 手続きは共通の道具で出す（ストーブリーグは1回目で契約更改、2回目でリスト。監査26）
+      quiet(() => submitDefaults(league, now.toISOString()));
       each();
       continue;
     }

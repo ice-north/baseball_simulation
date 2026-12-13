@@ -25,6 +25,7 @@ import {
   createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay, loadLeagueWorld, captureLeagueWorld, openTrade,
   cpuDecisionFor,
 } from '../../server/leagueEngine.mjs';
+import { submitDefaults, contractOpen } from './lib/leagueDays.mjs';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import { tradeJudgeForLeague } from '../../server/tradeJudge.mjs';
 import { assertTradeAllowed } from '../../src/online/trades.js';
@@ -139,15 +140,13 @@ while (days < 2000) {
   if (league.season.year === 2 && days > 0 && league.status === 'running' && !did.y2) { strengthReport('y2 start before trades'); tradeRound('y2 start', 'y2'); strengthReport('y2 start after trades'); did.y2 = true; }
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
-    if (phase.kind === 'contract') { standings('y1 end'); strengthReport('y1 end'); y1rec = record(); }
+    if (contractOpen(league)) { standings('y1 end'); strengthReport('y1 end'); y1rec = record(); }
     strengthReport(`before ${phase.kind} y${league.season.year}`);
     // ⚠ **1人出すごとに手続きが閉じていないか見る**。最後の1人が決めた瞬間に処理されて
     //    `league.phase` が null になるので、次の人の `defaultPhasePlan` が落ちていた
     //    （この計測は `check` に入っていないので、engine が変わったあと腐ったまま残っていた）
-    for (const m of league.members) {
-      if (!league.phase || league.phase.id !== phase.id) break;
-      submitPhase(league, m.userId, { phaseId: phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString());
-    }
+    // 手続きは共通の道具で出す（ストーブリーグは1回目で契約更改、2回目でリスト。監査26）
+    submitDefaults(league, now.toISOString());
     if (league.phase?.id !== phase.id) strengthReport(`after ${phase.kind} y${league.season.year}`);
     if (phase.kind === 'pack_select' && !did.pack) { strengthReport('after pack'); tradeRound('after pack', 'pack'); strengthReport('after pack trades'); did.pack = true; }
     continue;
