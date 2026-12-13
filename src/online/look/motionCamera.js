@@ -228,6 +228,15 @@ export function ballInView(cam, ball) {
 
 // ------------------------------------------------------------
 // リプレイ（スロー。要望 #17 の6）
+//
+// ⚠ **残してあるが、いま画面からは呼ばない**（先方 Issue #24 で 2026-12-04 に外した。c317f9d2）。
+//    消すとも戻すとも決めていないので、戻すときにそのまま使えるよう一式を残してある。残っているのは:
+//      ここの `replayWindow`・`replayTrack`、`playCall.js` の `replayReasonOf`（流すかどうかと理由の文字）、
+//      `PlayMotion.jsx` の `replay`（`LivePlays.jsx` は渡さない）と `REPLAY_SPEED`、
+//      `motionPaint.js` の `paintFrame`・`paintMotion` の `replay` の枝と `paintReplayBadge`、`motionShow.js` の `playClock` の `replay`。
+//    `online-motion-check`（球がリプレイの窓から出ない・リプレイでは時計を止めない）と `online-look-check`（理由の文字）が
+//    中身を見続けているので、消すなら検査のその項目も一緒に消す。`online-look-ui-check` は流れていないことを見る。
+//    残っている所の注はここを指す（同じ説明をあちこちに書かない）
 // ------------------------------------------------------------
 /** リプレイで流す区間 `[from, to]`（打つ少し前から、捕った・入った少し後まで） */
 export function replayWindow(motion) {
