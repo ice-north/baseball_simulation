@@ -30,6 +30,7 @@ import { tradeJudgeForLeague } from '../../server/tradeJudge.mjs';
 import { assertTradeAllowed } from '../../src/online/trades.js';
 import { squadStrength } from '../../src/online/tradeSearch.js';
 import { setStaffModes } from '../../server/coachEngine.mjs';
+import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 const MODE = process.argv[2] || 'trade'; // trade | none
 const SEED = Number(process.argv[3] || 20261028);
@@ -146,8 +147,9 @@ while (days < 2000) {
     //    （この計測は `check` に入っていないので、engine が変わったあと腐ったまま残っていた）
     for (const m of league.members) {
       if (!league.phase || league.phase.id !== phase.id) break;
-      submitPhase(league, m.userId, { phaseId: phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString());
+      submitPhase(league, m.userId, { phaseId: stepPhaseId(league, m.teamName), plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString());
     }
+    closeStoveIfDone(league, now.toISOString());
     if (league.phase?.id !== phase.id) strengthReport(`after ${phase.kind} y${league.season.year}`);
     if (phase.kind === 'pack_select' && !did.pack) { strengthReport('after pack'); tradeRound('after pack', 'pack'); strengthReport('after pack trades'); did.pack = true; }
     continue;

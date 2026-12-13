@@ -8,6 +8,7 @@ import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
 import { liteView } from '../../src/online/viewParts.js';
 import { gzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
+import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 const raw = (v) => Buffer.byteLength(JSON.stringify(v ?? null)) / 1024;
 const gz = (v) => gzipSync(JSON.stringify(v ?? null)).length / 1024;
@@ -18,8 +19,7 @@ const startYear = league.season.year;
 let days = 0;
 while (days < 800) {
   if (league.status === 'waiting') {
-    for (const m of league.members)
-      quiet(() => submitPhase(league, m.userId, { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()));
+    quiet(() => submitDefaults(league, now.toISOString()));
     continue;
   }
   if (league.season.year > startYear && league.season.results.length >= 20) break;

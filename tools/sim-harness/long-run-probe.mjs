@@ -14,6 +14,7 @@ import { touchPresence } from '../../server/social.mjs';
 import { splitBundle } from '../../server/storage/snapshotParts.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
+import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -271,8 +272,13 @@ while (days < 20000) {
       if (phase.kind === 'camp' && process.env.HUMAN_CAMP === 'push')
         plan = { ...plan, assignments: Object.fromEntries((league.game.teams[m.teamName]?.players || []).map((p) => [p.id,
           isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) };
-      try { quiet(() => submitPhase(league, m.userId, { phaseId: phase.id, plan, ready: true }, now.toISOString())); }
+      try { quiet(() => submitPhase(league, m.userId, { phaseId: stepPhaseId(league, m.teamName), plan, ready: true }, now.toISOString())); }
       catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); }
+    }
+    // ⚠ ストーブリーグは1回目で契約更改を確定、2回目でトライアウトのリスト（締め切りまで閉じないので、いま締め切る）
+    if (phase.stove) {
+      if (league.phase?.id === phase.id) quiet(() => submitDefaults(league, now.toISOString()));
+      if (league.phase?.id === phase.id) quiet(() => closeStoveIfDone(league, now.toISOString()));
     }
     if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); break; }
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
