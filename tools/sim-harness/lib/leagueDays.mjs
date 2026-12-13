@@ -59,6 +59,18 @@ export function submitDefaults(league, now, extra = {}) {
     resolvePhaseNow(league, now);
 }
 
+/** 手続き待ちのまま、標準案を出しても何も変わらないのをこの回数続けたら止める */
+const STUCK_ROUNDS = 3;
+/** 手続き待ちの進み具合の印（手続きの id・年と試合数・人ごとの段と出したか）。同じなら進んでいない */
+const waitingMark = (league) =>
+  JSON.stringify([
+    league.status,
+    league.phase?.id ?? null,
+    league.season?.year ?? null,
+    league.season?.results?.length ?? null,
+    (league.members || []).map((m) => [stepKindOf(league, m.teamName), !!league.phase?.submissions?.[m.userId]?.ready]),
+  ]);
+
 /**
  * リーグを日ごとに進める。戻り値は `{ now, days }`（進めた後の時計と、進めた日数）。
  *
@@ -77,12 +89,22 @@ export function runLeagueDays(
   { now, key, maxDays = Infinity, days = 0, stop = () => false, stopFirst = false, touch = true, afterDay },
 ) {
   let at = new Date(now);
+  let stuck = 0;
   while (days < maxDays) {
     if (stopFirst && stop({ now: at, days })) break;
     if (league.status === 'waiting') {
+      const before = waitingMark(league);
       quiet(() => submitDefaults(league, at.toISOString()));
+      // ⚠ 手続きが進まないまま回り続けない。標準案を出しても何も変わらない（参加者が居ない・出した案が
+      //    通らないなど）と、日を進めないこの枝を永久に回って検査が固まっていた（監査26）
+      stuck = waitingMark(league) === before ? stuck + 1 : 0;
+      if (stuck >= STUCK_ROUNDS)
+        throw new Error(
+          `runLeagueDays: 手続き ${league.phase?.id ?? '（無し）'} が標準案を${STUCK_ROUNDS}回出しても進まない（参加者 ${league.members.length}人・${days}日目）`,
+        );
       continue;
     }
+    stuck = 0;
     if (!stopFirst && stop({ now: at, days })) break;
     at = new Date(at.getTime() + DAY_STEP_MS);
     if (touch) for (const m of league.members) touchPresence(league, m.userId, at.toISOString());

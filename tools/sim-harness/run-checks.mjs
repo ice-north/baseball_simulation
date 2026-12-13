@@ -79,6 +79,8 @@ const CHECKS = [
   { name: 'online-auth-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-invite-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-clock-check', group: 'quick', online: true, slow: 1 },
+  // 検査でリーグを日ごとに進める道具（runLeagueDays）が、手続きが進まないときに固まらず止まる
+  { name: 'online-league-days-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-edit-conflict-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-label-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-inning-plays-check', group: 'check', online: true, slow: 3 },
