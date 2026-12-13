@@ -17,6 +17,7 @@ import {
   gamesPerTeam,
   topTierTeamNames,
 } from '../../src/online/pyramidLeague.js';
+import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 // 1ターン＝45分（1日32枠）。⚠ 境界は「その時刻ちょうど」を含めず、次の枠へ送る。
 // 07:30 JST ちょうど → 08:15 JST
@@ -55,12 +56,14 @@ function resolve() {
     submitPhase(
       league,
       member.userId,
-      { phaseId: phase.id, plan: defaults[i], ready: true },
+      { phaseId: stepPhaseId(league, member.teamName), plan: defaults[i], ready: true },
       now.toISOString(),
     );
     if (i === 0)
       assert.equal(league.status, 'waiting', '一人の決定では進めない');
   }
+  // ⚠ ストーブリーグは1回目で契約更改を確定、2回目でトライアウトのリスト（締め切りまで閉じないので、いま締め切る）
+  closeStoveIfDone(league, now.toISOString());
 }
 resolve();
 resolve();
@@ -189,10 +192,12 @@ assert.ok(
 // ⚠ **年度更新（offseason）は手続きとして待たない**（いしだ指摘: 決めることが
 //    無いのに「決定」を押させていた）。11/30 に開いたその場で済み、続けて
 //    キャンプが開く
+// ⚠ **契約更改とトライアウトは1つの手続き（ストーブリーグ。kind 'tryout'）**（いしだ 2026-12-12）。
+//    1回目に出すのが契約更改の確定、2回目がトライアウトのリストなので、'tryout' が2回並ぶ
 assert.deepEqual(seen, [
   'pack_select',
   'camp',
-  'contract',
+  'tryout',
   'tryout',
 ]);
 assert.equal(league.phase?.kind, 'camp', '年度更新の直後にキャンプが開く');
