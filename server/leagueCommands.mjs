@@ -397,7 +397,8 @@ const COMMANDS = {
   pack: {
     async run({ service, l, userId, command }) {
       // ⚠ **途中参加した人だけの選択**。リーグ全体の手続き（`submit`）とは別。
-      //    選んだセットは次のキャンプで名簿に入る。
+      //    選んだセットが名簿に入るのは `applyPendingPacks` を呼ぶ所: ストーブリーグの手続きを開く前・
+      //    キャンプの終わり・開幕前の最初の試合の前（前は「次のキャンプ」だけだった）。
       const me = l.members.find((m) => m.userId === userId);
       requireOnline(
         me?.packSeed,
