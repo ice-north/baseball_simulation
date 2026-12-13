@@ -3,6 +3,7 @@
 // 2人のリーグを2年目の20試合まで進め、いちばん大きくなる時点のビューを項目ごとに測る。
 import { quiet } from './lib/quiet.mjs';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { submitDefaults } from './lib/leagueDays.mjs';
 import { touchPresence } from '../../server/social.mjs';
 import { projectLeague, projectTeamInfo } from '../../server/projection.mjs';
 import { liteView } from '../../src/online/viewParts.js';

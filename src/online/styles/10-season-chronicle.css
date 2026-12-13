@@ -1188,7 +1188,7 @@
 }
 
 
-/* ストーブリーグ（契約更改とトライアウトを1つに。`LeaguePanels.jsx` の `StoveSteps`・`StoveActions`、
+/* ストーブリーグ（契約更改とトライアウトを1つに。`panels/PhasePanel.jsx` の `StoveSteps`・`StoveActions`、
    `TryoutPlanner.jsx` の「新」の札、`SeasonFlow.jsx` の `WeekendPlan`。いしだ 2026-12-12） */
 .online-stove-steps {
   display: flex;

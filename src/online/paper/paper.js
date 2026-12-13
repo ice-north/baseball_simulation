@@ -507,6 +507,7 @@ export function heroTalk(hero, tone, pen) {
  * 勝つ見込みがいちばん大きく動いた打席を1つ選び、自球団から見た見込みで書く。
  * 自球団の采配（代打は攻める側・継投は守る側）の打席なら、采配が当たったか・裏目に出たかを書き添える。
  * 相手の采配の打席は、見出しだけそれに触れる。古い試合（打席の記録が無い）には載せない。
+ * 継投と代打が重なった打席（`tactics`。継投は守る側・代打は攻める側で、両方の球団が動いた）は、自球団の采配のほうで書く。
  * 文はアプリの `FrontPagePaper.kt` の `turningArticle` と同じ
  */
 export function turningArticle(game, team, me) {
@@ -519,8 +520,11 @@ export function turningArticle(game, team, me) {
   const up = after > before;
   const top = str(t.half) !== 'b';
   const batting = top ? str(game.away) : str(game.home);
-  const kind = str(t.tactic);
-  const mine = kind === 'pinch' ? batting === team : kind === 'pitcher' ? batting !== team : false;
+  const kinds = list(t.tactics).map(str).filter(Boolean);
+  if (!kinds.length && str(t.tactic)) kinds.push(str(t.tactic));
+  const own = kinds.find((k) => (k === 'pinch' ? batting === team : k === 'pitcher' ? batting !== team : false)) ?? null;
+  const kind = own ?? kinds[0] ?? null;
+  const mine = own != null;
   const what = kind === 'pinch' ? '代打策' : '継投';
   const when = `${int(t.inning) ?? 0}回${top ? '表' : '裏'}`;
   let title;

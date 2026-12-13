@@ -638,7 +638,16 @@ function GameRecord({ id, year, ownTeam, close }) {
               )}
             </nav>
           )}
-          {showLive && <LivePlays key={mode} game={game} motion={mode === 'motion'} ownTeam={ownTeam} />}
+          {/* ⚠ 球団を引き継ぐより前の年の試合は、CPU（か前の人）の采配。「あなたの采配」の印を付けない（監査26）。
+              同じ年の途中で引き継いだ分は、試合の記録に実時刻が無く見分けられないので印が付く */}
+          {showLive && (
+            <LivePlays
+              key={mode}
+              game={game}
+              motion={mode === 'motion'}
+              ownTeam={look.joinedYear && Number(year) < look.joinedYear ? null : ownTeam}
+            />
+          )}
           {/* ⚠ スマホは小窓を縦に収めるため、点数の大きな1行はスコアボードがあれば出さない（同じ点数が2回並ぶ） */}
           {!watch && !showLive && !(compact && scoreBoard(game)) && (
             <p className="online-game-summary">

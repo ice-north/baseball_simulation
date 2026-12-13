@@ -36,6 +36,9 @@ for (const f of webFiles) {
 //    写し元を変えたら check の app-*（`--check`。mobile を触らなくても毎回回る）が気づく
 const appFiles = walk(path.join(ROOT, 'mobile'), (n) => n.endsWith('.kt'));
 const referenced = new Map(); // web file → 最初に出てきたアプリのファイル
+const ambiguous = new Map(); // 名前だけでは決められないファイル名 → 出てきたアプリのファイル
+// 「Web」＋（「版」）＋つなぎの字（「の」「は」「の見出し（」など12字まで）＋（バッククォート）＋ファイル名
+const WEB_FILE_NAME = /Web(?: ?版)?[^\n`A-Za-z0-9_]{0,12}`?([A-Za-z0-9_]+\.jsx?)(?![A-Za-z0-9_])/g;
 const note = (file, from) => {
   if (!referenced.has(file)) referenced.set(file, rel(from));
 };
@@ -44,10 +47,15 @@ for (const file of appFiles) {
   for (const m of text.matchAll(/src\/[A-Za-z0-9_/]+\.jsx?/g)) {
     if (webFiles.includes(m[0])) note(m[0], file);
   }
-  // 「Web 版 `contractTable.js`」「Web 版の `YearSummary.jsx`」のように名前だけのもの
-  for (const m of text.matchAll(/Web 版\S*\s*`([A-Za-z0-9_]+\.jsx?)`/g)) {
+  // 「Web 版 `contractTable.js`」「Web 版の `YearSummary.jsx`」のように名前だけのもの。
+  // ⚠ バッククォートの無い書き方（「Web 版 LeaguePanels.jsx の rulesText」）と「版」の無い書き方
+  //    （「Web の `GameHistory.jsx`」「Web（Chronicle.jsx）」）も拾う。前はバッククォート付きの「Web 版」だけを見ていて、
+  //    写し元の LeaguePanels.jsx・GameHistory.jsx などが一覧から漏れていた（監査26）
+  for (const m of text.matchAll(WEB_FILE_NAME)) {
     const hits = byBase.get(m[1]) || [];
     if (hits.length === 1) note(hits[0], file);
+    // 同じ名前のファイルが src に2つ以上あると、どれの写しか決められない（注に `src/…` から書いてもらう）
+    else if (hits.length > 1) ambiguous.set(m[1], rel(file));
   }
 }
 
@@ -98,4 +106,6 @@ if (problems.length) {
   console.error('→ android.yml の push と pull_request の paths に足す');
   process.exit(1);
 }
+if (ambiguous.size)
+  console.log(`（名前だけでは写し元が決められず見ていない: ${[...ambiguous].map(([n, f]) => `${n} ← ${f}`).join(' / ')}）`);
 console.log(`アプリが写している Web 版のファイル ${referenced.size} 本は、どれも android.yml で動く`);

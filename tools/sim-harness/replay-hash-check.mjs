@@ -32,9 +32,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
 import { withSeededRandom } from '../../src/game/rng.js';
 import { buildLeague, runSeason, TEAMS_DATA } from './lib/league.mjs';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { createLeague, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { submitDefaults, stepKindOf } from './lib/leagueDays.mjs';
 import { projectLeague, createViewShared } from '../../server/projection.mjs';
-import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -167,17 +167,14 @@ const startYear = league.season.year;
 const step = (i) => {
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
-    for (const m of league.members) {
-      // 先の人の提出で手続きが閉じたら、残りの人は出さない
-      if (league.phase?.id !== phase.id) break;
-      quiet(() =>
-        submitPhase(league, m.userId, { phaseId: stepPhaseId(league, m.teamName), plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()),
-      );
-    }
-    // ⚠ ストーブリーグは1回目で契約更改を確定、2回目でトライアウトのリスト（締め切りまで閉じないので、いま締め切る）
-    if (phase.stove && league.phase?.id === phase.id) quiet(() => submitDefaults(league, now.toISOString()));
-    if (league.phase?.id === phase.id && league.status === 'waiting')
-      throw new Error(`手続き ${phase.kind} が進まない`);
+    // 全員が標準案で出す（先の人の提出で手続きが閉じたら、残りの人は出さない）。
+    // ⚠ 共通の道具（`lib/leagueDays.mjs` の `submitDefaults`）で出す。ストーブリーグは1回目で契約更改を確定し、
+    //    2回目でリストを出して締め切るので、自前で `phase.id` に出していた前の形は --year が「手続き tryout が進まない」で
+    //    落ちていた（監査26）。ストーブリーグでない手続きは前と同じ順・同じ中身で出す（40回ぶんの結果は変わらない）
+    const markOf = () => `${league.phase?.id}:${league.members.map((m) => stepKindOf(league, m.teamName)).join(',')}`;
+    const before = markOf();
+    quiet(() => submitDefaults(league, now.toISOString()));
+    if (league.status === 'waiting' && markOf() === before) throw new Error(`手続き ${phase.kind} が進まない`);
     return;
   }
   now = new Date(now.getTime() + 4 * 3600000);

@@ -11,10 +11,10 @@ import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { touchPresence } from '../../server/social.mjs';
+import { submitDefaults, contractOpen } from './lib/leagueDays.mjs';
 import { splitBundle } from '../../server/storage/snapshotParts.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
-import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -64,14 +64,17 @@ function invariants(label) {
       ? (league.chronicle?.proDrafted || []).filter((r) => r.year === league.season.year && r.team === name).length
       : 0;
     //    （指名で抜けても15人を切るのは別の不具合として出す）
-    if (ps.length + drafted < 20 || ps.length < 15) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
+    // ⚠ ストーブリーグが開いた時点では、CPU 球団と解雇を任せた人の球団はもう契約更改（解雇）が済んでいる
+    //    （`phase.contracts`）。トライアウトで補う前なので、足りない数（人数・投手・捕手）は年度更新の後で見る
+    const released = label.endsWith('終わり') && !!league.phase?.stove && !!league.phase.contracts?.[name];
+    if (!released && (ps.length + drafted < 20 || ps.length < 15)) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
     const pitchers = ps.filter(isP).length;
-    if (pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
+    if (!released && pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
     // ⚠ シーズンの終わりは、ただ1人の捕手がプロ指名で抜けた後のことがある（2026-12-12 種88: 1年目に
     //    福山の捕手1人が指名）。年度更新の後に捕手を足す（fillMissingCatchers）ので、そのときは数えない
     const draftedCatcher = label.endsWith('終わり')
       && (league.chronicle?.proDrafted || []).some((r) => r.year === league.season.year && r.team === name && r.position === 'catcher');
-    if (!ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
+    if (!released && !ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
     for (const p of ps) {
       const key = p.onlinePlayerId || p.id;
       if (seen.has(p.id)) note('invariant', `${label} 同じ選手idが2球団 ${p.name} ${seen.get(p.id)}/${name}`);
@@ -244,7 +247,8 @@ let tYear = Date.now();
 while (days < 20000) {
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
-    if (phase.kind === 'contract' && lastPhase !== phase.id) {
+    // ⚠ 1年の終わりの記録。ストーブリーグ（`phase.stove`）は開いた時に CPU 球団の解雇が済んでいる
+    if ((phase.kind === 'contract' || phase.stove) && lastPhase !== phase.id) {
       invariants(`y${league.season.year} 終わり`);
       const snap = seasonSnapshot();
       snap.size = sizes();
@@ -266,20 +270,18 @@ while (days < 20000) {
     }
     if (lastPhase !== phase.id) phaseLog.push({ year: league.season.year, at: `${phase.kind}:open`, ...abilityMeans() });
     lastPhase = phase.id;
-    for (const m of league.members) {
-      let plan = defaultPhasePlan(league, m.teamName);
-      // HUMAN_CAMP=push: 人の球団が毎年キャンプで集中練習を当て続ける（野手はミートかパワーの高い方、投手は制球）
-      if (phase.kind === 'camp' && process.env.HUMAN_CAMP === 'push')
-        plan = { ...plan, assignments: Object.fromEntries((league.game.teams[m.teamName]?.players || []).map((p) => [p.id,
-          isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) };
-      try { quiet(() => submitPhase(league, m.userId, { phaseId: stepPhaseId(league, m.teamName), plan, ready: true }, now.toISOString())); }
-      catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); }
-    }
-    // ⚠ ストーブリーグは1回目で契約更改を確定、2回目でトライアウトのリスト（締め切りまで閉じないので、いま締め切る）
-    if (phase.stove) {
-      if (league.phase?.id === phase.id) quiet(() => submitDefaults(league, now.toISOString()));
-      if (league.phase?.id === phase.id) quiet(() => closeStoveIfDone(league, now.toISOString()));
-    }
+    // ⚠ 手続きは共通の道具で出す（`submitDefaults`）。ストーブリーグは人ごとに段があり、1回目で契約更改を
+    //    確定、2回目でリストを出して締め切る。前は `phase.id` へそのまま出して「先に契約更改を確定してください」
+    //    で弾かれ、1年目の終わりで「進まない」と止まっていた（監査26）
+    const contractStep = contractOpen(league) && !!phase.stove;
+    // HUMAN_CAMP=push: 人の球団が毎年キャンプで集中練習を当て続ける（野手はミートかパワーの高い方、投手は制球）
+    const extra = phase.kind === 'camp' && process.env.HUMAN_CAMP === 'push'
+      ? Object.fromEntries(league.members.map((m) => [m.userId, { assignments: Object.fromEntries((league.game.teams[m.teamName]?.players || []).map((p) => [p.id,
+          isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) }]))
+      : {};
+    try { quiet(() => submitDefaults(league, now.toISOString(), extra)); }
+    catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); }
+    if (contractStep && league.phase?.id === phase.id && !contractOpen(league)) continue;
     if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); break; }
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
       const h = league.history.at(-1);

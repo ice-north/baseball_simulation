@@ -8,7 +8,7 @@
 //    印は才能なので、あとで回転を伸ばしても消えない（`pitching.heavyBall`）。
 // ⚠ 効き目は打たれたときだけ（`simulation-logic.js` の `calculateBattedBallPhysics`）:
 //    直球系（直球・ツーシーム・カッター）の打球の初速を下げ、角度を下げる＝芯を外したゴロ。空振りは増えない。
-// ⚠ 付けるのは選手を作るとき（`playerFactory.js`・`universityPool.js`）と、前からいる選手は
+// ⚠ 付けるのは選手を作るとき（`playerFactory.js`・`schoolPool/highSchoolPlayers.js`）と、前からいる選手は
 //    保存の移行の段（オンライン `leagueMigration.js`・一人用 `saveMigration.js`）だけ。
 // ============================================================
 

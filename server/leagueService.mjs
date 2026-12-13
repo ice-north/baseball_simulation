@@ -9,8 +9,7 @@ import {
   ONLINE_SCHEMA,
   ONLINE_ENGINE_VERSION,
   TURN_MINUTES,
-  stoveStepKind,
-  stoveContractId,
+  stepPhaseIdOf,
 } from '../src/online/shared.js';
 
 /**
@@ -646,8 +645,7 @@ export class LeagueService {
     assertLeagueVersion(bundle.league);
     // ⚠ ストーブリーグはその人の段の手続き（契約更改を確定するまでは `…:contract`）
     const phase = bundle.league.phase;
-    const phaseId =
-      stoveStepKind(phase, member.teamName) === 'contract' && phase.stove ? stoveContractId(phase) : phase.id;
+    const phaseId = stepPhaseIdOf(phase, member.teamName);
     return this.engine((engine) => ({
       phaseId,
       revision: bundle.league.revision,

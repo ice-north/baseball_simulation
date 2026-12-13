@@ -82,6 +82,10 @@ export function delegationSettles(view, changes) {
   const phase = view?.phase;
   const area = PHASE_STAFF_AREA[phase?.kind];
   if (!area || changes?.[area] !== 'delegate' || phase.delegated) return null;
+  // ⚠ **ストーブリーグ（`phase.stove`）は別**（監査26）。契約更改の段で「退団」を任せると、ほかの人を待たずに
+  //    その場で指導者の案で契約更改が済む（取り消せない。`updateStaffModes`）。トライアウトの段は、最後の1人が
+  //    任せても締め切りまで閉じない（`resolveSettledPhase`）ので聞かない。アプリの Staff.kt も同じ
+  if (phase.stove) return phase.kind === 'contract' ? PHASE_LABELS.contract : null;
   const members = view.members || [];
   const me = members.find((m) => m.teamName === view.teamName);
   if (!me || me.ready || me.cpu) return null;
@@ -117,7 +121,8 @@ export function noticeCounts(view) {
 
 /**
  * 途中参加で初期メンバーを選び終え、自分の球団になるのを待っている間の知らせ。
- * 無ければ null。`joinsAt` は選んだセットが名簿に入る時刻、`seasonEnd` は今季の試合が終わった後に入るか。
+ * 無ければ null。`joinsAt` は選んだセットが名簿に入る時刻、`seasonEnd` は今季の試合が終わった後に入るか、
+ * `afterStove` はストーブリーグがもう開いていて、その年の契約更改・トライアウトに間に合わないか（`PACK_AFTER_STOVE_TEXT`）。
  *
  * ⚠ 選んだ時点で手続きの帯（`pendingProcedure`）は消える。代わりにこれを出して、
  *    「いつ自分の球団になるか」を見せ続ける（いしだ指摘: セットと名前を決めた後も
@@ -135,5 +140,15 @@ export function packWaiting(view) {
     seasonEnd: !!pending.seasonEnd,
     // 決まった時刻か（でなければ見込み）
     estimated: !pending.joinsInCamp,
+    afterStove: !!pending.afterStove,
   };
 }
+
+/**
+ * ストーブリーグ（契約更改・トライアウト）が開いている間にセットを選ぶ人へ出す1行（監査26。いしだ「おすすめで」）。
+ * 選んだセットが名簿に入るのはストーブリーグの後（開いた手続きの途中では入れ替えない）なので、その年の契約更改と
+ * トライアウトは CPU が済ませる。ビューの `pendingPack.afterStove` が立っているときに、「契約更改・トライアウト・
+ * キャンプはあなたが決めます」の代わりに出す。アプリの `Notices.kt` の `PACK_AFTER_STOVE_TEXT` と同じ文
+ */
+export const PACK_AFTER_STOVE_TEXT =
+  '今年のストーブリーグ（契約更改・トライアウト）には間に合いません。選んだセットはストーブリーグの後に名簿へ入り、キャンプから自分で決められます。';

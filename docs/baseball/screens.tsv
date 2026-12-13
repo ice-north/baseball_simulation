@@ -14,3 +14,6 @@ free-agent-pc	online-pc	nav:補強 ; click:自由契約@.online-page-tabs		onlin
 game-box	online-pc	nav:試合結果 ; click:三陸アトラス対庄内ミラージュの試合成績		online/game-box.png
 game-motion	online-pc	nav:試合結果 ; click:三陸アトラス対庄内ミラージュの試合成績 ; click:動きで見る ; rec ; frames:12:250	css:.online-game-dialog canvas	online/game-motion.gif
 home-phone	online-sp			online/home-phone.png
+game-turning	online-pc	nav:試合結果 ; click:三陸アトラス対庄内ミラージュの試合成績 ; scroll:.online-turning-points	css:.online-turning-points +16	online/game-turning.png
+staff-tactics	online-pc	nav:チーム分析 ; scroll:.online-staff-report	css:.online-staff-report +16	online/staff-tactics.png
+player-spray	online-pc	nav:チーム分析 ; click:選手成績@.online-page-tabs ; tap:.online-player-name ; click:打球方向を見る ; scroll:.online-player-spray	css:.online-player-dialog	online/player-spray.png

@@ -326,7 +326,7 @@ const BUNT_CODES = new Set(['犠', '安', '凡', '失']);
  *   - `batter` `{ swingAt, bunt, walk, hbp }` | null
  *   - `acts` 野手のしぐさ `[{ t, who, kind, to, until }]`（kind: receive・scoop・catch・catch-high・throw・tag・stretch・dive）
  *   - `events` 絵の効果 `[{ t, kind, x, y, z, base }]`（kind: contact・bounce・catch・slide・out・score・homer・punch・hbp）
- *   - `marks` 大きな文字 `[{ t, text, tone, sub, flip, note }]`（flip は字を左右に返す。見逃し三振の逆 K。note は本塁打の下の行で、`motionPaint.js` の `withHomerCaption` が足す）（tone: out・hit・run・homer・walk・error）
+ *   - `marks` 大きな文字 `[{ t, text, tone, sub, flip, note }]`（flip は字を左右に返す。見逃し三振の逆 K。note は本塁打の下の行で、`motionShow.js` の `withHomerCaption` が足す）（tone: out・hit・run・homer・walk・error）
  *   - `throws` 送球 `[{ from, to, base, by, who, t0, end }]`（`base` は塁への送球だけ。`who` は受ける野手）
  *   - `roles` 野手の役（1〜9。field 打球を捕る・cover 塁に入る・relay 中継・cut 本塁への返球の間・backup 逸れに備える）
  *   - `backups` 送球の逸れに備えた野手 `[{ n, base, from, to }]`
@@ -1114,6 +1114,24 @@ export function foulOf(scene) {
 export const FOUL_LENGTH = 4.2;
 
 /**
+ * 切れるファウルの時間: 打球の山の高さ `peak`・飛んでいる長さ `dur`（秒）・場面の長さ `duration`（秒）。
+ * 動き（`foulMotionOf`）と、動きを作らずに長さだけ知りたい所（`foulLengthOf`）が同じ式を読む
+ */
+function foulTiming(foul) {
+  const peak = clamp((foul.dist * Math.tan((foul.la * Math.PI) / 180)) / 4, 6, 26);
+  // 落ちてから合図・走者が戻るまで（1.1秒）が上限に入る長さ
+  const dur = clamp(0.5 + Math.sqrt(peak / 4.9) * 2, 1.4, FOUL_LENGTH - CONTACT - 1.1);
+  const landT = CONTACT + dur;
+  return { peak, dur, duration: Math.min(FOUL_LENGTH, landT + 1.1) };
+}
+
+/** 切れるファウルの場面の長さ（秒。`foulMotionOf` の `duration` と同じ数）。ファウルの無い打席は 0 */
+export function foulLengthOf(scene) {
+  const foul = foulOf(scene);
+  return foul ? foulTiming(foul).duration : 0;
+}
+
+/**
  * 切れるファウルの動き（`motionOf` と同じ形。決着の打席の前に1本だけ流す）。ファウルの無い打席は null。
  * 打球はラインの内側（フェア）へふくらんで飛び、ラインの外へ切れてファウルゾーンに落ちる。近くの内野手・外野手が
  * 数歩追って止まり、その線の塁審が両手を上げてファウルの合図（`events` の `foul`）。走者は数歩出て戻る
@@ -1130,9 +1148,7 @@ export function foulMotionOf(scene, before = 0) {
   const ball = [[0, mound[0] + 0.3 * arm, mound[1], 1.3], [PITCH_RELEASE - 0.02, release[0], release[1], form.z]];
   ball.push(...flightTrack(release, plate, PITCH_RELEASE, CONTACT - PITCH_RELEASE, form.peak, form.z, 0.9, 6));
   const land = at(foul.dir, foul.dist);
-  const peak = clamp((foul.dist * Math.tan((foul.la * Math.PI) / 180)) / 4, 6, 26);
-  // 落ちてから合図・走者が戻るまで（1.1秒）が上限に入る長さ
-  const dur = clamp(0.5 + Math.sqrt(peak / 4.9) * 2, 1.4, FOUL_LENGTH - CONTACT - 1.1);
+  const { peak, dur, duration } = foulTiming(foul);
   // ラインの内側へふくらむ（向きの真ん中がフェアに入る大きさ）。打者から見て外へ切れていく
   const s = foul.dir > 0 ? -1 : 1;
   const rad = (foul.dir * Math.PI) / 180;
@@ -1168,7 +1184,6 @@ export function foulMotionOf(scene, before = 0) {
     runners.push({ start: b, target: b, track: [[0, lead[0], lead[1], 0], [CONTACT + 0.1, lead[0], lead[1], 0], [CONTACT + 0.7, go[0], go[1], 0], [landT + 0.9, BASES[b][0], BASES[b][1], 0]], outAt: null, homeAt: null, slide: null });
   }
   const umpires = UMPIRE_HOME.map((home, i) => [[0, ...(i === 0 ? plateUmpireSpot(scene.batterBats) : home), 0]]);
-  const duration = Math.min(FOUL_LENGTH, landT + 1.1);
   return {
     duration,
     // 落ちた後はカメラが球を追わない（ファウルゾーンの奥は世界の絵の端に近い）

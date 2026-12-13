@@ -22,7 +22,8 @@ import {
   ROSTER_LIMIT,
   ROSTER_STANDARD,
   stoveStepKind,
-  stoveContractId,
+  stepPhaseIdOf,
+  stepSubmissionOf,
   ownReleaseOf,
 } from '../src/online/shared.js';
 import { isCurrent, migrationState } from '../src/online/leagueMigration.js';
@@ -805,7 +806,7 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
           // ⚠ **ストーブリーグ（契約更改とトライアウトを1つに。`phase.stove`）は、その人の段で見せる**。
           //    契約更改を確定するまでは契約更改の手続き（id は `…:contract`）、確定した後はトライアウト。
           //    画面（Web・アプリ・古いアプリ）は今までの2つの手続きの画面をそのまま使える
-          id: step === 'contract' && phase.stove ? stoveContractId(phase) : phase.id,
+          id: stepPhaseIdOf(phase, member.teamName),
           kind: step,
           label: PHASE_LABELS[step],
           // ⚠ 締め切りの有無で画面の文面が変わる
@@ -880,8 +881,9 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
           //    （`coachEngine` の `waitsFor`）ので、「決めてください」の知らせを出さない（`notices.js`）。
           //    `planBy` は案を出す人が居ないと null になるので、これとは別に渡す
           delegated: phaseDelegated(l, member),
-          // ⚠ ストーブリーグの契約更改の段は提出を持たない（確定でその場で済む）
-          submission: step === phase.kind ? phase.submissions[userId] || null : null,
+          // ⚠ ストーブリーグの契約更改の段は、保存した下書きを提出（ready: false）として見せる
+          //    （`stepSubmissionOf`。`submit` 命令の `baseSubmission` の照合と同じ関数）
+          submission: stepSubmissionOf(phase, userId, member.teamName),
           // ⚠ キャンプは1クールずつ自分で実行する。どこまで終わったかを渡す
           //    （渡さないと、押すたびに「第1クール」のままに見える）
           camp:
@@ -923,6 +925,11 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
             // ⚠ 名前は古いまま（古いアプリが読む）。いまの意味は「joinsAt が決まった時刻か」
             joinsInCamp: !seasonEnd && !!joinsAt,
           }))(packJoinsAt(l)),
+          // ⚠ ストーブリーグ（契約更改・トライアウト）がもう開いている間に参加した人。セットが名簿に入るのは
+          //    ストーブリーグの後（開いた手続きの途中では入れ替えない: 済んだ解雇と受験者が合わなくなる）なので、
+          //    その年の契約更改とトライアウトは CPU が済ませ、自分で決めるのはキャンプから。画面はこれを見て
+          //    「間に合いません」と書く（監査26）。開いていないときは項目ごと無い
+          ...(phase && (phase.kind === 'tryout' || phase.kind === 'contract') ? { afterStove: true } : {}),
         }
       : null,
     // ⚠ **自分が当事者のものだけ**渡す。他人同士の交渉が見えると、
@@ -974,6 +981,9 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
     strategyStats: strategyStatsOf(l.records?.seasons?.[l.season.year]?.games, member.teamName),
     // 参加した時刻（はじめての1週間の案内。`firstWeek.js`。リーグを作ったときの人には無い）
     joinedAt: member.joinedAt || null,
+    // 途中から球団を引き継いだ年（それより前の年の試合に「あなたの采配」の印を付けない。`GameHistory.jsx`。
+    // リーグを作ったときからの人には無い）
+    joinedYear: member.joinedYear ?? null,
     notices: l.notices.slice(0, 4),
     // あなたへのお知らせ（トレードの返事・取り下げ、練習試合、予告先発の回避、おるすばん）
     // ⚠ 残している件数（`INBOX_LIMIT`）を全部送る。以前は10件に切っていて、残した後ろ半分が読めなかった

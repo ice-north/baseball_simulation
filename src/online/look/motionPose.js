@@ -73,7 +73,7 @@ function actOf(motion, who, t) {
     if (a.who !== who) continue;
     const w = ACT_WINDOW[a.kind];
     if (!w) continue;
-    // `hold` はそのしぐさを続ける長さ（好守の飛びつきは、野手が次に動きだす前に起き上がる。`motionPaint.js` の `withFinePlay`）
+    // `hold` はそのしぐさを続ける長さ（好守の飛びつきは、野手が次に動きだす前に起き上がる。`motionShow.js` の `withFinePlay`）
     if (t >= a.t - w[0] && t <= a.t + (a.hold ?? w[1])) found = a;
   }
   return found;
@@ -334,7 +334,7 @@ const mobSpots = (side) => {
 const MOB_RUN = 1.1;
 
 /**
- * サヨナラで集まる人（`actorsAt` が足す。`motion.walkOff` は `motionPaint.js` の `withWalkOff` が付ける）。
+ * サヨナラで集まる人（`actorsAt` が足す。`motion.walkOff` は `motionShow.js` の `withWalkOff` が付ける）。
  * 決勝点が入る少し前（本塁打は打者が本塁を踏む前に間に合うよう早め）にベンチを飛び出し、走って輪に集まり、
  * あとは最後まで両手を上げて跳ねる
  */

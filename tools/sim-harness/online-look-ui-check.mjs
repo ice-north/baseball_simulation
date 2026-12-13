@@ -341,9 +341,10 @@ await withDeadline(
         await next.click();
       }
       assert.ok(tacticFound, '見どころだけに自球団の采配（代打・継投）の場面が無い');
-      const changeAlert = motion.locator('[data-testid="live-change"]');
+      // ⚠ 投手交代と代打が同じ打席に重なるとテロップは2つ出る（監査26）ので、自球団の印の付いたほうを読む
+      const changeAlert = motion.locator('[data-testid="live-change"][data-mine]');
       assert.match(await changeAlert.textContent(), /(ピッチャー交代|代打)あなたの采配/, 'テロップに「あなたの采配」が無い');
-      assert.match(await motion.locator('[data-testid="motion-tactic"]').first().textContent(), /^(代打|継投)（あなたの采配）$/, '枠に采配の印が無い');
+      assert.match(await motion.locator('[data-testid="motion-tactic"][data-mine]').first().textContent(), /^(代打|継投)（あなたの采配）$/, '枠に采配の印が無い');
       if (process.env.LOOK_SHOTS) {
         await p.waitForTimeout(900);
         await motion.screenshot({ path: `${process.env.LOOK_SHOTS}/motion-pc-tactic.png` });
@@ -355,6 +356,15 @@ await withDeadline(
         null,
         { timeout: 20000 },
       );
+      // 「動きを減らす」設定: 絵は1枚だけですぐ終わる（枠を見る間が無い）ので、投手・打者の情報欄を帯に出す（監査26）
+      await motion.getByRole('button', { name: '■ 止める' }).click();
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      await motion.getByRole('button', { name: '↻ もう一度' }).click();
+      await motion.locator('.online-live-telop:not([data-wait])').waitFor();
+      assert.equal(await motion.locator('[data-testid="live-board"]').count(), 1, '動きを減らす設定で、投手・打者の情報欄がどこにも出ない');
+      assert.match(await motion.locator('[data-testid="live-board"]').textContent(), /投手.+打者/);
+      assert.equal(await motion.locator('[data-testid="motion-batter-card"]').count(), 0);
+      await p.emulateMedia({ reducedMotion: null });
       await p.keyboard.press('Escape');
       await motion.waitFor({ state: 'detached' });
 

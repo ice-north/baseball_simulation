@@ -12,7 +12,7 @@
 //    `node mobile/tools/expect-look.mjs > mobile/shared/src/jvmTest/resources/look-expected.json`
 //    で期待値を書き出し直す（答え合わせはアプリの `LookTest`）。
 // ============================================================
-import { SPRAY_DIRS, sprayDirOf } from '../sprayZones.js';
+import { SPRAY_DIRS, sprayDirOf, batterSideOf } from '../sprayZones.js';
 
 /** 守備位置の番号（1 投手 … 9 ライト）→ 実況の呼び方 */
 export const FIELDERS = ['', 'ピッチャー', 'キャッチャー', 'ファースト', 'セカンド', 'サード', 'ショート', 'レフト', 'センター', 'ライト'];
@@ -149,10 +149,6 @@ export function pitcherOrder(game, team) {
   return order.map((entry) => ({ entry, faced: entry.pitching?.battersFaced ?? null }));
 }
 
-/** 打席の左右（'L' | 'R'）。両打ちは投手の逆 */
-export const batterSide = (entry, throws) =>
-  entry?.bats === 'left' ? 'L' : entry?.bats === 'switch' ? (throws === 'L' ? 'R' : 'L') : 'R';
-
 export function liveScenes(game, short = (t) => t) {
   const scenes = [];
   const score = { away: 0, home: 0 };
@@ -175,6 +171,8 @@ export function liveScenes(game, short = (t) => t) {
     const offense = half === 'b' ? 'home' : 'away';
     const team = game[offense];
     const players = game.teams?.[team] || [];
+    // 代打の記録のある試合か（試合の記録の `ph`。2026-12-13 から。`server/recordedStats.mjs`）
+    const pinchKnown = Number.isInteger(game.ph);
     let outs = 0;
     rows.forEach(([index, code, runs, rowOuts, bases, pos, dir, dist, la, count, swung]) => {
       const before = { ...score };
@@ -193,7 +191,8 @@ export function liveScenes(game, short = (t) => t) {
         // 投げ方（記録の短い印 → 'overhand' | 'threeQuarter' | 'sidearm' | 'submarine'。記録に無い古い試合・スリークォーターは
         // 書いていないので threeQuarter。「動きで見る」だけが読む。先方 Issue #20）
         pitcherForm: PITCH_FORM_OF_CODE[pitcher?.form] || 'threeQuarter',
-        batterBats: batterSide(player, throws),
+        // 打席の左右（両打ちは投手の逆。決め方の正本は `sprayZones.js`。選手ごとの打球方向の記録と同じ）
+        batterBats: batterSideOf(player?.bats, pitcher?.throws),
         inning,
         half,
         team,
@@ -211,6 +210,8 @@ export function liveScenes(game, short = (t) => t) {
               season: Array.isArray(player.seasonBat) ? player.seasonBat : null,
               // その試合の後の今季の本塁打（打った人だけ。記録達成のテロップ「今季20号」。`playCall.js` の `homerNumberOf`）
               seasonHomeruns: Number.isInteger(player.seasonHomeruns) ? player.seasonHomeruns : null,
+              // 代打で出た人か（true・false。代打の記録の無い古い試合は null ＝分からない。`liveBoard.js` が読む）
+              pinch: pinchKnown ? player.ph === 1 : null,
             }
           : null,
         // 投げている投手と、最後の1球の前のカウント（記録の10個目。2026-12-01 より前の試合は null）。

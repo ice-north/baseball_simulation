@@ -8,6 +8,7 @@ import {
   loadLeagueWorld,
 } from '../../server/leagueEngine.mjs';
 import { touchPresence } from '../../server/social.mjs';
+import { submitDefaults } from './lib/leagueDays.mjs';
 import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { gzipSync } from 'node:zlib';
 import { nextProgressionAt } from '../../src/online/shared.js';
@@ -17,7 +18,6 @@ import {
   gamesPerTeam,
   topTierTeamNames,
 } from '../../src/online/pyramidLeague.js';
-import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 // 1ターン＝45分（1日32枠）。⚠ 境界は「その時刻ちょうど」を含めず、次の枠へ送る。
 // 07:30 JST ちょうど → 08:15 JST
@@ -43,6 +43,14 @@ const league = createLeague({
 const seen = [];
 function resolve() {
   const phase = league.phase;
+  // ⚠ ストーブリーグ（契約更改とトライアウトが1つの手続き。`phase.stove`）は人ごとに段があるので、
+  //    共通の道具で出す（1回目で契約更改を確定、2回目でリストを出して締め切る）。前は `phase.id` へ
+  //    そのまま出して「先に契約更改を確定してください」で落ちていた（監査26）
+  if (phase.stove) {
+    if (seen.at(-1) !== 'stove') seen.push('stove');
+    submitDefaults(league, now.toISOString());
+    return;
+  }
   seen.push(phase.kind);
   const defaults = league.members.map((m) =>
     defaultPhasePlan(league, m.teamName),
@@ -56,14 +64,12 @@ function resolve() {
     submitPhase(
       league,
       member.userId,
-      { phaseId: stepPhaseId(league, member.teamName), plan: defaults[i], ready: true },
+      { phaseId: phase.id, plan: defaults[i], ready: true },
       now.toISOString(),
     );
     if (i === 0)
       assert.equal(league.status, 'waiting', '一人の決定では進めない');
   }
-  // ⚠ ストーブリーグは1回目で契約更改を確定、2回目でトライアウトのリスト（締め切りまで閉じないので、いま締め切る）
-  closeStoveIfDone(league, now.toISOString());
 }
 resolve();
 resolve();
@@ -192,13 +198,11 @@ assert.ok(
 // ⚠ **年度更新（offseason）は手続きとして待たない**（いしだ指摘: 決めることが
 //    無いのに「決定」を押させていた）。11/30 に開いたその場で済み、続けて
 //    キャンプが開く
-// ⚠ **契約更改とトライアウトは1つの手続き（ストーブリーグ。kind 'tryout'）**（いしだ 2026-12-12）。
-//    1回目に出すのが契約更改の確定、2回目がトライアウトのリストなので、'tryout' が2回並ぶ
 assert.deepEqual(seen, [
   'pack_select',
   'camp',
-  'tryout',
-  'tryout',
+  // 契約更改とトライアウトは1つの手続き（ストーブリーグ）
+  'stove',
 ]);
 assert.equal(league.phase?.kind, 'camp', '年度更新の直後にキャンプが開く');
 // 年度更新の伸び・衰えが参加者ごとに残る（画面の「オフの成長」）

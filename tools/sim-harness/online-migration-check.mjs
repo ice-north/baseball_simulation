@@ -27,6 +27,8 @@ import {
   migrationState,
   migrateLeague,
   isCurrent,
+  eachSavedPlayer,
+  SAVED_PLAYER_PLACES,
 } from '../../src/online/leagueMigration.js';
 
 // --- 手順表そのもの --------------------------------------------------
@@ -119,6 +121,89 @@ assert.ok(
   };
   migrateLeague(kept);
   assert.equal(kept.season.settings.seasonTurns, 160, '持っている値を上書きした');
+}
+
+// --- 30→31（開いている手続きの受験者にも、重い球の印と打者の型を付ける。監査26） ----------
+// ⚠ 版25〜27の段は球団・自由契約・母集団・初期セットだけ見ていて、開いているトライアウトの受験者
+//    （`phase.candidates`。選手そのもので、指名されるとそのまま名簿に入る）に付けていなかった
+{
+  const fielder = (extra = {}) => ({ position: 'short', batting: { meet: 70, power: 40, eye: 40, ...extra } });
+  const pitcher = (spinRate) => ({ position: 'pitcher', pitching: { spinRate }, batting: { meet: 40, power: 60, eye: 40 } });
+  const old = {
+    schema: 24,
+    engineVersion: ONLINE_ENGINE_VERSION,
+    phase: {
+      id: '1:tryout',
+      kind: 'tryout',
+      candidates: [fielder(), pitcher(12), pitcher(60), fielder({ batterType: 'D' })],
+    },
+    // 受験者から名簿に入った後の保存（付いていないまま入団した選手）
+    game: { teams: { A: { players: [fielder(), pitcher(15)] } }, released: [pitcher(18)] },
+  };
+  migrateLeague(old);
+  assert.equal(old.schema, ONLINE_SCHEMA);
+  const [c0, c1, c2, c3] = old.phase.candidates;
+  assert.equal(c0.batting.batterType, 'A', '受験者に打者の型が付いていない');
+  assert.equal(c1.pitching.heavyBall, true, '受験者の低回転の投手に重い球の印が付いていない');
+  assert.equal(c1.batting.batterType, 'C');
+  assert.equal(c2.pitching.heavyBall, undefined, '回転の高い受験者に重い球の印を付けた');
+  assert.equal(c3.batting.batterType, 'D', '持っている型を書き換えた');
+  assert.equal(old.game.teams.A.players[0].batting.batterType, 'A');
+  assert.equal(old.game.teams.A.players[1].pitching.heavyBall, true);
+  // 版30の保存（前の段が済んだ後。受験者と、受験者から入団した選手だけ付いていない）もこの段で付く
+  const at30 = {
+    schema: 30,
+    engineVersion: ONLINE_ENGINE_VERSION,
+    phase: { id: '1:tryout', kind: 'tryout', stove: true, candidates: [fielder(), pitcher(12)] },
+    game: { teams: { A: { players: [fielder(), pitcher(15)] } } },
+  };
+  migrateLeague(at30);
+  assert.equal(at30.schema, ONLINE_SCHEMA);
+  assert.equal(at30.phase.candidates[0].batting.batterType, 'A', '版30の保存の受験者に打者の型が付かない');
+  assert.equal(at30.phase.candidates[1].pitching.heavyBall, true, '版30の保存の受験者に重い球の印が付かない');
+  assert.equal(at30.game.teams.A.players[0].batting.batterType, 'A', '受験者から入団した選手に型が付かない');
+  assert.equal(at30.game.teams.A.players[1].pitching.heavyBall, true);
+  // 何度当てても同じ・手続きや受験者が無くても落ちない
+  const step = MIGRATIONS.find((m) => m.from === 30 && m.to === 31);
+  const before = JSON.stringify(at30);
+  step.apply(at30);
+  assert.equal(JSON.stringify(at30), before, '2度目に当てたら変わった');
+  step.apply({});
+  step.apply({ phase: { kind: 'camp' }, game: {} });
+}
+
+// --- 選手に項目を足す段の道具（`eachSavedPlayer`）が、選手の居る場所を全部回るか（監査26 の整理） ----------
+// ⚠ 版25〜27の段は場所を手で並べていて2回漏らした。場所ごとに1人ずつ置いて、1回ずつ渡ることを見る
+{
+  const league = {
+    game: {
+      teams: { A: { players: [{ id: 'team-a' }] }, B: { players: [{ id: 'team-b' }] }, C: null },
+      released: [{ id: 'released' }],
+      pools: {
+        university: { 1: [{ player: { id: 'pool-univ' } }, {}], broken: 'x' },
+        highSchool: { players: [{ id: 'pool-high' }, null] },
+      },
+    },
+    packs: [{ players: [{ id: 'pack' }] }, null],
+    phase: { candidates: [{ id: 'candidate' }] },
+  };
+  const seen = [];
+  eachSavedPlayer(league, (p, place) => seen.push(`${place}:${p.id}`));
+  assert.deepEqual(
+    seen,
+    ['teams:team-a', 'teams:team-b', 'released:released', 'pools:pool-univ', 'pools:pool-high', 'packs:pack', 'candidates:candidate'],
+    '選手の居る場所を回りきっていない',
+  );
+  assert.deepEqual(
+    [...new Set(seen.map((s) => s.split(':')[0]))],
+    SAVED_PLAYER_PLACES,
+    '回った場所が `SAVED_PLAYER_PLACES` と合わない',
+  );
+  // 場所を絞れる・何も無い保存でも落ちない
+  const some = [];
+  eachSavedPlayer(league, (p) => some.push(p.id), ['candidates', 'released']);
+  assert.deepEqual(some, ['released', 'candidate']);
+  eachSavedPlayer({}, () => assert.fail('何も無い保存で呼ばれた'));
 }
 
 // --- 7→8（セットの作り方を型ごとに変えた）が、待っている人のセットを変えないか ---

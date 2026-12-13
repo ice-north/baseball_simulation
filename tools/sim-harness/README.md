@@ -16,13 +16,13 @@
 
 ```bash
 npm run check:quick        # 普段の作業向け: lint＋軽い検査（約30秒）
-npm run check              # コミット前・CI: 全部（4コアで約6分。いちばん長い online-coach-check が約4分）
-npm run check:full         # check ＋ progression（4コアで約6〜7分）
+npm run check              # コミット前・CI: 全部（111本。4コアで約15〜20分。いちばん長い online-coach-check が約4分半）
+npm run check:full         # check ＋ progression・年度更新をまたぐビューの約束（check に数分足す）
 npm run check:online       # オンライン版の検査だけ
 npm run check:online:season  # オンラインの通年検査（約2分。CIでは別ジョブ）
 npm run check:ui           # 一人用の通し検査（ビルド→ブラウザで開幕からドラフト会議まで。約2分）
 npm run check:ui:yearend   # 一人用の年度更新（独立・箱庭・企業・クラブで1年目のオフから2年目の開幕まで。4コアで約2分半）
-npm run check:online:dist-ui  # オンラインの画面検査10本（ビルド→dist を開く。サーバー不要。1本ずつで約4分）
+npm run check:online:dist-ui  # オンラインの画面検査16本（run-checks.mjs の DIST_UI。ビルド→dist を開く。サーバー不要。1本ずつで約5分）
 npm run check:online:ui    # オンラインの PC/スマホの通し（先に開発サーバー2つ: ONLINE_DISABLE_TIMER=1 npm run dev:online と npm run dev。立て方は .github/workflows/check.yml の ui ジョブと同じ）
 npm run check:season       # 個別（ほかの check:* も同じ）
 node tools/sim-harness/run-checks.mjs season-check online-parity-check  # 名前で選ぶ
@@ -256,6 +256,7 @@ tools/sim-harness/lib/
   serviceRoute.mjs      画面の通信を検査の中の LeagueService へつなぐ（サーバーを立てずに実画面で操作）
   testStore.mjs         オンラインの検査用の保存先（既定はメモリ、SIM_HARNESS_FILE_STORE=1 で本物）
   leagueDays.mjs        オンラインのリーグを日ごとに進める（手続きは全員の標準案。1日の名前の頭 key は乱数の種に入るので、移すときは前と同じにする）
+  stoveLeague.mjs       開幕前の手続きを済ませてストーブリーグを直に開く（検査の前提のリーグ）
   textWrap.mjs          折り返した文の最後の行が1字だけになる所を探す（画面の検査用）
   deadline.mjs          通信を保留する fixture でも有限時間で落とす
   chronicle-shots.mjs   年代記の画面を目で確かめるためのスクショ（検査ではない）

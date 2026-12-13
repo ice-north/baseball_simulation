@@ -137,7 +137,8 @@ object Commands {
     }
 
     /**
-     * 任せ方を変える（area: lineup / pitching / tactics / tryout / release / camp、mode: self / advice / delegate）。
+     * 任せ方を変える（area: lineup / pitching / tactics / tryout / release / camp / trade、mode: self / advice / delegate。
+     * 分野は Web 版 `coaches.js` の `STAFF_AREAS`。ビューの `staff.modes[]` に載ってきた行をそのまま送る）。
      * ⚠ 変えた分野をまとめて1回で送る（`staffModeChanges`。1つ押すたびに保存しない）
      */
     fun staffModes(modes: Map<String, String>): JsonObject = buildJsonObject {
