@@ -930,6 +930,9 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
           //    その年の契約更改とトライアウトは CPU が済ませ、自分で決めるのはキャンプから。画面はこれを見て
           //    「間に合いません」と書く（監査26）。開いていないときは項目ごと無い
           ...(phase && (phase.kind === 'tryout' || phase.kind === 'contract') ? { afterStove: true } : {}),
+          // ⚠ キャンプがもう開いている間に参加した人も同じ。セットが入るのはキャンプの終わり（練習の後。選んだ24人が
+          //    キャンプで伸びると釣り合いが崩れる）なので、その年のキャンプは CPU が決め、自分で戦うのは開幕から
+          ...(phase && phase.kind === 'camp' ? { afterCamp: true } : {}),
         }
       : null,
     // ⚠ **自分が当事者のものだけ**渡す。他人同士の交渉が見えると、

@@ -56,7 +56,8 @@ fun noticeCount(raw: JsonObject?): Int = (if (pendingProcedure(raw) != null) 1 e
 /**
  * 途中参加で初期メンバーを選び終え、自分の球団になるのを待っている間。[estimated] は日時が見込みか、
  * [seasonEnd] は今季の試合が終わった後に名簿へ入るか（シーズンの最中に参加した。日時は決まっていない）、
- * [afterStove] はストーブリーグがもう開いていて、その年の契約更改・トライアウトに間に合わないか（[PACK_AFTER_STOVE_TEXT]）
+ * [afterStove] はストーブリーグがもう開いていて、その年の契約更改・トライアウトに間に合わないか（[PACK_AFTER_STOVE_TEXT]）、
+ * [afterCamp] はキャンプがもう開いていて、その年のキャンプに間に合わないか（[PACK_AFTER_CAMP_TEXT]）
  */
 data class PackWaiting(
     val packName: String,
@@ -65,7 +66,14 @@ data class PackWaiting(
     val estimated: Boolean,
     val seasonEnd: Boolean = false,
     val afterStove: Boolean = false,
-)
+    val afterCamp: Boolean = false,
+) {
+    /** 開いている手続きに間に合わないときに出す1行（間に合うときは null）。Web 版の `packLateText` と同じ */
+    val lateText: String? get() = lateTextOf(afterStove, afterCamp)
+}
+
+private fun lateTextOf(afterStove: Boolean, afterCamp: Boolean): String? =
+    if (afterStove) PACK_AFTER_STOVE_TEXT else if (afterCamp) PACK_AFTER_CAMP_TEXT else null
 
 /**
  * ストーブリーグ（契約更改・トライアウト）が開いている間にセットを選ぶ人へ出す1行（監査26）。Web 版の `PACK_AFTER_STOVE_TEXT` と同じ文。
@@ -74,8 +82,20 @@ data class PackWaiting(
  */
 const val PACK_AFTER_STOVE_TEXT = "今年のストーブリーグ（契約更改・トライアウト）には間に合いません。選んだセットはストーブリーグの後に名簿へ入り、キャンプから自分で決められます。"
 
-/** ビューの `pendingPack.afterStove`（ストーブリーグが開いている間に参加した。無ければ false） */
-fun packAfterStove(raw: JsonObject?): Boolean = raw?.get("pendingPack").obj()?.at("afterStove").bool() == true
+/**
+ * キャンプが開いている間にセットを選ぶ人へ出す1行（監査26）。Web 版の `PACK_AFTER_CAMP_TEXT` と同じ文。
+ * 選んだセットが名簿に入るのはキャンプの終わり（練習の後）なので、その年のキャンプは CPU が決める
+ */
+const val PACK_AFTER_CAMP_TEXT = "今年のキャンプには間に合いません。選んだセットはキャンプの後に名簿へ入り、開幕から自分の球団として戦います。"
+
+/**
+ * 開いている手続き（ストーブリーグ・キャンプ）に間に合わない人へ出す1行（ビューの `pendingPack.afterStove`・`afterCamp`。
+ * 間に合うときは null）。これが出るときは「契約更改・トライアウト・キャンプはあなたが決めます」と言わない。Web 版の `packLateText`
+ */
+fun packLateText(raw: JsonObject?): String? {
+    val pending = raw?.get("pendingPack").obj()
+    return lateTextOf(pending?.at("afterStove").bool() == true, pending?.at("afterCamp").bool() == true)
+}
 
 /**
  * 途中参加で初期メンバーを選び終えた後の知らせ。無ければ null。Web 版の `packWaiting` と同じ決まり。
@@ -95,6 +115,7 @@ fun packWaiting(raw: JsonObject?): PackWaiting? {
         estimated = pending.at("joinsInCamp").bool() != true,
         seasonEnd = pending.at("seasonEnd").bool() == true,
         afterStove = pending.at("afterStove").bool() == true,
+        afterCamp = pending.at("afterCamp").bool() == true,
     )
 }
 

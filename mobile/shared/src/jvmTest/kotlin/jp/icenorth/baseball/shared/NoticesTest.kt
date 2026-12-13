@@ -70,9 +70,20 @@ class NoticesTest {
         // ストーブリーグが開いている間に参加した人は、その年の契約更改・トライアウトに間に合わない（監査26。Web 版と同じ文）
         val lateRaw = view("""{"pendingPack":{"packs":[{"id":"pack-3","name":"セット3"}],"chosen":"pack-3","joinsAt":"2026-11-07T15:00:00.000Z","joinsInCamp":true,"afterStove":true},"phase":{"kind":"contract","stove":true}}""")
         assertEquals(true, packWaiting(lateRaw)?.afterStove)
-        assertEquals(true, packAfterStove(lateRaw))
-        assertEquals(false, packAfterStove(view("""{"pendingPack":{"packs":[],"chosen":null}}""")))
-        assertEquals(false, packAfterStove(view("""{"phase":{"kind":"contract","stove":true}}""")))
+        assertEquals(PACK_AFTER_STOVE_TEXT, packWaiting(lateRaw)?.lateText)
+        assertEquals(PACK_AFTER_STOVE_TEXT, packLateText(lateRaw))
+        assertNull(packLateText(view("""{"pendingPack":{"packs":[],"chosen":null}}""")))
+        assertNull(packLateText(view("""{"phase":{"kind":"contract","stove":true}}""")))
+        assertNull(inCamp?.lateText)
+        // キャンプが開いている間に参加した人は、その年のキャンプに間に合わない（セットが入るのはキャンプの終わり）
+        val campRaw = view("""{"pendingPack":{"packs":[{"id":"pack-3","name":"セット3"}],"chosen":"pack-3","joinsAt":"2026-11-08T15:00:00.000Z","joinsInCamp":true,"afterCamp":true},"phase":{"kind":"camp"}}""")
+        assertEquals(true, packWaiting(campRaw)?.afterCamp)
+        assertEquals(PACK_AFTER_CAMP_TEXT, packWaiting(campRaw)?.lateText)
+        assertEquals(PACK_AFTER_CAMP_TEXT, packLateText(campRaw))
+        assertEquals(
+            "今年のキャンプには間に合いません。選んだセットはキャンプの後に名簿へ入り、開幕から自分の球団として戦います。",
+            PACK_AFTER_CAMP_TEXT,
+        )
         assertEquals(
             "今年のストーブリーグ（契約更改・トライアウト）には間に合いません。選んだセットはストーブリーグの後に名簿へ入り、キャンプから自分で決められます。",
             PACK_AFTER_STOVE_TEXT,
