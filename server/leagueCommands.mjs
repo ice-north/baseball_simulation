@@ -23,7 +23,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { applyJoin, applyProfile } from '../src/online/membership.js';
-import { requireOnline, nextProgressionAt, assertLeagueVersion } from '../src/online/shared.js';
+import { requireOnline, nextProgressionAt, assertLeagueVersion, stepSubmissionOf } from '../src/online/shared.js';
 import { isCurrent, migrateLeague } from '../src/online/leagueMigration.js';
 import { projectLineup } from './projection.mjs';
 import { saveLineup } from './lineupCommand.mjs';
@@ -98,7 +98,12 @@ const COMMANDS = {
         400,
         'edit_base',
       );
-      const submitted = l.phase?.submissions?.[userId] || null;
+      // ⚠ ビューの `phase.submission` と同じ関数で比べる（ストーブリーグの契約更改の段は下書き。`stepSubmissionOf`）
+      const submitted = stepSubmissionOf(
+        l.phase,
+        userId,
+        l.members?.find((m) => m.userId === userId)?.teamName,
+      );
       requireOnline(
         isDeepStrictEqual(
           JSON.parse(JSON.stringify(submitted)),

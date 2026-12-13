@@ -14,7 +14,7 @@ import {
   advanceLeagueDay,
   resolvePhaseNow,
 } from '../../../server/leagueEngine.mjs';
-import { stoveStepKind, stoveContractId } from '../../../src/online/shared.js';
+import { stoveStepKind, stepPhaseIdOf } from '../../../src/online/shared.js';
 import { touchPresence } from '../../../server/social.mjs';
 import { quiet } from './quiet.mjs';
 
@@ -25,11 +25,8 @@ export const DAY_STEP_MS = 4 * 3600000;
  * 開いている手続きを、参加者の順に標準案で決める。
  * ⚠ 手続きの id は1人ずつ読み直す（前の人の決定で手続きが進むことがある）
  */
-/** その球団がいま出す手続きの id（ストーブリーグで契約更改を確定する前は `…:contract`。`stoveContractId`） */
-export const stepPhaseId = (league, teamName) =>
-  league.phase?.stove && stoveStepKind(league.phase, teamName) === 'contract'
-    ? stoveContractId(league.phase)
-    : league.phase.id;
+/** その球団がいま出す手続きの id（ストーブリーグで契約更改を確定する前は `…:contract`。`stepPhaseIdOf`） */
+export const stepPhaseId = (league, teamName) => stepPhaseIdOf(league.phase, teamName);
 /** その球団のいまの段（ストーブリーグは契約更改を確定するまで 'contract'） */
 export const stepKindOf = (league, teamName) => stoveStepKind(league.phase, teamName);
 

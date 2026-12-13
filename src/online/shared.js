@@ -254,6 +254,27 @@ export const ownReleaseOf = (candidate, teamName, year) =>
   !!candidate && candidate.previousTeam === teamName && candidate.releasedYear === year;
 /** ストーブリーグの契約更改の段の手続きの id（画面の下書き・提出の宛先） */
 export const stoveContractId = (phase) => `${phase.id}:contract`;
+/**
+ * その球団がいま出す手続きの id（ビューの `phase.id`・提出の宛先・標準案の宛先）。
+ * ストーブリーグで契約更改を確定する前は `…:contract`、それ以外は手続きの id のまま
+ */
+export const stepPhaseIdOf = (phase, teamName) =>
+  phase?.stove && stoveStepKind(phase, teamName) === 'contract' ? stoveContractId(phase) : phase.id;
+/**
+ * その人の、いまの段の保存済みの提出（ビューの `phase.submission` と、`submit` 命令の `baseSubmission` の照合の両方がこれを使う）。
+ * ストーブリーグの契約更改の段は下書き（`contractDrafts`）を `{ plan, ready: false }` の形で返す（確定はその場で済むので
+ * 提出としては残らない）。それ以外は `submissions`。
+ * ⚠ ビューと命令で別々に書くと食い違う（監査26: ビューは契約更改の段でいつも null を返し、命令は `submissions` とだけ
+ *    比べていたので、下書きを保存した後は画面に下書きが出ず、確定・保存し直しが 409 になっていた）
+ */
+export function stepSubmissionOf(phase, userId, teamName) {
+  if (!phase) return null;
+  if (phase.stove && stoveStepKind(phase, teamName) === 'contract') {
+    const plan = phase.contractDrafts?.[userId];
+    return plan ? { plan, ready: false } : null;
+  }
+  return phase.submissions?.[userId] || null;
+}
 
 export const PHASE_LABELS = {
   pack_select: '初期メンバー選択',

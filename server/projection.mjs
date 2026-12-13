@@ -22,7 +22,8 @@ import {
   ROSTER_LIMIT,
   ROSTER_STANDARD,
   stoveStepKind,
-  stoveContractId,
+  stepPhaseIdOf,
+  stepSubmissionOf,
   ownReleaseOf,
 } from '../src/online/shared.js';
 import { isCurrent, migrationState } from '../src/online/leagueMigration.js';
@@ -805,7 +806,7 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
           // ⚠ **ストーブリーグ（契約更改とトライアウトを1つに。`phase.stove`）は、その人の段で見せる**。
           //    契約更改を確定するまでは契約更改の手続き（id は `…:contract`）、確定した後はトライアウト。
           //    画面（Web・アプリ・古いアプリ）は今までの2つの手続きの画面をそのまま使える
-          id: step === 'contract' && phase.stove ? stoveContractId(phase) : phase.id,
+          id: stepPhaseIdOf(phase, member.teamName),
           kind: step,
           label: PHASE_LABELS[step],
           // ⚠ 締め切りの有無で画面の文面が変わる
@@ -880,8 +881,9 @@ export function projectLeague(bundle, userId, sessionId, adminId, shared = null)
           //    （`coachEngine` の `waitsFor`）ので、「決めてください」の知らせを出さない（`notices.js`）。
           //    `planBy` は案を出す人が居ないと null になるので、これとは別に渡す
           delegated: phaseDelegated(l, member),
-          // ⚠ ストーブリーグの契約更改の段は提出を持たない（確定でその場で済む）
-          submission: step === phase.kind ? phase.submissions[userId] || null : null,
+          // ⚠ ストーブリーグの契約更改の段は、保存した下書きを提出（ready: false）として見せる
+          //    （`stepSubmissionOf`。`submit` 命令の `baseSubmission` の照合と同じ関数）
+          submission: stepSubmissionOf(phase, userId, member.teamName),
           // ⚠ キャンプは1クールずつ自分で実行する。どこまで終わったかを渡す
           //    （渡さないと、押すたびに「第1クール」のままに見える）
           camp:
