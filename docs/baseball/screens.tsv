@@ -5,6 +5,7 @@ solo-modes	solo	click:はじめから	cssall:.lift-card +40	solo/modes.png
 home-pc	online-pc			online/home-pc.png
 lineup-pc	online-pc	nav:スタメン設定		online/lineup-pc.png
 lineup-swap	online-pc	nav:スタメン設定 ; rec ; click:1番を選ぶ|1番の行 ; click:3番を選ぶ|3番の行 ; hold:2	248,170,1008,330	online/lineup-swap.gif
+lineup-field	online-pc	nav:スタメン設定 ; click:守備図	css:.online-lineup-field +16	online/lineup-field.png
 pitching-pc	online-pc	nav:投手起用		online/pitching-pc.png
 moves-pc	online-pc	nav:現在の手続き		online/moves-pc.png
 stove-contract-pc	online-stove	nav:現在の手続き		online/stove-contract-pc.png
