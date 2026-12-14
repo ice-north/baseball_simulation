@@ -39,3 +39,35 @@ export const DEFENSE_GRADES = [
 
 export const defenseGrade = (range) =>
   DEFENSE_GRADES.find((grade) => range >= grade.min);
+
+// ------------------------------------------------------------
+// 守備図の3つ（いしだ 2026-12-14「習熟度、守備の上手さ、範囲が分かれているか。上手さと範囲が同じに見える」）。
+// 試合での効き方（`src/simulation-logic.js` の打球の処理）に合わせて分けて見せる:
+//   - 範囲: 走力。内野ゴロで正面に来た扱いになる幅・外野の守れる広さが走力で決まる（`fieldReach`）
+//   - 上手さ: 守備力。正面を外れた難しい打球を捕るか・失策のしにくさ（`fieldSkill`）
+//   - 習熟度: その位置の適性（呼ぶ側の `positionFitness`）
+// 上の `defenseRange` は3つを混ぜた総合（チーム守備・チーム能力の「守備」）のまま残す。
+// ------------------------------------------------------------
+
+/**
+ * 位置ごとの、範囲（走力）の効き方（1 = そのまま。試合の内野ゴロの重み `posStatWeights.speed` と外野の広さに合わせた目安）。
+ * 投手・捕手は範囲がほとんど効かないので入れない（`fieldReach` は null）
+ */
+export const REACH_WEIGHT = { left: 1, center: 1, right: 1, short: 1, second: 0.9, third: 0.5, first: 0.35 };
+
+/**
+ * 守備の範囲（0〜1。走力から。効き方の小さい位置ほど 0.5 に寄せる）。投手・捕手は null
+ */
+export function fieldReach(player, pos) {
+  const w = REACH_WEIGHT[pos];
+  if (!player || !w) return null;
+  const spd = (player.physical?.speed ?? 50) / 100;
+  return Math.max(0, Math.min(1, 0.5 + (spd - 0.5) * w));
+}
+
+/** 守備の上手さ（守備力のランク。`{ label, color }`。色は守備図の印と同じ表 `DEFENSE_GRADES`） */
+export function fieldSkill(player) {
+  const v = player?.fielding?.defense ?? 50;
+  const label = v >= 90 ? 'S' : v >= 80 ? 'A' : v >= 70 ? 'B' : v >= 60 ? 'C' : v >= 50 ? 'D' : v >= 40 ? 'E' : 'F';
+  return DEFENSE_GRADES.find((g) => g.label === label);
+}
