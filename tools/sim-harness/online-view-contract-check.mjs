@@ -19,6 +19,7 @@ import { LeagueService } from '../../server/leagueService.mjs';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { projectLeague, projectTeamInfo, projectPlayerInfo, projectTransactions } from '../../server/projection.mjs';
 import { VIEW_CONTRACT, hasPath } from '../../mobile/tools/view-contract.mjs';
+import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 const year = process.argv.includes('--year');
 // ⚠ `live` も `when` も無い項目は、どの答えで見ても落ちない（確かめていないのと同じ）。書き忘れを先に落とす
@@ -93,7 +94,8 @@ try {
           if (league.phase?.kind === 'camp' && league.season.year > startYear) break;
           for (const m of league.members)
             if (league.phase)
-              submitPhase(league, m.userId, { phaseId: league.phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString());
+              submitPhase(league, m.userId, { phaseId: stepPhaseId(league, m.teamName), plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString());
+          closeStoveIfDone(league, now.toISOString());
           continue;
         }
         now = new Date(now.getTime() + 4 * 3600000);

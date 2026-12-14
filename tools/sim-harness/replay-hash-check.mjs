@@ -34,6 +34,7 @@ import { withSeededRandom } from '../../src/game/rng.js';
 import { buildLeague, runSeason, TEAMS_DATA } from './lib/league.mjs';
 import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { projectLeague, createViewShared } from '../../server/projection.mjs';
+import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -170,9 +171,11 @@ const step = (i) => {
       // 先の人の提出で手続きが閉じたら、残りの人は出さない
       if (league.phase?.id !== phase.id) break;
       quiet(() =>
-        submitPhase(league, m.userId, { phaseId: phase.id, plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()),
+        submitPhase(league, m.userId, { phaseId: stepPhaseId(league, m.teamName), plan: defaultPhasePlan(league, m.teamName), ready: true }, now.toISOString()),
       );
     }
+    // ⚠ ストーブリーグは1回目で契約更改を確定、2回目でトライアウトのリスト（締め切りまで閉じないので、いま締め切る）
+    if (phase.stove && league.phase?.id === phase.id) quiet(() => submitDefaults(league, now.toISOString()));
     if (league.phase?.id === phase.id && league.status === 'waiting')
       throw new Error(`手続き ${phase.kind} が進まない`);
     return;
