@@ -4,6 +4,8 @@
 //   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
 // 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
 // 勝率の散らばり・打撃投手の成績・能力の平均と上位・年齢・名簿・保存の大きさ・不整合を記録する。
+// ⚠ 打撃・投球の成績（stats）だけは、レギュラーシーズンの最後の試合の直後に取ったもの（`captureSeasonStats`）。
+//    ストーブリーグが開いた時には解雇された選手が名簿から抜けていて、その人の成績が数えられないため。
 // console.error / console.warn と例外も数える。
 import { quiet } from './lib/quiet.mjs';
 import './lib/bootstrap.mjs';
@@ -16,6 +18,7 @@ import { splitBundle } from '../../server/storage/snapshotParts.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
 import { getBatterType } from '../../src/game/batterType.js';
+import { SEASON_PHASES } from '../../src/season/seasonManager.js';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -122,32 +125,7 @@ function seasonSnapshot() {
     const g = rows.map((s) => s.wins + s.losses + (s.draws || 0));
     if (Math.max(...g) - Math.min(...g) > 2) note('invariant', `y${league.season.year} 部${lg} 試合数がそろわない ${Math.min(...g)}〜${Math.max(...g)}`);
   }
-  // 成績（42球団の全選手）
-  let ab = 0, h = 0, d2 = 0, d3 = 0, hr = 0, bb = 0, so = 0, hbp = 0, sb = 0, cs = 0, sf = 0;
-  let ip = 0, er = 0, pk = 0, pbb = 0, phr = 0, ph = 0, games = 0;
-  const qualBat = [], qualPit = [];
-  const playedGames = avg(names().map((n) => { const s = st.get(n); return s ? s.wins + s.losses + (s.draws || 0) : 0; }));
-  for (const n of names()) for (const p of teams[n]?.players || []) {
-    const b = p.seasonStats?.batting; const q = p.seasonStats?.pitching;
-    if (b) { ab += b.atBats || 0; h += b.hits || 0; d2 += b.doubles || 0; d3 += b.triples || 0; hr += b.homeruns || 0; bb += b.walks || 0; so += b.strikeouts || 0; hbp += b.hitByPitch || 0; sb += b.stolenBases || 0; cs += b.caughtStealing || 0; sf += b.sacrificeFlies || 0;
-      const pa = b.atBats + b.walks + (b.hitByPitch || 0);
-      if (pa >= 3.1 * playedGames) qualBat.push({ name: p.name, team: n, avg: b.hits / b.atBats, hr: b.homeruns, age: p.age }); }
-    if (q) { ip += q.inningsPitched || 0; er += q.earnedRuns || 0; pk += q.strikeouts || 0; pbb += q.walks || 0; phr += q.homeruns || 0; ph += q.hits || 0; games += q.games || 0;
-      if ((q.inningsPitched || 0) / 3 >= playedGames) qualPit.push({ name: p.name, team: n, era: (q.earnedRuns * 27) / q.inningsPitched, w: q.wins }); }
-  }
-  const inn = ip / 3; // ⚠ inningsPitched はアウト数
-  const totalGames = sum(names().map((n) => { const s = st.get(n); return s ? s.wins + s.losses + (s.draws || 0) : 0; })) / 2;
-  const stats = {
-    avg: r3(h / ab), obp: r3((h + bb + hbp) / (ab + bb + hbp + sf)), slg: r3((h + d2 + 2 * d3 + 3 * hr) / ab),
-    hrPerGame: r3(hr / totalGames / 2), runsPerTeamGame: r3((er / 0.9) / totalGames / 2), era: r1(er * 9 / inn * 100) / 100,
-    k9: r1(pk * 9 / inn), bb9: r1(pbb * 9 / inn),
-    // 打席に対する三振・四球の割合（週1の見張り long-run-report.mjs が読む。打席＝打数＋四球＋死球＋犠飛）
-    kPct: r3(so / Math.max(1, ab + bb + hbp + sf)), bbPct: r3(bb / Math.max(1, ab + bb + hbp + sf)), sbPerGame: r3(sb / totalGames / 2), sbRate: r3(sb / Math.max(1, sb + cs)),
-    topAvg: qualBat.sort((a, b) => b.avg - a.avg).slice(0, 3).map((x) => `${x.name}(${x.team.slice(0, 2)},${x.age}) ${x.avg.toFixed(3)}`),
-    topHr: qualBat.slice().sort((a, b) => b.hr - a.hr).slice(0, 3).map((x) => `${x.name} ${x.hr}`),
-    bestEra: qualPit.sort((a, b) => a.era - b.era).slice(0, 3).map((x) => `${x.name} ${x.era.toFixed(2)}`),
-    qualifiedBatters: qualBat.length, qualifiedPitchers: qualPit.length,
-  };
+  const stats = seasonStatsByYear.get(league.season.year) || seasonStats();
   // 能力（42球団）
   const all = names().flatMap((n) => (teams[n]?.players || []).map((p) => ({ p, n })));
   const bats = all.filter(({ p }) => !isP(p)).map(({ p }) => p), pits = all.filter(({ p }) => isP(p)).map(({ p }) => p);
@@ -204,6 +182,62 @@ function seasonSnapshot() {
   }
   const winRates = Object.fromEntries(league.season.standings.map((x) => [x.team, r3(x.wins / Math.max(1, x.wins + x.losses))]));
   return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
+}
+
+// 打撃・投球の成績（42球団の全選手の今季成績の合計）。
+// ⚠ **レギュラーシーズンの最後の試合の直後に取る**（`captureSeasonStats`）。ストーブリーグが開いた時（年の終わりの記録）には
+//    CPU 球団の解雇が済んでいて、解雇された選手の成績が名簿ごと消えている（2026-12-15 の毎晩チェック: 1年目は投球回・自責点の
+//    約1割が抜け、得点/試合 2.37 が防御率 2.54 より小さく出た）。打率などの割合も、抜けた選手のぶん偏る
+// ⚠ 得点/試合は日程の試合の点数から数える（前は自責点÷0.9 の見積もりで、自責でない失点の割合が変わるとずれた）
+function seasonStats() {
+  const teams = league.game.teams;
+  const st = new Map(league.season.standings.map((s) => [s.team, s]));
+  let ab = 0, h = 0, d2 = 0, d3 = 0, hr = 0, bb = 0, so = 0, hbp = 0, sb = 0, cs = 0, sf = 0;
+  let ip = 0, er = 0, pk = 0, pbb = 0, phr = 0, ph = 0, games = 0;
+  const qualBat = [], qualPit = [];
+  const playedGames = avg(names().map((n) => { const s = st.get(n); return s ? s.wins + s.losses + (s.draws || 0) : 0; }));
+  for (const n of names()) for (const p of teams[n]?.players || []) {
+    const b = p.seasonStats?.batting; const q = p.seasonStats?.pitching;
+    if (b) { ab += b.atBats || 0; h += b.hits || 0; d2 += b.doubles || 0; d3 += b.triples || 0; hr += b.homeruns || 0; bb += b.walks || 0; so += b.strikeouts || 0; hbp += b.hitByPitch || 0; sb += b.stolenBases || 0; cs += b.caughtStealing || 0; sf += b.sacrificeFlies || 0;
+      const pa = b.atBats + b.walks + (b.hitByPitch || 0);
+      if (pa >= 3.1 * playedGames) qualBat.push({ name: p.name, team: n, avg: b.hits / b.atBats, hr: b.homeruns, age: p.age }); }
+    if (q) { ip += q.inningsPitched || 0; er += q.earnedRuns || 0; pk += q.strikeouts || 0; pbb += q.walks || 0; phr += q.homeruns || 0; ph += q.hits || 0; games += q.games || 0;
+      if ((q.inningsPitched || 0) / 3 >= playedGames) qualPit.push({ name: p.name, team: n, era: (q.earnedRuns * 27) / q.inningsPitched, w: q.wins }); }
+  }
+  const inn = ip / 3; // ⚠ inningsPitched はアウト数
+  const totalGames = sum(names().map((n) => { const s = st.get(n); return s ? s.wins + s.losses + (s.draws || 0) : 0; })) / 2;
+  // 得点はレギュラーシーズンの試合の点数（自責でない点も入る。防御率より少し大きいのがふつう）
+  const played = (league.season.schedule || []).filter((g) => g.phase === SEASON_PHASES.REGULAR_SEASON && g.result);
+  const runs = sum(played.map((g) => (Number(g.result.homeScore) || 0) + (Number(g.result.awayScore) || 0)));
+  const stats = {
+    avg: r3(h / ab), obp: r3((h + bb + hbp) / (ab + bb + hbp + sf)), slg: r3((h + d2 + 2 * d3 + 3 * hr) / ab),
+    hrPerGame: r3(hr / totalGames / 2), runsPerTeamGame: r3(runs / Math.max(1, played.length) / 2), era: r1(er * 9 / inn * 100) / 100,
+    k9: r1(pk * 9 / inn), bb9: r1(pbb * 9 / inn),
+    // 打席に対する三振・四球の割合（週1の見張り long-run-report.mjs が読む。打席＝打数＋四球＋死球＋犠飛）
+    kPct: r3(so / Math.max(1, ab + bb + hbp + sf)), bbPct: r3(bb / Math.max(1, ab + bb + hbp + sf)), sbPerGame: r3(sb / totalGames / 2), sbRate: r3(sb / Math.max(1, sb + cs)),
+    topAvg: qualBat.sort((a, b) => b.avg - a.avg).slice(0, 3).map((x) => `${x.name}(${x.team.slice(0, 2)},${x.age}) ${x.avg.toFixed(3)}`),
+    topHr: qualBat.slice().sort((a, b) => b.hr - a.hr).slice(0, 3).map((x) => `${x.name} ${x.hr}`),
+    bestEra: qualPit.sort((a, b) => a.era - b.era).slice(0, 3).map((x) => `${x.name} ${x.era.toFixed(2)}`),
+    qualifiedBatters: qualBat.length, qualifiedPitchers: qualPit.length,
+  };
+  return stats;
+}
+
+// 名簿の人数（42球団）。年の終わりの記録（snap.roster）は解雇の後・トライアウトの補充の前なので少なく出る。
+// 補充の後の人数は年度更新の後（offseasons[].roster）で見る
+function rosterNow() {
+  const r = names().map((n) => league.game.teams[n]?.players?.length || 0);
+  return { min: Math.min(...r), max: Math.max(...r), avg: r1(avg(r)) };
+}
+
+// レギュラーシーズンの最後の試合が済んだ年の成績（年 → stats）。年の終わりの記録（takeSnapshot）はこちらを使う
+const seasonStatsByYear = new Map();
+function captureSeasonStats() {
+  const year = league.season.year;
+  if (seasonStatsByYear.has(year)) return;
+  const regular = (league.season.schedule || []).filter((g) => g.phase === SEASON_PHASES.REGULAR_SEASON);
+  if (!regular.length || regular.some((g) => !g.result)) return;
+  seasonStatsByYear.set(year, seasonStats());
 }
 
 function teamDiag(n) {
@@ -302,7 +336,7 @@ while (days < 20000) {
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
       const h = league.history.at(-1);
       if (h && offseasons.at(-1)?.year !== h.year) {
-        offseasons.push({ year: h.year, champion: h.playoffChampion, moves: (league.notices.find((x) => x.type === 'promotion' && x.year === h.year)?.moves || []).length });
+        offseasons.push({ year: h.year, champion: h.playoffChampion, moves: (league.notices.find((x) => x.type === 'promotion' && x.year === h.year)?.moves || []).length, roster: rosterNow() });
         invariants(`y${league.season.year} 年度更新の後`);
       }
     }
@@ -314,9 +348,10 @@ while (days < 20000) {
   try { quiet(() => advanceLeagueDay(league, `long:${days}`, now.toISOString())); }
   catch (e) { note('exception', `advanceLeagueDay ${league.season.year}/${league.season.currentDate?.month}/${league.season.currentDate?.day} ${e.stack?.split('\n').slice(0, 3).join(' | ')}`); if (issues.size > 200) break; now = new Date(now.getTime() + 3600000); }
   days++;
+  captureSeasonStats();
   const h = league.history.at(-1);
   if (h && offseasons.at(-1)?.year !== h.year) {
-    offseasons.push({ year: h.year, champion: h.playoffChampion, moves: (league.notices.find((x) => x.type === 'promotion' && x.year === h.year)?.moves || []).length });
+    offseasons.push({ year: h.year, champion: h.playoffChampion, moves: (league.notices.find((x) => x.type === 'promotion' && x.year === h.year)?.moves || []).length, roster: rosterNow() });
     invariants(`y${league.season.year} 年度更新の後`);
   }
 }
