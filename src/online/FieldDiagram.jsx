@@ -4,6 +4,8 @@ import { positionFitness } from './lineupEdit.js';
 import {
   defenseRange as rangeOf,
   defenseGrade,
+  fieldReach,
+  fieldSkill,
 } from '../utils/defenseRange.js';
 
 // ============================================================
@@ -170,18 +172,20 @@ export default function FieldDiagram({
           strokeWidth="1.2"
           opacity="0.3"
         />
-        {/* 守備範囲: 守備ランクの色の半透明の円（広いほど大きい）。選手の丸の下に敷く */}
+        {/* 半透明の円: **大きさが範囲**（走力。`fieldReach`）、**色が上手さ**（守備力のランク。`fieldSkill`）。
+            ⚠ 前は守備力・走力・肩を混ぜた1つの値で大きさも色も決めていて、内野・捕手では上手さと範囲が
+            同じに見えた（いしだ 2026-12-14）。投手・捕手は範囲が効かないので小さい円のまま。選手の丸の下に敷く */}
         {Object.entries(COORDS).map(([pos, { x, y }]) => {
           const { player } = at[pos] || {};
           if (!player) return null;
-          const range = defenseRange(player, pos);
-          const g = gradeOf(range);
+          const reach = fieldReach(player, pos);
+          const g = fieldSkill(player);
           return (
             <circle
               key={`range-${pos}`}
               cx={x}
               cy={y}
-              r={22 + Math.max(0, Math.min(1, range)) * 56}
+              r={reach == null ? 26 : 22 + reach * 56}
               fill={g.color}
               fillOpacity="0.22"
               stroke={g.color}
@@ -197,12 +201,13 @@ export default function FieldDiagram({
           const fixed = pos === 'pitcher' || !onPick;
           const fitness = player ? positionFitness(player, pos) : 0;
           const color = fitnessColor(fitness);
-          const grade = gradeOf(defenseRange(player, pos));
+          const skill = player ? fieldSkill(player) : null;
+          const reach = player ? fieldReach(player, pos) : null;
           const isSelected = !fixed && index === selected;
           const isTarget = !fixed && selected !== null && index === target;
           const isFocus = !fixed && index === focus;
           const label = player
-            ? `${POS_FULL[pos]} ${player.name}（適性${fitness}%・守備${grade.label}）`
+            ? `${POS_FULL[pos]} ${player.name}（適性${fitness}%・上手さ${skill.label}${reach == null ? '' : `・範囲${Math.round(reach * 100)}`}）`
             : `${POS_FULL[pos]}（空き）`;
           const pick = () => !fixed && index !== null && onPick(index);
           return (
@@ -284,19 +289,20 @@ export default function FieldDiagram({
                     cy={y - 14}
                     r="10"
                     fill="#111827"
-                    stroke={grade.color}
+                    stroke={skill.color}
                     strokeWidth="1.5"
                   />
+                  {/* 右上の札は守備の上手さ（守備力のランク。円の色と同じ） */}
                   <text
                     x={x + 21}
                     y={y - 13}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fill={grade.color}
+                    fill={skill.color}
                     fontSize="13"
                     fontWeight="700"
                   >
-                    {grade.label}
+                    {skill.label}
                   </text>
                   {!fixed && (
                     <>
@@ -352,8 +358,8 @@ export default function FieldDiagram({
           : selected !== null
             ? '入れ替える守備位置を押してください（図でも表でも）'
             : onPick
-              ? '守備位置を押すと選べます。数字は今の位置の守備適性、丸の枠の色も適性です。半透明の大きな円は守備範囲（広いほど大きい）です。'
-              : '数字は今の位置の守備適性、丸の枠の色も適性です。半透明の大きな円は守備範囲（広いほど大きい）です。'}
+              ? '守備位置を押すと選べます。数字と丸の枠の色は今の位置の守備適性（習熟度）です。半透明の円は、大きさが守備範囲（走力。広いほど大きい）、色が守備の上手さ（守備力のランク）です。'
+              : '数字と丸の枠の色は今の位置の守備適性（習熟度）です。半透明の円は、大きさが守備範囲（走力。広いほど大きい）、色が守備の上手さ（守備力のランク）です。'}
       </p>
     </aside>
   );
