@@ -1,6 +1,6 @@
 // キャンプ画面（一人用）: 練習を組む表（クールの練習の選択・方針・派遣）。入口は `src/components/CampScreen.jsx`。
 import { getTeamStaffBonus } from '../../corporate/staffData.js';
-import { DIRECTIONS, PHASES, describeMood, playerWish } from '../../season/trainingPolicy.js';
+import { DIRECTIONS, PHASES, describeMood, playerWish, policyForMenu } from '../../season/trainingPolicy.js';
 import { TRAINING_MENUS, DISPATCH_DESTINATIONS, getAvailableDispatchKeys, FORM_PITCH_AFFINITY, getPitchTypeName, SUB_TRAINING_MENUS, checkDispatchEligibility } from '../../season/yearProgressionSystem.js';
 import { POSITION_GROUP_COLORS, POSITION_NAMES, FORM_SHORT } from '../../utils/constants.js';
 import { naturalGrowthOf, naturalGrowthColor, naturalGrowthTitle, naturalGrowthText } from '../../utils/naturalGrowth.js';
@@ -258,7 +258,8 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                         </td>
                         <td className="py-1 px-1 text-center text-xs whitespace-nowrap">
                           {(() => {
-                            const e = policyFor(player);
+                            const pe = policyFor(player);
+                            const e = policyForMenu(player, assignments[player.id], pe.direction, pe.phase);
                             const mood = describeMood(player, e.direction, e.phase);
                             const w = playerWish(player);
                             const c = mood.tone === 'good' ? 'text-green-400' : mood.tone === 'bad' ? 'text-orange-400' : 'text-gray-300';

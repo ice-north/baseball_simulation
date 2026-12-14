@@ -82,6 +82,13 @@ class StaffTest {
         assertEquals("契約更改", delegationSettles(alone.copy(phase = alone.phase!!.copy(kind = "contract")), mapOf("release" to "delegate", "lineup" to "advice")))
         assertEquals("トライアウト", delegationSettles(alone.copy(phase = alone.phase!!.copy(kind = "tryout")), mapOf("tryout" to "delegate")))
         assertNull(delegationSettles(alone.copy(phase = alone.phase!!.copy(kind = "offseason")), mapOf("camp" to "delegate")))
+        // ストーブリーグ: 契約更改の段で退団を任せると、ほかの人が決めていなくてもその場で済む（聞く）。
+        // トライアウトの段は、最後の1人が任せても締め切りまで閉じない（聞かない）
+        val stoveContract = view.copy(phase = view.phase!!.copy(kind = "contract", stove = true))
+        assertEquals("契約更改", delegationSettles(stoveContract, mapOf("release" to "delegate")))
+        assertNull(delegationSettles(stoveContract, mapOf("tryout" to "delegate")))
+        assertNull(delegationSettles(stoveContract.copy(phase = stoveContract.phase!!.copy(delegated = true)), mapOf("release" to "delegate")))
+        assertNull(delegationSettles(alone.copy(phase = alone.phase!!.copy(kind = "tryout", stove = true)), mapOf("tryout" to "delegate")))
         // 1人リーグ（自分だけ）なら、手続き中に任せるといつも聞く
         assertEquals("キャンプ", delegationSettles(view.copy(members = view.members.filter { it.teamName == view.teamName }), camp))
     }

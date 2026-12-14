@@ -25,7 +25,7 @@ import { emblemArt, faceArt, conditionArt, CONDITION_FACE_COLORS } from '../../s
 import { stadiumArt, stadiumScene, crowdLevel, fieldArt } from '../../src/online/look/sceneArt.js';
 import { liveScenes, playPhrase, basesText, highlightIndexes, hasLivePlays, orderPosition } from '../../src/online/look/playByPlay.js';
 import { todayGameCard } from '../../src/online/look/todayGame.js';
-import { callOf, replayReasonOf } from '../../src/online/look/playCall.js';
+import { callOf } from '../../src/online/look/playCall.js';
 import { lineScoreUpTo } from '../../src/online/look/liveBoard.js';
 import { reporterOf, reporterChat, eventScene } from '../../src/online/look/story.js';
 
@@ -220,7 +220,6 @@ assert.ok(!faceArt({ seed: 'c1', look: NEUTRAL_LOOK, age: 60, level: 3 }).items.
   );
   const walkOff = liveScenes({ ...game, plays: { ...zeros, '9b': [[0, '本', 1, 0, 0, 8, 5, 120, 28]] } }).at(-1);
   assert.match(callOf(walkOff), /サヨナラ！$/);
-  assert.equal(replayReasonOf(walkOff, null), 'サヨナラホームラン');
   // 毎晩チェック 2026-12-10: 二塁打の実況は当たりに合わせる（短い当たりに「フェンスまで」と出さない）
   const doubleCall = (row) => callOf(liveScenes({ ...game, plays: { '1t': [row] } })[0]);
   const lowRight = doubleCall([0, '二', 0, 0, 2, 9, 40, 41, 0]);

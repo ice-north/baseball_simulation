@@ -196,7 +196,7 @@ internal fun StaffReportCard(r: StaffReport, onOpenTactics: () -> Unit, onOpenDe
 
 /**
  * 年齢構成と3年後の見込み（自球団）。選手の「チーム」と、手続きのトライアウト・契約更改
- * （`ProceduresScreen.kt`。`compact` で主力の一覧を省く。Web 版 LeaguePanels.jsx と同じ置き場所）
+ * （`ProceduresScreen.kt`。`compact` で主力の一覧を省く。Web 版 PhasePanel.jsx と同じ置き場所）
  */
 @Composable
 fun AgeOutlookCard(outlook: AgeOutlook?, compact: Boolean = false) {

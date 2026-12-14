@@ -3,6 +3,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 // ⚠ **保存された世界の形を変えたら上げること**。上げないと、古い形のリーグが
 //    `assertLeagueVersion` を素通りして読み込まれ、どこか遠くで落ちる。
 //    上げれば「ゲームのバージョンが対応していません」で止まるので原因が分かる。
+//    31 = 重い球の印と打者の型を、開いている手続きの受験者（phase.candidates）と、そこから入団した選手にも付けた（版25〜27の付け漏れ）、
 //    30 = ストーブリーグ（契約更改とトライアウトを1つの手続きに。`phase.stove`・`contracts`・`contractDrafts`・`added`、`season._stoveDone`）、
 //    29 = 任せ方の分野に「トレード」・監督がまとめたトレードの記録に staff、
 //    28 = 選手ごとの打球方向（記録の spray・sprayAllowed と、年の記録の数え始めた日 sprayFrom）、
@@ -33,7 +34,7 @@ import { SEASON_TURNS } from './pyramidLeague.js';
 //    1 = 固定4球団・2人・1日7枠）。
 // ⚠ 上げてもリーグは**作り直せない**（`create` は既存リーグがあると拒む）。
 //    `docs/online/PRODUCTION_SETUP.md` の作り直し手順で制御行を空にすること。
-export const ONLINE_SCHEMA = 30;
+export const ONLINE_SCHEMA = 31;
 /**
  * 試合の計算方法の版（`online-N`）。
  * ⚠ 前は**上げると「リーグを作り直してください」で止まる**作りだったので、計算をこの1か月で何度も
@@ -254,6 +255,27 @@ export const ownReleaseOf = (candidate, teamName, year) =>
   !!candidate && candidate.previousTeam === teamName && candidate.releasedYear === year;
 /** ストーブリーグの契約更改の段の手続きの id（画面の下書き・提出の宛先） */
 export const stoveContractId = (phase) => `${phase.id}:contract`;
+/**
+ * その球団がいま出す手続きの id（ビューの `phase.id`・提出の宛先・標準案の宛先）。
+ * ストーブリーグで契約更改を確定する前は `…:contract`、それ以外は手続きの id のまま
+ */
+export const stepPhaseIdOf = (phase, teamName) =>
+  phase?.stove && stoveStepKind(phase, teamName) === 'contract' ? stoveContractId(phase) : phase.id;
+/**
+ * その人の、いまの段の保存済みの提出（ビューの `phase.submission` と、`submit` 命令の `baseSubmission` の照合の両方がこれを使う）。
+ * ストーブリーグの契約更改の段は下書き（`contractDrafts`）を `{ plan, ready: false }` の形で返す（確定はその場で済むので
+ * 提出としては残らない）。それ以外は `submissions`。
+ * ⚠ ビューと命令で別々に書くと食い違う（監査26: ビューは契約更改の段でいつも null を返し、命令は `submissions` とだけ
+ *    比べていたので、下書きを保存した後は画面に下書きが出ず、確定・保存し直しが 409 になっていた）
+ */
+export function stepSubmissionOf(phase, userId, teamName) {
+  if (!phase) return null;
+  if (phase.stove && stoveStepKind(phase, teamName) === 'contract') {
+    const plan = phase.contractDrafts?.[userId];
+    return plan ? { plan, ready: false } : null;
+  }
+  return phase.submissions?.[userId] || null;
+}
 
 export const PHASE_LABELS = {
   pack_select: '初期メンバー選択',
@@ -300,7 +322,7 @@ export const SEASON_STEPS = [
     key: 'tryout',
     label: 'トライアウト',
     when: '土 0:00〜24:00（契約更改の後）',
-    todo: '空いた枠に獲りたい選手の希望リストを出します。締め切りまで何度でも直せます。ほかの球団が解雇した選手は随時加わります。決めなければ標準案で進みます。',
+    todo: '空いた枠に獲りたい選手の希望リストを出します。締め切りまで何度でも直せます。ほかの球団が解雇した選手の一部が随時加わります。決めなければ標準案で進みます。',
   },
   {
     key: 'year_end',
@@ -805,6 +827,9 @@ export const MIN_PHASE_HOURS = {
 /**
  * 担当の曜日を過ぎてから開いた手続きに与える猶予（時間）。
  *
+ * ⚠ 下の説明は前の形（契約更改・トライアウト・年度更新を別々に開いていた頃）のもの。いま（2026-12-12 から）は
+ *    契約更改とトライアウトが1つの手続き（`stove`。kind は tryout）で、年度更新は開いたその場で済む。
+ *    土曜を過ぎてから開いたストーブリーグは `tryout` の12時間で締まる
  * ⚠ **ストーブリーグの3つは同じ土曜に並んでいる**。契約更改が日曜0時の
  *    締め切りまでかかると、続くトライアウトは日曜に開く。そのまま
  *    「次の日曜0時」を締め切りにすると**丸1週間待つ**ことになり、
@@ -822,7 +847,9 @@ export const LATE_PHASE_GRACE_HOURS = {
 /**
  * 手続きが閉じる時刻＝**担当曜日の0時から何時間後か**（JST）。
  *
- * ⚠ **土曜の3つで土曜（32ターン）を分け合うこと**。以前はどれも「翌日0時」を
+ * ⚠ いま（2026-12-12 から）は、土曜はストーブリーグ（契約更改とトライアウトを1つに。kind は tryout）が 0:00〜24:00 を
+ *    まるごと使う。年度更新は開いたその場で済む（待たない）。下の「3つで分け合う」は前の形の経緯
+ * ⚠ （前の形）**土曜の3つで土曜（32ターン）を分け合うこと**。以前はどれも「翌日0時」を
  *    締め切りにしていたので、契約更改が締め切りまでかかると続くトライアウトは
  *    日曜に開き、キャンプの32ターンを食っていた。実測で
  *    **ストーブリーグ52ターン・キャンプ8ターン**になっていた（本来 32 / 32）。
@@ -835,9 +862,10 @@ export const PHASE_WINDOW_HOURS = {
   // 土曜（ストーブリーグ）= 32ターン
   // ⚠ 2026-12-12 から契約更改とトライアウトは1つの手続き（`stove`）で土 0:00〜24:00。
   //    契約更改の12は、前からある保存（契約更改が開いたまま）のためだけに残す
-  contract: 12, //  0:00〜12:00（16ターン）
+  contract: 12, //  0:00〜12:00（16ターン。前からある保存だけ）
   tryout: 24, // 0:00〜24:00（ストーブリーグ。前は 12:00〜21:00）
-  offseason: 24, // 21:00〜24:00（4ターン）
+  // 年度更新は開いたその場で済む（待たない）。古い保存で開いたままのリーグのためだけに残す（土曜の終わりまで。前は 21:00〜24:00）
+  offseason: 24,
   // 日曜（キャンプ）= 32ターン
   camp: 24,
   // 開幕前の初期メンバー選択は1日まるごと使う

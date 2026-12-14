@@ -79,6 +79,18 @@ on:
       - 'src/utils/careerHistory.js'
       - 'src/game/autoSimulation.js'
       - 'src/online/trades.js'
+      # 注にファイル名だけで書いてある写し元（app-paths-check が拾えるようになった。監査26）
+      - 'src/online/GameHistory.jsx'
+      - 'src/online/LeaguePanels.jsx'
+      - 'src/online/phaseTexts.js'
+      - 'src/online/panels/PhasePanel.jsx'
+      - 'src/online/OnlineApp.jsx'
+      - 'src/online/StrategyStats.jsx'
+      - 'src/online/PlayerYears.jsx'
+      - 'src/online/TryoutResult.jsx'
+      - 'src/online/TryoutPlanner.jsx'
+      - 'src/online/CampPlanner.jsx'
+      - 'src/game/batterZone.js'
   pull_request:
     paths:
       - 'mobile/**'
@@ -147,6 +159,18 @@ on:
       - 'src/utils/careerHistory.js'
       - 'src/game/autoSimulation.js'
       - 'src/online/trades.js'
+      # 注にファイル名だけで書いてある写し元（app-paths-check が拾えるようになった。監査26）
+      - 'src/online/GameHistory.jsx'
+      - 'src/online/LeaguePanels.jsx'
+      - 'src/online/phaseTexts.js'
+      - 'src/online/panels/PhasePanel.jsx'
+      - 'src/online/OnlineApp.jsx'
+      - 'src/online/StrategyStats.jsx'
+      - 'src/online/PlayerYears.jsx'
+      - 'src/online/TryoutResult.jsx'
+      - 'src/online/TryoutPlanner.jsx'
+      - 'src/online/CampPlanner.jsx'
+      - 'src/game/batterZone.js'
   workflow_dispatch:
 
 concurrency:

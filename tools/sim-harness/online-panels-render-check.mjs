@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { delegationSettles, staffModesDoneText } from '../../src/online/notices.js';
+import { delegationSettles, staffModesDoneText, PACK_AFTER_STOVE_TEXT, PACK_AFTER_CAMP_TEXT } from '../../src/online/notices.js';
 import { PYRAMID_LEAGUES } from '../../src/online/pyramidLeague.js';
 import { FORM_PITCH_SYNERGY } from '../../src/utils/constants.js';
 import { FORM_PITCH_AFFINITY } from '../../src/season/campTraining.js';
@@ -27,6 +27,7 @@ import {
   Standings,
   Results,
   formatDeadline,
+  PendingPackPanel,
 } from '../../src/online/LeaguePanels.jsx';
 import { formatTurn, turnLabel, turnOfDate } from '../../src/online/shared.js';
 import { nextAdvanceText } from '../../src/online/api.js';
@@ -62,6 +63,7 @@ export {
   nextAdvanceText,
   setTeamLabels,
   PackSelect,
+  PendingPackPanel,
   CompletedCamp,
   CampPlanner,
   subTargetChoices,
@@ -99,6 +101,7 @@ try {
     formatDeadline,
     setTeamLabels,
     PackSelect,
+    PendingPackPanel,
     CompletedCamp,
     YearSummary,
     ProDraftResult,
@@ -913,6 +916,35 @@ try {
       '19〜32歳のセットなのに説明の年齢の幅が違う',
     );
 
+    // --- ストーブリーグが開いている間に途中参加した人（監査26） ---------------
+    // ⚠ セットが名簿に入るのはストーブリーグの後なので、その年の契約更改・トライアウトは CPU が済ませる
+    //    （`online-pack-check` が中身を見る）。画面は「契約更改・トライアウト・キャンプはあなたが決めます」と
+    //    言わずに、間に合わないと1行で書く（ビューの `pendingPack.afterStove`）。PC・スマホ、選ぶ前・選んだ後とも
+    {
+      const base = { ...packView, phase: { kind: 'contract', stove: true, deadline: '2026-11-07T15:00:00.000Z' } };
+      const props = { busy: false, run: () => {}, command: () => {} };
+      const PROMISE = '契約更改・トライアウト・キャンプはあなたが決めます';
+      for (const mobile of [false, true])
+        for (const chosen of [null, 'pack-1']) {
+          const where = `${mobile ? 'スマホ' : 'PC'}・${chosen ? '選んだ後' : '選ぶ前'}`;
+          const pendingPack = { chosen, packs: [pack], joinsAt: '2026-11-07T15:00:00.000Z', seasonEnd: false, joinsInCamp: true };
+          const late = render(h(PendingPackPanel, { ...props, mobile, view: { ...base, pendingPack: { ...pendingPack, afterStove: true } } }));
+          assert.ok(late.includes(PACK_AFTER_STOVE_TEXT), `${where}: ストーブリーグに間に合わない知らせが出ない`);
+          assert.ok(!late.includes(PROMISE), `${where}: 間に合わないのに「${PROMISE}」と出る`);
+          assert.match(late, /引き継いだ選手でCPUが戦/, `${where}: それまで CPU が戦うことが書かれていない`);
+          const usual = render(h(PendingPackPanel, { ...props, mobile, view: { ...base, phase: null, pendingPack } }));
+          assert.ok(usual.includes(PROMISE), `${where}: ふだんの「${PROMISE}」が消えた`);
+          assert.ok(!usual.includes('間に合いません'), `${where}: 間に合うのに「間に合いません」と出る`);
+          // キャンプが開いている間に参加した人も同じ（セットが入るのはキャンプの終わり。`pendingPack.afterCamp`）
+          const camp = render(
+            h(PendingPackPanel, { ...props, mobile, view: { ...base, phase: { kind: 'camp', deadline: base.phase.deadline }, pendingPack: { ...pendingPack, afterCamp: true } } }),
+          );
+          assert.ok(camp.includes(PACK_AFTER_CAMP_TEXT), `${where}: キャンプに間に合わない知らせが出ない`);
+          assert.ok(!camp.includes(PROMISE), `${where}: キャンプに間に合わないのに「${PROMISE}」と出る`);
+          assert.match(camp, /引き継いだ選手でCPUが戦/, `${where}: キャンプの間も CPU が戦うことが書かれていない`);
+        }
+    }
+
     // ⚠ **親が渡し忘れていないこと**を、呼び出し元の字面で見る。
     //    部品だけ描いても親の渡し忘れは写らない。渡し忘れると欄が黙って
     //    消えるだけで、画面は操作できたまま名前が付けられない
@@ -920,7 +952,7 @@ try {
     //    `PhasePanel` 自体は下書きの保存や通信を抱えていて素で描けないので、
     //    ここは字面で押さえる。
     const panels = await readFile(
-      join(here, '..', '..', 'src', 'online', 'LeaguePanels.jsx'),
+      join(here, '..', '..', 'src', 'online', 'panels', 'PhasePanel.jsx'),
       'utf8',
     );
     const call = panels.slice(
@@ -1108,6 +1140,20 @@ try {
     assert.equal(delegationSettles(view('tryout', [['A', { ready: true, delegated: true }]], { delegated: true }), { tryout: 'delegate' }), null);
     assert.equal(delegationSettles(view('offseason', [['A', {}]]), { tryout: 'delegate' }), null);
     assert.equal(delegationSettles({ teamName: 'A', members: [] }, { tryout: 'delegate' }), null, '手続きが無いときに確認を出す');
+    // ストーブリーグ（監査26）: 契約更改の段で退団を任せると、ほかの人が決めていなくてもその場で済む（聞く）。
+    // トライアウトの段は、最後の1人が任せても締め切りまで閉じない（聞かない）
+    assert.equal(
+      delegationSettles(view('contract', [['A', {}], ['B', {}]], { stove: true }), { release: 'delegate' }),
+      '契約更改',
+      'ストーブリーグの契約更改の段で退団を任せるのに、確認を出さない',
+    );
+    assert.equal(delegationSettles(view('contract', [['A', {}]], { stove: true }), { tryout: 'delegate' }), null);
+    assert.equal(delegationSettles(view('contract', [['A', {}]], { stove: true, delegated: true }), { release: 'delegate' }), null);
+    assert.equal(
+      delegationSettles(view('tryout', [['A', {}], ...others], { stove: true }), { tryout: 'delegate' }),
+      null,
+      'ストーブリーグのトライアウトの段は締め切りまで閉じないのに「決まります」と聞く',
+    );
     // 知らせ: 手続きが終わったときだけ言い分ける
     const before = view('tryout', [['A', {}]]);
     assert.equal(
@@ -1237,6 +1283,6 @@ try {
 }
 
 console.log(
-  '■ 画面の描画: OK（予告先発のローテ外の指名・確定のターン数・疲れの印 / 練習試合の申し込みの決まり・結果の回ごとの得点と勝敗投手・載っている列だけ / 昇降格のお知らせで落ちない / 表示名で出す / 順位表を部ごとに分ける / 順位表に中継の色が付く / 直近の本塁打に自軍の印が付く / 締め切りを日本時間で出す / 進行をターンで出す / セットの下に名前を決める欄が出る / 方針・采配は2項目だけ / どの命令にも済んだときの文がある / トライアウトの注意の文を句点で区切る / 内訳と注意は獲得後の名簿の人数 / 最後の1人が任せる前の確認 / ホームのリーグの話題に件数の上限がある / 新球種の対象におすすめの印が付く / 初期セットの名簿に代表的な能力が並ぶ / 低い能力どうしも色で見分けられる）',
+  '■ 画面の描画: OK（予告先発のローテ外の指名・確定のターン数・疲れの印 / 練習試合の申し込みの決まり・結果の回ごとの得点と勝敗投手・載っている列だけ / 昇降格のお知らせで落ちない / 表示名で出す / 順位表を部ごとに分ける / 順位表に中継の色が付く / 直近の本塁打に自軍の印が付く / 締め切りを日本時間で出す / 進行をターンで出す / セットの下に名前を決める欄が出る / ストーブリーグの途中の参加は間に合わないと書く / 方針・采配は2項目だけ / どの命令にも済んだときの文がある / トライアウトの注意の文を句点で区切る / 内訳と注意は獲得後の名簿の人数 / 最後の1人が任せる前の確認 / ホームのリーグの話題に件数の上限がある / 新球種の対象におすすめの印が付く / 初期セットの名簿に代表的な能力が並ぶ / 低い能力どうしも色で見分けられる）',
 );
 console.log('■ キャンプ結果: OK（ホームに伸びた人数と上位3人・開くと1人1行の表）');

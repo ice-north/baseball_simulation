@@ -12,14 +12,13 @@ import { humanTeamNames } from '../game/teamControl.js';
 
 import { applyUniversityYear } from './universityPool.js';
 import { highSchoolPool } from '../state/schoolPools.js';
-import { generateCatcherLead, RANK_DESC, blankSeasonStats, blankCareerStats } from '../utils/constants.js';
-import { generatePositionFitness } from './playerFactory.js';
+import { RANK_DESC, blankSeasonStats, blankCareerStats } from '../utils/constants.js';
+import { generatePositionFitness, createCandidatePlayer } from './playerFactory.js';
+import { generateHighSchoolPlayer } from './schoolPool/highSchoolPlayers.js';
 import { syncPositionToFitness } from '../utils/physics.js';
-import { generateHandedness, generateBats } from '../utils/handedness.js';
 import { releasedPlayersPool, TEAMS_DATA } from '../teams-data.js';
 import { addToReleasedPool, replaceReleasedPool, removeFromReleasedPoolByIds } from '../state/pools.js';
 import { addToRoster, replaceRoster } from '../state/roster.js';
-import { generateRandomPlayerName } from '../data/playerNames.js';
 import { homeBlockOf, blockOfCorporate, HOME_WINDOW } from '../data/regions.js';
 import { calcPlayerOverall } from './dispatchSystem.js';
 import { reservePlayerIds } from '../state/playerIds.js';
@@ -545,7 +544,7 @@ function generateUniversityFreshmen(count, rank, teamName, teamData, currentYear
     const remaining = count - newPlayers.length;
     const nextId = reservePlayerIds(10001);
     for (let i = 0; i < remaining; i++) {
-      const player = generateFreshmanPlayer(nextId(), rank, false);
+      const player = generateFreshmanPlayer(nextId());
       player.universityTeamId = teamData.universityTeamId;
       player.universityTeamName = teamName;
       player.universityYear = 1;
@@ -559,79 +558,20 @@ function generateUniversityFreshmen(count, rank, teamName, teamData, currentYear
   return newPlayers;
 }
 
-// 新入生1人を生成
-function generateFreshmanPlayer(id, teamRank, isRecommended) {
-  const name = generateRandomPlayerName();
-
-  const isPitcher = Math.random() < 0.35;
-  const position = isPitcher ? 'pitcher' : ['catcher', 'first', 'second', 'third', 'short', 'left', 'center', 'right'][Math.floor(Math.random() * 8)];
-
-  // 左右比率は src/utils/handedness.js に一元化（右打56% / 左打41% / 両打3%）
-  const { throws, bats } = generateHandedness();
-
-  // 推薦入学は能力が高い、一般入部は低め
-  const rankBase = { S: 40, A: 35, B: 30, C: 25, D: 20 };
-  const base = (rankBase[teamRank] || 25) + (isRecommended ? 10 : 0);
-  const variance = () => Math.floor(Math.random() * 15) - 5;
-
-  const meet = Math.max(5, base + variance());
-  const power = Math.max(5, base + variance());
-  const eye = Math.max(5, base - 5 + variance());
-  const speed = Math.max(5, base + variance());
-  const arm = Math.max(5, base + variance());
-  const defense = Math.max(5, base + variance());
-  const steal = Math.max(5, base - 10 + variance());
-
-  const velBase = { S: 138, A: 135, B: 131, C: 127, D: 123 };
-  const velocity = (velBase[teamRank] || 128) + (isRecommended ? 3 : 0) + Math.floor(Math.random() * 6) - 2;
-  const control = Math.max(10, base + variance());
-  const stamina = 60 + Math.floor(Math.random() * 40);
-
-  const forms = ['overhand', 'three_quarter', 'sidearm', 'underhand'];
-  const formWeights = [50, 30, 15, 5];
-  let formRoll = Math.random() * 100, formIdx = 0;
-  for (let i = 0; i < formWeights.length; i++) {
-    formRoll -= formWeights[i];
-    if (formRoll <= 0) { formIdx = i; break; }
-  }
-
-  const pitchTypes = ['slider', 'curve', 'fork', 'changeup', 'sinker', 'cutter', 'shoot'];
-  const arsenal = [{ id: 1, type: pitchTypes[Math.floor(Math.random() * pitchTypes.length)], level: 15 + Math.floor(Math.random() * 25) }];
-  if (Math.random() < 0.4) {
-    let second = pitchTypes[Math.floor(Math.random() * pitchTypes.length)];
-    if (second !== arsenal[0].type) arsenal.push({ id: 2, type: second, level: 10 + Math.floor(Math.random() * 20) });
-  }
-
-  const positionFitness = generatePositionFitness(position);
-
-  const norm = () => Math.max(1, Math.min(100, Math.round(50 + (Math.sqrt(-2 * Math.log(Math.random() || 0.001)) * Math.cos(2 * Math.PI * Math.random())) * 18)));
-  const growthPotential = 0.7 + Math.random() * 0.6;
-
-  return {
-    id,
-    name,
-    age: 19,
-    position,
-    battingOrder: 0,
-    isStarter: false,
-    isTwoWay: false,
-    batting: { meet, power, eye, bats, steal, bunt: Math.max(5, Math.round(meet * 0.4 + speed * 0.3 + Math.random() * 15)) },
-    physical: { speed, arm, throws, bodyStamina: 40 + Math.floor(Math.random() * 20), recovery: 40 + Math.floor(Math.random() * 20), muscle: 30 + Math.floor(Math.random() * 20), dexterity: 30 + Math.floor(Math.random() * 20) },
-    fielding: { defense },
-    catching: { lead: position === 'catcher' ? generateCatcherLead(19) : 10 },
-    pitching: { velocity, control, stamina, form: forms[formIdx], arsenal },
-    traits: [],
-    positionFitness,
-    personality: { discipline: norm(), mental: norm() },
-    growthPotential,
-    growthModifier: 0,
-    fame: 0,
-    experience: 0,
-    fatigue: 0,
-    seasonStats: blankSeasonStats(),
-    careerStats: blankCareerStats(),
-    careerHistory: [{ type: 'highschool', label: '高校卒' }],
-  };
+// 新入生1人を生成（高校生プールが尽きたときだけ）。
+// ⚠ **選手はふだんの作り方（`generateHighSchoolPlayer`）で作る**。前はここに別の作り方を持っていて、
+//    直球の無い持ち球・存在しないフォーム名（`three_quarter`・`underhand`）・回転なしの投手が生まれ、
+//    打者の型（`assignBatterType`）と重い球（`markHeavyBall`）も付かなかった（監査26）。
+//    大学の格は能力に映さない（プールから取るときの帯は、尽きたプールでは引けない）
+export function generateFreshmanPlayer(id) {
+  const player = generateHighSchoolPlayer(id);
+  player.age = 19;
+  player.isStarter = false;
+  player.battingOrder = 0;
+  syncPositionToFitness(player);
+  player.seasonStats = blankSeasonStats();
+  player.careerStats = blankCareerStats();
+  return player;
 }
 
 // ============================================================
@@ -1008,85 +948,30 @@ export function replenishIndependentLeagueRosters(allTeams, currentYear) {
   const nextId = reservePlayerIds((currentYear + 1) * 10000 + 8000);
   for (const teamInfo of shuffled) {
     while (teamInfo.needed > 0) {
-      const newPlayer = generateIndependentNewcomer(nextId(), currentYear + 1);
-      newPlayer.careerHistory = [{ type: 'independent', label: `${teamInfo.teamName}入団`, year: currentYear + 1 }];
+      const newPlayer = generateIndependentNewcomer(nextId(), teamInfo.team.corporateData?.rank || 'C');
+      // 出身の高校（`createCandidatePlayer` が付けた経歴）は残して、入団を足す
+      newPlayer.careerHistory = [...(newPlayer.careerHistory || []), { type: 'independent', label: `${teamInfo.teamName}入団`, year: currentYear + 1 }];
       addToRoster(teamInfo.team, newPlayer);
       teamInfo.needed--;
     }
   }
 }
 
-function generateIndependentNewcomer(id, year) {
-  const isPitcher = Math.random() < 0.45;
-  const age = 18 + Math.floor(Math.random() * 5);
-  const nameObj = generateRandomPlayerName();
-
-  const baseAbility = () => 20 + Math.floor(Math.random() * 30);
-  const lowAbility = () => 10 + Math.floor(Math.random() * 25);
-
-  if (isPitcher) {
-    // 投手は左投げが多め(30%)、野手は少なめ(15%)。打席は投げ手で条件付けして決める
-    const pitcherThrows = Math.random() < 0.3 ? 'left' : 'right';
-    return {
-      id,
-      name: nameObj.last + nameObj.first,
-      age,
-      position: 'pitcher',
-      throws: pitcherThrows,
-      bats: generateBats(pitcherThrows),
-      pitching: {
-        velocity: 125 + Math.floor(Math.random() * 15),
-        control: baseAbility(),
-        stamina: 50 + Math.floor(Math.random() * 40),
-        breakingBalls: [
-          { type: 'slider', level: 20 + Math.floor(Math.random() * 30) },
-          ...(Math.random() < 0.5 ? [{ type: 'curve', level: 15 + Math.floor(Math.random() * 25) }] : []),
-        ],
-      },
-      batting: { meet: lowAbility(), power: lowAbility(), eye: lowAbility() },
-      physical: { speed: baseAbility(), arm: baseAbility(), stamina: 50 + Math.floor(Math.random() * 30), bodyStamina: 40 + Math.floor(Math.random() * 30), recovery: 40 + Math.floor(Math.random() * 30) },
-      fielding: { defense: lowAbility(), catcher: 0 },
-      positionFitness: generatePositionFitness('pitcher'),
-      experience: 0,
-      growthPotential: 0.7 + Math.random() * 0.6,
-      growthModifier: 0,
-      fame: 0,
-      seasonStats: { batting: {}, pitching: {}, fielding: {} },
-      careerStats: { batting: {}, pitching: {}, fielding: {} },
-      form: Math.random() < 0.85 ? 'overhand' : (Math.random() < 0.5 ? 'sidearm' : 'threeQuarter'),
-      isStarter: false,
-      battingOrder: 0,
-      traits: [],
-    };
-  }
-
-  const fieldPositions = ['catcher', 'first', 'second', 'third', 'short', 'left', 'center', 'right'];
-  const position = fieldPositions[Math.floor(Math.random() * fieldPositions.length)];
-  const fielderThrows = Math.random() < 0.15 ? 'left' : 'right';
-
-  return {
-    id,
-    name: nameObj.last + nameObj.first,
-    age,
-    position,
-    throws: fielderThrows,
-    bats: generateBats(fielderThrows),
-    pitching: { velocity: 110 + Math.floor(Math.random() * 15), control: lowAbility(), stamina: 30 + Math.floor(Math.random() * 20), breakingBalls: [] },
-    batting: { meet: baseAbility(), power: baseAbility(), eye: baseAbility() },
-    physical: { speed: baseAbility(), arm: baseAbility(), stamina: 50 + Math.floor(Math.random() * 30), bodyStamina: 40 + Math.floor(Math.random() * 30), recovery: 40 + Math.floor(Math.random() * 30) },
-    // positionFitness は選手直下に置く。fielding の中に入れると
-    // player.positionFitness?.[player.position] を見る守備計算から参照されず、
-    // 適性が常に既定値(50)扱いになる
-    fielding: { defense: baseAbility(), catcher: position === 'catcher' ? 30 + Math.floor(Math.random() * 30) : 0 },
-    positionFitness: generatePositionFitness(position),
-    experience: 0,
-    growthPotential: 0.7 + Math.random() * 0.6,
-    growthModifier: 0,
-    fame: 0,
-    seasonStats: { batting: {}, pitching: {}, fielding: {} },
-    careerStats: { batting: {}, pitching: {}, fielding: {} },
-    isStarter: false,
-    battingOrder: 0,
-    traits: [],
-  };
+// 独立の新人を1人作る（自由契約のプールで足りないときだけ）。
+// ⚠ **選手はふだんの作り方（`createCandidatePlayer`。トライアウトの補充と同じ）で作る**。前はここに別の作り方を
+//    持っていて、名前が NaN（文字列の名前から `.last + .first` を読んでいた）・持ち球が古い形（`breakingBalls`）・
+//    利き手が選手の直下、で、打者の型（`assignBatterType`）と重い球（`markHeavyBall`）も付かなかった（監査26）。
+//    年齢は前と同じ 18〜22歳、投手は45%、能力はその球団の格（`corporateData.rank`）の段
+const IND_NEWCOMER_AGES = [18, 19, 20, 21, 22].map((age) => ({ age, weight: 1 }));
+const IND_NEWCOMER_FIELD = ['catcher', 'first', 'second', 'third', 'short', 'left', 'center', 'right'];
+export function generateIndependentNewcomer(id, rank = 'C') {
+  const position = Math.random() < 0.45
+    ? 'pitcher'
+    : IND_NEWCOMER_FIELD[Math.floor(Math.random() * IND_NEWCOMER_FIELD.length)];
+  const player = createCandidatePlayer({
+    id, position, rank, withUniversity: false, ageWeights: IND_NEWCOMER_AGES, maxAge: 22,
+  });
+  // トライアウトの候補の印は、球団に入った選手には要らない
+  delete player.isNewcomer;
+  return player;
 }

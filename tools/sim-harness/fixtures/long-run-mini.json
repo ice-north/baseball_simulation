@@ -1,0 +1,274 @@
+{
+ "note": "long-run-report-check の材料。long-run-probe.mjs 2 11（main fa93d796、2026-12-13）の出力から、long-run-report.mjs が読む項目だけ残したもの。probe の項目を変えたら作り直す",
+ "seed": 11,
+ "years": [
+  {
+   "year": 1,
+   "stats": {
+    "avg": 0.217,
+    "obp": 0.309,
+    "slg": 0.267,
+    "hrPerGame": 0.294,
+    "runsPerTeamGame": 2.265,
+    "era": 2.4219999999999997,
+    "k9": 8.4,
+    "bb9": 3.9,
+    "kPct": 0.22,
+    "bbPct": 0.109,
+    "sbPerGame": 0.67,
+    "sbRate": 0.738,
+    "qualifiedBatters": 61,
+    "qualifiedPitchers": 48
+   },
+   "abilities": {
+    "meet": {
+     "avg": 46.1,
+     "p90": 69,
+     "max": 83,
+     "n90": 0
+    },
+    "power": {
+     "avg": 33.3,
+     "p90": 56,
+     "max": 74,
+     "n90": 0
+    },
+    "eye": {
+     "avg": 45.3,
+     "p90": 62,
+     "max": 84,
+     "n90": 0
+    },
+    "speed": {
+     "avg": 52.6,
+     "p90": 74,
+     "max": 91,
+     "n90": 1
+    },
+    "defense": {
+     "avg": 51.1,
+     "p90": 72,
+     "max": 91,
+     "n90": 1
+    },
+    "arm": {
+     "avg": 51.4,
+     "p90": 76,
+     "max": 92,
+     "n90": 2
+    },
+    "velocity": {
+     "avg": 131.3,
+     "p90": 143,
+     "max": 153,
+     "n90": 139
+    },
+    "control": {
+     "avg": 52.5,
+     "p90": 68,
+     "max": 88,
+     "n90": 0
+    },
+    "stamina": {
+     "avg": 100.9,
+     "p90": 132,
+     "max": 147,
+     "n90": 94
+    },
+    "spin": {
+     "avg": 52.1,
+     "p90": 71,
+     "max": 79,
+     "n90": 0
+    },
+    "breaking": {
+     "avg": 43.1,
+     "p90": 61.6,
+     "max": 76,
+     "n90": 0
+    }
+   },
+   "traits": {
+    "typeA": 0.061,
+    "typeB": 0.33,
+    "typeC": 0.335,
+    "typeD": 0.274,
+    "heavyBall": 0
+   },
+   "age": {
+    "avg": 22.8
+   },
+   "leagues": {
+    "A": {
+     "wrSd": 0.074
+    },
+    "B": {
+     "wrSd": 0.096
+    }
+   },
+   "size": {
+    "coreKB": 2257,
+    "coreGz": 225,
+    "worldKB": 42265,
+    "worldGz": 3997,
+    "recordsKB": 2657,
+    "recordsGz": 284,
+    "games-1-0KB": 1208,
+    "games-1-0Gz": 202,
+    "games-1-1KB": 1266,
+    "games-1-1Gz": 218,
+    "games-1-2KB": 1246,
+    "games-1-2Gz": 214,
+    "games-1-3KB": 1207,
+    "games-1-3Gz": 206,
+    "games-1-4KB": 1210,
+    "games-1-4Gz": 204,
+    "games-1-5KB": 1224,
+    "games-1-5Gz": 207,
+    "games-1-6KB": 1232,
+    "games-1-6Gz": 213,
+    "games-1-7KB": 248,
+    "games-1-7Gz": 44,
+    "games-1-900KB": 23,
+    "games-1-900Gz": 5,
+    "viewKB": 306,
+    "viewGz": 45
+   }
+  },
+  {
+   "year": 2,
+   "stats": {
+    "avg": 0.212,
+    "obp": 0.294,
+    "slg": 0.27,
+    "hrPerGame": 0.343,
+    "runsPerTeamGame": 2.431,
+    "era": 2.339,
+    "k9": 8.8,
+    "bb9": 3.6,
+    "kPct": 0.234,
+    "bbPct": 0.097,
+    "sbPerGame": 0.407,
+    "sbRate": 0.686,
+    "qualifiedBatters": 57,
+    "qualifiedPitchers": 54
+   },
+   "abilities": {
+    "meet": {
+     "avg": 46.9,
+     "p90": 69,
+     "max": 79,
+     "n90": 0
+    },
+    "power": {
+     "avg": 35.2,
+     "p90": 56,
+     "max": 75,
+     "n90": 0
+    },
+    "eye": {
+     "avg": 45.9,
+     "p90": 65,
+     "max": 84,
+     "n90": 0
+    },
+    "speed": {
+     "avg": 53,
+     "p90": 73,
+     "max": 91,
+     "n90": 1
+    },
+    "defense": {
+     "avg": 53,
+     "p90": 74,
+     "max": 95,
+     "n90": 2
+    },
+    "arm": {
+     "avg": 52.9,
+     "p90": 76,
+     "max": 92,
+     "n90": 2
+    },
+    "velocity": {
+     "avg": 133,
+     "p90": 145,
+     "max": 153,
+     "n90": 139
+    },
+    "control": {
+     "avg": 55.4,
+     "p90": 69,
+     "max": 89,
+     "n90": 0
+    },
+    "stamina": {
+     "avg": 104.1,
+     "p90": 135,
+     "max": 147,
+     "n90": 105
+    },
+    "spin": {
+     "avg": 51.5,
+     "p90": 70,
+     "max": 79,
+     "n90": 0
+    },
+    "breaking": {
+     "avg": 42,
+     "p90": 59,
+     "max": 76,
+     "n90": 0
+    }
+   },
+   "traits": {
+    "typeA": 0.079,
+    "typeB": 0.316,
+    "typeC": 0.328,
+    "typeD": 0.277,
+    "heavyBall": 0
+   },
+   "age": {
+    "avg": 23
+   },
+   "leagues": {
+    "A": {
+     "wrSd": 0.05
+    },
+    "B": {
+     "wrSd": 0.091
+    }
+   },
+   "size": {
+    "coreKB": 2727,
+    "coreGz": 281,
+    "worldKB": 55136,
+    "worldGz": 5432,
+    "recordsKB": 5264,
+    "recordsGz": 563,
+    "games-2-0KB": 1266,
+    "games-2-0Gz": 214,
+    "games-2-1KB": 1264,
+    "games-2-1Gz": 218,
+    "games-2-2KB": 1238,
+    "games-2-2Gz": 215,
+    "games-2-3KB": 1242,
+    "games-2-3Gz": 213,
+    "games-2-4KB": 1216,
+    "games-2-4Gz": 207,
+    "games-2-5KB": 1239,
+    "games-2-5Gz": 214,
+    "games-2-6KB": 1250,
+    "games-2-6Gz": 217,
+    "games-2-7KB": 238,
+    "games-2-7Gz": 43,
+    "games-2-900KB": 25,
+    "games-2-900Gz": 5,
+    "pastGamesKB": 8860,
+    "pastGamesGz": 1499,
+    "viewKB": 315,
+    "viewGz": 48
+   }
+  }
+ ]
+}

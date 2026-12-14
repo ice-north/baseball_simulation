@@ -2,6 +2,9 @@ import React from 'react';
 import { Entry } from './Entry.jsx';
 
 // マニュアル（ManualScreen）の打球と守備の項目。項目 id との対応は ManualScreen.jsx の SECTIONS
+// ⚠ 打球の種類・コース・高さ・緩急の表の数は `node tools/sim-harness/probe/spray-probe.mjs` で測った値
+//    （8球団×110試合×種4つ・フェアの打球 86133個。2026-12-13。数え方はその頭）。打球の向き（`simulation-logic.js` の
+//    `PULL_BASE`・`LOC_PULL_DEG`・`SPRAY_WIDE`）や打者の型の数を変えたら測り直す
 
 export const BattedBallSection = () => (
   <div className="space-y-4">
@@ -14,10 +17,10 @@ export const BattedBallSection = () => (
             <th className="text-right py-1 px-2">安打率</th><th className="text-right py-1 px-2">実データ</th>
           </tr></thead>
           <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2">ゴロ</td><td className="text-right px-2">42%</td><td className="text-right px-2">.235</td><td className="text-right px-2 text-gray-400">.240</td></tr>
-            <tr><td className="py-0.5 px-2 text-green-400">ライナー</td><td className="text-right px-2">20%</td><td className="text-right px-2 text-green-400">.644</td><td className="text-right px-2 text-gray-400">.660</td></tr>
-            <tr><td className="py-0.5 px-2">フライ（本塁打込）</td><td className="text-right px-2">31%</td><td className="text-right px-2">.229</td><td className="text-right px-2 text-gray-400">.210</td></tr>
-            <tr><td className="py-0.5 px-2">ポップフライ</td><td className="text-right px-2">7%</td><td className="text-right px-2 text-red-400">.019</td><td className="text-right px-2 text-gray-400">.020</td></tr>
+            <tr><td className="py-0.5 px-2">ゴロ</td><td className="text-right px-2">45%</td><td className="text-right px-2">.236</td><td className="text-right px-2 text-gray-400">.240</td></tr>
+            <tr><td className="py-0.5 px-2 text-green-400">ライナー</td><td className="text-right px-2">20%</td><td className="text-right px-2 text-green-400">.685</td><td className="text-right px-2 text-gray-400">.660</td></tr>
+            <tr><td className="py-0.5 px-2">フライ（本塁打込）</td><td className="text-right px-2">27%</td><td className="text-right px-2">.202</td><td className="text-right px-2 text-gray-400">.210</td></tr>
+            <tr><td className="py-0.5 px-2">ポップフライ</td><td className="text-right px-2">8%</td><td className="text-right px-2 text-red-400">.032</td><td className="text-right px-2 text-gray-400">.020</td></tr>
           </tbody>
         </table>
       </div>
@@ -30,9 +33,9 @@ export const BattedBallSection = () => (
             <th className="text-right py-1 px-2">センター</th><th className="text-right py-1 px-2">流し</th>
           </tr></thead>
           <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2 text-orange-300">内角</td><td className="text-right px-2 text-orange-300">53.8%</td><td className="text-right px-2">38.6%</td><td className="text-right px-2">7.6%</td></tr>
-            <tr><td className="py-0.5 px-2">真ん中</td><td className="text-right px-2">36.4%</td><td className="text-right px-2">50.9%</td><td className="text-right px-2">12.7%</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-300">外角</td><td className="text-right px-2">24.3%</td><td className="text-right px-2">51.4%</td><td className="text-right px-2 text-blue-300">24.3%</td></tr>
+            <tr><td className="py-0.5 px-2 text-orange-300">内角</td><td className="text-right px-2 text-orange-300">52.2%</td><td className="text-right px-2">36.9%</td><td className="text-right px-2">11.0%</td></tr>
+            <tr><td className="py-0.5 px-2">真ん中</td><td className="text-right px-2">37.1%</td><td className="text-right px-2">40.6%</td><td className="text-right px-2">22.3%</td></tr>
+            <tr><td className="py-0.5 px-2 text-blue-300">外角</td><td className="text-right px-2">25.3%</td><td className="text-right px-2">41.3%</td><td className="text-right px-2 text-blue-300">33.4%</td></tr>
           </tbody>
         </table>
       </div>
@@ -43,14 +46,14 @@ export const BattedBallSection = () => (
             <th className="text-right py-1 px-2">フライ率</th>
           </tr></thead>
           <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2">高め</td><td className="text-right px-2">35.1%</td><td className="text-right px-2 text-orange-300">40.9%</td></tr>
-            <tr><td className="py-0.5 px-2">真ん中</td><td className="text-right px-2">46.4%</td><td className="text-right px-2">33.6%</td></tr>
-            <tr><td className="py-0.5 px-2">低め</td><td className="text-right px-2 text-green-300">56.8%</td><td className="text-right px-2">25.2%</td></tr>
+            <tr><td className="py-0.5 px-2">高め</td><td className="text-right px-2">32.0%</td><td className="text-right px-2 text-orange-300">46.2%</td></tr>
+            <tr><td className="py-0.5 px-2">真ん中</td><td className="text-right px-2">47.3%</td><td className="text-right px-2">33.7%</td></tr>
+            <tr><td className="py-0.5 px-2">低め</td><td className="text-right px-2 text-green-300">55.4%</td><td className="text-right px-2">23.8%</td></tr>
           </tbody>
         </table>
       </div>
       <p className="text-sm mt-2">
-        速球→遅球の<b>緩急</b>も方向に効く（引っ張り率 45.4% 対 遅球→速球の 30.5%）。
+        速球→遅球の<b>緩急</b>も方向に効く（引っ張り率 44.6% 対 遅球→速球の 32.3%）。
       </p>
     </Entry>
 

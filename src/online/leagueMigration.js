@@ -412,7 +412,8 @@ export const MIGRATIONS = [
       //    - `member.staffModes.trade` … 無ければ既定（意見を聞く。前と同じく CPU からの提案が届くだけ）
       //    - 取引の記録の `staff`（監督がまとめた人の球団）… 前の記録には無い（CPU同士なら cpuOnly のまま）
     },
-  },  {
+  },
+  {
     from: 29,
     to: 30,
     note: 'ストーブリーグ（契約更改とトライアウトを1つの手続きに）の項目を足した',
@@ -423,7 +424,58 @@ export const MIGRATIONS = [
       //    - `season._stoveDone` … 無ければ 11/10 に前と同じトライアウトを開く（`server/engine/days.mjs`）
     },
   },
+  {
+    from: 30,
+    to: 31,
+    note: '重い球の印と打者の型を、開いている手続きの受験者（と、そこから入団した選手）にも付けた（版25〜27の段の付け漏れ）',
+    apply(league) {
+      // ⚠ 監査26: 版25〜27の段は球団・自由契約・母集団・初期セットだけ見ていて、開いているトライアウトの
+      //    受験者（`phase.candidates`。選手そのもので、指名されるとそのまま名簿に入る `resolveTryout`）に
+      //    付けていなかった。その受験者から入団した選手は、名簿に入った後も印と型を持たないまま。
+      //    受験者と、もう一度球団・自由契約の選手に当てる（どちらも持っていれば触らない。何度当てても同じ）
+      //    ⚠ 母集団と初期セットは版26・27の段で済んでいるので、ここでは見ない（見る場所は前と同じ3つ）
+      eachSavedPlayer(
+        league,
+        (p) => {
+          markHeavyBall(p);
+          freezeBatterType(p);
+        },
+        ['candidates', 'teams', 'released'],
+      );
+    },
+  },
 ];
+
+/**
+ * 保存の中で**選手そのもの**が居る場所（`eachSavedPlayer` が回る順）。
+ *   - `teams`      球団の名簿（`game.teams[球団].players`）
+ *   - `released`   自由契約（`game.released`）
+ *   - `pools`      高校・大学の母集団（`game.pools`。`poolPlayersOf`）
+ *   - `packs`      保存済みの初期セット（`packs[].players`）
+ *   - `candidates` 開いている手続きの受験者（`phase.candidates`。指名されるとそのまま名簿に入る）
+ * ⚠ 見せるための写し（芯の自由契約の一覧 `league.freeAgents`。定期進行のたびに世界から作り直す）は入れない
+ * ⚠ 選手が居る場所を足したら、ここと `eachSavedPlayer` に足す（`online-migration-check` が全部回るかを見る）
+ */
+export const SAVED_PLAYER_PLACES = ['teams', 'released', 'pools', 'packs', 'candidates'];
+
+/**
+ * 保存の中の選手を1人ずつ `fn(選手, 場所)` に渡す。**選手に項目を足す段はこれを使う**。
+ * ⚠ 版25〜27の段は場所を手で並べていて、母集団と初期セット（監査25）・受験者（監査26）を2回漏らした。
+ *    それらの段は出した後なのでそのまま残す（版26・31が漏れを埋めている）。新しい段は `places` を
+ *    省いて全部を回る（絞るのは、ほかの段で済んだ場所を外す理由があるときだけ）
+ * @param places 回る場所（既定は全部。順は `SAVED_PLAYER_PLACES` の順で、渡した順ではない）
+ */
+export function eachSavedPlayer(league, fn, places = SAVED_PLAYER_PLACES) {
+  const at = new Set(places);
+  if (at.has('teams'))
+    for (const team of Object.values(league.game?.teams || {}))
+      for (const p of team?.players || []) fn(p, 'teams');
+  if (at.has('released')) for (const p of league.game?.released || []) fn(p, 'released');
+  if (at.has('pools')) for (const p of poolPlayersOf(league.game?.pools)) fn(p, 'pools');
+  if (at.has('packs'))
+    for (const pack of league.packs || []) for (const p of pack?.players || []) fn(p, 'packs');
+  if (at.has('candidates')) for (const p of league.phase?.candidates || []) fn(p, 'candidates');
+}
 
 /** 高校・大学の母集団（`serializeUniversityPool` の形）の選手。形が違えば空 */
 function poolPlayersOf(pools) {

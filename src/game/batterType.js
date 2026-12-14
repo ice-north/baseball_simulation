@@ -28,7 +28,7 @@ export const BATTER_TYPE_LABEL = { A: 'A型 直球対応', B: 'B型 コース狙
 export const BATTER_TYPE_NOTE = {
   A: '直球に重点を置きつつ変化球にも対応する。打率が高く三振が少ないが、早打ちで四球と長打が少ない。高めの直球に強く、低めに落ちる変化球に泳ぐ',
   B: '内角か外角か、得意な方に絞って待つ。四球が多い代わりに見逃し三振が多い。低めのボール球は追わないが、低めいっぱいに手が出ない',
-  C: '引っ張りか流しか、打つ方向が決まっている（その人の癖）。長打が多い代わりに三振が多く打率が低い。低めをすくって長打にし、高めの速い直球に振り遅れる',
+  C: '引っ張りか流しか、打つ方向が決まっている（その人の癖）。長打が多い代わりに三振が多く打率が低い。低めをすくって長打にし、高めの速い直球は打ち上げる',
   D: '球種にヤマを張る。当たれば長打、外せば凡退と当たり外れが大きい。高めに浮いた変化球（抜け球）を逃さない',
 }
 
@@ -43,17 +43,20 @@ export function getBatterType(player) {
   return isType(own) ? own : batterTypeByAbility(player);
 }
 
-/** 名前と id から決まるくじ（0〜1）。`Math.random` は引かない */
-function batterTypeDraw(player) {
-  const key = `batterType:${player?.id ?? ''}:${player?.name ?? ''}`;
+/** 選手の id と名前から決まる数（FNV-1a）。型のくじと C型の癖が使う。⚠ 式を変えると、いまいる選手の癖が入れ替わる */
+function playerHash(tag, player) {
+  const key = `${tag}:${player?.id ?? ''}:${player?.name ?? ''}`;
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 100000) / 100000;
+  return h >>> 0;
 }
+
+/** 名前と id から決まるくじ（0〜1）。`Math.random` は引かない */
+const batterTypeDraw = (player) => (playerHash('batterType', player) % 100000) / 100000;
 
 /**
  * 生まれた選手に型を付ける（持っていれば触らない）。くじは `BATTER_TYPE_SHARE` の割合。
- * 選手を作るところ（`playerFactory.js`・`universityPool.js`）で呼ぶ
+ * 選手を作るところ（`playerFactory.js`・`schoolPool/highSchoolPlayers.js`）で呼ぶ
  */
 export function assignBatterType(player) {
   if (!player?.batting || isType(player.batting.batterType)) return false;
@@ -128,7 +131,7 @@ const B_ATTACK = 1.12;  // 張った側を振る確率の倍率
  *   swingMult スイング確率の倍率（B型が張っていない側を見送る）
  */
 /**
- * B型・C型が「どちら側を待つか」を打席の頭で決める。
+ * B型が「どちら側を待つか」を打席の頭で決める（C型はその人の癖 `cSideOf` で決まっていて、ここは通らない。2026-12-08 から）。
  *
  * 【得意な側で待つだけでは弱い】
  * 捕手は弱点を突いてくるので、得意な側で待ち続けると**構造的に常に逆を向く**。
@@ -206,7 +209,7 @@ export function resolveAiBatterGuess({
 //   A 直球対応 … 打率が高く三振が少ない／早打ちで四球が少なく、長打も少ない。高めの直球に強く、低めに落ちる変化球に泳ぐ
 //   B コース狙い … 四球が多い／見逃し三振が多い。低めのボール球を追わないが、低めいっぱいの球に手が出ない
 //   C 方向決め … 長打が多い／三振が多く打率が低い。引っ張りか流しかはその人の癖（`cSideOf`）。
-//                低めをすくって長打にするが、高めの速い直球に振り遅れる
+//                低めをすくって長打にするが、高めの速い直球は打ち上げる（角度 +8°。読みや当たりは変えない）
 //   D ヤマ張り … 読みが当たると長打、外すと凡退（当たり外れが大きい）。高めに浮いた変化球（抜け球）を逃さない
 //
 // ⚠ どれも**乱数を引かない**（振る確率・読みの点・当たりの強さ・打球の角度を動かすだけ）。
@@ -253,12 +256,33 @@ export const TYPE_TRAITS = {
 
 const traitsOf = (type) => TYPE_TRAITS[type] || {};
 
-/** C型の打ち分けの癖（+1 引っ張り / −1 流し）。名前と id から決まる（引っ張り7割） */
+const isSide = (v) => v === 1 || v === -1;
+/** 名前と id から決まる癖（引っ張り7割） */
+const cSideByHash = (player) => (playerHash('cSide', player) % 100 < 70 ? 1 : -1);
+
+/**
+ * C型の打ち分けの癖（+1 引っ張り / −1 流し）。選手が覚えていればそれ（`batting.cSide`）、無ければ名前と id から決まる。
+ * ⚠ 前は毎回 id と名前から求めるだけだったので、試合をした後に id を振り直すと癖が引き直されて、引っ張り型が
+ *    流し型に変わることがあった（監査26）。**id を振り直す所は、その前に `pinCSide` で覚えさせる**
+ *    （いまは一人用のトレード `TradeScreen.jsx`）。覚えていない選手は今までどおり id と名前から決まる
+ *    （足すだけの項目。保存の版は上げない。オンラインのビューは `batting` をそのまま載せるので、画面も同じ値を読む）。
+ * ⚠ 生まれたとき（`assignBatterType`）に覚えさせないこと。世界を作るとき、企業・独立の選手は生まれた後に id を
+ *    付け直すので、生まれたときの id で覚えるとC型の約17%（種 20261123 で 4743人のうち 822人）の癖が今と入れ替わり、
+ *    固定の種の結果（`check:replay`）がオンラインで変わる。覚えさせるのは「試合をした後の振り直し」の前だけ
+ */
 export function cSideOf(player) {
-  const key = `cSide:${player?.id ?? ''}:${player?.name ?? ''}`;
-  let h = 2166136261;
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 100) < 70 ? 1 : -1;
+  const own = player?.batting?.cSide;
+  return isSide(own) ? own : cSideByHash(player);
+}
+
+/**
+ * いまの癖を選手に覚えさせる（`batting.cSide`。持っていれば触らない）。**id や名前を変える前に呼ぶ**。
+ * @returns 覚えさせたら true
+ */
+export function pinCSide(player) {
+  if (!player?.batting || isSide(player.batting.cSide)) return false;
+  player.batting.cSide = cSideByHash(player);
+  return true;
 }
 
 /**

@@ -16,6 +16,7 @@ export function forgetLookSetting() {
 
 /**
  * `on` 入（オンライン）／切（一人用）、`ownTeam` 自球団の内部名（顔の帽子に使う）、
+ * `joinedYear` 途中から球団を引き継いだ年（リーグを作ったときからの人は null）、
  * `baselineOf(team)` その球団の部の平均（成績の S〜F の札の物差し。`statGrade.js`）
  */
 export const LookContext = createContext({ on: false, ownTeam: null, baselineOf: () => null });

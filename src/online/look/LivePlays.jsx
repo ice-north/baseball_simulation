@@ -11,7 +11,7 @@
 //    結果の文と点は、動きが終わってから出す（先に出すと、見る前に結果が分かってしまう）。
 // ⚠ 2段目（#17）: 実況の一言・勝負所の帯。中身は `playCall.js`。
 //    どちらも「動きで見る」のときだけ（打席速報の文はアプリの写し元なので変えない）。
-//    ⚠ スローのリプレイ（本塁打・勝ち越し・好守のあと）は先方 Issue #24 で外した（`replayReasonOf` は残してあるが呼ばない）。
+//    ⚠ スローのリプレイ（本塁打・勝ち越し・好守のあと）は先方 Issue #24 で外した（残してあった一式も 2026-12-13 の監査26で消した。戻すなら履歴から）。
 // ⚠ 先方 Issue #24: 見出しの上にその日のスコアボード（いまの打席までの点）。回の数字を押すと、その回の打席だけを送る。
 // ⚠ 3段目（#17）: 状況の数字（得点圏打率・この投手との対戦。中身は `situational.js`、試合の前の分はサーバーが
 //    `situational` として添える）、本塁打の「今季N号」、試合終了のまとめ（勝敗投手・セーブ・決勝打・本塁打）。
@@ -19,12 +19,13 @@
 // ============================================================
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayField, TeamMark, PlayerFace } from './Art.jsx';
-import { liveScenes, highlightIndexes, orderPosition, basesText } from './playByPlay.js';
+import { liveScenes, orderPosition, basesText } from './playByPlay.js';
 import PlayMotion from './PlayMotion.jsx';
-import { basesBeforeOf, foulMotionOf, CONTACT } from './playMotion.js';
+import { basesBeforeOf, CONTACT } from './playMotion.js';
+import { leadOf } from './motionShow.js';
 import { callOf, clutchOf, homerNumberOf, milestoneHomer, finalSummaryOf } from './playCall.js';
 import { situationalAt, rispText, vsText } from './situational.js';
-import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, changeTeamOf, tacticIndexes } from './liveBoard.js';
+import { liveBoard, inningsText, batterLine, seasonEraText, seasonBatText, orderText, lineScoreUpTo, battedText, pitcherCardDue, pitcherTodayText, cardInTheWay, inningBreakOf, ownChange, highlightScenes } from './liveBoard.js';
 import { RELIEF_LENGTH, hasRelief } from './motionRelief.js';
 import { otherScoresAt } from './otherGames.js';
 import { teamLook } from './teamLook.js';
@@ -182,21 +183,25 @@ function MotionCard({ side, hideAt, speed, line, testid, children }) {
  * 打席の結果が出たら閉じる。打球が枠の側へ飛ぶときは打った時に消す（プレイを隠さない）。
  * 球団の色の細い線は `teamLook` の表から（色を新しく書かない）
  */
-// change: その打席の頭の交代（代打・継投）。mine: その交代が見ている人の球団の采配か
-function MotionCards({ game, scene, state, showPitcher, before, speed, change = null, mine = false }) {
+// changes: その打席の頭の交代（継投・代打。重なれば両方）。ownTeam: 見ている人の球団（その球団の采配に印）
+function MotionCards({ game, scene, state, showPitcher, speed, changes = [], ownTeam = null }) {
   // 継投の場面（あれば頭に流す）の後から数える
-  const lead = hasRelief(change) ? RELIEF_LENGTH : 0;
+  const lead = hasRelief(changes[0]) ? RELIEF_LENGTH : 0;
   // 打つ時（切れるファウルがあれば、その後の決着の打球）
-  const contact = lead + (foulMotionOf(scene, before)?.duration || 0) + CONTACT;
+  const contact = leadOf(scene, changes[0]) + CONTACT;
   const until = (side) => (cardInTheWay(scene, side) ? Math.min(lead + CARD_SECONDS, contact) : lead + CARD_SECONDS);
   // 采配の印（先方 Issue #30 の C）。自球団の采配なら「あなたの采配」
-  const tactic = (kind) =>
-    change?.kind === kind ? (
+  const tactic = (kind) => {
+    const change = changes.find((c) => c.kind === kind);
+    if (!change) return null;
+    const mine = ownChange(game, scene, change, ownTeam);
+    return (
       <span className="online-motion-tactic" data-testid="motion-tactic" data-mine={mine || undefined}>
         {kind === 'pinch' ? '代打' : '継投'}
         {mine ? '（あなたの采配）' : ''}
       </span>
-    ) : null;
+    );
+  };
   const offenseTeam = scene.offense === 'home' ? game.home : game.away;
   const defenseTeam = scene.offense === 'home' ? game.away : game.home;
   const lineOf = (team) => teamLook(team)?.c1 || '#94a3b8';
@@ -422,17 +427,19 @@ function FinalSummary({ game, summary }) {
   );
 }
 
+/** 端末の「動きを減らす」設定か（`PlayMotion.jsx` が1枚だけ描いてすぐ終える条件と同じ） */
+const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 /** 三振の後、S を3つ灯したままにする間 */
 const STRIKE_FLASH_MS = 900;
 
-// ownTeam: 見ている人の球団（その球団の采配に印を付け、「見どころだけ」に采配の場面を足す。先方 Issue #30 の C）
+// ownTeam: 見ている人の球団（その球団の采配に印を付け、「動きで見る」の「見どころだけ」に采配の場面を足す。先方 Issue #30 の C）
 export default function LivePlays({ game, motion = false, ownTeam = null }) {
   const scenes = useMemo(() => liveScenes(game, teamShort), [game]);
   const board = useMemo(() => liveBoard(scenes), [scenes]);
-  const highlights = useMemo(
-    () => [...new Set([...highlightIndexes(scenes), ...tacticIndexes(game, scenes, board, ownTeam)])].sort((a, b) => a - b),
-    [game, scenes, board, ownTeam],
-  );
+  // ⚠ 采配の場面を足すのは「動きで見る」だけ。打席速報（動かない図）は結果だけを出していて交代のテロップ・枠が
+  //    出ないので、足すと、ただの凡打がわけも分からず見どころに並ぶ（監査26）
+  const highlights = useMemo(() => highlightScenes(game, scenes, board, { ownTeam, motion }), [game, scenes, board, ownTeam, motion]);
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(false);
   const [only, setOnly] = useState(false);
@@ -498,8 +505,6 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
     setRested(-1);
   }
   const scene = scenes[now];
-  // いまの打席の頭の交代が、見ている人の球団の采配か
-  const mineChange = !!ownTeam && changeTeamOf(game, scene, board[now]?.change) === ownTeam;
   const beforeNow = scene ? basesBeforeOf(scenes, now) : 0;
   // 三振の結果が出たら、S を3つ目まで灯してから消す（動きで見るのときだけ）
   const [strikeFlash, setStrikeFlash] = useState(-1);
@@ -512,6 +517,9 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
   if (!scene) return <p className="online-muted">この試合の打席の記録はありません。</p>;
   // 動きで見る: 動きが終わるまでは、打席の前の点・アウト・塁を出す
   const revealed = !motion || finished === now;
+  // 「動きを減らす」設定の「動きで見る」: 絵は結果の1枚だけですぐ終わるので、打席の前だけ出す枠（投手・打者の成績・
+  // 交代のテロップ）を見る間が無い。打席速報と同じ情報欄と交代のテロップを、結果と一緒に出しておく（監査26）
+  const still = motion && reducedMotion();
   const before = beforeNow;
   // 勝負所の帯（打席の前だけ。動きで見るときだけ）
   const clutch = motion && !revealed ? clutchOf(scene, before) : null;
@@ -537,7 +545,7 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
   const factsText = facts ? [rispText(facts.risp), vsText(scene.pitcher?.name, facts.vs)].filter(Boolean) : [];
   // 記録達成（本塁打の今季の号数）
   const homerNo = revealed ? homerNumberOf(scenes, now) : null;
-  // 試合終了のまとめ（最後の打席の結果が出て、動きで見るならリプレイまで終わってから）
+  // 試合終了のまとめ（最後の打席の結果が出て、動きで見るなら動きが終わってから）
   const final = revealed && now === scenes.length - 1 && (!motion || rested === now) ? finalSummaryOf(game, scenes, teamShort) : null;
   // その半回の、いまの打席までの流れ（新しい順に4つ）
   const flow = scenes
@@ -573,7 +581,11 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
           )}
         </span>
       </header>
-      {!revealed && <ChangeAlert change={board[now].change} mine={mineChange} />}
+      {/* 投手交代と代打が同じ打席に重なったら両方出す（監査26） */}
+      {(!revealed || still) &&
+        board[now].changes.map((change) => (
+          <ChangeAlert key={change.kind} change={change} mine={ownChange(game, scene, change, ownTeam)} />
+        ))}
       {clutch && (
         <div className="online-live-clutch" role="status" data-testid="live-clutch">
           <b>{clutch.head}</b>
@@ -581,7 +593,7 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
         </div>
       )}
       {/* 動きで見るときは、投手・打者の成績は球場の上の枠に出す（上の帯はスコアボードだけ。先方 Issue #28） */}
-      {!motion && <Board scene={scene} state={state} upcoming={!revealed} />}
+      {(!motion || still) && <Board scene={scene} state={state} upcoming={!revealed} />}
       {motion ? (
         <div className="online-motion">
           <PlayMotion
@@ -605,10 +617,9 @@ export default function LivePlays({ game, motion = false, ownTeam = null }) {
               scene={scene}
               state={board[now].before}
               showPitcher={pitcherCardDue(scenes, board, now)}
-              before={before}
               speed={speed}
-              change={board[now].change}
-              mine={mineChange}
+              changes={board[now].changes}
+              ownTeam={ownTeam}
             />
           )}
           {!revealed && <InningBreak key={`brk:${now}:${replay}`} game={game} scenes={scenes} board={board} now={now} speed={speed} />}

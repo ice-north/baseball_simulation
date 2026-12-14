@@ -25,7 +25,10 @@ import { LeagueService } from '../../server/leagueService.mjs';
 import {
   resolvePhaseNow,
   advanceLeagueDay,
+  loadLeagueWorld,
+  openPhase,
 } from '../../server/leagueEngine.mjs';
+import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { createTradeJudge } from '../../server/tradeJudge.mjs';
 import { teamThoughts, thoughtsText } from '../../src/online/tradeThoughts.js';
 import { tradeMerits, roleText } from '../../src/online/tradeMerit.js';
@@ -964,9 +967,47 @@ try {
     assert.equal(await banner.count(), 0, '返事をしたのに練習試合の帯が残っている');
     await phone.close();
   }
+  // --- ストーブリーグの間はトレードできない: 先に知らせて、提案のボタンを止める（監査26） -------
+  // ⚠ 以前は提案を最後まで組めて、送ったときに初めてサーバーが断った（「ストーブリーグの間はトレードできません」）
+  {
+    await store.transaction((bundle) => {
+      const l = bundle.league;
+      loadLeagueWorld(l);
+      openPhase(l, 'tryout', clock(), { stove: true });
+      l.game = captureWorld();
+      l.revision++;
+      return { value: null };
+    });
+    const stove = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+    await routeToService(stove, { service, userId: 'a', sessionId: sa });
+    await stove.route(`${base}/online`, (route) =>
+      route.fulfill({ contentType: 'text/html', body: html }),
+    );
+    const s = await stove.newPage();
+    s.on('pageerror', (e) => errors.push(e.message));
+    await s.goto(`${base}/online`);
+    await s.locator('.online-page-nav').getByRole('button', { name: '補強', exact: true }).click();
+    await s
+      .getByRole('status')
+      .filter({ hasText: 'の間はトレードできません' })
+      .first()
+      .waitFor();
+    const composer = s.locator('.online-trade-composer');
+    await composer.locator('tbody[data-side="give"] tr[data-player]').first().waitFor();
+    await composer.locator('tbody[data-side="get"] tr[data-player]').first().waitFor();
+    await composer.locator('tbody[data-side="give"] tr[data-player]').first().click();
+    await composer.locator('tbody[data-side="get"] tr[data-player]').first().click();
+    const deal = composer.locator('.online-trade-deal');
+    assert.ok(
+      await deal.getByRole('button', { name: 'この内容で提案する' }).isDisabled(),
+      'ストーブリーグの間なのに提案のボタンが押せる',
+    );
+    await deal.getByText('の間はトレードできません', { exact: false }).waitFor();
+    await stove.close();
+  }
   assert.deepEqual(errors, []);
   console.log(
-    'online-trade-ui-check PASS（届いた提案を同じ列で比べる・交換後の構成 / 相手にCPU球団も出る・1部と2部に分けたマーク付きのカード / 相手へのメリット / 1枚の表で選ぶ・交換案 / 成り立たない交換は提案できない / 提案と逆提案の向き / 送る前の確認（選手・取り消せない・片側が空の注意） / CPU球団の答えを文で出す（断った・受けた） / CPUの見込みメーター / 相手の考えていること（弱い持ち場・出しやすい・出し渋る） / 補強から探す・余りを出す / 選手の詳細からトレード / スマホWebのホームで返事が必要な提案を知らせる / スマホWebで受ける・断る（どちらも確認つき） / スマホWebで練習試合の申し込みに返事する）',
+    'online-trade-ui-check PASS（ストーブリーグの間は知らせて提案を止める / 届いた提案を同じ列で比べる・交換後の構成 / 相手にCPU球団も出る・1部と2部に分けたマーク付きのカード / 相手へのメリット / 1枚の表で選ぶ・交換案 / 成り立たない交換は提案できない / 提案と逆提案の向き / 送る前の確認（選手・取り消せない・片側が空の注意） / CPU球団の答えを文で出す（断った・受けた） / CPUの見込みメーター / 相手の考えていること（弱い持ち場・出しやすい・出し渋る） / 補強から探す・余りを出す / 選手の詳細からトレード / スマホWebのホームで返事が必要な提案を知らせる / スマホWebで受ける・断る（どちらも確認つき） / スマホWebで練習試合の申し込みに返事する）',
   );
 } catch (error) {
   await failureShots(browser, 'online-trade-ui');

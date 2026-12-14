@@ -95,6 +95,18 @@ export const VIEW_CONTRACT = {
     { path: 'viewGeneration', when: 'elsewhere', why: '次の view に添える since（本番の保存先だけ。開発の FileStore には無い）' },
     { path: 'leaders[].rows[].id', live: true, why: 'タイトル争いの行から選手を開く（PlayerLookup.kt）' },
     { path: 'lineup', live: true, why: '編成の保存は丸ごと送り返す' },
+    // ストーブリーグ（契約更改とトライアウトを1つの手続きに。ProceduresScreen.kt）
+    { path: 'phase.stove', when: 'offseason', why: 'ストーブリーグか（契約更改を確定してからトライアウトのリスト。手続きの id は確定する前だけ `…:contract`）' },
+    { path: 'phase.oneShot', when: 'offseason', why: '確定すると取り消せない段か（契約更改の段だけ true）' },
+    { path: 'phase.candidates[].addedAt', when: 'elsewhere', why: 'ストーブリーグの途中で加わった受験者の札（ほかの球団が解雇したときだけ。TryoutPanel.kt）' },
+    { path: 'pendingPack.afterStove', when: 'elsewhere', why: 'ストーブリーグが開いている間に途中参加した人か（その年の契約更改・トライアウトに間に合わない知らせ。Notices.kt の packLateText。その間に参加した人にだけ）' },
+    { path: 'pendingPack.afterCamp', when: 'elsewhere', why: 'キャンプが開いている間に途中参加した人か（その年のキャンプに間に合わない知らせ。Notices.kt の packLateText。その間に参加した人にだけ）' },
+    { path: 'pendingPack.seasonEnd', when: 'elsewhere', why: '途中参加の人の名簿が今季の後に入るか（Notices.kt の PackWaiting。途中参加の人にだけ）' },
+    // 順位の推移・自由契約の選手
+    { path: 'standingsTrend', live: true, why: '順位表の下の順位の推移（StandingsTrend.kt の trendSeriesOf）' },
+    // ⚠ 中の `yearsFree`・`ownRelease` は、自由契約の選手が居る年にだけ読める（1年目は一覧が空）ので、一覧までを見る
+    { path: 'freeAgents.players', when: 'running', why: '自由契約の選手の申し込みの一覧（公式戦の間だけ。TryoutPanel.kt）' },
+    { path: 'freeAgents.weekUsed', when: 'running', why: '自由契約の選手を今週もう獲ったか（Tryout.kt の freeAgentBlock）' },
   ],
   team: [
     { path: 'formerCareers', when: 'offseason', why: '引退・退団した選手の通算' },
@@ -104,7 +116,10 @@ export const VIEW_CONTRACT = {
     { path: 'chronicle.face.tenure', when: 'offseason', why: '球団の顔（在籍の長い選手）' },
     { path: 'staff.policy.headline', when: 'staff', why: '他球団のチームの方針（TeamAnalysisScreen.kt の TeamPolicyCard）' },
   ],
-  player: [{ path: 'years', live: true, why: '自球団の選手の年ごとの推移' }],
+  player: [
+    { path: 'years', live: true, why: '自球団の選手の年ごとの推移' },
+    { path: 'periods[].slots', when: 'running', why: '打順・守備位置ごとの試合数（PlayerSheet.kt の SlotSection。試合に出た選手にだけ）' },
+  ],
   transactions: [
     { path: 'years', live: true, why: '取引の年の選択' },
     { path: 'items', live: true, why: '移籍・取引の一覧（LeagueHistoryScreen.kt の TransactionsPane）' },

@@ -68,13 +68,13 @@ import {
   loadLeagueWorld,
 } from './shared.mjs';
 import { resolvePackSelect, resolveTryout } from './tryout.mjs';
-import { applyContract, confirmStoveContract } from './stove.mjs';
+import { applyContract, confirmStoveContract, settleStoveContracts } from './stove.mjs';
 
 /**
  * トライアウトの CPU 球団の狙い（見込み。`phase.cpuLists`）を作る。開いた時と、ストーブリーグで受験者が
  * 加わった時（`confirmStoveContract`）
  */
-function refreshCpuLists(league) {
+export function refreshCpuLists(league) {
   const phase = league.phase;
   const human = new Set((league.members || []).map((m) => m.teamName));
   phase.cpuLists = Object.fromEntries(
@@ -517,6 +517,10 @@ export function resolveSettledPhase(league, now) {
   // ⚠ **ストーブリーグは締め切りまで閉じない**（全員が出し終えても）。リストは締め切りまで何度でも
   //    直せ、最後に契約更改を確定した人の解雇選手が加わってから、ほかの人が見直せるように
   if (league.phase.stove && !(league.phase.deadline && league.phase.deadline <= now)) return false;
+  // ⚠ **締め切りを過ぎたストーブリーグは、確定していない球団の契約更改を先に済ませる**（`settleStoveContracts`）。
+  //    定期処理（`autoResolvePhase`）より先に、誰かの提出・任せ方の変更・CPU に戻す操作でここへ来ることがある。
+  //    済ませないと、確定していない人の案が契約更改の段のまま（`rankedIds` が無い）で `resolveTryout` が落ちた（監査26）
+  if (league.phase.stove) settleStoveContracts(league, now);
   seeded(league, `phase:${league.phase.id}`, () => resolvePhase(league, now));
   return true;
 }
@@ -603,20 +607,8 @@ export function autoResolvePhase(league, now) {
     resolved.push(phase.kind);
     // ⚠ ストーブリーグ: 契約更改を確定していない人は、下書きがあればそれで、無ければ標準案で先に確定する
     //    （解雇された選手が受験者に加わってから、全員のトライアウトを決める）
-    if (phase.stove)
-      for (const member of league.members) {
-        if (stoveStepKind(phase, member.teamName) !== 'contract') continue;
-        const draft = phase.contractDrafts?.[member.userId];
-        let plan = null;
-        if (draft) {
-          try {
-            plan = validatePhasePlan(league, member.teamName, draft);
-          } catch {
-            plan = null;
-          }
-        }
-        confirmStoveContract(league, member, plan, now);
-      }
+    //    （`settleStoveContracts`。開いた後に CPU に戻された球団も）
+    settleStoveContracts(league, now);
     if (phase.stove) league.game = captureWorld();
     for (const member of league.members) {
       if (league.phase?.id !== id) break;

@@ -14,15 +14,16 @@
 import assert from 'node:assert/strict';
 import { assignRunners, motionOf, basesBeforeOf, sample, PITCH_RELEASE, PITCH_FORMS, CONTACT, slicedBow, foulOf, foulMotionOf, FOUL_LENGTH, at as fieldAt } from '../../src/online/look/playMotion.js';
 import { liveScenes } from '../../src/online/look/playByPlay.js';
-import { cameraTrack, cameraAt, poisAt, ballInView, replayTrack, replayWindow, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M, figureM } from '../../src/online/look/motionCamera.js';
-import { replayReasonOf, callOf, clutchOf, homerNumberOf, finalSummaryOf, finePlay } from '../../src/online/look/playCall.js';
+import { cameraTrack, cameraAt, poisAt, ballInView, WORLD_W, WORLD_H, VIEW_W, VIEW_H, FIGURE_M, figureM } from '../../src/online/look/motionCamera.js';
+import { callOf, clutchOf, homerNumberOf, finalSummaryOf, finePlay } from '../../src/online/look/playCall.js';
 import { situationalBefore, situationalAt, rispText, vsText } from '../../src/online/look/situational.js';
 import { actorsAt, batterBoxOf, greetersAt, GREETERS, mobAt, mobCenter, MOB, holderAt } from '../../src/online/look/motionPose.js';
-import { makeStage, withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, CONFETTI, closeCallOf, playClock, freezeCamera, FREEZE_HOLD, CLOSE_GAP } from '../../src/online/look/motionPaint.js';
+import { makeStage, CONFETTI, freezeCamera } from '../../src/online/look/motionPaint.js';
+import { withHomerCaption, withWalkOff, withFinePlay, WALK_OFF_HOLD, closeCallOf, playClock, FREEZE_HOLD, CLOSE_GAP } from '../../src/online/look/motionShow.js';
 import { skeleton } from '../../src/online/look/motionFigure.js';
 import { BASES, FIELDER_HOME, inGround, shadowAt, SHADOW } from '../../src/online/look/motionField.js';
 import { sampleOnlineLeague } from './lib/sampleOnlineGames.mjs';
-import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard, changeTeamOf, tacticIndexes } from '../../src/online/look/liveBoard.js';
+import { pitcherCardDue, PITCH_MILESTONE, inningBreakOf, liveBoard, changeTeamOf, tacticIndexes, sureChange, ownChange, highlightScenes } from '../../src/online/look/liveBoard.js';
 import { reliefMotionOf, RELIEF_LENGTH } from '../../src/online/look/motionRelief.js';
 import { highlightIndexes } from '../../src/online/look/playByPlay.js';
 import { otherGamesOf, otherScoresAt, OTHER_GAMES_MAX } from '../../src/online/look/otherGames.js';
@@ -154,9 +155,6 @@ let matched = 0;
 let ballChecks = 0;
 let ballLost = 0;
 let pitchChecks = 0;
-let replays = 0;
-let replayChecks = 0;
-let replayLost = 0;
 let clutches = 0;
 let throwCount = 0;
 let backupCount = 0;
@@ -250,27 +248,6 @@ for (const game of games) {
       if (ball) {
         ballChecks++;
         if (!ballInView(cameraAt(track, t), ball)) ballLost++;
-      }
-    }
-    // リプレイ（要望 #17 の6）: 区間が場面の中・カメラが絵の内・球が窓から出ない
-    const reason = replayReasonOf(scene, m);
-    if (reason) {
-      replays++;
-      const [from, to] = replayWindow(m);
-      assert.ok(from >= 0 && to > from && to <= m.duration + 1e-9, `リプレイの区間: ${where}`);
-      const rt = replayTrack(m);
-      for (const [, x, y, zoom] of rt) {
-        assert.ok([x, y, zoom].every(Number.isFinite) && zoom >= 1 - 1e-9 && zoom <= 2.8 + 1e-9, `リプレイのカメラ: ${where}`);
-        const hw = VIEW_W / 2 / zoom;
-        const hh = VIEW_H / 2 / zoom;
-        assert.ok(x >= hw - 1e-6 && x <= WORLD_W - hw + 1e-6 && y >= hh - 1e-6 && y <= WORLD_H - hh + 1e-6, `リプレイのカメラが絵の外: ${where}`);
-      }
-      const homer = m.events.find((e) => e.kind === 'homer');
-      for (let t = Math.max(from, 1.3); t <= to; t += 0.1) {
-        if (homer && t >= homer.t) break;
-        const ball = sample(m.ball, t);
-        replayChecks++;
-        if (!ballInView(cameraAt(rt, t), ball)) replayLost++;
       }
     }
     // 実況の一言は打席のある場面に必ず出る（走塁だけの行は無し）
@@ -564,9 +541,7 @@ assert.ok(rate >= 0.99, `記録と合う走者の割り当てが少ない（${(r
   console.log(`  状況の数字: 得点圏が記録と同じ ${same} / ${checked}人`);
 }
 
-// リプレイは見どころだけ（多すぎると試合が進まない）、球を見失わない。勝負所の帯は1試合に数回まで
-assert.ok(replays > 0 && replays / games.length <= 6, `リプレイの数 ${replays} / ${games.length}試合`);
-assert.ok(replayLost / Math.max(1, replayChecks) < 0.03, `リプレイで球が窓の外 ${replayLost} / ${replayChecks}`);
+// 勝負所の帯は1試合に数回まで
 assert.ok(clutches > 0 && clutches / games.length <= 8, `勝負所の数 ${clutches} / ${games.length}試合`);
 // ⑥ 投手の枠（Issue #28）: 代わった直後の場面が盗塁死（打者の居ない場面）でも、次の打者で枠を出す。球数の節目でも出す
 {
@@ -795,7 +770,6 @@ for (const game of games) {
     assert.equal(playClock(stage, f.at - 0.01).frozen, null);
     assert.equal(playClock(stage, f.at + FREEZE_HOLD / 2).t, f.at);
     assert.ok(Math.abs(playClock(stage, f.at + FREEZE_HOLD + 0.2).t - (f.at + 0.2)) < 1e-9, `止めた後の時がずれる: ${where}`);
-    assert.equal(playClock(stage, f.at + FREEZE_HOLD / 2, true).frozen, null, `リプレイでも止める: ${where}`);
     const track = cameraTrack(stage.motion);
     for (const k of [0, 0.3, 0.6, 0.9, 1]) {
       const cam = freezeCamera(cameraAt(track, call.t), f.call, k);
@@ -880,6 +854,10 @@ assert.ok(tickers > 0, '他球場の試合のある日が無い');
 //    姿勢が数になる・人が窓の中。采配の場面は「見どころだけ」に入り、自球団の試合では自球団の交代だけ
 let reliefs = 0;
 let tacticScenes = 0;
+let surePinch = 0;
+let guessedPinch = 0;
+let bothChanges = 0;
+let tacticOnly = 0;
 for (const game of games) {
   const list = liveScenes(game);
   const board = liveBoard(list);
@@ -922,20 +900,74 @@ for (const game of games) {
   const own = game.home;
   const mineOnly = tacticIndexes(game, list, board, own);
   const all = tacticIndexes(game, list, board, null);
-  for (const i of mineOnly) assert.equal(changeTeamOf(game, list[i], board[i].change), own, '自球団の試合でほかの球団の采配が入る');
+  for (const i of mineOnly) assert.ok(board[i].changes.some((c) => changeTeamOf(game, list[i], c) === own), '自球団の試合でほかの球団の采配が入る');
   assert.ok(mineOnly.length <= all.length);
-  assert.equal(all.length, board.filter((b) => b?.change).length, 'ほかの試合で采配の場面が欠ける');
+  assert.equal(all.length, board.filter((b) => b.changes.some(sureChange)).length, 'ほかの試合で采配の場面が欠ける');
   for (const i of all) {
-    const c = board[i].change;
     const offense = list[i].offense === 'home' ? game.home : game.away;
-    assert.equal(changeTeamOf(game, list[i], c) === offense, c.kind === 'pinch', `采配の球団の向き: ${c.kind}`);
+    for (const c of board[i].changes) assert.equal(changeTeamOf(game, list[i], c) === offense, c.kind === 'pinch', `采配の球団の向き: ${c.kind}`);
   }
+  // 監査26: 投手交代と代打が同じ打席に重なったら両方持つ（`changes`）。`change` は前と同じ1つ目（投手交代が先）
+  board.forEach((b, i) => {
+    assert.equal(b.change, b.changes[0] || null);
+    assert.ok(b.changes.length <= 2 && new Set(b.changes.map((c) => c.kind)).size === b.changes.length);
+    if (b.changes.length < 2) return;
+    bothChanges += 1;
+    assert.deepEqual(b.changes.map((c) => c.kind), ['pitcher', 'pinch']);
+    // 守る側の継投と攻める側の代打: どちらの球団の試合として見ても「見どころだけ」に入り、印はそれぞれ自分の交代にだけ
+    for (const team of [game.home, game.away]) {
+      assert.ok(tacticIndexes(game, list, board, team).includes(i), '重なった打席が自球団の采配の場面に入らない');
+      assert.equal(b.changes.filter((c) => ownChange(game, list[i], c, team)).length, 1, '重なった打席の「あなたの采配」が1つでない');
+    }
+  });
   tacticScenes += all.length;
   assert.ok(highlightIndexes(list).every((i) => i < list.length));
+  // 監査26: 采配の場面を「見どころだけ」に足すのは「動きで見る」だけ（打席速報は交代のテロップが出ない）
+  assert.deepEqual(highlightScenes(game, list, board, { ownTeam: own }), highlightIndexes(list), '打席速報の見どころに采配の場面が入る');
+  assert.deepEqual(highlightScenes(game, list, board, { ownTeam: own, motion: true }), [...new Set([...highlightIndexes(list), ...mineOnly])].sort((a, b) => a - b));
+  if (mineOnly.some((i) => !highlightIndexes(list).includes(i))) tacticOnly += 1;
+  // 監査26: 代打の印は試合の記録の代打（`ph`）だけ。守備固め・代走で入った人の最初の打席に付けない
+  assert.ok(Number.isInteger(game.ph), '試合の記録に代打の人数（ph）が無い');
+  const flagged = Object.values(game.teams).flat().filter((p) => p.ph !== undefined);
+  assert.ok(flagged.every((p) => p.ph === 1), '代打でない人に ph を書いている');
+  assert.equal(flagged.length, game.ph);
+  board.forEach((b, i) => {
+    const pinch = b.changes.find((c) => c.kind === 'pinch');
+    if (!pinch) return;
+    assert.equal(pinch.sure, true);
+    assert.equal(list[i].batter.pinch, true, '代打の記録の無い人に代打の印');
+    surePinch += 1;
+  });
+  // 代打の記録の無い古い試合: 打順の巡りからの見立て（「代打」とは出す）。「あなたの采配」も付けず、見どころにも足さない
+  const old = { ...game, ph: undefined, teams: Object.fromEntries(Object.entries(game.teams).map(([t, ps]) => [t, ps.map(({ ph: _ph, ...rest }) => rest)])) };
+  const oldList = liveScenes(old);
+  const oldBoard = liveBoard(oldList);
+  const oldTactics = new Set(tacticIndexes(old, oldList, oldBoard, null));
+  oldBoard.forEach((b, i) => {
+    assert.equal(b.change?.kind === 'pitcher', board[i].change?.kind === 'pitcher', '代打の記録の有無で投手交代の見つけ方が変わる');
+    const pinch = b.changes.find((c) => c.kind === 'pinch');
+    if (!pinch) return;
+    guessedPinch += 1;
+    assert.equal(pinch.sure, false);
+    assert.equal(oldTactics.has(i), b.change.kind === 'pitcher', '見立ての代打が見どころに入る');
+    for (const team of [old.home, old.away]) assert.equal(ownChange(old, oldList[i], pinch, team), false, '見立ての代打に「あなたの采配」');
+  });
+  for (const i of all) for (const team of [game.home, game.away]) for (const c of board[i].changes)
+    assert.equal(ownChange(game, list[i], c, team), changeTeamOf(game, list[i], c) === team);
+}
+// 代打の印の数は、選手の今季の記録の「代打の打席」（編成会議の「今季の采配の成績」が数える本物の代打）と同じ
+{
+  const season = sampleLeague.records.seasons[sampleLeague.season.year];
+  const real = Object.values(season.players).reduce((n, p) => n + (p.splits?.batting?.pinch?.pa || 0), 0);
+  assert.ok(real > 0, '見本の試合に代打が無い');
+  assert.equal(surePinch, real, `代打の印 ${surePinch} が記録の代打の打席 ${real} と違う`);
+  assert.ok(bothChanges > 0, '投手交代と代打の重なった打席が見本に無い');
+  assert.ok(tacticOnly > 0, '采配だけで見どころに入る場面が見本に無い');
+  assert.ok(guessedPinch > surePinch, '見立ての代打が本物より多くない（検査の前提が変わった）');
 }
 assert.ok(reliefs > games.length, `継投の場面が少なすぎる（${reliefs}）`);
-assert.ok(tacticScenes > reliefs, '代打の場面が無い');
+assert.ok(tacticScenes > reliefs && surePinch > 0, '代打の場面が無い');
 
 console.log(
-  `online-motion-check PASS（継投の場面 ${reliefs}・采配の場面 ${tacticScenes}・回の変わり目 ${breaks}（三者凡退 ${perfects}）・他球場の帯 ${tickers}試合・きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・リプレイ ${replays}（球が窓の外 ${replayLost} / ${replayChecks}）・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
+  `online-motion-check PASS（継投の場面 ${reliefs}・采配の場面 ${tacticScenes}・回の変わり目 ${breaks}（三者凡退 ${perfects}）・他球場の帯 ${tickers}試合・きわどい判定 ${closeCalls}場面（アウト ${closeOuts}）・好守 ${fines}場面・飛びつき ${dives}・サヨナラ ${walkOffs}場面・本塁打の出迎え ${greeted}場面・投球の場面で9人が窓の中 ${pitchChecks}コマ・勝負所 ${clutches}・${games.length}試合・${scenes}場面・走者の割り当て ${(rate * 100).toFixed(2)}%・球が窓の外 ${ballLost} / ${ballChecks}・送球 ${throwCount}・逸れへの備え ${backupCount}・1打球に動く野手 ${(movers / batted).toFixed(1)}人・総当たり ${swept}場面）`,
 );

@@ -103,7 +103,7 @@ export const inningRuns = (game, inning, half) =>
 //    その試合では図を描かず「記録がありません」と出す（`hasPlateGrid`・`hasBattedBalls`）。
 // ⚠ 打球の点の位置は `placeOf` 1つで決める（試合の図と、のちの選手ごとの図で同じ部品を使い回す）。
 // ⚠ 前は `gameCharts.js` に置いていた。アプリが写すので、android.yml の paths に入っている
-//    このファイルへ寄せた（先方 Issue #29。`gameCharts.js` は前の読み口として残す）
+//    このファイルへ寄せた（先方 Issue #29。前の読み口だけだった `gameCharts.js` は監査26 で消した）
 // ============================================================
 
 const HIT = new Set(['本', '三', '二', '安']);

@@ -253,6 +253,8 @@ data class Phase(
     val planBy: PlanBy? = null,
     /** 自分がこの手続きを指導者に任せているか（任せた手続きは提出しても指導者の案で決まる） */
     val delegated: Boolean = false,
+    /** ストーブリーグ（契約更改とトライアウトを1つにした手続き）か。kind はその人の段（契約更改を確定するまで contract） */
+    val stove: Boolean = false,
 )
 
 @Serializable

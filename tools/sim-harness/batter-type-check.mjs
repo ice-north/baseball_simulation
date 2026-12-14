@@ -2,7 +2,7 @@
 // ⚠ いしだ 2026-12-07「打者タイプは能力によって変わらない。その人の個性とします」「Aが10％、B～Dは30％ずつ」。
 //   node tools/sim-harness/batter-type-check.mjs
 import assert from 'node:assert/strict';
-import { getBatterType, assignBatterType, freezeBatterType, batterTypeByAbility, BATTER_TYPE_SHARE, typeTraitsAt, cSideOf } from '../../src/game/batterType.js';
+import { getBatterType, assignBatterType, freezeBatterType, batterTypeByAbility, BATTER_TYPE_SHARE, typeTraitsAt, cSideOf, pinCSide } from '../../src/game/batterType.js';
 import { createCandidatePlayer } from '../../src/season/playerFactory.js';
 import { MIGRATIONS } from '../../src/online/leagueMigration.js';
 import { ONLINE_SCHEMA } from '../../src/online/shared.js';
@@ -82,7 +82,7 @@ import { migrateSaveData } from '../../src/game/saveMigration.js';
   assert.ok(at('B', { row: 4, inZone: false }).swing < 1, 'B型が低めのボール球を追っている');
   assert.ok(at('B', { row: 3, inZone: true }).swing < 1, 'B型が低めいっぱいに手を出している');
   assert.equal(at('B', { row: 2, inZone: true }).swing, 1);
-  // C型: 長打が多く打率が低い。低めをすくい上げ、高めの直球に振り遅れる
+  // C型: 長打が多く打率が低い。低めをすくい上げ、高めの直球は打ち上げる
   assert.ok(at('C', {}).power > 0 && at('C', {}).meet < 0);
   assert.ok(at('C', { row: 4 }).angle > 0, 'C型が低めをすくい上げない');
   assert.ok(at('C', { row: 0, isBreaking: false }).angle > 0, 'C型が高めの直球を打ち上げない');
@@ -98,4 +98,34 @@ import { migrateSaveData } from '../../src/game/saveMigration.js';
   assert.equal(cSideOf({ id: 5, name: 'x' }), cSideOf({ id: 5, name: 'x' }));
 }
 
-console.log('batter-type-check PASS（長所と短所の向き・C型の打ち分けの癖・生まれる割合 A1割・B〜D3割・同じ選手は同じ型・能力が伸びても変わらない・前からいる選手は能力の型で固定・オンライン版27と一人用2.19.0）');
+// 5. C型の癖は選手が覚える。id を振り直しても変わらない（監査26。前は id と名前から毎回求めていて、振り直すと引き直された）
+{
+  // 生まれたときは覚えさせない（世界を作るときの id の付け直しで、固定の種の結果が変わる。`cSideOf` の注）
+  let rerolled = 0;
+  for (let i = 0; i < 200; i++) {
+    const p = { id: 70000 + i, name: `打者${i}`, batting: { meet: 40, power: 40, eye: 40 } };
+    assignBatterType(p);
+    assert.equal(p.batting.cSide, undefined, '生まれたときに癖を書いた');
+    // id を振り直す前に覚えさせれば、振り直しても変わらない（一人用のトレード）
+    const before = cSideOf(p);
+    assert.equal(pinCSide(p), true);
+    assert.equal(p.batting.cSide, before, '覚えた癖が、名前と id から決まる値と違う');
+    p.id += 500000;
+    assert.equal(cSideOf(p), before, 'id を振り直したら癖が変わった');
+    if (cSideOf({ id: p.id, name: p.name }) !== before) rerolled++;
+  }
+  // 覚えていなければ引き直されていた選手が居る（この検査が意味を持つこと）
+  assert.ok(rerolled > 40, `覚えていなければ癖が変わっていた選手が少なすぎる（${rerolled}人）`);
+  // 前からいる選手（癖を覚えていない）は今までどおり。振り直す前に覚えさせれば残る
+  const old = { id: 9, name: '前からの選手', batting: { meet: 40, power: 60, eye: 40, batterType: 'C' } };
+  const side = cSideOf(old);
+  assert.equal(old.batting.cSide, undefined, '読むだけで癖を書いた');
+  assert.equal(pinCSide(old), true);
+  assert.equal(pinCSide(old), false);
+  old.id = 123456;
+  assert.equal(cSideOf(old), side);
+  // 変な値は読まない
+  assert.equal(cSideOf({ id: 5, name: 'x', batting: { cSide: 0 } }), cSideOf({ id: 5, name: 'x' }));
+}
+
+console.log('batter-type-check PASS（長所と短所の向き・C型の打ち分けの癖（id を振り直しても変わらない）・生まれる割合 A1割・B〜D3割・同じ選手は同じ型・能力が伸びても変わらない・前からいる選手は能力の型で固定・オンライン版27と一人用2.19.0）');

@@ -134,10 +134,14 @@ fun TradeScreen(model: AppViewModel, raw: JsonObject) {
     val waiting = trades.filter { it.at("myTurn").bool() == true }
     val sent = trades.filter { it.at("myTurn").bool() != true }
     val (partners, _) = tradePartners(view, raw)
+    // ⚠ ストーブリーグ（契約更改とトライアウト。phase.stove）の間はトレードできない（サーバーが断る）。
+    //    先に知らせて、提案を始めるボタンを止める（Web の TradeScreen と同じ文。監査26）
+    val stove = view.phase?.stove == true
     // リーグ全体のトレード履歴（Web 版 TradeScreen の「トレード履歴（リーグ全体）」と同じ中身）
     var history by remember { mutableStateOf(false) }
     if (history) TradeHistoryDialog(model, view) { history = false }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (stove) Muted("ストーブリーグ（契約更改とトライアウト）の間はトレードできません。締め切りの後にまた提案できます。")
         OutlinedButton(onClick = { history = true }, modifier = Modifier.fillMaxWidth()) { Text("トレード履歴（リーグ全体）") }
         if (waiting.isNotEmpty()) {
             Caption("返事が必要な提案（${waiting.size}件）")
@@ -149,11 +153,11 @@ fun TradeScreen(model: AppViewModel, raw: JsonObject) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (parked.counterOf != null) "作りかけの逆提案を続ける" else "作りかけの提案を続ける") }
         }
-        if (partners.isNotEmpty()) {
+        if (partners.isNotEmpty() && !stove) {
             ReinforcePanel(model, view, raw) { slot -> model.parkedTradeDraft = null; model.tradeDraft = TradeDraft(step = TradeStep.Search, slot = slot) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { model.parkedTradeDraft = null; model.tradeDraft = TradeDraft() }, enabled = partners.isNotEmpty(), modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = { model.parkedTradeDraft = null; model.tradeDraft = TradeDraft() }, enabled = partners.isNotEmpty() && !stove, modifier = Modifier.weight(1f)) {
                 Text("＋ 球団を選んで考える")
             }
             InfoButton(

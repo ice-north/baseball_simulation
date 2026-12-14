@@ -2,19 +2,20 @@
 //   node tools/sim-harness/long-run-probe.mjs [年数=10] [種=20261028] [出力JSON]
 //   HUMAN_CAMP=push で人の球団がキャンプで集中練習を当て続ける（野手はミートかパワー・投手は制球）
 //   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
-// 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（契約更改が開いた時点）ごとに
+// 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
 // 勝率の散らばり・打撃投手の成績・能力の平均と上位・年齢・名簿・保存の大きさ・不整合を記録する。
 // console.error / console.warn と例外も数える。
 import { quiet } from './lib/quiet.mjs';
 import './lib/bootstrap.mjs';
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { createLeague, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { submitDefaults } from './lib/leagueDays.mjs';
 import { touchPresence } from '../../server/social.mjs';
 import { splitBundle } from '../../server/storage/snapshotParts.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
-import { stepPhaseId, closeStoveIfDone, submitDefaults } from './lib/leagueDays.mjs';
+import { getBatterType } from '../../src/game/batterType.js';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -49,7 +50,7 @@ function scanNumbers(obj, path, found) {
   for (const [k, v] of Object.entries(obj)) scanNumbers(v, `${path}.${k}`, found);
 }
 
-function invariants(label) {
+function invariants(label, { roster = true } = {}) {
   const teams = league.game.teams;
   const seen = new Map();
   for (const name of names()) {
@@ -64,14 +65,14 @@ function invariants(label) {
       ? (league.chronicle?.proDrafted || []).filter((r) => r.year === league.season.year && r.team === name).length
       : 0;
     //    （指名で抜けても15人を切るのは別の不具合として出す）
-    if (ps.length + drafted < 20 || ps.length < 15) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
+    if (roster && (ps.length + drafted < 20 || ps.length < 15)) note('invariant', `${label} 20人未満 ${name} ${ps.length}${drafted ? `（プロ指名 ${drafted}人）` : ''}`);
     const pitchers = ps.filter(isP).length;
-    if (pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
+    if (roster && pitchers < 8) note('invariant', `${label} 投手8人未満 ${name} ${pitchers}`);
     // ⚠ シーズンの終わりは、ただ1人の捕手がプロ指名で抜けた後のことがある（2026-12-12 種88: 1年目に
     //    福山の捕手1人が指名）。年度更新の後に捕手を足す（fillMissingCatchers）ので、そのときは数えない
     const draftedCatcher = label.endsWith('終わり')
       && (league.chronicle?.proDrafted || []).some((r) => r.year === league.season.year && r.team === name && r.position === 'catcher');
-    if (!ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
+    if (roster && !ps.some((p) => p.position === 'catcher') && !draftedCatcher) note('invariant', `${label} 捕手なし ${name}`);
     for (const p of ps) {
       const key = p.onlinePlayerId || p.id;
       if (seen.has(p.id)) note('invariant', `${label} 同じ選手idが2球団 ${p.name} ${seen.get(p.id)}/${name}`);
@@ -139,7 +140,9 @@ function seasonSnapshot() {
   const stats = {
     avg: r3(h / ab), obp: r3((h + bb + hbp) / (ab + bb + hbp + sf)), slg: r3((h + d2 + 2 * d3 + 3 * hr) / ab),
     hrPerGame: r3(hr / totalGames / 2), runsPerTeamGame: r3((er / 0.9) / totalGames / 2), era: r1(er * 9 / inn * 100) / 100,
-    k9: r1(pk * 9 / inn), bb9: r1(pbb * 9 / inn), sbPerGame: r3(sb / totalGames / 2), sbRate: r3(sb / Math.max(1, sb + cs)),
+    k9: r1(pk * 9 / inn), bb9: r1(pbb * 9 / inn),
+    // 打席に対する三振・四球の割合（週1の見張り long-run-report.mjs が読む。打席＝打数＋四球＋死球＋犠飛）
+    kPct: r3(so / Math.max(1, ab + bb + hbp + sf)), bbPct: r3(bb / Math.max(1, ab + bb + hbp + sf)), sbPerGame: r3(sb / totalGames / 2), sbRate: r3(sb / Math.max(1, sb + cs)),
     topAvg: qualBat.sort((a, b) => b.avg - a.avg).slice(0, 3).map((x) => `${x.name}(${x.team.slice(0, 2)},${x.age}) ${x.avg.toFixed(3)}`),
     topHr: qualBat.slice().sort((a, b) => b.hr - a.hr).slice(0, 3).map((x) => `${x.name} ${x.hr}`),
     bestEra: qualPit.sort((a, b) => a.era - b.era).slice(0, 3).map((x) => `${x.name} ${x.era.toFixed(2)}`),
@@ -154,7 +157,14 @@ function seasonSnapshot() {
     speed: ab_(bats, (p) => p.physical?.speed), defense: ab_(bats, (p) => p.fielding?.defense), arm: ab_(bats, (p) => p.physical?.arm),
     velocity: ab_(pits, (p) => p.pitching?.velocity), control: ab_(pits, (p) => p.pitching?.control), stamina: ab_(pits, (p) => p.pitching?.stamina),
     spin: ab_(pits, (p) => p.pitching?.spinRate),
+    // 変化球の出来（直球 straight を除く持ち球の level の平均。投手ごとに平均してから並べる）
+    breaking: ab_(pits, (p) => { const v = (p.pitching?.arsenal || []).filter((b) => b?.type && b.type !== 'straight').map((b) => b.level ?? 50); return v.length ? avg(v) : null; }),
   };
+  // 打者の型（A〜D）の割合と、重い球を持つ投手の割合（生まれつきの個性。年をまたいで偏らないかを見る）
+  const typeCount = { A: 0, B: 0, C: 0, D: 0 };
+  for (const p of bats) typeCount[getBatterType(p)] = (typeCount[getBatterType(p)] || 0) + 1;
+  const traits = { ...Object.fromEntries(Object.entries(typeCount).map(([k, v]) => [`type${k}`, r3(v / Math.max(1, bats.length))])),
+    heavyBall: r3(pits.filter((p) => p.pitching?.heavyBall).length / Math.max(1, pits.length)) };
   // 部ごとの戦力（squadStrength）
   const strength = {};
   for (const [lg, ns] of Object.entries(byLeague)) { const v = ns.map((n) => squadStrength(teams[n]?.players || [])); strength[lg] = { avg: r1(avg(v)), min: r1(Math.min(...v)), max: r1(Math.max(...v)) }; }
@@ -193,7 +203,7 @@ function seasonSnapshot() {
     horizons[h] = (horizons[h] || 0) + 1;
   }
   const winRates = Object.fromEntries(league.season.standings.map((x) => [x.team, r3(x.wins / Math.max(1, x.wins + x.losses))]));
-  return { year: league.season.year, leagues, stats, abilities, growth, horizons, winRates, world, strength, humanStrength, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
+  return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
 }
 
 function teamDiag(n) {
@@ -238,49 +248,57 @@ function abilityMeans() {
   return { meet: m(b, (p) => p.batting?.meet), power: m(b, (p) => p.batting?.power), eye: m(b, (p) => p.batting?.eye),
     control: m(q, (p) => p.pitching?.control), velocity: m(q, (p) => p.pitching?.velocity), young: ps.filter((p) => p.age <= 22).length, age: r1(avg(ps.map((p) => p.age))) };
 }
+// その年の終わりの記録を取る。手続きが開いた時（トライアウトの補充の前）に取る。
+// ⚠ 2026-12-13（#196）から契約更改とトライアウトは1つの手続き（ストーブリーグ、11/9 に開く。`phase.stove`）で、
+//    **開いた時点で CPU 球団（と解雇を任せた人）の契約更改（解雇）が済んでいる**。前の形（契約更改だけの手続き、
+//    kind が contract。解雇は締め切りの時）より、解雇された選手の分だけ名簿が少ない。解雇の前には取れない
+//    （試合の無い日は1回の進行で最大60日まとめて進む＝ドラフトから 11/9 までが1回で過ぎる。`IDLE_DAYS_PER_TICK`）。
+//    なので、ストーブリーグの年の終わりは名簿の人数（20人未満・投手8人未満・捕手なし）を見ない（年度更新の後に見る）
+const snappedYears = new Set();
+function takeSnapshot() {
+  if (snappedYears.has(league.season.year)) return;
+  snappedYears.add(league.season.year);
+  invariants(`y${league.season.year} 終わり`, { roster: !league.phase?.stove });
+  const snap = seasonSnapshot();
+  snap.size = sizes();
+  snap.cohort = cohortSnapshot();
+  snap.history = { champion: null };
+  snap.seconds = Math.round((Date.now() - tYear) / 1000);
+  const worst = Object.values(snap.leagues).map((l) => league.season.standings.filter((x) => league.teams.find((t) => t.name === x.team)?.league === Object.keys(snap.leagues).find((k) => snap.leagues[k] === l)).sort((a, b) => a.wins / (a.wins + a.losses) - b.wins / (b.wins + b.losses))[0]?.team);
+  snap.teams = [...new Set([...humans(), ...worst.filter(Boolean)])].map(teamDiag);
+  out(JSON.stringify(snap.teams));
+  if (process.env.DUMP && league.season.year >= startYear + YEARS - 1) writeFileSync(process.env.DUMP, JSON.stringify(league));
+  tYear = Date.now();
+  years.push(snap);
+  out(`\n=== ${snap.year}年 終わり（${snap.seconds}秒） ===`);
+  out(JSON.stringify({ leagues: snap.leagues, stats: snap.stats }, null, 0));
+  out(JSON.stringify({ growth: snap.growth, horizons: snap.horizons }));
+  out(JSON.stringify({ abilities: snap.abilities, world: snap.world, strength: snap.strength, humanStrength: snap.humanStrength, age: snap.age, roster: snap.roster, players: snap.players }));
+  out(JSON.stringify(snap.size));
+  if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, issues: Object.fromEntries(issues) }, null, 1));
+}
+
 let days = 0, lastPhase = null;
 const t0 = Date.now();
 let tYear = Date.now();
 while (days < 20000) {
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
-    if (phase.kind === 'contract' && lastPhase !== phase.id) {
-      invariants(`y${league.season.year} 終わり`);
-      const snap = seasonSnapshot();
-      snap.size = sizes();
-      snap.cohort = cohortSnapshot();
-      snap.history = { champion: null };
-      snap.seconds = Math.round((Date.now() - tYear) / 1000);
-      const worst = Object.values(snap.leagues).map((l) => league.season.standings.filter((x) => league.teams.find((t) => t.name === x.team)?.league === Object.keys(snap.leagues).find((k) => snap.leagues[k] === l)).sort((a, b) => a.wins / (a.wins + a.losses) - b.wins / (b.wins + b.losses))[0]?.team);
-      snap.teams = [...new Set([...humans(), ...worst.filter(Boolean)])].map(teamDiag);
-      out(JSON.stringify(snap.teams));
-      if (process.env.DUMP && league.season.year >= startYear + YEARS - 1) writeFileSync(process.env.DUMP, JSON.stringify(league));
-      tYear = Date.now();
-      years.push(snap);
-      out(`\n=== ${snap.year}年 終わり（${snap.seconds}秒） ===`);
-      out(JSON.stringify({ leagues: snap.leagues, stats: snap.stats }, null, 0));
-      out(JSON.stringify({ growth: snap.growth, horizons: snap.horizons }));
-      out(JSON.stringify({ abilities: snap.abilities, world: snap.world, strength: snap.strength, humanStrength: snap.humanStrength, age: snap.age, roster: snap.roster, players: snap.players }));
-      out(JSON.stringify(snap.size));
-      if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, issues: Object.fromEntries(issues) }, null, 1));
-    }
+    if ((phase.kind === 'contract' || phase.stove) && lastPhase !== phase.id) takeSnapshot();
     if (lastPhase !== phase.id) phaseLog.push({ year: league.season.year, at: `${phase.kind}:open`, ...abilityMeans() });
     lastPhase = phase.id;
-    for (const m of league.members) {
-      let plan = defaultPhasePlan(league, m.teamName);
-      // HUMAN_CAMP=push: 人の球団が毎年キャンプで集中練習を当て続ける（野手はミートかパワーの高い方、投手は制球）
-      if (phase.kind === 'camp' && process.env.HUMAN_CAMP === 'push')
-        plan = { ...plan, assignments: Object.fromEntries((league.game.teams[m.teamName]?.players || []).map((p) => [p.id,
-          isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) };
-      try { quiet(() => submitPhase(league, m.userId, { phaseId: stepPhaseId(league, m.teamName), plan, ready: true }, now.toISOString())); }
-      catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); }
+    // 全員が標準案で決める（ストーブリーグは契約更改の確定→トライアウトのリストの2段。検査と同じ lib/leagueDays.mjs）
+    // HUMAN_CAMP=push: 人の球団が毎年キャンプで集中練習を当て続ける（野手はミートかパワーの高い方、投手は制球）
+    const extra = phase.kind === 'camp' && process.env.HUMAN_CAMP === 'push'
+      ? Object.fromEntries(league.members.map((m) => [m.userId, { assignments: Object.fromEntries((league.game.teams[m.teamName]?.players || []).map((p) => [p.id,
+        isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) }]))
+      : {};
+    // ⚠ ストーブリーグは1回目で契約更改を確定し、2回目でリストを出して締め切る（lib/leagueDays.mjs の runLeagueDays も2回呼ぶ）
+    for (let round = 0; round < 3 && league.phase?.id === phase.id && league.status === 'waiting'; round++) {
+      try { quiet(() => submitDefaults(league, now.toISOString(), extra)); }
+      catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); break; }
     }
-    // ⚠ ストーブリーグは1回目で契約更改を確定、2回目でトライアウトのリスト（締め切りまで閉じないので、いま締め切る）
-    if (phase.stove) {
-      if (league.phase?.id === phase.id) quiet(() => submitDefaults(league, now.toISOString()));
-      if (league.phase?.id === phase.id) quiet(() => closeStoveIfDone(league, now.toISOString()));
-    }
-    if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); break; }
+    if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); process.exitCode = 1; break; }
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
       const h = league.history.at(-1);
       if (h && offseasons.at(-1)?.year !== h.year) {

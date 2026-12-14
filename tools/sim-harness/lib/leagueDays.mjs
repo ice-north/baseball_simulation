@@ -14,7 +14,7 @@ import {
   advanceLeagueDay,
   resolvePhaseNow,
 } from '../../../server/leagueEngine.mjs';
-import { stoveStepKind, stoveContractId } from '../../../src/online/shared.js';
+import { stoveStepKind, stepPhaseIdOf } from '../../../src/online/shared.js';
 import { touchPresence } from '../../../server/social.mjs';
 import { quiet } from './quiet.mjs';
 
@@ -25,13 +25,18 @@ export const DAY_STEP_MS = 4 * 3600000;
  * 開いている手続きを、参加者の順に標準案で決める。
  * ⚠ 手続きの id は1人ずつ読み直す（前の人の決定で手続きが進むことがある）
  */
-/** その球団がいま出す手続きの id（ストーブリーグで契約更改を確定する前は `…:contract`。`stoveContractId`） */
-export const stepPhaseId = (league, teamName) =>
-  league.phase?.stove && stoveStepKind(league.phase, teamName) === 'contract'
-    ? stoveContractId(league.phase)
-    : league.phase.id;
+/** その球団がいま出す手続きの id（ストーブリーグで契約更改を確定する前は `…:contract`。`stepPhaseIdOf`） */
+export const stepPhaseId = (league, teamName) => stepPhaseIdOf(league.phase, teamName);
 /** その球団のいまの段（ストーブリーグは契約更改を確定するまで 'contract'） */
 export const stepKindOf = (league, teamName) => stoveStepKind(league.phase, teamName);
+
+/**
+ * 契約更改がいま開いているか（前の形の契約更改の手続きか、ストーブリーグでまだ確定していない人が居る）。
+ * 計測の道具が「1年の終わり」を見つけるのに使う（ストーブリーグの2回目の提出＝リストの段では false）
+ */
+export const contractOpen = (league) =>
+  league.phase?.kind === 'contract' ||
+  (!!league.phase?.stove && (league.members || []).some((m) => stepKindOf(league, m.teamName) === 'contract'));
 
 /**
  * 開いている手続きの、いまの段を参加者の順に標準案で出す（`extra` で人ごとの案を足す）。
@@ -70,6 +75,18 @@ export function closeStoveIfDone(league, now) {
     resolvePhaseNow(league, now);
 }
 
+/** 手続き待ちのまま、標準案を出しても何も変わらないのをこの回数続けたら止める */
+const STUCK_ROUNDS = 3;
+/** 手続き待ちの進み具合の印（手続きの id・年と試合数・人ごとの段と出したか）。同じなら進んでいない */
+const waitingMark = (league) =>
+  JSON.stringify([
+    league.status,
+    league.phase?.id ?? null,
+    league.season?.year ?? null,
+    league.season?.results?.length ?? null,
+    (league.members || []).map((m) => [stepKindOf(league, m.teamName), !!league.phase?.submissions?.[m.userId]?.ready]),
+  ]);
+
 /**
  * リーグを日ごとに進める。戻り値は `{ now, days }`（進めた後の時計と、進めた日数）。
  *
@@ -88,12 +105,22 @@ export function runLeagueDays(
   { now, key, maxDays = Infinity, days = 0, stop = () => false, stopFirst = false, touch = true, afterDay },
 ) {
   let at = new Date(now);
+  let stuck = 0;
   while (days < maxDays) {
     if (stopFirst && stop({ now: at, days })) break;
     if (league.status === 'waiting') {
+      const before = waitingMark(league);
       quiet(() => submitDefaults(league, at.toISOString()));
+      // ⚠ 手続きが進まないまま回り続けない。標準案を出しても何も変わらない（参加者が居ない・出した案が
+      //    通らないなど）と、日を進めないこの枝を永久に回って検査が固まっていた（監査26）
+      stuck = waitingMark(league) === before ? stuck + 1 : 0;
+      if (stuck >= STUCK_ROUNDS)
+        throw new Error(
+          `runLeagueDays: 手続き ${league.phase?.id ?? '（無し）'} が標準案を${STUCK_ROUNDS}回出しても進まない（参加者 ${league.members.length}人・${days}日目）`,
+        );
       continue;
     }
+    stuck = 0;
     if (!stopFirst && stop({ now: at, days })) break;
     at = new Date(at.getTime() + DAY_STEP_MS);
     if (touch) for (const m of league.members) touchPresence(league, m.userId, at.toISOString());

@@ -7,6 +7,7 @@ import { deviationValue } from '../game/playerValue.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { WORLD_DATA } from '../corporate/worldData.js';
 import { reservePlayerIds } from '../state/playerIds.js';
+import { pinCSide } from '../game/batterType.js';
 import ConfirmBar from './ConfirmBar.jsx';
 import { formatEra } from '../utils/pitchingRates.js';
 
@@ -40,6 +41,8 @@ const isTradeablePartner = (name, team) => {
 const givePlayerToTeam = (destTeam, player) => {
   if (!destTeam || !player) return false;
   if (destTeam.players?.some(p => p.id === player.id)) {
+    // id から決まるC型の打ち分けの癖は、振り直す前に覚えさせる（振り直すと引き直される。`batterType.js` の `pinCSide`）
+    pinCSide(player);
     player.id = reservePlayerIds()();
   }
   return addToRoster(destTeam, player);

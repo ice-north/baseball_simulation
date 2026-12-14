@@ -31,6 +31,7 @@ const CHECKS = [
   { name: 'scope-check', group: 'quick', slow: 3 },
   { name: 'save-check', group: 'quick', slow: 4 },
   { name: 'review-check', group: 'quick', slow: 1 },
+  { name: 'long-run-report-check', group: 'quick', slow: 1 },   // 週1の長期シミュの見張りの表・絵・ずれの決まり（Issue #33）
   { name: 'oneplayer-fix-check', group: 'quick', slow: 20 },
   // 采配の試合が自動の試合の正本（1球・CPU の采配）で動く
   { name: 'managed-game-check', group: 'quick', slow: 2 },
@@ -61,6 +62,8 @@ const CHECKS = [
   { name: 'heavy-ball-check', group: 'quick', slow: 3 },
   // 打者の型（生まれつきの個性。割合・変わらない・移行）
   { name: 'batter-type-check', group: 'quick', slow: 3 },
+  // プールが尽きたときだけ動く作り方（大学の新入生・独立の新人）でも、名前・型・持ち球の形がそろう
+  { name: 'fallback-player-check', group: 'quick', slow: 1 },
   { name: 'doc-check', group: 'quick', slow: 1 },
   // アプリが写している Web 版のファイルが android.yml の paths に入っているか（足し忘れで写しが古いまま残った）
   { name: 'app-paths-check', group: 'quick', slow: 1 },
@@ -77,6 +80,8 @@ const CHECKS = [
   { name: 'online-auth-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-invite-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-clock-check', group: 'quick', online: true, slow: 1 },
+  // 検査でリーグを日ごとに進める道具（runLeagueDays）が、手続きが進まないときに固まらず止まる
+  { name: 'online-league-days-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-edit-conflict-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-label-check', group: 'quick', online: true, slow: 1 },
   { name: 'online-inning-plays-check', group: 'check', online: true, slow: 3 },
@@ -118,7 +123,9 @@ const CHECKS = [
   { name: 'online-lineup-port-check', group: 'check', online: true, slow: 16 },
   { name: 'online-tryout-plan-check', group: 'check', online: true, slow: 30 },
   // ストーブリーグ（契約更改とトライアウトを1つの手続きに。`server/engine/stove.mjs`。いしだ 2026-12-12）
-  { name: 'online-stove-flow-check', group: 'check', online: true, slow: 15 },
+  { name: 'online-stove-flow-check', group: 'check', online: true, slow: 40 },
+  // 同じ流れを命令の表とビューを通して（下書きの土台の照合・任せた／CPU に戻した球団の契約更改。監査26）
+  { name: 'online-stove-service-check', group: 'check', online: true, slow: 20 },
   { name: 'online-pack-check', group: 'check', online: true, slow: 45 },
   { name: 'online-board-check', group: 'check', online: true, slow: 85 },
   { name: 'online-camp-check', group: 'check', online: true, slow: 165 },
@@ -195,6 +202,7 @@ const DIST_UI = [
   { name: 'online-auth-ui-check', slow: 6 }, // check:online:auth-ui
   { name: 'online-invite-ui-check', slow: 8 }, // check:online:invite-ui
   { name: 'online-edit-ui-check', slow: 10 }, // check:online:edit-ui
+  { name: 'online-stove-ui-check', slow: 25 }, // ストーブリーグの手続きの画面（下書きを保存 → 確定。監査26）
   { name: 'online-label-ui-check', slow: 17 }, // check:online:label-ui
   { name: 'online-replay-ui-check', slow: 21 }, // check:online:replay-ui
   { name: 'online-mobile-gameplay-ui-check', slow: 33 }, // check:online:mobile-gameplay-ui

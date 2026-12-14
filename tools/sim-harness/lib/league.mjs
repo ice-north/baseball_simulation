@@ -64,7 +64,8 @@ function buildSchedule(names, gamesPerTeam) {
 // シーズンを1本消化する。戻り値は実行試合数。
 // SIM_HARNESS_NO_RECOVERY=1 で日次回復を無効化できる（ハーネスの回帰検出力を
 // 自己検証するための故意の破壊モード。疲労が青天井になり必ずFAILするはず）。
-export function runSeason(names, gamesPerTeam = 130) {
+// `observer` を渡すと試合の観測（1球ごと・打席ごと。読むだけで結果は変えない）に使える（`probe/spray-probe.mjs`）。
+export function runSeason(names, gamesPerTeam = 130, { observer = null } = {}) {
   const skipRecovery = process.env.SIM_HARNESS_NO_RECOVERY === '1';
   const days = buildSchedule(names, gamesPerTeam);
   let games = 0;
@@ -84,7 +85,7 @@ export function runSeason(names, gamesPerTeam = 130) {
     }
     const day = days[next++];
     for (const [home, away] of day) {
-      autoSimulateGame(home, away);
+      autoSimulateGame(home, away, false, null, observer);
       games++;
     }
     // 実ゲームの日次回復（progressDate 相当）

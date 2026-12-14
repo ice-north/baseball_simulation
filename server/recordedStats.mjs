@@ -393,8 +393,12 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
         if (!slotsOf.has(k)) slotsOf.set(k, { order: new Set(), pos: new Set() });
         return slotsOf.get(k);
       };
+      // 代打で出た人（打席の観測の代打の印。選手の今季の記録の「代打の打席」`splits.batting.pinch` と同じ印）。
+      // 「動きで見る」・打席速報の「代打」の印と采配の場面（`src/online/look/liveBoard.js`）が読む（監査26）
+      const pinchHitters = new Set();
       for (const e of observer.events) {
         if (e.runnerOnly) continue;
+        if (e.pinchHit) pinchHitters.add(`${e.offense}:${e.batterId}`);
         if (e.order >= 1 && e.order <= 9) slotOf(e.offense, e.batterId).order.add(e.order);
         if (e.dh) slotOf(e.offense, e.batterId).pos.add('dh');
         for (const [id, pos] of e.fielders || []) slotOf(e.defense, id).pos.add(pos);
@@ -513,9 +517,15 @@ export function createRecorder(league, teams, { replay: keepReplay = false } = {
             ...handOf(p),
             // 投げ方（投げた人だけ。スリークォーターは書かない。`pitchFormOf`）
             ...pitchFormOf(p),
+            // 代打で出た人だけ `ph: 1`（ほかの人には書かない。保存を膨らませない）
+            ...(pinchHitters.has(`${team.name}:${p.id}`) ? { ph: 1 } : {}),
           });
         }
       }
+      // この試合の代打の人数（0 でも書く。7バイト）。⚠ これがあれば読む側は選手の `ph` だけを信じる。無い古い試合
+      //    （2026-12-13 より前）は代打かどうかが分からないので、打順の巡りからの見立てになる（守備固め・代走で
+      //    入った人の最初の打席も「代打」と出る）。足すだけの項目なので版は上げていない（`relief` と同じ。無ければ見立て）
+      box.ph = pinchHitters.size;
       // 回ごとの攻撃（打席の順）。⚠ **`box.teams` を作った後**に作る（打者の番号が
       //    その並びの番号なので、空の一覧で作ると全部 null になる）
       box.plays = inningPlaysOf(observer.events, box, result);

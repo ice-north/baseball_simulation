@@ -3,7 +3,7 @@ import TutorialHint from './TutorialHint.jsx';
 import ConfirmBar from './ConfirmBar.jsx';
 import { useEscapeToClose } from './useEscapeToClose.js';
 import { TEAMS_DATA } from '../teams-data.js';
-import { playerWish, resolveTraining, moodMultiplier } from '../season/trainingPolicy.js';
+import { playerWish, resolveTraining, moodMultiplier, policyForMenu } from '../season/trainingPolicy.js';
 import {
   calcSecondAffinity,
   resolveDispatchTraining,
@@ -276,7 +276,11 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
     // ⚠ **希望どおりが正解ではない**。指示が正しいかは選手の水準と目的が決めるもので、
     //    ここは効率（身が入るか）にだけ効く。指導者が当たりということもある。
     const moodMults = {};
-    userTeam.players.forEach(p => { const e = policyFor(p); moodMults[p.id] = moodMultiplier(p, e.direction, e.phase); });
+    userTeam.players.forEach(p => { const e = policyFor(p);
+      // ⚠ やる気は方針ではなく**実際に選んだ練習**で見る（#34: 希望どおりにしてから個別に替える抜け）
+      const f = policyForMenu(p, finalAssignments[p.id], e.direction, e.phase);
+      moodMults[p.id] = moodMultiplier(p, f.direction, f.phase);
+    });
     // ⚠ 経験値の消費は**最後のクールで1回だけ**（覚醒率をクールごとに均すため。
     //    クールごとに減らすと、覚醒は1クール目だけのものになる）
     const { updatedTeam, allReports } = executeTeamCampTraining(

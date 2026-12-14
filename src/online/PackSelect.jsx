@@ -268,7 +268,7 @@ export default function PackSelect({ packs: summaries, part = 'packs', plan, bus
   const [open, setOpen] = useState(() => plan?.packId || packs[0]?.id);
   const shown = packs.find((p) => p.id === open) || packs[0];
   // いま中身を見ているセットを知らせる（スマホの下の帯に「決定するのは選択中の…」と添えるため。
-  // `LeaguePanels.jsx` の `PhasePanel`）
+  // `panels/PhasePanel.jsx` の `PhasePanel`）
   useEffect(() => {
     onShow?.(shown?.id ?? null);
   }, [shown?.id, onShow]);
