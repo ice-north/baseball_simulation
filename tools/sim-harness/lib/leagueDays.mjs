@@ -58,6 +58,14 @@ export function submitDefaults(league, now, extra = {}) {
       now,
     );
   }
+  closeStoveIfDone(league, now);
+}
+
+/**
+ * ストーブリーグ（`phase.stove`）で全員が契約更改を確定し、リストを出していれば、いま締め切る
+ * （本物は締め切りまで閉じない。検査は待たずに進める）
+ */
+export function closeStoveIfDone(league, now) {
   if (
     league.phase?.stove &&
     league.members.every(

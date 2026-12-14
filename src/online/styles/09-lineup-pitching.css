@@ -95,6 +95,38 @@
   text-align: left;
   min-width: 132px;
 }
+/* 選手名の枠にマウスを乗せると、光の帯が左から右へ一度流れる（スタメン・投手起用・編成の表）。
+   ⚠ 行の寸法は変えない（::after は枠の中に重ねるだけ。クリックは素通し） */
+.online-lineup-table tbody td.online-lineup-person {
+  position: relative;
+  overflow: hidden;
+}
+.online-lineup-table tbody td.online-lineup-person::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+.online-lineup-table tbody tr:hover td.online-lineup-person::after {
+  animation: online-name-shine 0.7s ease-out;
+}
+@keyframes online-name-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .online-lineup-table tbody tr:hover td.online-lineup-person::after {
+    animation: none;
+  }
+}
 .online-lineup-person .online-player-name {
   font-weight: 600;
   margin-right: 4px;
