@@ -95,35 +95,44 @@
   text-align: left;
   min-width: 132px;
 }
-/* 選手名の枠にマウスを乗せると、光の帯が左から右へ一度流れる（スタメン・投手起用・編成の表）。
-   ⚠ 行の寸法は変えない（::after は枠の中に重ねるだけ。クリックは素通し） */
-.online-lineup-table tbody td.online-lineup-person {
+/* 行にマウスを乗せると、光の帯が**行全体**を左から右へ一度流れる（スタメン・投手起用・編成の表）。
+   ⚠ 前は選手名の枠だけが光り、不自然だった（いしだ 2026-12-14「その行を光らせるように」）。
+   ⚠ 行の寸法は変えない（::after は行に重ねるだけ。クリックは素通し）。帯は ::after の中で
+   背景の位置を動かして流す（ずらす `transform` だと、流れる前後に行の外へはみ出して見える） */
+.online-lineup-table tbody tr {
   position: relative;
-  overflow: hidden;
 }
-.online-lineup-table tbody td.online-lineup-person::after {
+.online-lineup-table tbody tr::after {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    105deg,
-    transparent 35%,
-    rgba(255, 255, 255, 0.38) 50%,
-    transparent 65%
-  );
-  transform: translateX(-100%);
+      105deg,
+      transparent 45%,
+      rgba(255, 255, 255, 0.34) 50%,
+      transparent 55%
+    )
+    no-repeat;
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  opacity: 0;
   pointer-events: none;
 }
-.online-lineup-table tbody tr:hover td.online-lineup-person::after {
-  animation: online-name-shine 0.7s ease-out;
+.online-lineup-table tbody tr:hover::after {
+  animation: online-row-shine 0.8s ease-out;
 }
-@keyframes online-name-shine {
+@keyframes online-row-shine {
+  from {
+    opacity: 1;
+    background-position: 100% 0;
+  }
   to {
-    transform: translateX(100%);
+    opacity: 1;
+    background-position: 0% 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .online-lineup-table tbody tr:hover td.online-lineup-person::after {
+  .online-lineup-table tbody tr:hover::after {
     animation: none;
   }
 }
