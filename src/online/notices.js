@@ -122,7 +122,8 @@ export function noticeCounts(view) {
 /**
  * 途中参加で初期メンバーを選び終え、自分の球団になるのを待っている間の知らせ。
  * 無ければ null。`joinsAt` は選んだセットが名簿に入る時刻、`seasonEnd` は今季の試合が終わった後に入るか、
- * `afterStove` はストーブリーグがもう開いていて、その年の契約更改・トライアウトに間に合わないか（`PACK_AFTER_STOVE_TEXT`）。
+ * `afterStove` はストーブリーグがもう開いていて、その年の契約更改・トライアウトに間に合わないか（`PACK_AFTER_STOVE_TEXT`）、
+ * `afterCamp` はキャンプがもう開いていて、その年のキャンプに間に合わないか。`lateText` はそのどちらかのときに出す1行（`packLateText`）。
  *
  * ⚠ 選んだ時点で手続きの帯（`pendingProcedure`）は消える。代わりにこれを出して、
  *    「いつ自分の球団になるか」を見せ続ける（いしだ指摘: セットと名前を決めた後も
@@ -141,6 +142,8 @@ export function packWaiting(view) {
     // 決まった時刻か（でなければ見込み）
     estimated: !pending.joinsInCamp,
     afterStove: !!pending.afterStove,
+    afterCamp: !!pending.afterCamp,
+    lateText: packLateText(pending),
   };
 }
 
@@ -152,3 +155,18 @@ export function packWaiting(view) {
  */
 export const PACK_AFTER_STOVE_TEXT =
   '今年のストーブリーグ（契約更改・トライアウト）には間に合いません。選んだセットはストーブリーグの後に名簿へ入り、キャンプから自分で決められます。';
+
+/**
+ * キャンプが開いている間にセットを選ぶ人へ出す1行（監査26。いしだ「直せるなら直して」）。選んだセットが名簿に入るのは
+ * キャンプの終わり（練習の後）なので、その年のキャンプは CPU が決める。ビューの `pendingPack.afterCamp` が
+ * 立っているときに出す。アプリの `Notices.kt` の `PACK_AFTER_CAMP_TEXT` と同じ文
+ */
+export const PACK_AFTER_CAMP_TEXT =
+  '今年のキャンプには間に合いません。選んだセットはキャンプの後に名簿へ入り、開幕から自分の球団として戦います。';
+
+/**
+ * 開いている手続きに間に合わない人へ出す1行（ビューの `pendingPack`。間に合うときは null）。
+ * これが出るときは「契約更改・トライアウト・キャンプはあなたが決めます」と言わない
+ */
+export const packLateText = (pending) =>
+  pending?.afterStove ? PACK_AFTER_STOVE_TEXT : pending?.afterCamp ? PACK_AFTER_CAMP_TEXT : null;

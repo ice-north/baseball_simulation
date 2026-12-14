@@ -20,7 +20,7 @@ import {
   autoResolvePhase,
 } from '../../server/leagueEngine.mjs';
 import { captureWorld } from '../../server/worldSnapshot.mjs';
-import { packWaiting, pendingProcedure, PACK_AFTER_STOVE_TEXT } from '../../src/online/notices.js';
+import { packWaiting, packLateText, pendingProcedure, PACK_AFTER_STOVE_TEXT, PACK_AFTER_CAMP_TEXT } from '../../src/online/notices.js';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import { projectLeague } from '../../server/projection.mjs';
 import { jstWeekday } from '../../src/online/shared.js';
@@ -704,6 +704,31 @@ try {
       assert.equal(campView.pendingPack, null, 'キャンプが開いたのに初期メンバー選択のまま');
       assert.equal(campView.phase?.kind, 'camp', 'ストーブリーグに間に合わなかった人にキャンプが出ない');
       assert.equal(pendingProcedure(campView)?.kind, 'camp', 'ストーブリーグに間に合わなかった人がキャンプを自分で決められない');
+      assert.equal(campView.pendingPack?.afterCamp, undefined, 'セットを待っていない人に「キャンプに間に合わない」の印が付いた');
+
+      // ⚠ **キャンプがもう開いている間に参加した人は、その年のキャンプに間に合わない**（監査26）。セットが入るのは
+      //    キャンプの終わり（練習の後。選んだ24人がキャンプで伸びると釣り合いが崩れる）で、自分で戦うのは開幕から。
+      //    ビューは `afterCamp` で知らせ、画面は「あなたが決めます」の代わりに1行出す（`PACK_AFTER_CAMP_TEXT`）
+      Object.assign(late, mark);
+      stove.game = captureWorld();
+      const lateCamp = projectLeague({ league: stove, sessions: {}, receipts: {} }, 'late1', null, 'admin');
+      assert.equal(lateCamp.pendingPack?.afterCamp, true, 'キャンプの途中で参加した人に「間に合わない」の印が無い');
+      assert.equal(lateCamp.pendingPack?.afterStove, undefined, 'キャンプの途中なのにストーブリーグの印が付いた');
+      assert.equal(packWaiting(lateCamp)?.lateText, PACK_AFTER_CAMP_TEXT, '参加待ちの知らせにキャンプに間に合わない文が載らない');
+      assert.equal(packLateText(view.pendingPack), PACK_AFTER_STOVE_TEXT, 'ストーブリーグの途中の人に出す文が違う');
+      {
+        // 手続きが開いていないときに選ぶ人（次に開く手続きの前に入る）には出さない
+        const calm = structuredClone(picked);
+        calm.phase = null;
+        const calmView = projectLeague({ league: calm, sessions: {}, receipts: {} }, 'late1', null, 'admin');
+        assert.equal(packLateText(calmView.pendingPack), null, '間に合う人に「間に合わない」の文が出る');
+      }
+      assert.match(PACK_AFTER_CAMP_TEXT, /キャンプには間に合いません.*キャンプの後に名簿へ入り、開幕から/, 'キャンプに間に合わない知らせの文が変わった');
+      assert.notEqual(pendingProcedure(lateCamp)?.kind, 'camp', 'セットを待っている人にキャンプを決めさせている');
+      stove.phase.deadline = now;
+      autoResolvePhase(stove, now);
+      assert.equal(stove.phase, null, '前提: キャンプが締め切りで閉じる');
+      assert.ok(!stove.members.find((m) => m.userId === 'late1').packSeed, 'キャンプの終わりにセットが入らない');
     }
 
     // 今季の試合が無い間に手続き（キャンプ）を開くと、その前に入れ替わる。その人もキャンプを自分で決める

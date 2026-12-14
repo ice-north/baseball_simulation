@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { delegationSettles, staffModesDoneText, PACK_AFTER_STOVE_TEXT } from '../../src/online/notices.js';
+import { delegationSettles, staffModesDoneText, PACK_AFTER_STOVE_TEXT, PACK_AFTER_CAMP_TEXT } from '../../src/online/notices.js';
 import { PYRAMID_LEAGUES } from '../../src/online/pyramidLeague.js';
 import { FORM_PITCH_SYNERGY } from '../../src/utils/constants.js';
 import { FORM_PITCH_AFFINITY } from '../../src/season/campTraining.js';
@@ -935,6 +935,13 @@ try {
           const usual = render(h(PendingPackPanel, { ...props, mobile, view: { ...base, phase: null, pendingPack } }));
           assert.ok(usual.includes(PROMISE), `${where}: ふだんの「${PROMISE}」が消えた`);
           assert.ok(!usual.includes('間に合いません'), `${where}: 間に合うのに「間に合いません」と出る`);
+          // キャンプが開いている間に参加した人も同じ（セットが入るのはキャンプの終わり。`pendingPack.afterCamp`）
+          const camp = render(
+            h(PendingPackPanel, { ...props, mobile, view: { ...base, phase: { kind: 'camp', deadline: base.phase.deadline }, pendingPack: { ...pendingPack, afterCamp: true } } }),
+          );
+          assert.ok(camp.includes(PACK_AFTER_CAMP_TEXT), `${where}: キャンプに間に合わない知らせが出ない`);
+          assert.ok(!camp.includes(PROMISE), `${where}: キャンプに間に合わないのに「${PROMISE}」と出る`);
+          assert.match(camp, /引き継いだ選手でCPUが戦/, `${where}: キャンプの間も CPU が戦うことが書かれていない`);
         }
     }
 

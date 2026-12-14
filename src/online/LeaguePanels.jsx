@@ -24,7 +24,7 @@ import { ShowMore } from './PageNav.jsx';
 import { Page } from './Page.jsx';
 import { gamesBehind, gapText } from './standingsGap.js';
 import PackSelect, { TeamIdentity } from './PackSelect.jsx';
-import { packWaiting, PACK_AFTER_STOVE_TEXT } from './notices.js';
+import { packWaiting, packLateText } from './notices.js';
 import {
   PYRAMID_LEAGUES,
   PROMOTION_PLACES,
@@ -653,14 +653,14 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
           </div>
         </dl>
         {/* ⚠ 日本語の文は JSX の中で改行しない（改行が空白になって「それまでは 引き継いだ」と出る） */}
-        {/* ⚠ ストーブリーグがもう開いているときは「契約更改・トライアウト…はあなたが決めます」と言わない（`PACK_AFTER_STOVE_TEXT`） */}
-        {waiting.afterStove && (
+        {/* ⚠ ストーブリーグ・キャンプがもう開いているときは「契約更改・トライアウト…はあなたが決めます」と言わない（`packLateText`） */}
+        {waiting.lateText && (
           <p>
-            <strong>{PACK_AFTER_STOVE_TEXT}</strong>
+            <strong>{waiting.lateText}</strong>
           </p>
         )}
         <p className="online-muted">
-          {waiting.afterStove
+          {waiting.lateText
             ? 'それまでは引き継いだ選手でCPUが戦い、トレードもできません。セットは名簿に入るまで選び直せます。'
             : '選んだ24人は、今季の試合が終わった時点（開幕前に参加したときは最初の試合の前）で名簿に入り、' +
               '契約更改・トライアウト・キャンプはあなたが決めます。それまでは引き継いだ選手でCPUが戦い、' +
@@ -701,15 +701,16 @@ export function PendingPackPanel({ view, busy, run, command, mobile, setTab }) {
     ? `いま選んでいるのは「${chosen.name}」です。名簿に入るまでは何度でも選び直せます。`
     : 'まだ選んでいません。決めずに名簿に入る時を迎えると、1つ目のセットになります。';
   const startText = packStartText({ joinsAt: pending.joinsAt, seasonEnd: pending.seasonEnd, estimated: !pending.joinsInCamp });
+  const lateText = packLateText(pending);
   const body = (
     <>
       {/* ⚠ PCは「20セットから1つ選びます」をセットの一覧の説明に任せる（2回出さない） */}
-      {/* ⚠ ストーブリーグがもう開いているときは、その年の契約更改・トライアウトに間に合わないと先に書く
-          （「契約更改・トライアウト・キャンプはあなたが決めます」とは言わない。`PACK_AFTER_STOVE_TEXT`） */}
-      {pending.afterStove ? (
+      {/* ⚠ ストーブリーグ・キャンプがもう開いているときは、その年の手続きに間に合わないと先に書く
+          （「契約更改・トライアウト・キャンプはあなたが決めます」とは言わない。`packLateText`） */}
+      {lateText ? (
         <p>
           {mobile && '20セットから1つ選びます。'}
-          <strong>{PACK_AFTER_STOVE_TEXT}</strong>
+          <strong>{lateText}</strong>
           {`${startText}あなたの球団になります。それまでは引き継いだ選手でCPUが戦います。`}
         </p>
       ) : (
