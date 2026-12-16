@@ -51,13 +51,14 @@ for (const key of Object.keys(only))
       throw new Error(`サブ練習 ${key} の対象が変わった。gen-tables.mjs の only を直す`);
   }
 out('val CAMP_MENUS: List<Menu> = listOf(');
-for (const key of shared.CAMP_MENUS) {
+// 並びは Web の画面（campMenus.js の menusFor・subMenusFor）と同じ、練習の表の順。
+for (const key of Object.keys(TRAINING_MENUS).filter((k) => shared.CAMP_MENUS.includes(k))) {
   const m = TRAINING_MENUS[key];
   out(`    Menu(${q(key)}, ${q(m.name)}, ${q(m.icon || '')}, ${q(m.description || '')}, category = ${q(m.category)}),`);
 }
 out(')');
 out('val CAMP_SUB_MENUS: List<Menu> = listOf(');
-for (const key of shared.CAMP_SUB_MENUS) {
+for (const key of Object.keys(SUB_TRAINING_MENUS).filter((k) => shared.CAMP_SUB_MENUS.includes(k))) {
   const m = SUB_TRAINING_MENUS[key];
   out(`    Menu(${q(key)}, ${q(m.name)}, ${q(m.icon || '')}, ${q(m.description || '')}, only = ${only[key] ? q(only[key]) : 'null'}),`);
 }

@@ -25,7 +25,9 @@ fun normalizedAbility(value: Int, velocity: Boolean = false, stamina: Boolean = 
  * ⚠ Web 版の `abilityBarPercent`（src/online/playerInfo.js）と同じ式（先方指摘 2026-11-16: 数字だけで見づらい）
  */
 fun abilityBarFraction(value: Int, velocity: Boolean = false, stamina: Boolean = false): Float =
-    (kotlin.math.round(normalizedAbility(value, velocity, stamina)) / 100.0).coerceIn(0.0, 1.0).toFloat()
+    // ⚠ 丸めは Web の Math.round と同じ [jsRound]（kotlin.math.round は .5 を偶数へ丸めるので、スタミナが奇数・
+    //    球速が 115 から奇数だけ離れた選手のバーが Web より1%短かった。2026-12-16 Web との照合）
+    (jsRound(normalizedAbility(value, velocity, stamina)) / 100.0).coerceIn(0.0, 1.0).toFloat()
 
 /** 能力値のランク（S〜F）。球速は (v-115)×2.5、投手スタミナは v/2 に直してから測る（getAbilityRank） */
 fun abilityRank(value: Int, velocity: Boolean = false, stamina: Boolean = false): Char {
@@ -87,18 +89,50 @@ fun LeagueView.teamLabelText(text: String): String {
 }
 fun LeagueView.teamShort(name: String): String = teamLabels[name]?.short ?: name
 
-/** 打率などの表記（.312）。打席が無ければ「-」 */
+/**
+ * JS の `value.toFixed(digits)` と同じ字（小数 [digits] 桁。ちょうど半分は 0 から遠い方へ）。
+ * ⚠ Web の成績の字はどれも `toFixed`（`statsView.js` の `formatStat`・`gameText.js` の `formatRate`）。アプリは前は
+ *    場所ごとに丸めを書いていて、`kotlin.math.round`（半分は偶数へ）の所は 16打数5安打（.3125）が Web「.313」・
+ *    アプリ「.312」と食い違っていた（2026-12-16 Web との照合）。成績の字はここを通す。
+ * ⚠ `toFixed` は2進の値そのものを丸める（0.2995 は 0.29949999… なので「0.299」）。`value * 1000` を先に計算すると
+ *    掛け算の誤差で半分ちょうどに化けることがあるので、仮数を整数のまま掛けて比べる。
+ */
+fun jsFixed(value: Double, digits: Int): String {
+    if (value.isNaN() || value.isInfinite()) return value.toString()
+    val x = kotlin.math.abs(value)
+    var scale = 1L
+    repeat(digits) { scale *= 10 }
+    val n = halfUpScaled(x, scale)
+    val text = if (digits == 0) "$n" else "${n / scale}.${(n % scale).toString().padStart(digits, '0')}"
+    return if (value < 0) "-$text" else text
+}
+
+/** `x * scale` をちょうど半分は切り上げで整数に丸める（x は 0 以上） */
+private fun halfUpScaled(x: Double, scale: Long): Long {
+    val bits = x.toRawBits()
+    val exponent = ((bits ushr 52) and 0x7ff).toInt()
+    val fraction = bits and 0xFFFFFFFFFFFFFL
+    val mantissa = if (exponent == 0) fraction else fraction or (1L shl 52)
+    // x = mantissa / 2^shift
+    val shift = 1075 - (if (exponent == 0) 1 else exponent)
+    // 整数のまま持てない範囲（とても大きい・とても小さい・桁が多い）は、ふつうの計算で足りる
+    if (shift <= 0 || shift > 62 || mantissa > Long.MAX_VALUE / scale) return kotlin.math.floor(x * scale + 0.5).toLong()
+    val product = mantissa * scale
+    val whole = product ushr shift
+    val rest = product and ((1L shl shift) - 1)
+    return if (rest >= (1L shl (shift - 1))) whole + 1 else whole
+}
+
+/** 打率などの表記（.312）。打席が無ければ「-」。丸めは Web の `formatRate` と同じ（[jsFixed]） */
 fun rate3(value: Double?): String {
     value ?: return "-"
-    val s = kotlin.math.round(value * 1000).toInt().toString().padStart(3, '0')
-    return if (value >= 1.0) "1.000" else ".$s"
+    return if (value >= 1.0) "1.000" else jsFixed(value, 3).removePrefix("0")
 }
 
 /** OPS の表記（.812 / 1.054）。打率と違って 1 を超えるので [rate3] だと 1.000 で止まる */
 fun ops3(value: Double?): String {
     value ?: return "-"
-    val r = kotlin.math.round(value * 1000).toInt()
-    return if (r >= 1000) "${r / 1000}.${(r % 1000).toString().padStart(3, '0')}" else ".${r.toString().padStart(3, '0')}"
+    return jsFixed(value, 3).let { if (it.startsWith("0.")) it.substring(1) else it }
 }
 
 /** 成績の特徴ラベルの短い形（行に1行で収めるため。いしだ指定:「アベヒ」のように縮める） */
