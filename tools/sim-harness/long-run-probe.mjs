@@ -1,8 +1,9 @@
 // オンラインのリーグを何年も試合込みで進め、年ごとのバランスと不整合を出す（計測だけ。合否なし）。
 //   node tools/sim-harness/long-run-probe.mjs [年数=10] [種=20261028] [出力JSON]
 //   HUMAN_CAMP=push で人の球団がキャンプで集中練習を当て続ける（野手はミートかパワー・投手は制球）
-//   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
-// 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
+//   HUMAN_STAFF=advice で人の球団が指導者に任せない（「意見を聞く」。既定は全部の分野を任せる）。
+//     そのとき HUMAN_TRADE=delegate でトレードだけ監督に任せる
+// 人2人（標準案＝どの分野も指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
 // 勝率の散らばり・打撃投手の成績・能力の平均と上位・年齢・名簿・保存の大きさ・不整合を記録する。
 // console.error / console.warn と例外も数える。
 import { quiet } from './lib/quiet.mjs';
@@ -31,10 +32,13 @@ const out = (...a) => origLog(...a);
 let now = new Date('2026-10-28T00:00:00Z');
 const league = quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
 const startYear = league.season.year;
-// HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
-if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
-// HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（CPU 球団と同じ扱いになるはずの形）
-if (process.env.HUMAN_STAFF === 'delegate') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
+// 人の球団は**どの分野も指導者に任せる**（トレードも）。任せた人・おるすばんの人の球団が CPU 球団と同じように
+// 回るかを見る形。HUMAN_STAFF=advice で前の形（保存した任せ方なし＝「意見を聞く」。トレードは HUMAN_TRADE=delegate
+// のときだけ監督に任せる）。
+// ⚠ 「意見を聞く」の人は、勇退で空いた席に自分で指導者を呼ぶ前提（この道具は呼ばない）。前はこの形で回していて、
+//    年を取った指導者が抜けるたびに席が空いたままになり、20年目には人の球団の席の半分が空席だった（2026-12-16）
+if (process.env.HUMAN_STAFF !== 'advice') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
+else if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
 const humans = () => new Set(league.members.map((m) => m.teamName));
 const names = () => league.season.settings.teamNames;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -172,6 +176,9 @@ function seasonSnapshot() {
   const strength = {};
   for (const [lg, ns] of Object.entries(byLeague)) { const v = ns.map((n) => squadStrength(teams[n]?.players || [])); strength[lg] = { avg: r1(avg(v)), min: r1(Math.min(...v)), max: r1(Math.max(...v)) }; }
   const humanStrength = [...hs].map((n) => ({ team: n, lg: league.teams.find((t) => t.name === n)?.league, s: r1(squadStrength(teams[n]?.players || [])) }));
+  // 指導者の空席（人の球団の合計と、CPU 球団の合計）。任せた席が空いたままだと、その分野は誰も決めない
+  const emptySeats = (ns) => sum(ns.map((n) => ['manager', 'pitching', 'batting'].filter((r) => !league.coaches?.teams?.[n]?.[r]).length));
+  const staffEmpty = { humans: emptySeats([...hs]), cpu: emptySeats(names().filter((n) => !hs.has(n))) };
   // 対人リーグの外（社会人・独立・クラブなど世界の残り）。トライアウトの候補はここから来るので、インフレの元を見る
   const inLeague = new Set(names());
   const outside = Object.entries(teams).filter(([n]) => !inLeague.has(n)).flatMap(([, t]) => t?.players || []);
@@ -206,7 +213,7 @@ function seasonSnapshot() {
     horizons[h] = (horizons[h] || 0) + 1;
   }
   const winRates = Object.fromEntries(league.season.standings.map((x) => [x.team, r3(x.wins / Math.max(1, x.wins + x.losses))]));
-  return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
+  return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, staffEmpty, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
 }
 
 function teamDiag(n) {
