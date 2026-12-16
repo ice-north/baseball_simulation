@@ -207,7 +207,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
             <table className="w-full text-left">
               <thead className="bg-surface-2">
                 <tr className="border-b border-gray-600 text-xs text-gray-300">
-                  <th className="py-1 px-1">状態</th>
+                  <th className="py-1 px-1 whitespace-nowrap">状態</th>
                   <SortHeader label="名前" sortKeyVal="name" />
                   <SortHeader label="齢" sortKeyVal="age" />
                   <SortHeader label="成長" sortKeyVal="growth" className="text-center" />
@@ -264,13 +264,13 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
                       className={`border-b border-gray-700/50 cursor-pointer transition ${isReleased ? 'bg-red-900/30 opacity-60' : 'hover:bg-gray-700/50'}`}
                       onClick={() => toggleRelease(player.id)}
                     >
-                      <td className="py-1 px-1">
+                      <td className="py-1 px-1 whitespace-nowrap">
                         {isReleased
                           ? <span className="text-red-400 font-bold text-xs">解雇</span>
                           : <span className="text-green-400 text-xs">契約</span>
                         }
                       </td>
-                      <td className="py-1 px-1 text-sm text-white font-bold">{player.name}</td>
+                      <td className="py-1 px-1 text-sm text-white font-bold whitespace-nowrap">{player.name}</td>
                       <td className="py-1 px-1 text-xs text-gray-300 text-center">{player.age || '?'}</td>
                       <td className="py-1 px-1 text-xs text-center">
                         {(() => {

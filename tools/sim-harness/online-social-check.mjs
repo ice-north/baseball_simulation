@@ -731,12 +731,27 @@ try {
   const humanTrades = (list) => list.filter((t) => !t.fromCpu && t.from !== null);
   const offeredB = humanTrade(await view('b'));
   assert.equal(offeredB.note, '捕手が足りなくて…', '相手にひとことが届いていない');
+  // ⚠ 人からの提案も、届いた側のお知らせに載る（以前は CPU からの提案だけで、人からの提案は
+  //    ホームの「返事が必要」の帯でしか分からなかった）。どの提案かは選手の名前で分かる
+  //    （読む側から見た「出す・もらう」）
+  const offeredNote = (await view('b')).inbox.find((n) => n.type === 'tradeOffered' && n.tradeId === offeredB.id);
+  assert.ok(offeredNote, '人からの提案が、届いた側のお知らせに載っていない');
+  assert.ok(
+    offeredNote.text.includes(`（出す: ${pB[0].name}／もらう: ${pA[0].name}）`),
+    `提案のお知らせに選手の名前が無い: ${offeredNote.text}`,
+  );
   await send('b', 'tradeRespond', { tradeId: offeredB.id, action: 'counter', offer: [pA[0].id, pA[1].id], want: [pB[0].id], note: 'もう1人なら' });
   const countered = await view('a');
   assert.equal(humanTrade(countered).replyNote, 'もう1人なら', '逆提案のひとことが無い');
   assert.equal(countered.inbox[0].type, 'tradeCountered', '逆提案の知らせが無い');
   await send('a', 'tradeRespond', { tradeId: offeredB.id, action: 'reject' });
-  assert.equal((await view('b')).inbox[0].type, 'tradeWithdrawn', '取り下げの知らせが無い');
+  const withdrawn = (await view('b')).inbox[0];
+  assert.equal(withdrawn.type, 'tradeWithdrawn', '取り下げの知らせが無い');
+  // 逆提案の後の中身（A が2人出す）で、B から見た向き
+  assert.ok(
+    withdrawn.text.endsWith(`（出す: ${pB[0].name}／もらう: ${pA[0].name}・${pA[1].name}）`),
+    `取り下げのお知らせに選手の名前が無い: ${withdrawn.text}`,
+  );
   assert.equal(humanTrades((await view('a')).trades).length, 0);
 
   // 成り立たなくなった提案は取り下げる: A の投手を B と C の両方に出し、B が受ける
@@ -748,7 +763,12 @@ try {
   const afterTrade = await live();
   assert.equal(humanTrades(afterTrade.trades).length, 0, '動いた選手を含む提案が残っている（枠を埋める）');
   assert.ok(afterTrade.revision > revisionBefore);
-  assert.equal((await view('a')).inbox[0].type, 'tradeAccepted', '成立の知らせが無い');
+  const accepted = (await view('a')).inbox[0];
+  assert.equal(accepted.type, 'tradeAccepted', '成立の知らせが無い');
+  assert.ok(
+    accepted.text.endsWith(`（出した: ${pA[0].name}／来た: ${pB[0].name}）`),
+    `成立のお知らせに選手の名前が無い: ${accepted.text}`,
+  );
   assert.ok(
     (await view('c')).inbox.some((n) => n.type === 'tradeWithdrawn'),
     '取り下げた提案の相手に知らせていない',

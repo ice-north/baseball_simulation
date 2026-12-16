@@ -129,12 +129,12 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
             )}
 
             {/* ポジション別タブ。列を投手系／野手系で出し分けて表を1画面に収める */}
-            <div className="flex items-center gap-1.5 mb-2">
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
               {CAMP_TABS.map(t => {
                 const n = allActivePlayers.filter(pl => tabOf(pl) === t.key).length;
                 return (
                   <button key={t.key} onClick={() => setCampTab(t.key)}
-                    className={`px-3 py-1 rounded border text-xs font-semibold transition ${
+                    className={`px-3 py-1 rounded border text-xs font-semibold whitespace-nowrap transition ${
                       POSITION_GROUP_COLORS[t.key][campTab === t.key ? 'on' : 'off']}`}>
                     {t.label} <span className="opacity-60 tabular-nums">{n}</span>
                   </button>
@@ -163,7 +163,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                         </th>
                       );
                       return (<>
-                        <th className="py-1.5 px-2 text-left w-28 whitespace-nowrap">氏名</th>
+                        <th className="py-1.5 px-2 text-left w-28 whitespace-nowrap max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-gray-700">氏名</th>
                         <S k="position" w="w-9">ポジ</S>
                         <S k="age" w="w-9">年齢</S>
                         <S k="build" w="w-9" title="体格">体格</S>
@@ -217,7 +217,8 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
 
                     return (
                       <tr key={player.id} className="border-b border-gray-700/50 hover:bg-gray-700/30">
-                        <td className="py-1 px-2 whitespace-nowrap">
+                        {/* 狭い幅（md 未満）は名前を左に固定する（表を横に送っても誰の行か分かる） */}
+                        <td className="py-1 px-2 whitespace-nowrap max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-surface-2">
                           <span className={`font-bold text-xs ${isPitcher(player) ? 'text-red-400' : 'text-blue-300'}`}>
                             {player.name}
                           </span>

@@ -992,7 +992,7 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
               const filteredReasons = entry.reasons.filter(r => !/(ミート|パワー|選球眼|走力|守備|肩力|盗塁|球速|制球力?|スタミナ|俊足|変化球)\d/.test(r));
               return (
                 <div key={idx} className={`draft-card bg-surface-1 rounded-xl p-3.5 ${style.border} ${style.glow}`} style={{ animationDelay: `${idx * 0.07}s` }}>
-                  <div className="flex items-center gap-2.5 whitespace-nowrap overflow-hidden">
+                  <div className="flex flex-wrap md:flex-nowrap items-center gap-x-2.5 gap-y-1 whitespace-nowrap overflow-hidden">
                     <span className={`font-black text-sm px-2.5 py-1 rounded-lg shrink-0 ${style.badge}`}>{entry.draftRound || '指名'}</span>
                     <span className="text-yellow-300 font-bold text-base shrink-0 flex items-center gap-1">
                       <TeamFlag teamName={entry.npbTeam} size={16} />

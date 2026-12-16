@@ -124,6 +124,7 @@ export function dealProblems(myRoster, theirRoster, giveIds, getIds) {
  * `detail` のときは名前を押すと能力と成績を開く（スマホの返事。表が無いので、ここで確かめる）
  */
 export function DealList({ side, players, onRemove, busy, detail = false, emptyText }) {
+  const tierOf = useContext(TierContext);
   return (
     <div className={`online-trade-deal-side is-${side}`}>
       <h4>
@@ -147,9 +148,13 @@ export function DealList({ side, players, onRemove, busy, detail = false, emptyT
                   </small>
                 </span>
                 <span className="online-trade-deal-values">
-                  <span title="値段（CPU球団の見立て）">
-                    値<ValueTier player={player} />
-                  </span>
+                  {/* ⚠ 値段の段が引けないとき（スマホの返事。全球団の名簿を読まない）は欄ごと出さない。
+                      以前は「値—」が全員に並んでいた */}
+                  {tierOf(player) && (
+                    <span title="値段（CPU球団の見立て）">
+                      値<ValueTier player={player} />
+                    </span>
+                  )}
                   {k.brief.map((key) => {
                     const a = k.abilities.find((x) => x.key === key);
                     return (

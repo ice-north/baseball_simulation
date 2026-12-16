@@ -63,7 +63,9 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
 
   const AbilityBar = ({ label, value, compact = false }) => (
     <div className={`flex items-center gap-1.5 ${compact ? 'mb-0.5' : 'mb-1'}`}>
-      <span className={`text-gray-300 ${compact ? 'text-xs w-16' : 'text-xs w-20'}`}>{label}</span>
+      {/* ⚠ 項目名は sm 以上では折らない（いちばん長い「モチベーション管理」が入る幅）。以前は幅が足りず
+          2〜3行に折れて、雇う帯の能力の欄（高さに上限）が5行に収まらず下が切れていた */}
+      <span className={`text-gray-300 text-xs sm:w-28 sm:whitespace-nowrap ${compact ? 'w-16' : 'w-20'}`}>{label}</span>
       <div className="flex-1 bg-gray-700 rounded h-2.5">
         <div
           className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
@@ -192,10 +194,10 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                         : 'bg-gray-750 border-gray-700 hover:border-gray-500'
                     }`}
                   >
-                    <div className="flex items-center gap-3 text-sm">
-                      <span className={`font-bold ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
-                      <span className="text-yellow-400 text-xs w-16">{roleLabel(s.role)}</span>
-                      <span className="text-white font-medium flex-1">{s.name}</span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      <span className={`font-bold whitespace-nowrap ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
+                      <span className="text-yellow-400 text-xs w-[4.75rem] whitespace-nowrap">{roleLabel(s.role)}</span>
+                      <span className="text-white font-medium flex-1 whitespace-nowrap">{s.name}</span>
                       <span className="text-gray-400 text-xs">{s.age}歳</span>
                       <span className="text-gray-400 text-xs">経験{s.experience}年</span>
                       <span className="text-gray-400 text-xs">{s.personality}</span>
@@ -283,14 +285,14 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
               </div>
               <div className="space-y-1 max-h-96 overflow-y-auto">
                 {marketStaff.map(s => (
-                  <div key={s.id} className="flex items-center gap-2 p-2 bg-gray-750 rounded text-xs hover:bg-gray-700 transition">
-                    <span className={`font-bold w-8 ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
-                    <span className="text-yellow-400 w-16">{roleLabel(s.role)}</span>
-                    <span className="text-white font-medium w-20">{s.name}</span>
-                    <span className="text-gray-400 w-10">{s.age}歳</span>
-                    <span className="text-gray-400 w-12">経験{s.experience}年</span>
-                    <span className="text-gray-400 w-12">{s.personality}</span>
-                    <div className="flex gap-1 flex-1 flex-wrap">
+                  <div key={s.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 p-2 bg-gray-750 rounded text-xs hover:bg-gray-700 transition">
+                    <span className={`font-bold w-8 whitespace-nowrap ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
+                    <span className="text-yellow-400 w-[4.75rem] whitespace-nowrap">{roleLabel(s.role)}</span>
+                    <span className="text-white font-medium w-20 whitespace-nowrap">{s.name}</span>
+                    <span className="text-gray-400 w-10 whitespace-nowrap">{s.age}歳</span>
+                    <span className="text-gray-400 w-12 whitespace-nowrap">経験{s.experience}年</span>
+                    <span className="text-gray-400 w-12 whitespace-nowrap">{s.personality}</span>
+                    <div className="flex gap-1 flex-1 flex-wrap basis-full sm:basis-0 order-last sm:order-none">
                       {s.specialtyLabel && (
                         <span className="text-xs bg-purple-900/30 text-purple-400 px-1 py-0.5 rounded font-bold">
                           {s.specialtyLabel}

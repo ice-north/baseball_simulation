@@ -218,3 +218,19 @@ body {
   width: 100%;
   min-height: 100vh;
 }
+
+/* 一人用のチーム情報（オンラインのチーム分析の部品を借りる `.online-embed`）を狭い幅で縦に積む。
+   オンラインのスマホ版はこの部品を使わないので、境目はここだけに置く（`src/online/styles/` には書かない）。
+   以前は 390幅でレーダーの横の表が枠から約280pxはみ出し、ページごと横に動いた */
+@media (max-width: 767px) {
+  .online.online-embed .online-team-radar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .online.online-embed .online-radar-legend {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  .online.online-embed .online-team-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -340,7 +340,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             カードの高さは中身で決まるので、basis 0% だと**中身が短いときに本文が潰れる**。
             auto なら「中身なりの高さ。溢れたら縮んでスクロール」になる。 */}
         <div className="flex-auto min-h-0 overflow-y-auto px-4 py-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* === 左カラム: 自チーム === */}
           <div className="space-y-2">
             {/* 先発投手選択 */}
@@ -526,7 +526,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
         {/* フッター（固定）＝この画面で「次に押すもの」。常に見えていること */}
         {/* ⚠ 手書きの `bg-gray-700 …` だったので `.btn-secondary` へ寄せた。
             `.btn-primary` はこの階層に1つ（試合采配）だけ。 */}
-        <div className="shrink-0 flex gap-3 justify-center items-center px-4 py-3 border-t border-gray-700">
+        <div className="shrink-0 flex flex-wrap gap-x-3 gap-y-2 justify-center items-center px-4 py-3 border-t border-gray-700">
           {/* おまかせ采配（采配の試合で、代打・継投・守備固めをベンチに任せる）。「試合采配」の隣で選ぶ */}
           <button type="button" onClick={() => setAutoManager(v => !v)} aria-pressed={autoManager}
             title={autoManager
@@ -536,12 +536,12 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             🤖 おまかせ采配 {autoManager ? '入' : '切'}
           </button>
           <button onClick={() => handleGameChoice('manage', { autoManager })}
-            className="group btn-primary py-3 px-8 rounded-xl transition-all text-lg shadow-lg active:scale-95 flex items-center gap-2"
+            className="group btn-primary py-3 px-5 sm:px-8 whitespace-nowrap rounded-xl transition-all text-base sm:text-lg shadow-lg active:scale-95 flex items-center gap-2"
           >
             <span className="text-xl group-hover:scale-110 transition-transform">🎮</span>試合采配
           </button>
           <button onClick={() => handleGameChoice('skip')}
-            className="btn-secondary py-3 px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2"
+            className="btn-secondary py-3 px-5 sm:px-8 whitespace-nowrap rounded-xl transition-all text-base sm:text-lg active:scale-95 flex items-center gap-2"
           >
             <span className="text-xl">⏭</span>試合スキップ
           </button>

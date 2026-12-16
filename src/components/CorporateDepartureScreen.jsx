@@ -538,13 +538,13 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
                     'hover:bg-surface-2'
                   }`}
                 >
-                  <td className="py-0.5 px-1 text-center">
+                  <td className="py-0.5 px-1 text-center whitespace-nowrap">
                     <DecisionBadge decision={decision} />
                   </td>
-                  <td className={`py-0.5 px-1 font-medium ${decision !== 'contract' ? 'line-through' : ''}`}>{player.name}</td>
+                  <td className={`py-0.5 px-1 font-medium whitespace-nowrap ${decision !== 'contract' ? 'line-through' : ''}`}>{player.name}</td>
                   <td className="py-0.5 px-1 text-center">{player.age}</td>
                   <td className="py-0.5 px-1 text-center">{POSITION_NAMES[player.position]}</td>
-                  {!isClub && <td className={`py-0.5 px-1 text-right ${decision === 'contract' ? 'text-yellow-400' : 'text-gray-400'}`}>
+                  {!isClub && <td className={`py-0.5 px-1 text-right whitespace-nowrap ${decision === 'contract' ? 'text-yellow-400' : 'text-gray-400'}`}>
                     {salary.toLocaleString()}万
                   </td>}
                   <td className={`py-0.5 px-1 text-center ${isPitcher ? 'text-gray-400' : getAbilityColor(player.batting?.meet)}`}>

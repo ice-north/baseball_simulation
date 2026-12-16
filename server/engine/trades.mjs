@@ -189,6 +189,18 @@ export function openTrade(league, userId, { to, offer, want, note }, now) {
   };
   if (partner) {
     league.trades.push(trade);
+    // ⚠ 届いた側にも知らせる（CPUからの提案と同じ `tradeOffered`）。以前は人からの提案だけ
+    //    お知らせに載らず、アプリの通知も鳴らなかった（ホームの「返事が必要」の帯だけが頼り）
+    pushInbox(
+      league,
+      partner.userId,
+      {
+        type: 'tradeOffered',
+        tradeId: id,
+        text: `${teamLabelIn(league, trade.fromTeam)}からトレードの提案が届きました${tradeNamesText(trade, false)}`,
+      },
+      now,
+    );
     return { id, status: 'offered' };
   }
   // --- CPU球団はその場で答える
@@ -256,11 +268,14 @@ export function respondTrade(league, userId, { tradeId, action, offer, want, not
   const myLabel = teamLabelIn(league, mine ? trade.fromTeam : trade.toTeam);
   const tell = (type, text) =>
     otherId && pushInbox(league, otherId, { type, tradeId: trade.id, text }, now);
+  // ⚠ どの提案のことかを選手の名前で添える（知らせを読む相手から見た「出す・もらう」）。
+  //    以前は球団名だけで、同じ相手と何件もやり取りしていると、どれが断られたのか分からなかった
+  const deal = (words) => tradeNamesText(trade, !mine, words);
   if (action === 'reject') {
     drop();
     // ⚠ 断るのはどちらの側からでもできる。提案した側が引いたのなら「取り下げ」
-    if (mine) tell('tradeWithdrawn', `${myLabel}がトレードの提案を取り下げました`);
-    else tell('tradeRejected', `${myLabel}がトレードの提案を断りました`);
+    if (mine) tell('tradeWithdrawn', `${myLabel}がトレードの提案を取り下げました${deal()}`);
+    else tell('tradeRejected', `${myLabel}がトレードの提案を断りました${deal()}`);
     return { status: 'rejected' };
   }
   requireOnline(canRespond(trade, userId), 'いまは相手の返事待ちです', 409);
@@ -303,7 +318,7 @@ export function respondTrade(league, userId, { tradeId, action, offer, want, not
     const reply = tradeNote(note);
     if (reply) trade.replyNote = reply;
     else delete trade.replyNote;
-    tell('tradeCountered', `${myLabel}からトレードの逆提案が届きました`);
+    tell('tradeCountered', `${myLabel}からトレードの逆提案が届きました${deal()}`);
     return { status: 'countered' };
   }
 
@@ -338,8 +353,10 @@ export function respondTrade(league, userId, { tradeId, action, offer, want, not
       `${teamLabelIn(league, trade.fromTeam)} は、名簿や選手の力が変わったので、この提案をもう続けません。断って閉じてください`,
     );
   drop();
+  // ⚠ 名前は選手が動く前に引く（動いた後は相手の名簿に居る）
+  const moved = deal(['出した', '来た']);
   applyTrade(league, trade, now);
-  tell('tradeAccepted', `${myLabel}とのトレードが成立しました`);
+  tell('tradeAccepted', `${myLabel}とのトレードが成立しました${moved}`);
   return { status: 'accepted' };
 }
 
@@ -571,6 +588,23 @@ export function runCpuTrades(league, now) {
       now,
     );
   }
+}
+
+/**
+ * お知らせの文の後ろに付ける「（出す: … ／ もらう: …）」。`forFrom` は提案した側が読むとき。
+ * ⚠ 世界を読み込んだ後・選手が動く前に呼ぶ（名前はいまの名簿から引く）。引けなければ何も付けない
+ */
+export function tradeNamesText(trade, forFrom, [giveWord, getWord] = ['出す', 'もらう']) {
+  const names = (team, ids) =>
+    (ids || [])
+      .map((id) => TEAMS_DATA[team]?.players?.find((p) => p.id === id)?.name)
+      .filter(Boolean);
+  const offer = names(trade.fromTeam, trade.offer);
+  const want = names(trade.toTeam, trade.want);
+  if (!offer.length && !want.length) return '';
+  const [give, get] = forFrom ? [offer, want] : [want, offer];
+  const list = (xs) => (xs.length ? xs.join('・') : 'なし');
+  return `（${giveWord}: ${list(give)}／${getWord}: ${list(get)}）`;
 }
 
 /** トレードに添えるひとこと（空なら null）。⚠ 長すぎれば断る（黙って切ると違う文が届く） */

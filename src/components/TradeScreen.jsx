@@ -611,7 +611,8 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         </div>
       )}
 
-      {tradeTab === 'propose' && <div className="grid grid-cols-2 gap-4 mb-5">
+      {/* 狭い幅（md 未満）は自チーム・相手チームを縦に積む。以前は 390幅でも2列で、表が約170pxずつしか無かった */}
+      {tradeTab === 'propose' && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
         <TeamTable
           players={myTeam.players || []}
           teamName={userTeamName}
@@ -629,12 +630,12 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
           keyPrefix="target"
           emptyMessage={selectedTargetTeam && TEAMS_DATA[selectedTargetTeam] ? null : 'チームを選択してください'}
           header={
-            <div className="px-4 py-3 border-b border-gray-700/50 flex items-center gap-3">
-              <h2 className="font-semibold text-sm text-red-400">相手チーム</h2>
+            <div className="px-4 py-3 border-b border-gray-700/50 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h2 className="font-semibold text-sm text-red-400 whitespace-nowrap">相手チーム</h2>
               <select
                 value={selectedTargetTeam}
                 onChange={(e) => changeTargetTeam(e.target.value)}
-                className="bg-gray-700/80 border border-gray-600/50 text-white text-sm px-2.5 py-1 rounded-lg"
+                className="bg-gray-700/80 border border-gray-600/50 text-white text-sm px-2.5 py-1 rounded-lg min-w-0 max-w-full"
               >
                 <option value="">-- 選択 --</option>
                 {tradeGroups.map(([label, teams]) => (

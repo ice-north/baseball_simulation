@@ -42,6 +42,17 @@ page.on('dialog', async (d) => {
 
 const ui = driver(page);
 const shot = (name) => page.screenshot({ path: `/tmp/baseball-single-${name}.png` });
+
+// 390幅（スマホ）でページが横にはみ出していない（中身が枠から出て、ページごと横に動かない）。
+// 表は枠の中で横に送るのはよい。測ったら 1400×900 に戻す
+async function assertNoSideScroll390(page, what) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.waitForTimeout(250);
+  assert.ok(over <= 1, `390幅の${what}で、ページが横に${over}pxはみ出す`);
+}
 const scene = async (name, note) => {
   if (!writeScenes) return;
   await ui.saveToSlot1();
@@ -126,6 +137,8 @@ try {
     `1280×720 のトライアウトで、選んだ行（下端 ${Math.round(lowBox.y + lowBox.height)}px）が指名の帯（上端 ${Math.round(pickBarBox.y)}px）の下に隠れる`);
   await pickBar.getByRole('button', { name: 'やめる' }).click();
   await page.setViewportSize({ width: 1400, height: 900 });
+  // 以前は候補の表が枠から出て、390幅でページが約800px横にはみ出していた
+  await assertNoSideScroll390(page, 'トライアウト');
 
   step('トライアウトの途中で保存して、タイトルから読み直す');
   await page.getByTestId('tryout-save').getByRole('button', { name: /スロット1に保存/ }).click();
@@ -148,6 +161,8 @@ try {
   await ui.newUniversityGame();
   const opening = await ui.date();
   assert.ok(opening, '日付が画面に出ていない');
+  // 以前は日程画面の左の列が 800px 固定で、390幅ではカレンダーの右半分と順位表が画面の外だった
+  await assertNoSideScroll390(page, '日程画面');
   await shot('opening');
   await groundContrast('日程進行');
   await scene('season-start', '大学1年目の開幕日');
