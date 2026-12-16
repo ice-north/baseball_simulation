@@ -94,6 +94,4 @@ export default [
       }],
     },
   },
-  // 長期シミュの道具は ice-north PR #208 が同じ所を書き直しているので、ぶつからないよう今は見ない（#208 が入ったら phr・ph・games を消してこの行を外す）
-  { files: ['tools/sim-harness/long-run-probe.mjs'], rules: { 'no-unused-vars': 'off' } },
 ];
