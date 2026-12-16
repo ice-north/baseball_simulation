@@ -417,7 +417,7 @@ export function runCpuTrades(league, now) {
   const humans = new Map((league.members || []).map((m) => [m.teamName, m.userId]));
   const cpus = names.filter((n) => !humans.has(n));
   // ⚠ トレードを監督に任せた人の球団（おるすばん中も。`effectiveStaffModes`）は、CPU同士の交換に
-  //    CPU と同じ形で加わる（言い出す・受ける）。CPU からの提案も届き、監督が受ける（下の人の球団への提案）
+  //    CPU と同じ形で加わる（言い出す・受ける）。CPU から人への提案（下）は届かない
   const staffTraders = names.filter((n) => {
     const member = humans.has(n) && (league.members || []).find((m) => m.teamName === n);
     return !!member && effectiveStaffModes(league, member).trade === 'delegate';
@@ -499,6 +499,16 @@ export function runCpuTrades(league, now) {
   // --- 人の球団への提案
   for (const [teamName, userId] of humans) {
     if (!names.includes(teamName) || !cpus.length) continue;
+    // ⚠ **トレードを監督が受け持つ人の球団（任せた人・おるすばんの人。`staffTraders`）には出さない**。
+    //    その球団は CPU同士の交換に CPU と同じ形で加わり、受けるかは CPU の監督と同じ物差し（`cpuDecisionFor`）で
+    //    決まる（上）。この提案は人の側の値段が CPU の出す値段の 85% までで通る線（`CPU_OFFER_VALUE_FLOOR`。人が
+    //    見て選ぶ前提）なので、監督が来たものを全部受けていた頃は、戦力（`squadStrength`）は伸びても控え・若手の
+    //    値段を毎回少しずつ渡し続け、任せた人・おるすばんの人の球団が年々弱くなっていた（20年×種8で、トレードを
+    //    任せない形より15〜20年目の勝率が約 .04 低い。2026-12-16）。CPU と同じ物差しで受ける案に絞ると、
+    //    ほぼ1件も出ない（CPU と人の両方が値段の1.05倍を求める）ので、出さないのと同じになる
+    if (staffTraders.includes(teamName)) continue;
+    // おるすばん中で監督の席が空いている球団（トレードは「自分で」に戻る）も、答える人が居ないので出さない
+    if ((league.members || []).find((m) => m.teamName === teamName)?.away) continue;
     if (league.trades.some((t) => t.from === null && t.to === userId)) continue;
     if (dayRoll(league, `cpu-offer:${teamName}`) >= 1 / CPU_OFFER_EVERY) continue;
     // ⚠ 釣り合う案を持たない球団も多い（その日の名簿で3〜4割）ので、その日の順にCPUを見て
@@ -570,37 +580,6 @@ export function runCpuTrades(league, now) {
       // なぜこの交換か（人の提案のひとことと同じ欄に出る）
       ...(note ? { note: note.slice(0, TRADE_NOTE_MAX) } : {}),
     });
-    // ⚠ **おるすばん中は監督が答える**（いしだ 2026-12-03「おるすばんは、監督が最適と思う行動をしたらいい」）。
-    //    CPUからの提案は、人の側の戦力が `CPU_OFFER_MIN_HUMAN_GAIN` 以上伸び、求めるのは人の余り
-    //    （打順・ローテ・抑えに居ない選手）だけの案なので、監督は受ける。受けるときは人が押したのと
-    //    同じ道（`respondTrade`。いまの名簿でCPUにもう一度判断させる）を通す。応じなくなっていたら、
-    //    提案はそのまま残す（期限で取り下げられる）。以前は誰も答えず、期限で消えるだけだった
-    //    トレードを任された監督（「任せる」。`staffTraders`）も同じく受ける
-    const member = league.members.find((m) => m.userId === userId);
-    if (member?.away || staffTraders.includes(teamName)) {
-      const gets = pickIds(from, plan.give).map((p) => p.name).join('・');
-      const gives = pickIds(teamName, plan.get).map((p) => p.name).join('・');
-      let accepted = false;
-      try {
-        accepted = respondTrade(league, userId, { tradeId: id, action: 'accept' }, now)?.status === 'accepted';
-      } catch {
-        accepted = false;
-      }
-      if (accepted) {
-        pushInbox(
-          league,
-          userId,
-          {
-            type: 'tradeAccepted',
-            text: `${member?.away ? 'おるすばんの間に、' : ''}監督が${teamLabelIn(league, from)}からのトレードの提案を受けました（出した: ${gives}／来た: ${gets}）`,
-          },
-          now,
-        );
-        teams = null;
-        judge = null;
-        continue;
-      }
-    }
     pushInbox(
       league,
       userId,

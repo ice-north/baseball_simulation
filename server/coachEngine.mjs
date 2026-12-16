@@ -242,7 +242,7 @@ export function seatEmpty(league, teamName, area) {
 /**
  * 人の球団の、その席を**任せているか**（空いたらキャンプの終わりに市場から呼ぶ。`fillVacancies`）。
  * その席が受け持つ分野のどれかを「任せる」にしていれば任せている（試合中の采配とキャンプは3人とも受け持つ）。
- * おるすばん中は3席とも。自分で解任して空けた席（`keepEmpty`）を除くのは `fillVacancies` の側。
+ * おるすばん中は3席とも。
  * ⚠ **保存した任せ方**（`staffModesOf`）で見る。効く任せ方（`effectiveStaffModes`）は席が空くと「自分で」に
  *    落ちるので、それで見るといつまでも埋まらない
  */
@@ -393,15 +393,17 @@ export function setStaffModes(league, userId, modes) {
 // ------------------------------------------------------------
 
 /**
- * 人が**自分で空けた席**の印（`coaches.keepEmpty[球団] = [役職]`）を付ける・外す。
- * 自分で解任して空けたままにした席は、任せていてもキャンプの終わりに埋めない（`fillVacancies`。
- * 先方の判断 2026-11-23「解任して空けた席は埋めない」）。勇退・辞任で空いた席には付かない。
- * ⚠ 足すだけの項目（無ければ「自分で空けた席は無い」）。席が埋まったら外す
+ * 人が**自分で空けた席**の印（`c.keepEmpty[球団] = [役職]`）。解任・入れ替えで空けた席は、任せている分野の席でも
+ * キャンプの終わりに呼ばない（`fillVacancies`。先方の判断 2026-11-23「解任して空けた席は埋めない」）。
+ * 勇退など本人が動かずに空いた席には付かないので、任せていればそちらは埋まる。
+ * 印は席が埋まっていればキャンプの終わりに外す（呼んだ人をそのキャンプのうちに外す取り消しで印が戻るように、呼んだ時点では外さない）。
+ * おるすばん中は印を見ない（来ない人の席を空けたままにすると、その分野を誰も決めない）
  */
 function keepEmpty(c, team, role, on) {
-  const rest = (c.keepEmpty?.[team] || []).filter((r) => r !== role);
-  const next = on ? [...rest, role] : rest;
-  if (next.length) (c.keepEmpty ||= {})[team] = next;
+  const kept = new Set(c.keepEmpty?.[team] || []);
+  if (on) kept.add(role);
+  else kept.delete(role);
+  if (kept.size) (c.keepEmpty ||= {})[team] = COACH_ROLES.filter((r) => kept.has(r));
   else if (c.keepEmpty) {
     delete c.keepEmpty[team];
     if (!Object.keys(c.keepEmpty).length) delete c.keepEmpty;
@@ -438,9 +440,12 @@ export function staffCommand(league, userId, payload) {
     requireOnline(coach, 'その席は空いています', 409);
     // ⚠ その年に就けた人を外すのは取り消し（解任に数えない）
     if (role === 'manager' && coach.job.since < year) markFired(coach);
+    // ⚠ このキャンプに市場から呼んだ人（`job.hired`）を外すのは取り消し。席の印は呼ぶ前のまま（勇退で空いた席なら、
+    //    キャンプの終わりに埋まる）。入れ替え・年度更新で就いた人（在任は今年から）を外すのは解任と同じで、席は空けたまま
+    const undoHire = coach.job.hired === year;
     unassign(c, coach, year);
+    if (!undoHire) keepEmpty(c, team, role, true);
     logEvent(c, { year, kind: 'release', team, role, coachId: coach.id, name: coach.name });
-    keepEmpty(c, team, role, true);
     return { status: 'released' };
   }
   if (action === 'hire') {
@@ -454,8 +459,9 @@ export function staffCommand(league, userId, payload) {
     assign(c, team, role, coach, year);
     // 在任も外す前の続きに戻す（「在任N年」が1年目に戻らない）
     if (undo) coach.job.since = tenureStart(coach, team, role, year);
+    // 市場から呼んだ印（外したら取り消し）。解任の取り消しで戻した人は印を付けない（外せばまた解任）
+    else coach.job.hired = year;
     logEvent(c, hireEvent(c, { year, team, role, coach }));
-    keepEmpty(c, team, role, false);
     return { status: 'hired' };
   }
   if (action === 'swap') {
@@ -472,8 +478,9 @@ export function staffCommand(league, userId, payload) {
         assign(c, team, r, coach, year);
         if (r === 'manager') logEvent(c, hireEvent(c, { year, kind: 'promote', team, role: r, coach }));
       }
-    // 入れ替えで空いた席は自分で空けた席、埋まった席はもう空けた席ではない
-    for (const r of [role, other]) keepEmpty(c, team, r, !seats[r]);
+    // 入れ替えで空いた席は、その人が空けた席（キャンプの終わりに呼ばない）。埋まった席は印を外す
+    keepEmpty(c, team, role, !b);
+    keepEmpty(c, team, other, !a);
     return { status: 'swapped' };
   }
   requireOnline(false, '指導者の操作が不正です');
@@ -1025,26 +1032,23 @@ export function fillVacancies(league, { onEntrustedHire = () => {} } = {}) {
       if (member) {
         // 人の球団は、契約更改の異動（`applyStaffMoves`）で空けた席だけ、キャンプの間に呼ばなければ
         // ここで市場から埋める（先方の判断 2026-11-23: おすすめどおり）。解任して空けた席・前から空いている席は埋めない
-        // ⚠ ただし**任せている席**（`entrustedSeat`。おるすばん中は3席とも）は、空いた理由によらず埋める。
+        // ⚠ ただし**任せている席**（`entrustedSeat`。おるすばん中は3席とも）は、勇退などで空いていれば埋める。
         //    埋めないと、指導者が年を取って勇退するたびに席が空き、空いた席の分野は「自分で」に落ちる
         //    （`effectiveStaffModes`）。任せた人・おるすばんの人は誰も決めないので、トレードも打順の組み直しも
         //    止まったまま年々弱くなっていた（20年×種8で、20年目に人の球団の席の半分が空席。2026-12-16）
-        // ⚠ 自分で解任して空けたままの席（`keepEmpty`）は、任せていても埋めない（空けたのは本人の判断）。
-        //    おるすばん中だけは埋める（監督・コーチが居ないと、おるすばんの球団を誰も動かせない）
+        //    ⚠ 本人が解任・入れ替えで空けた席（`c.keepEmpty`）は埋めない（自分で決めるために空けた席）。おるすばん中は埋める
         const moved = new Set(c.refill?.[team] || []);
+        // （打診した選手の就任などで埋まった席の印は、ここで外す）
+        for (const role of c.keepEmpty?.[team] || []) if (seats[role]) keepEmpty(c, team, role, false);
         const kept = new Set(member.away ? [] : c.keepEmpty?.[team] || []);
         for (const role of COACH_ROLES) {
-          if (seats[role]) {
-            keepEmpty(c, team, role, false);
-            continue;
-          }
+          if (seats[role]) continue;
           const entrusted = !moved.has(role) && !kept.has(role) && entrustedSeat(member, role);
           if (!moved.has(role) && !entrusted) continue;
           const coach = pickFrom(role);
           if (!coach) continue;
           assign(c, team, role, coach, year);
           events.push(hireEvent(c, { year, team, role, coach }));
-          keepEmpty(c, team, role, false);
           if (entrusted) onEntrustedHire({ team, role, coach });
         }
         continue;
