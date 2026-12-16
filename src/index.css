@@ -209,10 +209,12 @@ body {
 /* 一人用の狭い画面（md 未満。スマホ）では表の字を折らない。PC 向けの列の多い表がそのまま縮み、
    選手名・スタッフ名が1字ずつ縦に並んで読めなかった（契約更改・キャンプの成長レポート・スカウト交渉など）。
    折らない代わりに表は横に送って読む（App.jsx の自動倍率の「狭い画面は等倍のまま横に送る」と同じ考え）。
-   ⚠ 一人用だけ（`main.jsx` が html に付ける data-app）。オンラインは画面ごとにスマホの形を持つ */
+   ⚠ 一人用だけ（`main.jsx` が html に付ける data-app）。オンラインは画面ごとにスマホの形を持つ
+   ⚠ 選手検索の表（`search-table`）は除く。狭い画面の形を別に持っていて（要望 #10。枠の中で縦にも送る）、
+     折らないと1行になった見出しの左が左上の「☰ メニュー」の下に隠れた（singleplayer-ui-check） */
 @media (max-width: 767px) {
-  html[data-app='solo'] td,
-  html[data-app='solo'] th {
+  html[data-app='solo'] td:not(:where([data-testid='search-table'] *)),
+  html[data-app='solo'] th:not(:where([data-testid='search-table'] *)) {
     white-space: nowrap;
   }
 }
