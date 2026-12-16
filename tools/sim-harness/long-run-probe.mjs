@@ -1,9 +1,10 @@
 // オンラインのリーグを何年も試合込みで進め、年ごとのバランスと不整合を出す（計測だけ。合否なし）。
 //   node tools/sim-harness/long-run-probe.mjs [年数=10] [種=20261028] [出力JSON]
 //   HUMAN_CAMP=push で人の球団がキャンプで集中練習を当て続ける（野手はミートかパワー・投手は制球）
-//   HUMAN_STAFF=advice で人の球団が指導者に任せない（「意見を聞く」。既定は全部の分野を任せる）。
-//     そのとき HUMAN_TRADE=delegate でトレードだけ監督に任せる
-// 人2人（標準案＝どの分野も指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
+//   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
+//   HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（トレードも）
+//   HUMAN_LEAVE=1 で初期メンバーを選んだ後に人が抜け、その球団を CPU が動かす（同じ球団を「人」として数える対照）
+// 人2人（標準案）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
 // 勝率の散らばり・打撃投手の成績・能力の平均と上位・年齢・名簿・保存の大きさ・不整合を記録する。
 // console.error / console.warn と例外も数える。
 import { quiet } from './lib/quiet.mjs';
@@ -11,6 +12,9 @@ import './lib/bootstrap.mjs';
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createLeague, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { resolveSettledPhase } from '../../server/engine/phases.mjs';
+import { loadLeagueWorld } from '../../server/engine/shared.mjs';
+import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { submitDefaults } from './lib/leagueDays.mjs';
 import { touchPresence } from '../../server/social.mjs';
 import { splitBundle } from '../../server/storage/snapshotParts.mjs';
@@ -32,14 +36,23 @@ const out = (...a) => origLog(...a);
 let now = new Date('2026-10-28T00:00:00Z');
 const league = quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
 const startYear = league.season.year;
-// 人の球団は**どの分野も指導者に任せる**（トレードも）。任せた人・おるすばんの人の球団が CPU 球団と同じように
-// 回るかを見る形。HUMAN_STAFF=advice で前の形（保存した任せ方なし＝「意見を聞く」。トレードは HUMAN_TRADE=delegate
-// のときだけ監督に任せる）。
-// ⚠ 「意見を聞く」の人は、勇退で空いた席に自分で指導者を呼ぶ前提（この道具は呼ばない）。前はこの形で回していて、
-//    年を取った指導者が抜けるたびに席が空いたままになり、20年目には人の球団の席の半分が空席だった（2026-12-16）
-if (process.env.HUMAN_STAFF !== 'advice') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
+// HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
+// HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（任せた人・おるすばんの人の球団が CPU 球団と同じように
+// 回るかを見る形）。⚠ 既定（「意見を聞く」）の人は、勇退で空いた席に自分で指導者を呼ぶ前提（この道具は呼ばない）
+if (process.env.HUMAN_STAFF === 'delegate') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
 else if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
-const humans = () => new Set(league.members.map((m) => m.teamName));
+// HUMAN_LEAVE=1: 初期メンバーを選んだ後（最初のキャンプ）で人が抜け、その球団は CPU が動かす（同じ球団名を「人」として
+// 数える）。人の球団だけに通る処理が原因か、球団の生まれ（初期セット）が原因かを分ける対照（2026-12-16 の調べでは、
+// 任せた人の球団の15〜20年目の勝率 .42 に対して、同じ球団を CPU が動かすと .50 だった）
+let leftHumans = null;
+const humans = () => leftHumans || new Set(league.members.map((m) => m.teamName));
+// 人が居ないとき（HUMAN_LEAVE）の手続き: 締め切りを今にして閉じる
+function resolveNoMembers(at) {
+  loadLeagueWorld(league);
+  league.phase.deadline = at;
+  resolveSettledPhase(league, at);
+  league.game = captureWorld();
+}
 const names = () => league.season.settings.teamNames;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const avg = (a) => (a.length ? sum(a) / a.length : NaN);
@@ -309,6 +322,10 @@ let tYear = Date.now();
 while (days < 20000) {
   if (league.status === 'waiting' && league.phase) {
     const phase = league.phase;
+    if (process.env.HUMAN_LEAVE && !leftHumans && phase.kind === 'camp') {
+      leftHumans = new Set(league.members.map((m) => m.teamName));
+      league.members = [];
+    }
     if ((phase.kind === 'contract' || phase.stove) && lastPhase !== phase.id) takeSnapshot();
     if (lastPhase !== phase.id) phaseLog.push({ year: league.season.year, at: `${phase.kind}:open`, ...abilityMeans() });
     lastPhase = phase.id;
@@ -323,7 +340,7 @@ while (days < 20000) {
     gapStep('pre', gapYear);
     for (let round = 0; round < 3 && league.phase?.id === phase.id && league.status === 'waiting'; round++) {
       const step = phase.stove ? `stove${round}` : phase.kind;
-      try { quiet(() => submitDefaults(league, now.toISOString(), extra)); }
+      try { quiet(() => (league.members.length ? submitDefaults(league, now.toISOString(), extra) : resolveNoMembers(now.toISOString()))); }
       catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); break; }
       gapStep(`phase:${step}`, gapYear);
     }
