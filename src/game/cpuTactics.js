@@ -110,6 +110,144 @@ const canEnterRelief = (players, id, currentPitcherId, removedIds) => {
       !!reliefFieldReplacement(players, player, currentPitcherId, removedIds));
 };
 
+// 救援として起用できる投手の id（中継ぎ・セットアッパー・守護神。登録の有無は問わない）
+const bullpenIdsOf = (rotation) =>
+  [...(rotation.middleRelievers || []), ...(rotation.setupMen || []), rotation.closer].filter(Boolean);
+
+// 救援投手を選ぶはしご。打席間の交代（`considerMidInningPitcherChange`）と
+// 半イニング後の継投（`afterHalfInning`）で共用する（以前は2か所に似た手順が写してあった）。
+// 返り値は `{ reliever, roleLabel }`。選べなければ reliever は null（交代しない）。
+// `betweenBatters`（打席間の交代）で違うところ:
+//   - 疲労のゲートが相対（下の fatigueGate）。半イニング後は絶対値50のまま
+//   - セットアッパーを疲労の少ない順に見る（半イニング後は setupMen の並び順）
+//   - ビハインド・敗戦処理・ロングを優先する段が無い
+//   - 中継ぎの札に「敗戦処理」「ビハインド」を付けない（どちらも「中継ぎ」）
+//   - 最後の手段の先発は疲労の少ない順→スタミナの多い順（半イニング後はスタミナの多い順だけ）
+// `situation === 'lefty'` は打席間だけで起きる。
+const pickReliever = ({ players, rotation, gs, teamKey, pitcherId, situation, scoreDiff, currentRole, betweenBatters }) => {
+  const rot = rotation || {};
+  const fatigue = rot.reliefFatigue || {};
+  const pitcherRoles = rot.pitcherRoles || {};
+  const findPlayer = (id) => players.find(p => p.id === id);
+  const byFatigue = (a, b) => (fatigue[a] || 0) - (fatigue[b] || 0);
+  const picked = (reliever, roleLabel) => ({ reliever: reliever || null, roleLabel: reliever ? roleLabel : '' });
+
+  // 今試合で既に登板した投手のIDセット（再登板防止）。現在の投手も除外対象に追加
+  const alreadyPitchedIds = addRemovedIds(new Set(
+    gs.pitcherAppearances[teamKey].map(a => a.id)
+  ), gs);
+  alreadyPitchedIds.add(pitcherId);
+  // 登板間隔のゲート。絶対値50だけで判定すると、全員が50を超えた時点で
+  // ロール別の経路が総崩れになり、疲労を見ない緊急経路へ流れる（実測24%）。
+  // 打席間は「50未満」か「今日まだ投げていない中で最も疲労の少ない投手」なら通す
+  // 相対ゲートにして、ブルペンが枯れても必ずロール別の選択が働くようにする。
+  let fatigueGate = 50;
+  if (betweenBatters) {
+    const bullpenIds = bullpenIdsOf(rot).filter(id => !alreadyPitchedIds.has(id) &&
+      canEnterRelief(players, id, pitcherId, gs.removedIds));
+    const freshest = bullpenIds.length
+      ? Math.min(...bullpenIds.map(id => fatigue[id] || 0)) : 0;
+    fatigueGate = Math.max(50, freshest + 1);
+  }
+  // 選手が起用可能か（未登板 & 疲労OK & 現在の投手でない & 野手の枠を埋められる）
+  const isAvailable = (id) => !alreadyPitchedIds.has(id) && (fatigue[id] || 0) < fatigueGate &&
+    canEnterRelief(players, id, pitcherId, gs.removedIds);
+  const middleWithRole = (role) => (rot.middleRelievers || [])
+    .filter(id => pitcherRoles[id] === role && isAvailable(id));
+
+  // 左打者対策: ワンポイント左投手を優先選択。
+  // 疲労の少ない順。ロスター順に break すると、左のワンポイントが1人しか
+  // 居ないチームでは左打者のたびに毎回その1人が呼ばれ、
+  // 100試合中69登板というような突出した起用になる
+  if (situation === 'lefty') {
+    const lefty = middleWithRole('onepoint').sort(byFatigue)
+      .map(findPlayer).find(p => p && p.physical?.throws === 'left');
+    if (lefty) return picked(lefty, 'ワンポイント(左)');
+  }
+
+  // セーブ場面: クローザー最優先（既にマウンドにいる場合は交代不要）
+  if (situation === 'save' && rot.closer) {
+    if (pitcherId === rot.closer) return picked(null);
+    const closerData = findPlayer(rot.closer);
+    if (closerData && isAvailable(rot.closer)) return picked(closerData, 'クローザー');
+  }
+
+  // ホールド場面: セットアッパー優先
+  if (situation === 'hold' || situation === 'save') {
+    const setupIds = (rot.setupMen || []).filter(id => isAvailable(id));
+    if (betweenBatters) setupIds.sort(byFatigue);
+    const setupData = setupIds.map(findPlayer).find(Boolean);
+    if (setupData) return picked(setupData, 'セットアッパー');
+  }
+
+  if (!betweenBatters) {
+    // ビハインド場面: ビハインドロール優先
+    if (situation === 'behind') {
+      const behind = middleWithRole('behind').map(findPlayer).find(Boolean);
+      if (behind) return picked(behind, 'ビハインド');
+    }
+    // 大量リード: 敗戦処理ロール優先
+    if (scoreDiff >= 5) {
+      const mopup = middleWithRole('mopup').map(findPlayer).find(Boolean);
+      if (mopup) return picked(mopup, '敗戦処理');
+    }
+    // ショートスターター・オープナー後: ロングリリーフ優先
+    if (currentRole === 'short' || currentRole === 'opener') {
+      const long = middleWithRole('long').map(findPlayer).find(Boolean);
+      if (long) return picked(long, 'ロングリリーフ');
+    }
+  }
+
+  // 中継ぎエース→通常中継ぎ（疲労が少ない順、ロール別ラベル付き）
+  // 接戦（3点差以内）は中継ぎエースを先に見る。
+  // ワンポイント投手は左打者対策専用なので一般選択から除外
+  const sortedMiddle = (rot.middleRelievers || [])
+    .filter(id => findPlayer(id) && isAvailable(id) && pitcherRoles[id] !== 'onepoint')
+    .sort((a, b) => {
+      const aIsAce = pitcherRoles[a] === 'ace_relief' ? -1 : 0;
+      const bIsAce = pitcherRoles[b] === 'ace_relief' ? -1 : 0;
+      if (Math.abs(scoreDiff) <= 3) return aIsAce - bIsAce || byFatigue(a, b);
+      return byFatigue(a, b);
+    });
+  if (sortedMiddle.length > 0) {
+    const role = pitcherRoles[sortedMiddle[0]];
+    return picked(findPlayer(sortedMiddle[0]),
+      role === 'long' ? 'ロングリリーフ' :
+      role === 'ace_relief' ? '中継ぎエース' :
+      !betweenBatters && role === 'mopup' ? '敗戦処理' :
+      !betweenBatters && role === 'behind' ? 'ビハインド' : '中継ぎ');
+  }
+
+  // フォールバック（先発ローテーション投手・登板済み投手は除外）
+  // ⚠ `.find()` はロスター順なので同じ投手が毎試合指名され、1人だけ100試合中97登板
+  //    というような偏りが生まれる。reliefFatigue（登板間隔の管理値）の少ない順にする。
+  //    p.fatigue はシーズン疲労でリリーフではほとんど溜まらないため、ここで使うと選択が偏る
+  // ⚠ **守護神は最後に回す**（`closerLast`）。セーブ場面でしか投げないので
+  //    常にブルペンで最も疲労が少なく、疲労順のこの経路が毎回拾ってしまう。
+  const starterIds = new Set(rot.starters || []);
+  const benchPitchers = players.filter(p =>
+    isPitcherPlayer(p) && p.battingOrder === 0 && p.isActive !== false && !alreadyPitchedIds.has(p.id));
+  const emergency = benchPitchers
+    .filter(p => !starterIds.has(p.id) && (p.currentStamina || 80) > 40)
+    .sort(closerLast(fatigue, rot.closer))[0];
+  if (emergency) return picked(emergency, '緊急中継ぎ');
+
+  // 最終フォールバック: 先発ローテーション投手を除いた上で選ぶ
+  // （先発をpitcherAppearancesに入れるとセーブ・ホールド判定が狂うため先発は最後の手段）
+  // currentStamina は登板のたびにリセットされるため、スタミナ順だと常に同じ投手が
+  // 選ばれてしまう。reliefFatigue の少ない順を主キーにする（守護神は最後）
+  const nonStarter = benchPitchers.filter(p => !starterIds.has(p.id))
+    .sort(closerLast(fatigue, rot.closer, (a, b) => (b.currentStamina || 0) - (a.currentStamina || 0)))[0];
+  if (nonStarter) return picked(nonStarter, '緊急登板');
+
+  // 本当に誰もいない場合のみ先発投手を緊急起用
+  const starter = benchPitchers.filter(p => starterIds.has(p.id))
+    .sort(betweenBatters
+      ? (a, b) => ((fatigue[a.id] || 0) - (fatigue[b.id] || 0)) || ((b.currentStamina || 0) - (a.currentStamina || 0))
+      : (a, b) => (b.currentStamina || 0) - (a.currentStamina || 0))[0];
+  return picked(starter, '緊急登板(先発)');
+};
+
 
 export const createCpuTactics = ({ gameState, homeTeamName, awayTeamName, useDH, registeredCatchers, startingCatchers, getCurrentPitcher }) => {
   const considerPinchHitter = (offenseTeam, batter) => {
@@ -148,9 +286,7 @@ export const createCpuTactics = ({ gameState, homeTeamName, awayTeamName, useDH,
           const removed = new Set([...gameState.removedIds, batterData.id, phData.id]);
           const rotation = offenseTeam.pitchingRotation || {};
           const reliefFatigue = rotation.reliefFatigue || {};
-          const bullpen = new Set([
-            ...(rotation.middleRelievers || []), ...(rotation.setupMen || []), rotation.closer,
-          ].filter(Boolean));
+          const bullpen = new Set(bullpenIdsOf(rotation));
           if (!offenseTeam.players.some(p =>
             ((isPitcherPlayer(p) && (p.battingOrder || 0) === 0) ||
               (bullpen.has(p.id) && (reliefFatigue[p.id] || 0) < 50)) &&
@@ -578,144 +714,14 @@ export const createCpuTactics = ({ gameState, homeTeamName, awayTeamName, useDH,
     if (!shouldChange) return;
 
     // リリーフ投手選択（ロールベース、再登板防止）
-    let reliever = null;
-    let selectedRoleLabel = '';
-
-    // 今試合で既に登板した投手のIDセット（再登板防止）
-    const alreadyPitchedIds = addRemovedIds(new Set(
-      gs.pitcherAppearances[teamKey].map(a => a.id)
-    ), gs);
-    alreadyPitchedIds.add(currentPitcher.id);
-    // 登板間隔のゲート。絶対値50だけで判定すると、全員が50を超えた時点で
-    // ロール別の経路が総崩れになり、疲労を見ない緊急経路へ流れる（実測24%）。
-    // 「50未満」か「今日まだ投げていない中で最も疲労の少ない投手」なら通す
-    // 相対ゲートにして、ブルペンが枯れても必ずロール別の選択が働くようにする。
-    const bullpenIds = [...(rotation.middleRelievers || []), ...(rotation.setupMen || []),
-      rotation.closer].filter(Boolean).filter(id => !alreadyPitchedIds.has(id) &&
-        canEnterRelief(defenseTeam.players, id, currentPitcher.id, gs.removedIds));
-    const freshest = bullpenIds.length
-      ? Math.min(...bullpenIds.map(id => fatigue[id] || 0)) : 0;
-    const fatigueGate = Math.max(50, freshest + 1);
-    const isAvailableMid = (id) => !alreadyPitchedIds.has(id) && (fatigue[id] || 0) < fatigueGate &&
-      canEnterRelief(defenseTeam.players, id, currentPitcher.id, gs.removedIds);
-
-    // 左打者対策: ワンポイント左投手を優先選択
-    if (situation === 'lefty') {
-      // 疲労の少ない順。ロスター順に break すると、左のワンポイントが1人しか
-      // 居ないチームでは左打者のたびに毎回その1人が呼ばれ、
-      // 100試合中69登板というような突出した起用になる
-      const onepointIds = (rotation.middleRelievers || []).filter(id =>
-        pitcherRoles[id] === 'onepoint' && isAvailableMid(id)
-      ).sort((a, b) => (fatigue[a] || 0) - (fatigue[b] || 0));
-      for (const opId of onepointIds) {
-        const opPlayer = defenseTeam.players.find(p => p.id === opId);
-        if (opPlayer && opPlayer.physical?.throws === 'left') {
-          reliever = opPlayer;
-          selectedRoleLabel = 'ワンポイント(左)';
-          break;
-        }
-      }
-    }
-
-    if (situation === 'save' && rotation.closer) {
-      const closerData = defenseTeam.players.find(p => p.id === rotation.closer);
-      if (closerData && isAvailableMid(rotation.closer)) {
-        reliever = closerData;
-        selectedRoleLabel = 'クローザー';
-      }
-    }
-
-    if (!reliever && (situation === 'hold' || situation === 'save')) {
-      const setupIds = (rotation.setupMen || [])
-        .filter(id => isAvailableMid(id))
-        .sort((a, b) => (fatigue[a] || 0) - (fatigue[b] || 0));
-      for (const setupId of setupIds) {
-        const setupData = defenseTeam.players.find(p => p.id === setupId);
-        if (setupData) {
-          reliever = setupData;
-          selectedRoleLabel = 'セットアッパー';
-          break;
-        }
-      }
-    }
-
-    // 接戦ピンチ: 中継ぎエースを優先
-    if (!reliever && Math.abs(scoreDiff) <= 3) {
-      const aceRelievers = (rotation.middleRelievers || [])
-        .filter(id => pitcherRoles[id] === 'ace_relief' && isAvailableMid(id))
-        .sort((a, b) => (fatigue[a] || 0) - (fatigue[b] || 0))
-        .map(id => defenseTeam.players.find(p => p.id === id))
-        .filter(Boolean);
-      if (aceRelievers.length > 0) {
-        reliever = aceRelievers[0];
-        selectedRoleLabel = '中継ぎエース';
-      }
-    }
-
-    if (!reliever) {
-      const sortedMiddle = (rotation.middleRelievers || [])
-        .filter(id => {
-          const p = defenseTeam.players.find(pl => pl.id === id);
-          return p && isAvailableMid(id) && pitcherRoles[id] !== 'onepoint';
-        })
-        .sort((a, b) => (fatigue[a] || 0) - (fatigue[b] || 0));
-      if (sortedMiddle.length > 0) {
-        reliever = defenseTeam.players.find(p => p.id === sortedMiddle[0]);
-        const role = pitcherRoles[sortedMiddle[0]];
-        selectedRoleLabel = role === 'long' ? 'ロングリリーフ' :
-                           role === 'ace_relief' ? '中継ぎエース' : '中継ぎ';
-      }
-    }
-
-    if (!reliever) {
-      // 疲労の少ない順に選ぶ。ロスター順に .find() すると同じ投手が
-      // 毎試合指名され、1人だけ100試合中97登板というような偏りが生まれる
-      const starterIds = new Set(rotation.starters || []);
-      reliever = defenseTeam.players
-        .filter(p =>
-          isPitcherPlayer(p) &&
-          p.battingOrder === 0 &&
-          p.isActive !== false &&
-          !alreadyPitchedIds.has(p.id) &&
-          !starterIds.has(p.id) &&
-          (p.currentStamina || 80) > 40
-        )
-        // reliefFatigue（登板間隔の管理値）の少ない順。p.fatigue はシーズン疲労で
-        // リリーフではほとんど溜まらないため、ここで使うと選択が偏る
-        // ⚠ **守護神は最後に回す**（`closerLast`）。セーブ場面でしか投げないので
-        //    常にブルペンで最も疲労が少なく、疲労順のこの経路が毎回拾ってしまう。
-        .sort(closerLast(fatigue, rotation.closer))[0];
-      if (reliever) selectedRoleLabel = '緊急中継ぎ';
-    }
-
-    // 最終フォールバック: 先発ローテーション投手を除いた上で最もスタミナの残っている投手を選ぶ
-    // （先発をpitcherAppearancesに入れるとセーブ・ホールド判定が狂うため先発は最後の手段）
-    if (!reliever) {
-      const starterIdsSet = new Set(rotation.starters || []);
-      const nonStarterPitchers = defenseTeam.players
-        .filter(p => isPitcherPlayer(p) && p.isActive !== false && p.battingOrder === 0 && !alreadyPitchedIds.has(p.id) && !starterIdsSet.has(p.id))
-        // currentStamina は登板のたびにリセットされるため、スタミナ順だと常に同じ投手が
-        // 選ばれてしまう。reliefFatigue の少ない順を主キーにする（守護神は最後）
-        .sort(closerLast(fatigue, rotation.closer, (a, b) => (b.currentStamina || 0) - (a.currentStamina || 0)));
-      if (nonStarterPitchers.length > 0) {
-        reliever = nonStarterPitchers[0];
-        selectedRoleLabel = '緊急登板';
-      } else {
-        // 本当に誰もいない場合のみ先発投手を緊急起用
-        const starterPitchers = defenseTeam.players
-          .filter(p => isPitcherPlayer(p) && p.isActive !== false && p.battingOrder === 0 && !alreadyPitchedIds.has(p.id))
-          .sort((a, b) => ((fatigue[a.id] || 0) - (fatigue[b.id] || 0)) || ((b.currentStamina || 0) - (a.currentStamina || 0)));
-        if (starterPitchers.length > 0) {
-          reliever = starterPitchers[0];
-          selectedRoleLabel = '緊急登板(先発)';
-        }
-      }
-    }
-
+    const { reliever, roleLabel } = pickReliever({
+      players: defenseTeam.players, rotation, gs, teamKey, pitcherId: currentPitcher.id,
+      situation, scoreDiff, currentRole: currentPitcherRole, betweenBatters: true,
+    });
     if (reliever) {
       bringInReliever({
         defenseTeam, teamName, teamKey, pitcherData, reliever,
-        outName: currentPitcher.name, roleLabel: selectedRoleLabel, reason: changeReason,
+        outName: currentPitcher.name, roleLabel, reason: changeReason,
         takePinchHitSlot: false,
       });
     }
@@ -723,11 +729,11 @@ export const createCpuTactics = ({ gameState, homeTeamName, awayTeamName, useDH,
 
   // 先発ダメージポイントのイニングまたぎ回復（-10、最低0）
   const recoverStarterDamage = () => {
-  ['home', 'away'].forEach(key => {
-    if (!gameState.reliefTracking[key].currentRelieverId) {
-      gameState.starterDamagePoints[key] = Math.max(0, gameState.starterDamagePoints[key] - 10);
-    }
-  });
+    ['home', 'away'].forEach(key => {
+      if (!gameState.reliefTracking[key].currentRelieverId) {
+        gameState.starterDamagePoints[key] = Math.max(0, gameState.starterDamagePoints[key] - 10);
+      }
+    });
   };
 
   // 半イニングの後の投手のスタミナ回復・継投・守備固め（両球団それぞれに呼ぶ）。
@@ -944,149 +950,14 @@ export const createCpuTactics = ({ gameState, homeTeamName, awayTeamName, useDH,
         }
 
         if (shouldChange) {
-          let reliever = null;
-          const fatigue = rotation?.reliefFatigue || {};
-          let selectedRoleLabel = '';
-
-          // 今試合で既に登板した投手のIDセット（再登板防止）
-          const alreadyPitchedIds = addRemovedIds(new Set(
-            gameState.pitcherAppearances[teamKey].map(a => a.id)
-          ), gameState);
-          // 現在の投手も除外対象に追加
-          alreadyPitchedIds.add(pitcher.id);
-          // 選手が起用可能かチェック（未登板 & 疲労OK & 現在の投手でない）
-          const isAvailable = (id) => !alreadyPitchedIds.has(id) && (fatigue[id] || 0) < 50 &&
-            canEnterRelief(team.players, id, pitcher.id, gameState.removedIds);
-
-          // セーブ場面: クローザー最優先（既にマウンドにいる場合は交代不要）
-          if (situation === 'save' && rotation?.closer) {
-            if (pitcher.id === rotation.closer) {
-              shouldChange = false;
-            } else {
-              const closerData = team.players.find(p => p.id === rotation.closer && p.id !== pitcher.id);
-              if (closerData && isAvailable(rotation.closer)) {
-                reliever = closerData;
-                selectedRoleLabel = 'クローザー';
-              }
-            }
-          }
-
-          // ホールド場面: セットアッパー優先
-          if (shouldChange && !reliever && (situation === 'hold' || situation === 'save')) {
-            for (const setupId of (rotation?.setupMen || [])) {
-              const setupData = team.players.find(p => p.id === setupId);
-              if (setupData && isAvailable(setupId)) {
-                reliever = setupData;
-                selectedRoleLabel = 'セットアッパー';
-                break;
-              }
-            }
-          }
-
-          // ビハインド場面: ビハインドロール優先
-          if (shouldChange && !reliever && situation === 'behind') {
-            const behindPitchers = (rotation?.middleRelievers || [])
-              .filter(id => pitcherRoles[id] === 'behind' && isAvailable(id))
-              .map(id => team.players.find(p => p.id === id))
-              .filter(Boolean);
-            if (behindPitchers.length > 0) {
-              reliever = behindPitchers[0];
-              selectedRoleLabel = 'ビハインド';
-            }
-          }
-
-          // 大量リード: 敗戦処理ロール優先
-          if (shouldChange && !reliever && scoreDiff >= 5) {
-            const mopupPitchers = (rotation?.middleRelievers || [])
-              .filter(id => pitcherRoles[id] === 'mopup' && isAvailable(id))
-              .map(id => team.players.find(p => p.id === id))
-              .filter(Boolean);
-            if (mopupPitchers.length > 0) {
-              reliever = mopupPitchers[0];
-              selectedRoleLabel = '敗戦処理';
-            }
-          }
-
-          // ショートスターター・オープナー後: ロングリリーフ優先
-          if (shouldChange && !reliever && (currentRole === 'short' || currentRole === 'opener')) {
-            const longRelievers = (rotation?.middleRelievers || [])
-              .filter(id => pitcherRoles[id] === 'long' && isAvailable(id))
-              .map(id => team.players.find(p => p.id === id))
-              .filter(Boolean);
-            if (longRelievers.length > 0) {
-              reliever = longRelievers[0];
-              selectedRoleLabel = 'ロングリリーフ';
-            }
-          }
-
-          // 中継ぎエース→通常中継ぎ（疲労が少ない順、ロール別ラベル付き）
-          // ワンポイント投手は左打者対策専用なので一般選択から除外
-          if (shouldChange && !reliever) {
-            const sortedMiddle = (rotation?.middleRelievers || [])
-              .filter(id => {
-                const p = team.players.find(pl => pl.id === id);
-                return p && isAvailable(id) && pitcherRoles[id] !== 'onepoint';
-              })
-              .sort((a, b) => {
-                // 中継ぎエースを接戦時に優先
-                const aIsAce = pitcherRoles[a] === 'ace_relief' ? -1 : 0;
-                const bIsAce = pitcherRoles[b] === 'ace_relief' ? -1 : 0;
-                if (Math.abs(scoreDiff) <= 3) return aIsAce - bIsAce || (fatigue[a] || 0) - (fatigue[b] || 0);
-                return (fatigue[a] || 0) - (fatigue[b] || 0);
-              });
-
-            if (sortedMiddle.length > 0) {
-              reliever = team.players.find(p => p.id === sortedMiddle[0]);
-              const role = pitcherRoles[sortedMiddle[0]];
-              selectedRoleLabel = role === 'long' ? 'ロングリリーフ' :
-                                 role === 'ace_relief' ? '中継ぎエース' :
-                                 role === 'mopup' ? '敗戦処理' :
-                                 role === 'behind' ? 'ビハインド' : '中継ぎ';
-            }
-          }
-
-          // フォールバック（先発ローテーション投手・登板済み投手は除外）
-          if (shouldChange && !reliever) {
-            const starterIds = new Set(rotation?.starters || []);
-            // ⚠ `.find()` はロスター順なので同じ投手が毎試合指名される。
-            //    reliefFatigue の少ない順にし、守護神は最後へ回す（`closerLast`）
-            reliever = team.players
-              .filter(p =>
-                isPitcherPlayer(p) &&
-                p.battingOrder === 0 &&
-                p.isActive !== false &&
-                !alreadyPitchedIds.has(p.id) &&
-                !starterIds.has(p.id) &&
-                (p.currentStamina || 80) > 40
-              )
-              .sort(closerLast(fatigue, rotation?.closer))[0];
-            if (reliever) selectedRoleLabel = '緊急中継ぎ';
-            if (!reliever) {
-              // 最終手段: 先発ローテーション投手も除外せず最もスタミナの残っている投手を選ぶ
-              // （先発がpitcherAppearancesに入るとセーブ判定が狂うため、先発は除外して探す）
-              const allPitchers = team.players
-                .filter(p => isPitcherPlayer(p) && p.battingOrder === 0 && p.isActive !== false && !alreadyPitchedIds.has(p.id) && !starterIds.has(p.id))
-                .sort(closerLast(fatigue, rotation?.closer, (a, b) => (b.currentStamina || 0) - (a.currentStamina || 0)));
-              if (allPitchers.length > 0) {
-                reliever = allPitchers[0];
-                selectedRoleLabel = '緊急登板';
-              } else {
-                // 本当に誰もいない場合のみ先発投手を緊急起用
-                const starterPitchers = team.players
-                  .filter(p => isPitcherPlayer(p) && p.battingOrder === 0 && p.isActive !== false && !alreadyPitchedIds.has(p.id) && starterIds.has(p.id))
-                  .sort((a, b) => (b.currentStamina || 0) - (a.currentStamina || 0));
-                if (starterPitchers.length > 0) {
-                  reliever = starterPitchers[0];
-                  selectedRoleLabel = '緊急登板(先発)';
-                }
-              }
-            }
-          }
-
+          const { reliever, roleLabel } = pickReliever({
+            players: team.players, rotation, gs: gameState, teamKey, pitcherId: pitcher.id,
+            situation, scoreDiff, currentRole, betweenBatters: false,
+          });
           if (reliever) {
             bringInReliever({
               defenseTeam: team, teamName, teamKey, pitcherData, reliever,
-              outName: pitcher.name, roleLabel: selectedRoleLabel, reason: changeReason,
+              outName: pitcher.name, roleLabel, reason: changeReason,
               // 投手に代打が出ていたら、継投の投手はその代打の打順に入り、代打は退く
               takePinchHitSlot: true,
             });
@@ -1100,7 +971,6 @@ export const createCpuTactics = ({ gameState, homeTeamName, awayTeamName, useDH,
   };
 
   return {
-    considerPinchHitter, considerDefensiveReplacement, considerMidInningPitcherChange,
-    bringInReliever, restoreRealCatcher, recoverStarterDamage, afterHalfInning,
+    considerPinchHitter, considerMidInningPitcherChange, recoverStarterDamage, afterHalfInning,
   };
 };
