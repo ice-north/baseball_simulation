@@ -293,7 +293,7 @@ private fun OwnStaff(model: AppViewModel, view: LeagueView, staff: StaffView) {
     if (staff.canEditSeats) {
         val empty = staff.seats.filter { it.coach == null }.map { it.role }
         Section("市場（呼べる指導者）") {
-            Muted("空いた席に呼べます（先に解任して席を空けてください）。CPU球団はキャンプの終わりに市場から埋めるので、早い者勝ちです。")
+            Muted("空いた席に呼べます（先に解任して席を空けてください）。CPU球団はキャンプの終わりに市場から埋めるので、早い者勝ちです。勇退・辞任で空いた席は、その席に任せている分野があれば（おるすばん中も）、呼ばなくてもキャンプの終わりに市場から迎えます。")
             if (staff.market.isEmpty()) Muted("いま市場にいる人はいません。")
             staff.market.forEach { coach ->
                 CoachBlock(if (coach.fromPlayer) "引退したばかり" else "浪人中", coach)
