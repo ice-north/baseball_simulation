@@ -267,17 +267,45 @@ assert.equal(inCamp.phase?.kind, 'camp', 'キャンプに入らない');
   fillVacancies(away);
   assert.ok(away.coaches.teams[humanTeam].manager && away.coaches.teams[humanTeam].pitching, 'おるすばん中に空席が残る');
   // ⚠ 本人が解任して空けた席は埋めない（先方の判断 2026-11-23）。呼び直せば印は外れる
-  const fired = clone(filled);
+  // （キャンプの終わりに呼んだ人は翌年のキャンプから動かせる。その年に呼んだ人を外すのは取り消しなので、前の年からいる形にする）
+  const settled = clone(filled);
+  for (const id of Object.values(settled.coaches.teams[humanTeam])) if (id) settled.coaches.people[id].job.since -= 1;
+  const fired = clone(settled);
   staffCommand(fired, member.userId, { action: 'release', role: 'manager' });
   assert.deepEqual(fired.coaches.keptEmpty, { [humanTeam]: ['manager'] });
   fillVacancies(fired);
   assert.equal(fired.coaches.teams[humanTeam].manager, null, '本人が解任した席を埋めた');
+  // おるすばん中は解任の印を見ない（来ない人の席を空けたままにしない）
+  const firedAway = clone(fired);
+  firedAway.members.find((m) => m.teamName === humanTeam).away = true;
+  fillVacancies(firedAway);
+  assert.ok(firedAway.coaches.teams[humanTeam].manager, 'おるすばん中なのに解任した席が空いたまま');
+  // 呼び直したら、キャンプの終わりに印が外れる
   const back = clone(fired);
-  const free = Object.values(back.coaches.people).find((p) => p.status === 'free');
-  staffCommand(back, member.userId, { action: 'hire', role: 'manager', coachId: free.id });
+  const free = () => Object.values(back.coaches.people).find((p) => p.status === 'free');
+  staffCommand(back, member.userId, { action: 'hire', role: 'manager', coachId: free().id });
+  // その年に呼んだ人を外すのは取り消し。解任の印は残る（空いたまま）
+  const undo = clone(back);
+  staffCommand(undo, member.userId, { action: 'release', role: 'manager' });
+  fillVacancies(undo);
+  assert.equal(undo.coaches.teams[humanTeam].manager, null, '呼んで取り消したら解任した席が埋まった');
+  fillVacancies(back);
   assert.equal(back.coaches.keptEmpty, undefined, '呼び直しても解任の印が残る');
+  // 勇退で空いた席に呼んで、同じキャンプで取り消したら、席は勇退で空いた扱いのまま（埋まる）
+  const retired = clone(settled);
+  const seatsR = retired.coaches.teams[humanTeam];
+  const old = retired.coaches.people[seatsR.manager];
+  seatsR.manager = null;
+  old.job = null;
+  old.status = 'retired';
+  const pick = Object.values(retired.coaches.people).find((p) => p.status === 'free');
+  staffCommand(retired, member.userId, { action: 'hire', role: 'manager', coachId: pick.id });
+  staffCommand(retired, member.userId, { action: 'release', role: 'manager' });
+  assert.equal(retired.coaches.keptEmpty, undefined, '呼んだ人の取り消しで解任の印が付いた');
+  fillVacancies(retired);
+  assert.ok(retired.coaches.teams[humanTeam].manager, '勇退で空いた席が取り消しの後に埋まらない');
   // 入れ替えで空いた席も本人が空けた席
-  const swapped = clone(filled);
+  const swapped = clone(settled);
   staffCommand(swapped, member.userId, { action: 'swap', role: 'manager', other: 'pitching' });
   assert.deepEqual(swapped.coaches.keptEmpty, { [humanTeam]: ['manager'] }, '入れ替えで空けた席に印が無い');
   fillVacancies(swapped);

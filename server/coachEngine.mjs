@@ -395,7 +395,9 @@ export function setStaffModes(league, userId, modes) {
 /**
  * 人が**自分で空けた席**の印（`c.keptEmpty[球団] = [役職]`）。解任・入れ替えで空けた席は、任せている分野の席でも
  * キャンプの終わりに呼ばない（`fillVacancies`。先方の判断 2026-11-23「解任して空けた席は埋めない」）。
- * 勇退など本人が動かずに空いた席には付かないので、任せていればそちらは埋まる。席に人を就けると外れる
+ * 勇退など本人が動かずに空いた席には付かないので、任せていればそちらは埋まる。
+ * 印は席が埋まっていればキャンプの終わりに外す（呼んだ人をそのキャンプのうちに外す取り消しで印が戻るように、呼んだ時点では外さない）。
+ * おるすばん中は印を見ない（来ない人の席を空けたままにすると、その分野を誰も決めない）
  */
 function keepEmpty(c, team, role, on) {
   const kept = new Set(c.keptEmpty?.[team] || []);
@@ -438,8 +440,10 @@ export function staffCommand(league, userId, payload) {
     requireOnline(coach, 'その席は空いています', 409);
     // ⚠ その年に就けた人を外すのは取り消し（解任に数えない）
     if (role === 'manager' && coach.job.since < year) markFired(coach);
+    // ⚠ その年に就けた人を外すのは取り消し。席の印は就ける前のまま（勇退で空いた席なら、キャンプの終わりに埋まる）
+    const undoHire = coach.job.since >= year;
     unassign(c, coach, year);
-    keepEmpty(c, team, role, true);
+    if (!undoHire) keepEmpty(c, team, role, true);
     logEvent(c, { year, kind: 'release', team, role, coachId: coach.id, name: coach.name });
     return { status: 'released' };
   }
@@ -452,7 +456,6 @@ export function staffCommand(league, userId, payload) {
     const undo = role === 'manager' && undoesFiring(c, coach, team, year);
     if (undo) coach.fired = Math.max(0, (coach.fired || 0) - 1);
     assign(c, team, role, coach, year);
-    keepEmpty(c, team, role, false);
     // 在任も外す前の続きに戻す（「在任N年」が1年目に戻らない）
     if (undo) coach.job.since = tenureStart(coach, team, role, year);
     logEvent(c, hireEvent(c, { year, team, role, coach }));
@@ -1030,11 +1033,11 @@ export function fillVacancies(league, { onEntrustedHire = () => {} } = {}) {
         //    埋めないと、指導者が年を取って勇退するたびに席が空き、空いた席の分野は「自分で」に落ちる
         //    （`effectiveStaffModes`）。任せた人・おるすばんの人は誰も決めないので、トレードも打順の組み直しも
         //    止まったまま年々弱くなっていた（20年×種8で、20年目に人の球団の席の半分が空席。2026-12-16）
-        //    ⚠ 本人が解任・入れ替えで空けた席（`c.keptEmpty`）は埋めない（自分で決めるために空けた席）
+        //    ⚠ 本人が解任・入れ替えで空けた席（`c.keptEmpty`）は埋めない（自分で決めるために空けた席）。おるすばん中は埋める
         const moved = new Set(c.refill?.[team] || []);
         // （打診した選手の就任などで埋まった席の印は、ここで外す）
         for (const role of c.keptEmpty?.[team] || []) if (seats[role]) keepEmpty(c, team, role, false);
-        const kept = new Set(c.keptEmpty?.[team] || []);
+        const kept = new Set(member.away ? [] : c.keptEmpty?.[team] || []);
         for (const role of COACH_ROLES) {
           if (seats[role]) continue;
           const entrusted = !moved.has(role) && !kept.has(role) && entrustedSeat(member, role);
