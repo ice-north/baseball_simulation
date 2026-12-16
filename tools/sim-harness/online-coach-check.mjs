@@ -329,6 +329,64 @@ assert.equal(inCamp.phase?.kind, 'camp', 'キャンプに入らない');
   assert.ok(staffOf(l, cpuTeam).manager, 'CPU球団の監督の席が埋まらない');
   assert.equal(staffOf(l, humanTeam).manager, null, '人の球団の空席を勝手に埋めた');
   assertSeats(l, 'キャンプの終わり');
+  // 任せている席（受け持つ分野のどれかが「任せる」）が勇退・辞任で空いたら、人の球団でもキャンプの終わりに埋める。
+  // 任せていない席・自分で解任して空けた席は埋めない。おるすばん中は3席とも埋める
+  {
+    const vacate = (lg, role) => {
+      const seats = lg.coaches.teams[humanTeam];
+      const coach = lg.coaches.people[seats[role]];
+      coach.status = 'retired';
+      coach.job = null;
+      seats[role] = null;
+    };
+    const modesOf = (areas) => Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, areas.includes(k) ? 'delegate' : 'self']));
+    const inboxOf = (lg) => (lg.members.find((m) => m.userId === human.userId).inbox || []).filter((n) => n.type === 'staffHired');
+    // トレードだけ任せた: 監督の席だけ埋まる
+    const a = clone(inCamp);
+    a.members.find((m) => m.userId === human.userId).staffModes = modesOf(['trade']);
+    for (const role of COACH_ROLES) vacate(a, role);
+    assert.equal(effectiveStaffModes(a, a.members.find((m) => m.userId === human.userId)).trade, 'self', '監督が居ないのにトレードを任せられる');
+    resolve(a);
+    assert.ok(staffOf(a, humanTeam).manager, '任せている監督の席が埋まらない');
+    assert.equal(staffOf(a, humanTeam).pitching, null, '任せていない投手コーチの席を埋めた');
+    assert.equal(staffOf(a, humanTeam).batting, null, '任せていない野手コーチの席を埋めた');
+    assert.equal(effectiveStaffModes(a, a.members.find((m) => m.userId === human.userId)).trade, 'delegate', '監督を迎えたのにトレードが任せに戻らない');
+    assert.equal(inboxOf(a).length, 1, '指導者を迎えたお知らせが1件でない');
+    assert.match(inboxOf(a)[0].text, /監督/);
+    assertSeats(a, '任せた席を埋めた後');
+    // キャンプを任せた（3人とも受け持つ）: 3席とも埋まる
+    const b = clone(inCamp);
+    b.members.find((m) => m.userId === human.userId).staffModes = modesOf(['camp']);
+    for (const role of COACH_ROLES) vacate(b, role);
+    resolve(b);
+    for (const role of COACH_ROLES) assert.ok(staffOf(b, humanTeam)[role], `キャンプを任せたのに ${role} の席が埋まらない`);
+    assert.equal(inboxOf(b).length, 3);
+    // 自分で解任して空けた席は、任せていても埋めない（次の年も）。呼び直せば印は消える
+    const c2 = clone(inCamp);
+    c2.members.find((m) => m.userId === human.userId).staffModes = modesOf(STAFF_AREA_KEYS);
+    updateStaff(c2, human.userId, { action: 'release', role: 'pitching' });
+    assert.deepEqual(c2.coaches.keepEmpty, { [humanTeam]: ['pitching'] });
+    vacate(c2, 'batting');
+    resolve(c2);
+    assert.equal(staffOf(c2, humanTeam).pitching, null, '自分で解任して空けた席を埋めた');
+    assert.ok(staffOf(c2, humanTeam).batting, '勇退で空いた席（任せている）が埋まらない');
+    fillVacancies(c2);
+    assert.equal(staffOf(c2, humanTeam).pitching, null, '自分で空けた席を次の回に埋めた');
+    const d = clone(inCamp);
+    updateStaff(d, human.userId, { action: 'release', role: 'pitching' });
+    const back = Object.values(d.coaches.people).find((p) => p.status === 'free');
+    updateStaff(d, human.userId, { action: 'hire', role: 'pitching', coachId: back.id });
+    assert.equal(d.coaches.keepEmpty, undefined, '呼び直したのに「自分で空けた席」の印が残る');
+    // おるすばん中は、自分で空けた席も含めて3席とも埋める
+    const e = clone(inCamp);
+    updateStaff(e, human.userId, { action: 'release', role: 'manager' });
+    vacate(e, 'batting');
+    e.members.find((m) => m.userId === human.userId).away = true;
+    fillVacancies(e);
+    for (const role of COACH_ROLES) assert.ok(staffOf(e, humanTeam)[role], `おるすばん中なのに ${role} の席が埋まらない`);
+    assert.equal(e.coaches.keepEmpty, undefined);
+    assertSeats(e, 'おるすばんの席を埋めた後');
+  }
 }
 
 // ------------------------------------------------------------------ 5. 年度更新を何十年も
