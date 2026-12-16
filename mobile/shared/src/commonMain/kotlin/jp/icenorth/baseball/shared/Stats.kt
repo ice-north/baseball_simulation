@@ -2,7 +2,6 @@ package jp.icenorth.baseball.shared
 
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.floor
-import kotlin.math.roundToInt
 
 /**
  * 選手成績の表の列。区分と列の表（[BATTING_GROUPS]・[PITCHING_GROUPS]）は Web 版 src/online/statsView.js の
@@ -105,14 +104,7 @@ fun abilityOverview(batting: Boolean): StatGroup = if (batting) {
 fun defaultSortColumn(batting: Boolean): StatColumn =
     columnOf(batting, if (batting) DEFAULT_SORT_BATTING else DEFAULT_SORT_PITCHING)!!
 
-private fun fixed(value: Double, digits: Int): String {
-    var factor = 1.0
-    repeat(digits) { factor *= 10 }
-    val n = (value * factor).roundToInt()
-    val whole = n / factor.toInt()
-    val frac = (n % factor.toInt()).toString().padStart(digits, '0')
-    return if (digits == 0) "$n" else "$whole.$frac"
-}
+private fun fixed(value: Double, digits: Int): String = jsFixed(value, digits)
 
 /** 表の文字。能力は数値（色は画面でランクから付ける） */
 fun formatStat(column: StatColumn, value: Double?): String = formatStat(column.format, value)
