@@ -21,6 +21,7 @@ import { createTestStore } from './lib/testStore.mjs';
 import { LeagueService } from '../../server/leagueService.mjs';
 import { defaultPhasePlan, createLeague, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { quiet } from './lib/quiet.mjs';
+import { SEASON_PHASES } from '../../src/season/seasonManager.js';
 import { pruneTrades, touchPresence } from '../../server/social.mjs';
 import { tradeStrengthGap, squadStrength, STRENGTH_GAP_LIMIT } from '../../src/online/tradeSearch.js';
 import {
@@ -266,6 +267,32 @@ try {
   const trades = (league.transactions || []).filter((t) => t.kind === 'trade' && t.staff?.includes(member.teamName));
   assert.ok(trades.length >= merged, `監督がまとめたと知らせたのに、取引の記録が無い（知らせ${merged}・記録${trades.length}）`);
   console.log(`  おるすばん: 監督がトレードを${merged}件まとめた（CPU からの提案は届かない）`);
+}
+// 5b. おるすばん中で監督の席が空いている（トレードは「自分で」に戻る）球団にも、答える人が居ないので提案を出さない
+{
+  let at = new Date('2026-10-28T00:00:00Z');
+  const league = quiet(() => createLeague({ seed: 9, members: [{ userId: 'u' }], now: at.toISOString() }));
+  const member = league.members[0];
+  let days = 0;
+  for (let day = 0; day < 260 && days < 90; day += 1) {
+    if (league.status === 'waiting' && league.phase) {
+      quiet(() => submitPhase(league, 'u', { phaseId: league.phase.id, plan: defaultPhasePlan(league, member.teamName), ready: true }, at.toISOString()));
+      continue;
+    }
+    member.away = true;
+    const seats = league.coaches?.teams?.[member.teamName];
+    if (seats?.manager) {
+      const coach = league.coaches.people[seats.manager];
+      seats.manager = null;
+      coach.job = null;
+      coach.status = 'retired';
+    }
+    at = new Date(at.getTime() + 4 * 3600000);
+    quiet(() => advanceLeagueDay(league, `away-empty:${day}`, at.toISOString()));
+    if (league.season?.phase === SEASON_PHASES.REGULAR_SEASON) days += 1;
+    assert.ok(!(league.trades || []).some((t) => t.from === null && t.to === 'u'), 'おるすばん中で監督の居ない球団に CPU からの提案が届いた');
+  }
+  assert.ok(days >= 90, `公式戦を回し切れていない（${days}日）`);
 }
 // 6. トレードを監督に「任せる」（おるすばんでなくても）と、CPU同士の交換に加わり、監督がまとめる
 //    （2026-12-12 いしだ「オススメで」。任せた人の球団だけトレードをせず、CPU同士の交換で年々差が開いていた）

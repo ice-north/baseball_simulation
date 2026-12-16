@@ -470,6 +470,8 @@ export function runCpuTrades(league, now) {
     //    任せない形より15〜20年目の勝率が約 .04 低い。2026-12-16）。CPU と同じ物差しで受ける案に絞ると、
     //    ほぼ1件も出ない（CPU と人の両方が値段の1.05倍を求める）ので、出さないのと同じになる
     if (staffTraders.includes(teamName)) continue;
+    // おるすばん中で監督の席が空いている球団（トレードは「自分で」に戻る）も、答える人が居ないので出さない
+    if ((league.members || []).find((m) => m.teamName === teamName)?.away) continue;
     if (league.trades.some((t) => t.from === null && t.to === userId)) continue;
     if (dayRoll(league, `cpu-offer:${teamName}`) >= 1 / CPU_OFFER_EVERY) continue;
     // ⚠ 釣り合う案を持たない球団も多い（その日の名簿で3〜4割）ので、その日の順にCPUを見て

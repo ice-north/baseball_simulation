@@ -310,6 +310,14 @@ assert.equal(inCamp.phase?.kind, 'camp', 'キャンプに入らない');
   assert.deepEqual(swapped.coaches.keptEmpty, { [humanTeam]: ['manager'] }, '入れ替えで空けた席に印が無い');
   fillVacancies(swapped);
   assert.equal(swapped.coaches.teams[humanTeam].manager, null, '入れ替えで空けた席を埋めた');
+  // 入れ替えで就いた人（在任は今年から）を外すのは取り消しではなく解任（席は空けたまま）
+  const swapFire = clone(settled);
+  staffCommand(swapFire, member.userId, { action: 'swap', role: 'manager', other: 'pitching' });
+  staffCommand(swapFire, member.userId, { action: 'hire', role: 'manager', coachId: Object.values(swapFire.coaches.people).find((p) => p.status === 'free').id });
+  staffCommand(swapFire, member.userId, { action: 'release', role: 'pitching' });
+  fillVacancies(swapFire);
+  assert.equal(swapFire.coaches.teams[humanTeam].pitching, null, '入れ替えで就いた人を外した席を埋めた');
+  assert.deepEqual(swapFire.coaches.keptEmpty, { [humanTeam]: ['pitching'] }, '入れ替えで就いた人を外した席に印が無い');
 }
 {
   const l = clone(league);

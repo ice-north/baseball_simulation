@@ -440,8 +440,9 @@ export function staffCommand(league, userId, payload) {
     requireOnline(coach, 'その席は空いています', 409);
     // ⚠ その年に就けた人を外すのは取り消し（解任に数えない）
     if (role === 'manager' && coach.job.since < year) markFired(coach);
-    // ⚠ その年に就けた人を外すのは取り消し。席の印は就ける前のまま（勇退で空いた席なら、キャンプの終わりに埋まる）
-    const undoHire = coach.job.since >= year;
+    // ⚠ このキャンプに市場から呼んだ人（`job.hired`）を外すのは取り消し。席の印は呼ぶ前のまま（勇退で空いた席なら、
+    //    キャンプの終わりに埋まる）。入れ替え・年度更新で就いた人（在任は今年から）を外すのは解任と同じで、席は空けたまま
+    const undoHire = coach.job.hired === year;
     unassign(c, coach, year);
     if (!undoHire) keepEmpty(c, team, role, true);
     logEvent(c, { year, kind: 'release', team, role, coachId: coach.id, name: coach.name });
@@ -458,6 +459,8 @@ export function staffCommand(league, userId, payload) {
     assign(c, team, role, coach, year);
     // 在任も外す前の続きに戻す（「在任N年」が1年目に戻らない）
     if (undo) coach.job.since = tenureStart(coach, team, role, year);
+    // 市場から呼んだ印（外したら取り消し）。解任の取り消しで戻した人は印を付けない（外せばまた解任）
+    else coach.job.hired = year;
     logEvent(c, hireEvent(c, { year, team, role, coach }));
     return { status: 'hired' };
   }
