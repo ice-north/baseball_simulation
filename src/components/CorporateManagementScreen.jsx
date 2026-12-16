@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import SortHeader from './SortHeader.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import { STAFF_ABILITIES, STAFF_ROLE_PROFILES, STAFF_GRADES, getStaffSalary, getPlayerSalary, generateStaffMarket, getTeamStaffBonus, STAFF_GRADE_CAP, canHireGrade, MAX_STAFF } from '../corporate/staffData.js';
@@ -8,6 +9,20 @@ import { dispatchScout, SCOUT_TARGETS, investigatePlayer, startInvestigation, se
 import { getUniversityPipes } from '../university/universityPipeSystem.js';
 import { SPECIALTY_LABELS, SPECIALTY_ICONS } from '../university/universityTeamsData.js';
 import ConfirmBar, { keepAboveConfirmBar } from './ConfirmBar.jsx';
+
+// 能力の棒（名前・棒・値）。`compact` はスタッフ一覧などの詰めた表示
+const AbilityBar = ({ label, value, compact = false }) => (
+  <div className={`flex items-center gap-1.5 ${compact ? 'mb-0.5' : 'mb-1'}`}>
+    <span className={`text-gray-300 ${compact ? 'text-xs w-16' : 'text-xs w-20'}`}>{label}</span>
+    <div className="flex-1 bg-gray-700 rounded h-2.5">
+      <div
+        className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
+        style={{ width: `${Math.min(100, value)}%` }}
+      />
+    </div>
+    <span className={`font-bold w-6 text-right ${compact ? 'text-xs' : 'text-xs'} ${getAbilityColor(value)}`}>{value}</span>
+  </div>
+);
 
 const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   const teamNames = Object.keys(TEAMS_DATA || {});
@@ -22,8 +37,6 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   const [confirmHire, setConfirmHire] = useState(null);
   const [confirmFire, setConfirmFire] = useState(null);
   const [dispatchMessage, setDispatchMessage] = useState(null);
-  const [selectedReport, setSelectedReport] = useState(null);
-  const [dispatchTarget, setDispatchTarget] = useState(null);
   const [investigateTargetId, setInvestigateTargetId] = useState(null);
   const [, setRefreshTick] = useState(0);
   const [playerSortKey, setPlayerSortKey] = useState('name');
@@ -60,19 +73,6 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   };
 
   const roleLabel = (role) => STAFF_ROLE_PROFILES[role]?.name || role;
-
-  const AbilityBar = ({ label, value, compact = false }) => (
-    <div className={`flex items-center gap-1.5 ${compact ? 'mb-0.5' : 'mb-1'}`}>
-      <span className={`text-gray-300 ${compact ? 'text-xs w-16' : 'text-xs w-20'}`}>{label}</span>
-      <div className="flex-1 bg-gray-700 rounded h-2.5">
-        <div
-          className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
-          style={{ width: `${Math.min(100, value)}%` }}
-        />
-      </div>
-      <span className={`font-bold w-6 text-right ${compact ? 'text-xs' : 'text-xs'} ${getAbilityColor(value)}`}>{value}</span>
-    </div>
-  );
 
   const scoutEye = staffBonus.scoutingEye || 0;
   const negotiation = staffBonus.negotiation || 0;
@@ -710,12 +710,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                 else { setPlayerSortKey(key); setPlayerSortAsc(key === 'name'); }
               };
 
-              const SortHeader = ({ k, label, w }) => (
-                <th onClick={() => handleSort(k)}
-                  className={`py-1.5 px-1.5 cursor-pointer hover:text-white transition select-none whitespace-nowrap ${w || ''} ${playerSortKey === k ? 'text-cyan-400' : 'text-gray-400'}`}>
-                  {label}{playerSortKey === k ? (playerSortAsc ? ' ▲' : ' ▼') : ''}
-                </th>
-              );
+              const sortHead = { activeKey: playerSortKey, asc: playerSortAsc, onSort: handleSort };
 
               const renderVal = (val, isVelocity) => {
                 if (val === '?' || val === undefined) return <span className="text-gray-400">?</span>;
@@ -734,27 +729,27 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                     <table className="tabular-nums w-full text-sm">
                       <thead className="border-b border-gray-700">
                         <tr className="text-left">
-                          <SortHeader k="favorite" label="★" w="w-6" />
-                          <SortHeader k="rec" label="推薦" w="w-8" />
-                          <SortHeader k="name" label="選手名" w="w-20" />
-                          <SortHeader k="age" label="齢" w="w-6" />
-                          <SortHeader k="position" label="ポジ" w="w-8" />
+                          <SortHeader {...sortHead} k="favorite" label="★" className="w-6" />
+                          <SortHeader {...sortHead} k="rec" label="推薦" className="w-8" />
+                          <SortHeader {...sortHead} k="name" label="選手名" className="w-20" />
+                          <SortHeader {...sortHead} k="age" label="齢" className="w-6" />
+                          <SortHeader {...sortHead} k="position" label="ポジ" className="w-8" />
                           <th className="py-1 px-1 text-gray-400 w-12">出身</th>
-                          <SortHeader k="meet" label="ミ" w="w-6" />
-                          <SortHeader k="power" label="パ" w="w-6" />
-                          <SortHeader k="eye" label="眼" w="w-6" />
-                          <SortHeader k="speed" label="走" w="w-6" />
-                          <SortHeader k="defense" label="守" w="w-6" />
-                          <SortHeader k="arm" label="肩" w="w-6" />
-                          <SortHeader k="velocity" label="球速" w="w-8" />
-                          <SortHeader k="control" label="制" w="w-6" />
-                          <SortHeader k="stamina" label="ス" w="w-6" />
-                          <SortHeader k="mental" label="精" w="w-6" />
-                          <SortHeader k="professionalism" label="プ" w="w-6" />
-                          <SortHeader k="growth" label="成" w="w-6" />
-                          <SortHeader k="rate" label="交渉%" w="w-10" />
-                          <SortHeader k="rivals" label="他球団" w="w-8" />
-                          <SortHeader k="reveal" label="調査" w="w-16" />
+                          <SortHeader {...sortHead} k="meet" label="ミ" className="w-6" />
+                          <SortHeader {...sortHead} k="power" label="パ" className="w-6" />
+                          <SortHeader {...sortHead} k="eye" label="眼" className="w-6" />
+                          <SortHeader {...sortHead} k="speed" label="走" className="w-6" />
+                          <SortHeader {...sortHead} k="defense" label="守" className="w-6" />
+                          <SortHeader {...sortHead} k="arm" label="肩" className="w-6" />
+                          <SortHeader {...sortHead} k="velocity" label="球速" className="w-8" />
+                          <SortHeader {...sortHead} k="control" label="制" className="w-6" />
+                          <SortHeader {...sortHead} k="stamina" label="ス" className="w-6" />
+                          <SortHeader {...sortHead} k="mental" label="精" className="w-6" />
+                          <SortHeader {...sortHead} k="professionalism" label="プ" className="w-6" />
+                          <SortHeader {...sortHead} k="growth" label="成" className="w-6" />
+                          <SortHeader {...sortHead} k="rate" label="交渉%" className="w-10" />
+                          <SortHeader {...sortHead} k="rivals" label="他球団" className="w-8" />
+                          <SortHeader {...sortHead} k="reveal" label="調査" className="w-16" />
                           <th className="py-1 px-1 text-gray-400 w-16">状況</th>
                         </tr>
                       </thead>

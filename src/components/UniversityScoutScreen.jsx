@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import SortHeader from './SortHeader.jsx';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { POSITION_NAMES, FORM_SHORT } from '../utils/constants.js';
@@ -245,12 +246,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
     return sortAsc ? va - vb : vb - va;
   });
 
-  const SortHeader = ({ k, label, w }) => (
-    <th onClick={() => handleSort(k)}
-      className={`py-1 px-1 cursor-pointer hover:text-white transition select-none whitespace-nowrap ${w || ''} ${sortKey === k ? 'text-cyan-400' : 'text-gray-400'}`}>
-      {label}{sortKey === k ? (sortAsc ? ' ▲' : ' ▼') : ''}
-    </th>
-  );
+  const sortHead = { activeKey: sortKey, asc: sortAsc, onSort: handleSort, pad: 'py-1 px-1' };
 
   // 能力表示は共通の AbilityValue に統一（球速/スタミナの正規化・S〜F色を一元化）
   const renderVal = (val, isVel, isSta) => <AbilityValue value={val} isVel={isVel} isSta={isSta} />;
@@ -565,32 +561,32 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-gray-700/50 text-xs">
-                    <SortHeader k="rec" label="推" />
-                    <SortHeader k="name" label="名前" />
+                    <SortHeader {...sortHead} k="rec" label="推" />
+                    <SortHeader {...sortHead} k="name" label="名前" />
                     <th className="py-1 px-1 text-gray-400">守</th>
                     <th className="py-1 px-1 text-gray-400">投打</th>
                     <th className="py-1 px-1 text-gray-400">フォーム</th>
-                    <SortHeader k="age" label="年" />
+                    <SortHeader {...sortHead} k="age" label="年" />
                     <th className="py-1 px-1 text-gray-400">体</th>
                     <th className="py-1 px-1 text-gray-400">出身</th>
                     <th className="py-1 px-1 text-gray-400">情報</th>
-                    <SortHeader k="velocity" label="球速" />
-                    <SortHeader k="control" label="制球" />
-                    <SortHeader k="stamina" label="スタ" />
-                    <SortHeader k="meet" label="ミー" />
-                    <SortHeader k="power" label="パワ" />
-                    <SortHeader k="eye" label="選眼" />
-                    <SortHeader k="speed" label="走力" />
-                    <SortHeader k="arm" label="肩力" />
-                    <SortHeader k="bodyStamina" label="体幹" />
-                    <SortHeader k="dexterity" label="器用" />
-                    <SortHeader k="defense" label="守備" />
-                    <SortHeader k="mental" label="精神" />
-                    <SortHeader k="professionalism" label="プロ" />
-                    <SortHeader k="growth" label="成長" />
-                    <SortHeader k="gaugeRate" label="速度" />
-                    <SortHeader k="gauge" label="ゲージ" />
-                    <SortHeader k="rivalMax" label="競合" />
+                    <SortHeader {...sortHead} k="velocity" label="球速" />
+                    <SortHeader {...sortHead} k="control" label="制球" />
+                    <SortHeader {...sortHead} k="stamina" label="スタ" />
+                    <SortHeader {...sortHead} k="meet" label="ミー" />
+                    <SortHeader {...sortHead} k="power" label="パワ" />
+                    <SortHeader {...sortHead} k="eye" label="選眼" />
+                    <SortHeader {...sortHead} k="speed" label="走力" />
+                    <SortHeader {...sortHead} k="arm" label="肩力" />
+                    <SortHeader {...sortHead} k="bodyStamina" label="体幹" />
+                    <SortHeader {...sortHead} k="dexterity" label="器用" />
+                    <SortHeader {...sortHead} k="defense" label="守備" />
+                    <SortHeader {...sortHead} k="mental" label="精神" />
+                    <SortHeader {...sortHead} k="professionalism" label="プロ" />
+                    <SortHeader {...sortHead} k="growth" label="成長" />
+                    <SortHeader {...sortHead} k="gaugeRate" label="速度" />
+                    <SortHeader {...sortHead} k="gauge" label="ゲージ" />
+                    <SortHeader {...sortHead} k="rivalMax" label="競合" />
                     {/* ⚠ 操作の列は右端に**貼り付ける**（sticky）。列が多く 1280〜1440 では表が
                         横に流れて、操作のボタンと競合の列が右の見えないところへ出ていた。
                         ボタンの文字も折り返さないこと（1文字ずつ縦に並んでいた） */}

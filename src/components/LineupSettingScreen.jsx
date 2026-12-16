@@ -139,6 +139,18 @@ const AutoLineupControls = ({ team, teamName, onDone }) => {
   );
 };
 
+// 選手詳細の能力の1マス（見出しと値。値はランクの色）。
+// `colorClass` は能力値でない数（自然成長）のため。能力のランクの色で塗ると全部「F」の灰色になる
+const StatBox = ({ label, value, isVelocity, isStamina, highlight, colorClass }) => {
+  const rank = isVelocity ? getAbilityRank(value, true) : getAbilityRank(value, false, isStamina);
+  return (
+    <div className={`text-center px-1 py-1 rounded ${highlight ? 'bg-gray-600/40' : ''}`}>
+      <div className="text-xs text-gray-400">{label}</div>
+      <div className={`text-sm font-bold ${colorClass || getRankColor(rank)}`}>{value}</div>
+    </div>
+  );
+};
+
 const LineupSettingContent = ({
   teamName,
   onBack,
@@ -156,8 +168,6 @@ const LineupSettingContent = ({
   const suppressDefenseClickRef = useRef(false);
 
   ensureTeamJerseyNumbers(team); // 背番号を（未設定なら）割り当て
-
-  const getVelocityRank = (velocity) => getAbilityRank(velocity, true);
 
   const getThrowsLabel = (throws) => throws === 'left' ? '左投' : '右投';
   const getBatsLabel = (bats) => bats === 'left' ? '左打' : bats === 'switch' ? '両打' : '右打';
@@ -384,17 +394,6 @@ const LineupSettingContent = ({
     const ip = ps?.inningsPitched ? (ps.inningsPitched / 3).toFixed(1) : '0.0';
     const avg = bs?.atBats > 0 ? (bs.hits / bs.atBats).toFixed(3) : '-';
     const obp = bs?.atBats > 0 ? ((bs.hits + (bs.walks || 0) + (bs.hitByPitch || 0)) / (bs.atBats + (bs.walks || 0) + (bs.hitByPitch || 0))).toFixed(3) : '-';
-
-    // `colorClass` は能力値でない数（自然成長）のため。能力のランクの色で塗ると全部「F」の灰色になる
-    const StatBox = ({ label, value, isVelocity, isStamina, highlight, colorClass }) => {
-      const rank = isVelocity ? getVelocityRank(value) : getAbilityRank(value, false, isStamina);
-      return (
-        <div className={`text-center px-1 py-1 rounded ${highlight ? 'bg-gray-600/40' : ''}`}>
-          <div className="text-xs text-gray-400">{label}</div>
-          <div className={`text-sm font-bold ${colorClass || getRankColor(rank)}`}>{value}</div>
-        </div>
-      );
-    };
 
     const allFieldPositions = ['catcher', 'first', 'second', 'short', 'third', 'left', 'center', 'right'];
     const subPositions = !isPitcher && player.positionFitness
@@ -842,10 +841,9 @@ const LineupSettingContent = ({
           const getDefenseRange = (player, pos) =>
             defenseRange(player, pos, getFitness(player, pos));
 
-          const posLabels = {
-            pitcher: '投', catcher: '捕', first: '一', second: '二',
-            short: '遊', third: '三', left: '左', center: '中', right: '右'
-          };
+          // 守備位置の1文字（投・捕・一…）。⚠ 共通の表は 'dh' に「DH」を持つが、ここは
+          // 入れ替え候補の DH の行で字を出さない（前からの表示）ので 'dh' だけ外す
+          const posLabels = (pos) => (pos === 'dh' ? undefined : POSITION_NAMES[pos]);
           const posFullLabels = {
             pitcher: '投手', catcher: '捕手', first: '一塁', second: '二塁',
             short: '遊撃', third: '三塁', left: '左翼', center: '中堅', right: '右翼'
@@ -976,12 +974,12 @@ const LineupSettingContent = ({
           })();
           const fitnessChange = (side) => (
             <span className="inline-flex items-baseline gap-1 tabular-nums">
-              <span className="text-gray-300">{posLabels[side.pos]}</span>
+              <span className="text-gray-300">{posLabels(side.pos)}</span>
               <span className="font-bold text-white">{side.now}%</span>
               {side.dest && (
                 <>
                   <span className="text-gray-400">→</span>
-                  <span className="text-gray-300">{posLabels[side.dest]}</span>
+                  <span className="text-gray-300">{posLabels(side.dest)}</span>
                   <span className={`font-bold ${side.next >= side.now ? 'text-green-400' : 'text-red-400'}`}>{side.next}%</span>
                 </>
               )}
@@ -1215,7 +1213,7 @@ const LineupSettingContent = ({
 
                         {/* ポジションラベル */}
                         <text x={coord.x} y={coord.y + 1} textAnchor="middle" dominantBaseline="middle"
-                          fill="white" fontSize={markerSize > 17 ? '15' : '13'} fontWeight="bold">{posLabels[pos]}</text>
+                          fill="white" fontSize={markerSize > 17 ? '15' : '13'} fontWeight="bold">{posLabels(pos)}</text>
 
                         {player && (
                           <>
@@ -1306,7 +1304,7 @@ const LineupSettingContent = ({
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             {!isPitcherPos && player && <span className="text-gray-400 text-xs leading-none" aria-hidden="true">⠿</span>}
-                            <span className="text-blue-400 font-bold w-7 text-center text-base">{posLabels[pos]}</span>
+                            <span className="text-blue-400 font-bold w-7 text-center text-base">{posLabels(pos)}</span>
                             <span className="text-white text-base font-bold">{player?.name || '-'}</span>
                           </div>
                           {player && <span className={`font-bold text-xl ${grade.color}`}>{grade.label}</span>}
@@ -1352,7 +1350,7 @@ const LineupSettingContent = ({
                               onClick={() => handleDefenseClick(entry.position)}
                               className="bg-surface-2 hover:ring-1 hover:ring-gray-500 rounded px-2 py-1.5 cursor-pointer text-sm">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-white font-bold truncate">{posLabels[entry.position]} {player.name}</span>
+                                <span className="text-white font-bold truncate">{posLabels(entry.position)} {player.name}</span>
                                 <span className={`text-xs font-bold tabular-nums ${total >= 0 ? 'text-green-400' : 'text-red-400'}`}>
                                   計{total >= 0 ? '+' : ''}{total}
                                 </span>

@@ -1,5 +1,6 @@
 import { getAIReleaseCandidates } from '../game/contractRules.js';
 import React, { useState, useMemo, useRef } from 'react';
+import SortHeader from './SortHeader.jsx';
 import { departedEntry } from '../season/departedStats.js';
 import { TEAMS_DATA } from '../teams-data.js';
 import { addToReleasedPool } from '../state/pools.js';
@@ -119,15 +120,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
     '試': '試合数', '成績': '今季成績', '齢': '年齢', '成長': '自然成長（能力1つあたり/年）',
   };
   // ツールチップは native title で（Tooltipで<th>をラップすると列がズレるため）
-  const SortHeader = ({ label, sortKeyVal, className = '' }) => (
-    <th
-      title={SORT_TOOLTIPS[label]}
-      className={`py-1 px-1 cursor-pointer hover:text-white hover:bg-gray-600 transition select-none ${sortKey === sortKeyVal ? 'bg-gray-600 text-white' : ''} ${className}`}
-      onClick={(e) => { e.stopPropagation(); handleSort(sortKeyVal); }}
-    >
-      {label}{sortKey === sortKeyVal ? (sortAsc ? '↑' : '↓') : ''}
-    </th>
-  );
+  const sortHead = { variant: 'fill', activeKey: sortKey, asc: sortAsc, onSort: handleSort, titles: SORT_TOOLTIPS, stopPropagation: true };
 
   const toggleRelease = (playerId) => {
     const current = releasedPlayers[userTeamName] || [];
@@ -208,27 +201,27 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
               <thead className="bg-surface-2">
                 <tr className="border-b border-gray-600 text-xs text-gray-300">
                   <th className="py-1 px-1">状態</th>
-                  <SortHeader label="名前" sortKeyVal="name" />
-                  <SortHeader label="齢" sortKeyVal="age" />
-                  <SortHeader label="成長" sortKeyVal="growth" className="text-center" />
-                  <SortHeader label="位" sortKeyVal="position" />
+                  <SortHeader {...sortHead} label="名前" k="name" />
+                  <SortHeader {...sortHead} label="齢" k="age" />
+                  <SortHeader {...sortHead} label="成長" k="growth" className="text-center" />
+                  <SortHeader {...sortHead} label="位" k="position" />
                   <th className="py-1 px-1 text-center" title="投球/打席の左右">投打</th>
-                  <SortHeader label="ミ" sortKeyVal="meet" className="text-center" />
-                  <SortHeader label="パ" sortKeyVal="power" className="text-center" />
-                  <SortHeader label="走" sortKeyVal="speed" className="text-center" />
-                  <SortHeader label="肩" sortKeyVal="arm" className="text-center" />
-                  <SortHeader label="守" sortKeyVal="defense" className="text-center" />
-                  <SortHeader label="眼" sortKeyVal="eye" className="text-center" />
-                  <SortHeader label="盗" sortKeyVal="steal" className="text-center" />
-                  <SortHeader label="速" sortKeyVal="velocity" className="text-center" />
-                  <SortHeader label="制" sortKeyVal="control" className="text-center" />
-                  <SortHeader label="ス" sortKeyVal="stamina" className="text-center" />
-                  <SortHeader label="回" sortKeyVal="spinRate" className="text-center" />
+                  <SortHeader {...sortHead} label="ミ" k="meet" className="text-center" />
+                  <SortHeader {...sortHead} label="パ" k="power" className="text-center" />
+                  <SortHeader {...sortHead} label="走" k="speed" className="text-center" />
+                  <SortHeader {...sortHead} label="肩" k="arm" className="text-center" />
+                  <SortHeader {...sortHead} label="守" k="defense" className="text-center" />
+                  <SortHeader {...sortHead} label="眼" k="eye" className="text-center" />
+                  <SortHeader {...sortHead} label="盗" k="steal" className="text-center" />
+                  <SortHeader {...sortHead} label="速" k="velocity" className="text-center" />
+                  <SortHeader {...sortHead} label="制" k="control" className="text-center" />
+                  <SortHeader {...sortHead} label="ス" k="stamina" className="text-center" />
+                  <SortHeader {...sortHead} label="回" k="spinRate" className="text-center" />
                   <th className="py-1 px-1 text-center" title="習得変化球">変化球</th>
-                  <SortHeader label="野" sortKeyVal="fielderOverall" className="text-center" />
-                  <SortHeader label="投" sortKeyVal="pitcherOverall" className="text-center" />
-                  <SortHeader label="試" sortKeyVal="games" className="text-center" />
-                  <SortHeader label="成績" sortKeyVal="overall" className="text-center" />
+                  <SortHeader {...sortHead} label="野" k="fielderOverall" className="text-center" />
+                  <SortHeader {...sortHead} label="投" k="pitcherOverall" className="text-center" />
+                  <SortHeader {...sortHead} label="試" k="games" className="text-center" />
+                  <SortHeader {...sortHead} label="成績" k="overall" className="text-center" />
                 </tr>
               </thead>
               <tbody>
