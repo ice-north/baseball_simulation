@@ -393,6 +393,22 @@ export function setStaffModes(league, userId, modes) {
 // ------------------------------------------------------------
 
 /**
+ * 人が**自分で空けた席**の印（`c.keptEmpty[球団] = [役職]`）。解任・入れ替えで空けた席は、任せている分野の席でも
+ * キャンプの終わりに呼ばない（`fillVacancies`。先方の判断 2026-11-23「解任して空けた席は埋めない」）。
+ * 勇退など本人が動かずに空いた席には付かないので、任せていればそちらは埋まる。席に人を就けると外れる
+ */
+function keepEmpty(c, team, role, on) {
+  const kept = new Set(c.keptEmpty?.[team] || []);
+  if (on) kept.add(role);
+  else kept.delete(role);
+  if (kept.size) (c.keptEmpty ||= {})[team] = COACH_ROLES.filter((r) => kept.has(r));
+  else if (c.keptEmpty) {
+    delete c.keptEmpty[team];
+    if (!Object.keys(c.keptEmpty).length) delete c.keptEmpty;
+  }
+}
+
+/**
  * 人の球団の指導者を動かす。`action`:
  *   - `release` … その席の人を解任（市場へ）
  *   - `hire`    … 市場の人を空いた席に呼ぶ（`coachId`）
@@ -423,6 +439,7 @@ export function staffCommand(league, userId, payload) {
     // ⚠ その年に就けた人を外すのは取り消し（解任に数えない）
     if (role === 'manager' && coach.job.since < year) markFired(coach);
     unassign(c, coach, year);
+    keepEmpty(c, team, role, true);
     logEvent(c, { year, kind: 'release', team, role, coachId: coach.id, name: coach.name });
     return { status: 'released' };
   }
@@ -435,6 +452,7 @@ export function staffCommand(league, userId, payload) {
     const undo = role === 'manager' && undoesFiring(c, coach, team, year);
     if (undo) coach.fired = Math.max(0, (coach.fired || 0) - 1);
     assign(c, team, role, coach, year);
+    keepEmpty(c, team, role, false);
     // 在任も外す前の続きに戻す（「在任N年」が1年目に戻らない）
     if (undo) coach.job.since = tenureStart(coach, team, role, year);
     logEvent(c, hireEvent(c, { year, team, role, coach }));
@@ -454,6 +472,9 @@ export function staffCommand(league, userId, payload) {
         assign(c, team, r, coach, year);
         if (r === 'manager') logEvent(c, hireEvent(c, { year, kind: 'promote', team, role: r, coach }));
       }
+    // 入れ替えで空いた席は、その人が空けた席（キャンプの終わりに呼ばない）。埋まった席は印を外す
+    keepEmpty(c, team, role, !b);
+    keepEmpty(c, team, other, !a);
     return { status: 'swapped' };
   }
   requireOnline(false, '指導者の操作が不正です');
@@ -1005,14 +1026,18 @@ export function fillVacancies(league, { onEntrustedHire = () => {} } = {}) {
       if (member) {
         // 人の球団は、契約更改の異動（`applyStaffMoves`）で空けた席だけ、キャンプの間に呼ばなければ
         // ここで市場から埋める（先方の判断 2026-11-23: おすすめどおり）。解任して空けた席・前から空いている席は埋めない
-        // ⚠ ただし**任せている席**（`entrustedSeat`。おるすばん中は3席とも）は、空いた理由によらず埋める。
+        // ⚠ ただし**任せている席**（`entrustedSeat`。おるすばん中は3席とも）は、勇退などで空いていれば埋める。
         //    埋めないと、指導者が年を取って勇退するたびに席が空き、空いた席の分野は「自分で」に落ちる
         //    （`effectiveStaffModes`）。任せた人・おるすばんの人は誰も決めないので、トレードも打順の組み直しも
         //    止まったまま年々弱くなっていた（20年×種8で、20年目に人の球団の席の半分が空席。2026-12-16）
+        //    ⚠ 本人が解任・入れ替えで空けた席（`c.keptEmpty`）は埋めない（自分で決めるために空けた席）
         const moved = new Set(c.refill?.[team] || []);
+        // （打診した選手の就任などで埋まった席の印は、ここで外す）
+        for (const role of c.keptEmpty?.[team] || []) if (seats[role]) keepEmpty(c, team, role, false);
+        const kept = new Set(c.keptEmpty?.[team] || []);
         for (const role of COACH_ROLES) {
           if (seats[role]) continue;
-          const entrusted = !moved.has(role) && entrustedSeat(member, role);
+          const entrusted = !moved.has(role) && !kept.has(role) && entrustedSeat(member, role);
           if (!moved.has(role) && !entrusted) continue;
           const coach = pickFrom(role);
           if (!coach) continue;
