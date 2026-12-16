@@ -1394,8 +1394,8 @@ CLAUDE.md の各所で潰してきたのと同じ型の誤り:
 - `src/season/` - シーズン管理（スケジュール生成, 日付進行, トライアウト, 年間進行）
 - `src/season/universityPool.js` (~110行) - 大学プールの入口（中身は src/season/schoolPool/: 高卒世代生成・進路振分・ランク別成長・4年間成長・卒業）
 - `src/season/yearProgressionSystem.js` (~580行) - 年間進行・オフシーズン処理の入口（長い段・引退・ドラフト対象・選手のシーズンの締めは src/season/yearEnd/）
-- `src/corporate/corporateInit.js` (~1830行) - 社会人/独立リーグ初期化・チームランク変動
-- `src/corporate/scoutingSystem.js` (~1290行) - 社会人モード入団（スカウト候補生成・AI自動処理）。2026-11-24 に退団は `src/corporate/corporateDepartures.js`、大学のスカウトは `src/university/universityScout.js`、両方が使う見積もりは `src/game/scoutReport.js` に分けた
+- `src/corporate/corporateInit.js` (~1120行) - 社会人/独立リーグ初期化。2026-12-16 に年度末（注目度・予算・スポンサー・Elo ランク `updateAllRanks`・帯の表）は `src/corporate/corporateYearEnd.js` へ分けた（corporateInit.js から `export *` で再 export。corporateYearEnd.js は corporateInit.js を import しない）
+- `src/corporate/scoutingSystem.js` (~1250行) - 社会人モード入団（スカウト候補生成・AI自動処理）。2026-11-24 に退団は `src/corporate/corporateDepartures.js`、大学のスカウトは `src/university/universityScout.js`、両方が使う見積もりは `src/game/scoutReport.js` に分けた
 - `src/season/playerFactory.js` (~860行) - 選手1人を作る部品（能力・球種・守れる位置・特性）。2026-11-24 に tryoutSystem.js から分けた。大学・高校のプールの入れ物は `src/state/schoolPools.js`
 - `src/university/universityTeamsData.js` (~510行) - 大学チームデータ（27リーグ234校（2部制12リーグ×12校＋1部制15リーグ×6校）、ランク別成長倍率定義）
 - `src/university/universityLeagueManager.js` (~450行) - 大学リーグ戦シミュレーション（27リーグ春季・秋季、スケジュール生成・試合シミュレーション・順位表管理）
