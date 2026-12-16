@@ -909,6 +909,9 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
                 <span><b className="text-gray-100">精</b> 精神（成長を左右するが正確には分からない）</span>
                 <span className="text-gray-300">見出しに重ねると項目名、押すと並べ替え。スカウト評価の全文は ⓘ</span>
               </div>
+              {/* ⚠ 狭い幅（lg 未満）だけ枠の中で横に送る。以前は 390幅で表が枠から約800pxはみ出し、ページごと横に動いた。
+                  広い幅は送らない（overflow を付けると見出しの sticky がページの送りに付いてこなくなる） */}
+              <div className="max-lg:overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead className="bg-surface-2 text-gray-300 text-xs sticky top-0 border-b border-gray-700/50">
                   <tr>
@@ -1047,6 +1050,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           </>
         )}
