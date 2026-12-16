@@ -19,7 +19,9 @@ import { join } from 'node:path';
 import './lib/bootstrap.mjs';
 import { createTestStore } from './lib/testStore.mjs';
 import { LeagueService } from '../../server/leagueService.mjs';
-import { defaultPhasePlan, createLeague, submitPhase, advanceLeagueDay } from '../../server/leagueEngine.mjs';
+import { defaultPhasePlan, createLeague, submitPhase, advanceLeagueDay, cpuDecisionFor } from '../../server/leagueEngine.mjs';
+import { loadLeagueWorld } from '../../server/engine/shared.mjs';
+import { TEAMS_DATA } from '../../src/teams-data.js';
 import { quiet } from './lib/quiet.mjs';
 import { pruneTrades, touchPresence } from '../../server/social.mjs';
 import { tradeStrengthGap, squadStrength, STRENGTH_GAP_LIMIT } from '../../src/online/tradeSearch.js';
@@ -243,27 +245,39 @@ try {
   await rm(dir2, { recursive: true, force: true });
 }
 // 5. おるすばん中は監督が答える（いしだ 2026-12-03「おるすばんは、監督が最適と思う行動をしたらいい」）。
-//    CPUからの提案は人の戦力が伸びる・人の余りを求める案だけなので、監督が受けて成立させる。
-//    届いたまま期限で消える提案（以前の形）を残さない。受けられなかった案だけ返事待ちに残る
+//    ⚠ 監督は **CPU の監督と同じ物差し**（`cpuDecisionFor` を人の球団の側で）で見合う提案だけ受ける。
+//    来た提案を全部受けていた頃は、人の側の値段が85%でも通る線（`CPU_OFFER_VALUE_FLOOR`）の交換を重ねて
+//    任せた人の球団が年々弱くなっていた（2026-12-16）。受けなかった提案は返事待ちに残る（期限で取り下げ）
 {
   let at = new Date('2026-10-28T00:00:00Z');
   const league = quiet(() => createLeague({ seed: 9, members: [{ userId: 'u' }], now: at.toISOString() }));
   const member = league.members[0];
+  let answered = 0;
   let accepted = 0;
-  for (let day = 0; day < 200 && accepted < 1; day += 1) {
+  for (let day = 0; day < 200 && !answered; day += 1) {
     if (league.status === 'waiting' && league.phase) {
       quiet(() => submitPhase(league, 'u', { phaseId: league.phase.id, plan: defaultPhasePlan(league, member.teamName), ready: true }, at.toISOString()));
       continue;
     }
     member.away = true;
     at = new Date(at.getTime() + 4 * 3600000);
+    const before = (league.trades || []).filter((t) => t.from === null && t.to === 'u').length;
+    // 監督が答える前の名簿で、CPU と同じ物差しの答えを控える（届いた提案ごと）
     quiet(() => advanceLeagueDay(league, `away:${day}`, at.toISOString()));
     accepted = (member.inbox || []).filter((m) => /おるすばんの間に、監督が.+トレードの提案を受けました/.test(m.text || '')).length;
+    const pending = (league.trades || []).filter((t) => t.from === null && t.to === 'u');
+    answered = accepted + (pending.length > before ? pending.length : 0);
+    for (const t of pending.filter(() => pending.length > before)) {
+      // 残した提案は、CPU と同じ物差しでは見合わないもの
+      loadLeagueWorld(league);
+      const decision = cpuDecisionFor(league, TEAMS_DATA[t.fromTeam], member.teamName, t.offer, t.want);
+      assert.notEqual(decision.action, 'accept', '見合う提案なのに監督が受けずに残した');
+    }
   }
-  assert.ok(accepted > 0, 'おるすばんの間に、CPUからの提案を監督が一度も受けていない');
+  assert.ok(answered > 0, 'おるすばんの間に、CPUからの提案が1件も来ない');
   const trades = (league.transactions || []).filter((t) => t.kind === 'trade' && t.teams?.includes(member.teamName));
   assert.ok(trades.length >= accepted, `監督が受けたと知らせたのに、取引の記録が無い（知らせ${accepted}・記録${trades.length}）`);
-  console.log(`  おるすばん: 監督がCPUからの提案を${accepted}件受けた`);
+  console.log(`  おるすばん: CPUからの提案 受けた${accepted}件・見合わず残した${answered - accepted}件`);
 }
 // 6. トレードを監督に「任せる」（おるすばんでなくても）と、CPU同士の交換に加わり、監督がまとめる
 //    （2026-12-12 いしだ「オススメで」。任せた人の球団だけトレードをせず、CPU同士の交換で年々差が開いていた）

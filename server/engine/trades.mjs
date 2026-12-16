@@ -539,8 +539,15 @@ export function runCpuTrades(league, now) {
     //    同じ道（`respondTrade`。いまの名簿でCPUにもう一度判断させる）を通す。応じなくなっていたら、
     //    提案はそのまま残す（期限で取り下げられる）。以前は誰も答えず、期限で消えるだけだった
     //    トレードを任された監督（「任せる」。`staffTraders`）も同じく受ける
+    // ⚠ **監督は CPU の監督と同じ物差しで受けるかを決める**（`cpuDecisionFor` を人の球団の側で。CPU同士の交換で
+    //    相手が受けるかを見るのと同じ判断）。この提案は人の側の値段が CPU の出す値段の 85% までで通る
+    //    （`CPU_OFFER_VALUE_FLOOR`。人が見て選ぶ前提の線）ので、来たものを全部受けると、戦力（`squadStrength`）は
+    //    伸びても控え・若手の値段を毎回少しずつ渡し続け、任せた人・おるすばんの人の球団が年々弱くなっていた
+    //    （20年×種8で、トレードを任せない形より15〜20年目の勝率が約 .04 低い。2026-12-16）。
+    //    見合わない提案は、そのまま人への提案として残す（期限で取り下げられる）
     const member = league.members.find((m) => m.userId === userId);
-    if (member?.away || staffTraders.includes(teamName)) {
+    const worth = () => cpuDecisionFor(league, TEAMS_DATA[from], teamName, plan.give, plan.get, judge).action === 'accept';
+    if ((member?.away || staffTraders.includes(teamName)) && worth()) {
       const gets = pickIds(from, plan.give).map((p) => p.name).join('・');
       const gives = pickIds(teamName, plan.get).map((p) => p.name).join('・');
       let accepted = false;
