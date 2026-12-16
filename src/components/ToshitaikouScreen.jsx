@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { RANK_COLORS } from '../utils/constants.js';
 import { ScreenShell } from './GameUIComponents.jsx';
-import { TOSHITAIKOU_REGION_NAMES, REGIONAL_SLOTS, getRoundName } from '../corporate/toshitaikou.js';
+import { getRoundName } from '../corporate/toshitaikou.js';
 
 
 const BracketView = ({ bracket, title }) => {

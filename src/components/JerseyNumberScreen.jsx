@@ -75,7 +75,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
   const dragRef = useRef(null); // { value:number, fromId:string|null }
 
   // 使用中の番号集合と、トレイに並ぶ空き番号
-  const { usedSet, poolNumbers } = useMemo(() => {
+  const { poolNumbers } = useMemo(() => {
     const used = new Set();
     for (const id in nums) if (nums[id] != null) used.add(nums[id]);
     const pool = [];

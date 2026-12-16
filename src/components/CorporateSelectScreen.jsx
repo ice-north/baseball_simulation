@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { RANK_COLORS, RANK_LABELS, RANK_ORDER } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
-import { REGIONS, CORPORATE_TEAMS, getTeamsByRegion, RANK_ABILITY_RANGE, setTeamDisplayName, resetTeamDisplayName, setTeamOverride, resetTeamOverrides, getAllTeamsEffective, getAllMasterTeamsEffective, findTeamNameClash, addCustomTeam, updateCustomTeam, deleteTeam, restoreTeam, getDeletedTeams, clearGameSessionTeams, addGameSessionCustomTeam } from '../corporate/corporateTeamsData.js';
+import { REGIONS, CORPORATE_TEAMS, getTeamsByRegion, RANK_ABILITY_RANGE, setTeamDisplayName, resetTeamDisplayName, setTeamOverride, resetTeamOverrides, getAllMasterTeamsEffective, findTeamNameClash, addCustomTeam, updateCustomTeam, deleteTeam, restoreTeam, getDeletedTeams, clearGameSessionTeams, addGameSessionCustomTeam } from '../corporate/corporateTeamsData.js';
 
 const TYPE_LABELS = {
   corporate: { label: '企業', color: 'bg-blue-800 text-blue-200' },
@@ -143,17 +143,16 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [editingNameId, setEditingNameId] = useState(null);
   const [editNameValue, setEditNameValue] = useState('');
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [, setRefreshKey] = useState(0);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [createForm, setCreateForm] = useState({ name: '', city: '' });
 
   // ゲームセッション用チームをコンポーネント初期化時にクリア（useEffectだとレンダー後で遅い）
-  const [sessionCleared] = useState(() => { clearGameSessionTeams(); return true; });
+  useState(() => { clearGameSessionTeams(); return true; });
 
   const regionTeams = selectedRegion
     ? getTeamsByRegion(selectedRegion)
     : [];
-  const selectableTeams = regionTeams;
 
   const startEditName = (e, team) => {
     e.stopPropagation();

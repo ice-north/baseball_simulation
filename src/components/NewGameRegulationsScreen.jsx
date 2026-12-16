@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScreenShell } from './GameUIComponents.jsx';
 import TutorialHint from './TutorialHint.jsx';
-import { REGULATION_PRESETS, getPlayoffFormatDescription, thinTwoLeagueGameCounts, twoLeagueGameCountLabel, twoLeagueSplitLabel } from '../season/regulationSettings.js';
+import { REGULATION_PRESETS, thinTwoLeagueGameCounts, twoLeagueGameCountLabel, twoLeagueSplitLabel } from '../season/regulationSettings.js';
 import { getValidTwoLeagueGameCounts, getValidSingleLeagueGameCounts, fitGamesPerSeason } from '../season/scheduleGenerator.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { normalizeMaxExtraInnings } from '../teams-data.js';

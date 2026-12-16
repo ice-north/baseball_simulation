@@ -71,7 +71,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
   const [viewMode, setViewMode] = useState('select');
   const [dispatchConfirm, setDispatchConfirm] = useState(null); // { playerId, destKey }
   const [dispatchResults, setDispatchResults] = useState([]); // キャンプ終了時の派遣結果表示
-  const [updateKey, setUpdateKey] = useState(0); // 再レンダリング用
+  const [, setUpdateKey] = useState(0); // 再レンダリング用
   const [sortKey, setSortKey] = useState('position');
   const [sortAsc, setSortAsc] = useState(true);
   const [showCampReview, setShowCampReview] = useState(false);

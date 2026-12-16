@@ -7,7 +7,7 @@ import { AbilityValue } from './AbilityValue.jsx';
 import { processCorporateRetirements, executeDepartures } from '../corporate/corporateDepartures.js';
 import { getPlayerSalary, getStaffSalary, convertPlayerToStaff, STAFF_ABILITIES, MAX_STAFF } from '../corporate/staffData.js';
 import { budgetBreakdown, generateSponsorOffers, acceptSponsor, SPONSOR_TIERS } from '../corporate/corporateInit.js';
-import { getTeamStaffBonus, STAFF_GRADES } from '../corporate/staffData.js';
+import { STAFF_GRADES } from '../corporate/staffData.js';
 import { hashSeed, withSeededRandom } from '../game/rng.js';
 import ConfirmBar from './ConfirmBar.jsx';
 
@@ -43,7 +43,6 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
   const activePlayers = players.filter(p => !userRetiredIds.has(p.id));
 
   // 予算計算
-  const staffBonus = getTeamStaffBonus(staff);
   const { baseBudget, reputationBonus, managingBonus, tournamentBonus, sponsorIncome: currentSponsorIncome } = budgetBreakdown(cd, staff);
   const staffSalaryTotal = staff.reduce((sum, s) => sum + getStaffSalary(s), 0);
 

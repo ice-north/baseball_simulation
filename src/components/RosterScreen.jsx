@@ -158,7 +158,7 @@ const PosStats = ({ activePlayers }) => {
 
 // --- メイン RosterScreen ---
 const RosterScreen = ({ seasonData, gameMode }) => {
-  const [tick, setTick] = useState(0);
+  const [, setTick] = useState(0);
   const [activeTab, setActiveTab] = useState('roster');
   const [sortMode, setSortMode] = useState('position');
   // 満員のときに押したベンチ外の選手（続けて登録選手を押すと入れ替える。S11）

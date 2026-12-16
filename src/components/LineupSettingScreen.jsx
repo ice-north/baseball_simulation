@@ -387,7 +387,6 @@ const LineupSettingContent = ({
     const bs = player.seasonStats?.batting;
     const cs = player.careerStats?.pitching;
     const cbs = player.careerStats?.batting;
-    const arsenal = (p.arsenal || []).filter(a => a.type !== 'straight');
 
     const era = formatEra(ps);
     const whip = formatRate(whipOf(ps));
@@ -404,7 +403,6 @@ const LineupSettingContent = ({
         })).sort((a, b) => b.fitness - a.fitness)
       : [];
 
-    const rotation = team.pitchingRotation || {};
     const role = isPitcher ? getPitcherRole(player.id) : null;
     const roleInfo = role && role !== 'none' ? PITCHER_ROLES[role] : null;
 

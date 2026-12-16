@@ -10,7 +10,6 @@ import {
   negotiateWithCompetition,
   processAIScoutRecruitment,
   getFavoriteBonus,
-  calculateRecruitSuccessRate,
   estimateRivalCount,
   getScoutRecommendation,
   pickRandomDestination,
