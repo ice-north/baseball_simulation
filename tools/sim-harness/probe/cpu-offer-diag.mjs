@@ -47,7 +47,7 @@ try {
     const plan = planCpuTrade({ from, teams, partners: [human], valueOf: (p) => judge.valueOf(p), balanced: true,
       fair: (partner, give, get) => { c.fair += 1; const pick = (t, ids) => teams[t].filter((p) => ids.includes(p.id));
         const ok = pick(from, give).reduce((a, p) => a + judge.valueOf(p), 0) >= judge.setValuesOf(pick(partner, get), partner).reduce((a, v) => a + v, 0) * CPU_OFFER_VALUE_FLOOR; if (ok) c.fairOk += 1; return ok; },
-      accept: (partner, give, get) => { c.accept += 1; const d = decide(partner, from, get, give); const ok = d.action === 'accept'; if (!ok) { const k = d.reason || `r${(d.gain / d.loss).toFixed(2)}`; c.rej = (c.rej || 0) + 1; } if (ok) c.acceptOk += 1; return ok; } });
+      accept: (partner, give, get) => { c.accept += 1; const d = decide(partner, from, get, give); const ok = d.action === 'accept'; if (!ok) { c.rej = (c.rej || 0) + 1; } if (ok) c.acceptOk += 1; return ok; } });
     c.ms = Math.round(performance.now() - t0);
     if (plan) made += 1;
     rows.push({ from, ...c, plan: plan ? `${plan.give}→${plan.get} ${plan.gain.toFixed(1)}/${plan.partnerGain.toFixed(1)}` : '' });
