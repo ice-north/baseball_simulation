@@ -783,6 +783,572 @@ function pickNewPitchTier(roll) {
   return NEW_PITCH_SUB_TIERS[NEW_PITCH_SUB_TIERS.length - 1];
 }
 
+// ------------------------------------------------------------
+// サブ練習の小さな部品（`executeSubTraining` の各練習が共有する）
+// ⚠ どれも乱数を引く順番を変えない形で切り出してある。呼ぶ順を入れ替えないこと
+// ------------------------------------------------------------
+
+/** 伸びを1行記録する（growth を省くと after − before） */
+const pushGrowth = (report, statName, before, after, growth = after - before) =>
+  report.push({ statName, before, after, growth });
+
+/**
+ * 能力を gain だけ上げ（上限 ABILITY_CAP）、記録する。
+ * `actual` なら記録する伸びは実際の差（上限で削れた分を除く）、そうでなければ gain のまま
+ */
+function raiseStat(report, obj, prop, old, gain, statName, actual = false) {
+  obj[prop] = Math.min(ABILITY_CAP, old + gain);
+  pushGrowth(report, statName, old, obj[prop], actual ? undefined : gain);
+}
+
+/** 技術系・努力系の能力を、高能力値の減衰（`applyTechStatDecay`。curve を省くと技術系）を掛けてから上げる */
+function growTechStat(report, obj, prop, old, raw, statName, curve, actual = false) {
+  const gain = applyTechStatDecay(old, raw, curve);
+  if (gain > 0) raiseStat(report, obj, prop, old, gain, statName, actual);
+}
+
+/** 40%で伸びる（うち3割は+2）。選球眼練習・サブポジ練習の守備 */
+const subGrowthRoll = () => Math.random() < 0.4 ? (Math.random() < 0.3 ? 2 : 1) : 0;
+
+/**
+ * 肩力が armGain 伸びた投手の球速を連動させる（`player.pitching` がある前提）。乱数は使わない。
+ * ⚠ ふつうは球速が上がるときだけ書く。`allowDrop`（ストレッチの野手）は元の式のまま
+ *    「変わったら書く」——いまの球速が肩の上限より上だと下がることがある
+ */
+function linkVelocityToArm(player, armGain, rate, report, allowDrop = false) {
+  const armNow = player.physical.arm;
+  const velChange = Math.round(armGain * rate * getVelocityCatchupMult(armNow, player.pitching.velocity || 120));
+  if (velChange <= 0) return;
+  const oldVel = player.pitching.velocity || 120;
+  const newVel = Math.min(getVelocityCap(armNow), oldVel + velChange);
+  if (allowDrop ? newVel !== oldVel : newVel > oldVel) {
+    player.pitching.velocity = newVel;
+    report.push({ statName: '球速', before: oldVel, after: newVel, growth: newVel - oldVel, isLinked: true });
+  }
+}
+
+// ------------------------------------------------------------
+// サブ練習それぞれ（引数はどれも (player, options, staffBonus, growthReport)）
+// ------------------------------------------------------------
+
+/** 基礎体力: 体力+2〜4（確定）・体幹+0〜1・投手はスタミナ+1〜2 */
+function subPhysique(player, _options, _staffBonus, report) {
+  if (player.physical) {
+    const bsBefore = player.physical.bodyStamina ?? 50;
+    if (bsBefore < 99) {
+      const bsGrowth = Math.floor(Math.random() * 3) + 2; // 2〜4
+      player.physical.bodyStamina = Math.min(99, bsBefore + bsGrowth);
+      pushGrowth(report, '体力', bsBefore, player.physical.bodyStamina);
+    }
+    // 体幹 +0〜1（50%で+1）
+    // ⚠ **ウエイトより上げないこと**（いしだ 2026-11-20「基礎体力練習でウエイトより
+    //    体幹が上がってしまいます」）。以前はどちらも +1〜3 で、基礎体力は体力と
+    //    スタミナまで付くぶん丸ごと上位互換だった。体幹を鍛えるのはウエイトの役
+    const oldMuscle = player.physical.muscle ?? 50;
+    if (oldMuscle < 100 && Math.random() < 0.5) {
+      // ⚠ ウエイトと同じ減衰（`EFFORT_DAMP.muscle`）。片方だけ素通しにすると抜け道になる
+      growTechStat(report, player.physical, 'muscle', oldMuscle, 1, '体幹', EFFORT_DAMP.muscle, true);
+    }
+  }
+  // 投手はスタミナ+1〜2も上昇
+  if (player.pitching) {
+    const staGrowth = Math.random() < 0.4 ? 2 : 1;
+    const before = player.pitching.stamina || 80;
+    player.pitching.stamina = Math.min(200, before + staGrowth);
+    pushGrowth(report, 'スタミナ', before, player.pitching.stamina, staGrowth);
+  }
+}
+
+/** ウエイト: 体幹+2〜4（確定）・肩力+0〜1（投手は球速連動）・パワー+0〜1 */
+function subWeight(player, _options, _staffBonus, report) {
+  // ⚠ **体幹を鍛える練習はこれ**（いしだ 2026-11-20「キャンプのウエイトの効果を上げて、
+  //    基礎体力練習の体幹上昇効果を下げてください」）。基礎体力は体力・スタミナの役
+  if (player.physical) {
+    const oldMuscle = player.physical.muscle ?? 50;
+    if (oldMuscle < 100) {
+      // ⚠ 高い体幹では鈍る（`EFFORT_DAMP.muscle`。85で0）
+      growTechStat(report, player.physical, 'muscle', oldMuscle, Math.floor(Math.random() * 3) + 2, '体幹', EFFORT_DAMP.muscle, true);
+    }
+    // 肩力 +0〜1（40%で+1）投手は球速連動
+    if (Math.random() < 0.4) {
+      const oldArm = player.physical.arm || 50;
+      if (oldArm < 100) {
+        raiseStat(report, player.physical, 'arm', oldArm, 1, '肩力');
+        if (player.pitching) linkVelocityToArm(player, 1, 0.5, report);
+      }
+    }
+  }
+  // パワー +0〜1（55%で+1。⚠ ウエイトの効きを上げた。40%→55%）
+  if (player.batting && Math.random() < 0.55) {
+    growTechStat(report, player.batting, 'power', player.batting.power || 0, 1, 'パワー');
+  }
+}
+
+/** ストレッチで引く能力（投手・野手それぞれ6つから1つ） */
+const STRETCH_STATS = {
+  pitcher: [
+    { key: 'pitching.control', name: '制球', isTech: true },
+    { key: 'pitching.velocity', name: '球速', isTech: false, isVelocity: true },
+    { key: 'pitching.stamina', name: 'スタミナ', isTech: false, isStamina: true },
+    { key: 'physical.arm', name: '肩力', isTech: false },
+    { key: 'fielding.defense', name: '守備', isTech: true },
+    { key: 'batting.meet', name: 'ミート', isTech: true },
+  ],
+  fielder: [
+    { key: 'batting.meet', name: 'ミート', isTech: true },
+    { key: 'batting.power', name: 'パワー', isTech: true },
+    { key: 'batting.eye', name: '選球眼', isTech: true },
+    { key: 'physical.speed', name: '走力', isTech: false },
+    { key: 'physical.arm', name: '肩力', isTech: false },
+    { key: 'fielding.defense', name: '守備', isTech: true },
+  ],
+};
+
+/** ストレッチ: ランダム1能力+1・回復+1（30%） */
+function subStretch(player, _options, _staffBonus, report) {
+  // 投手は制球・球速・スタミナ含む6能力、野手はミート・パワー・選球眼・走力・肩力・守備からランダム1つ+1
+  // ⚠ 野手に選球眼、投手にスタミナを足した（2026-11-23）。指導者の「満遍なく」のサブ練習はこれで、
+  //    毎クール必ずどれかが+1になる。野手は選球眼が候補に無く、投手は制球・球速に2割ずつ入るので、
+  //    10年でリーグの制球が 49→69・選球眼は横ばいになり、四球が半分になっていた（10年の長期シミュ）
+  const isPitcher = player.position === 'pitcher';
+  const stats = isPitcher ? STRETCH_STATS.pitcher : STRETCH_STATS.fielder;
+  const picked = stats[Math.floor(Math.random() * stats.length)];
+  const [obj, prop] = picked.key.split('.');
+  if (player[obj]) {
+    const old = player[obj][prop] ?? (picked.isVelocity ? 120 : 50);
+    let gain;
+    if (picked.isVelocity) {
+      const armVal = player.physical?.arm || 50;
+      gain = old < getVelocityCap(armVal) ? 1 : 0;
+    } else {
+      // 守備はサブポジ練習（もと守備補強）と同じ努力系の減衰（70から）。技術系（50から）だと
+      // ストレッチだけ守備が伸びにくかった（2026-11-24 監査）
+      gain = picked.key === 'fielding.defense' ? applyTechStatDecay(old, 1, EFFORT_DAMP.defense)
+        : picked.isTech ? applyTechStatDecay(old, 1) : 1;
+    }
+    if (gain > 0) {
+      // ⚠ スタミナは 1〜200 の物差し（`executeCampTraining` の maxValue と同じ）
+      const maxVal = picked.isVelocity ? getVelocityCap(player.physical?.arm || 50) : picked.isStamina ? 200 : ABILITY_CAP;
+      player[obj][prop] = Math.min(maxVal, old + gain);
+      pushGrowth(report, picked.name, old, player[obj][prop], gain);
+      if (picked.key === 'physical.arm' && !isPitcher && player.pitching) {
+        linkVelocityToArm(player, gain, 0.5, report, true);
+      }
+    }
+  }
+  // 回復力UP（30%の確率で+1）
+  if (player.physical && Math.random() < 0.3) {
+    const recBefore = player.physical.recovery || 50;
+    player.physical.recovery = Math.min(99, recBefore + 1);
+    pushGrowth(report, '回復', recBefore, player.physical.recovery, 1);
+  }
+}
+
+/**
+ * フォーム改造の2種類（投手＝投球フォーム・野手＝打撃フォーム）。
+ * 成否にかかわらず形は変わり、成功（基準20%・器用さで上下）なら主要能力+3〜5、失敗なら−1〜3（下限15）。
+ *
+ * 【野手のフォーム改造＝打撃フォームを変える】いしだ 2026-11-23
+ *   「オープン：インコースが得意になり、アウトコースが苦手になる／スクエア：
+ *    平均的／クローズ：アウトコースが得意になり、インコースが苦手になる…
+ *    苦手を無くす打撃フォームにするか、得意を伸ばす打撃フォームにするか、
+ *    プレイヤーの判断で変わります」
+ * ⚠ それまではミートが少し伸びるだけで、打撃練習の劣化版だった。
+ * ⚠ 投手のフォーム改造と**同じ形**にする。違うのは動く能力がミートであることだけ。
+ * ⚠ 得意ゾーンへの効き目は `src/game/batterZone.js`（`BATTING_STANCES`）。
+ *    ここは「どのフォームにするか」だけを決める。
+ * ⚠ 器用さで成功率が動く（器用さ50で据え置き）。投手の実測 p5(27)→10.8% / p95(72)→28.8% / 最高87→34.8%
+ */
+const FORM_CHANGE_KINDS = {
+  pitcher: {
+    current: (p) => p.pitching.form || 'threeQuarter',
+    choices: () => SUB_FORMS,
+    // 投手の指定は形の表で確かめない（もとのまま）
+    wanted: (o) => o.targetForm,
+    apply: (p, k) => { p.pitching.form = k; },
+    label: (k) => FORM_SHORT[k],
+    successName: 'フォーム改造成功',
+    failName: 'フォーム改造',
+    stats: (p) => p.pitching,
+    prop: 'control',
+    statName: '制球',
+    // 失敗は制球を素で読む（無ければ下げない）
+    failOld: (v) => v,
+  },
+  batter: {
+    current: (p) => battingStanceOf(p),
+    choices: () => Object.keys(BATTING_STANCES),
+    wanted: (o) => (o.targetStance && BATTING_STANCES[o.targetStance] ? o.targetStance : null),
+    apply: (p, k) => { p.battingStance = k; },
+    label: (k) => BATTING_STANCES[k].label,
+    successName: '打撃フォーム改造成功',
+    failName: '打撃フォーム改造',
+    stats: (p) => p.batting,
+    prop: 'meet',
+    statName: 'ミート',
+    // 失敗はミートが無ければ50として読む
+    failOld: (v) => v || 50,
+  },
+};
+
+/** フォーム改造: 投手は投球フォーム、野手は打撃フォームを変える（`FORM_CHANGE_KINDS`） */
+function subFormChange(player, options, _staffBonus, report) {
+  const kind = player.position === 'pitcher' && player.pitching ? FORM_CHANGE_KINDS.pitcher
+    : player.batting ? FORM_CHANGE_KINDS.batter : null;
+  if (!kind) return;
+  const current = kind.current(player);
+  const choices = kind.choices();
+  const wanted = kind.wanted(options);
+  const target = wanted && wanted !== current
+    ? wanted
+    : choices.filter(f => f !== current)[Math.floor(Math.random() * (choices.length - 1))];
+  // 成功/失敗にかかわらずフォームは変わる
+  kind.apply(player, target);
+  const rate = 0.20 * dexterityMult(player, 1.0);
+  const stats = kind.stats(player);
+  if (Math.random() < rate) {
+    report.push({ statName: kind.successName, before: kind.label(current), after: kind.label(target), growth: 0, isAwakening: true });
+    const bonus = Math.floor(Math.random() * 3) + 3;
+    const old = stats[kind.prop] || 50;
+    // ⚠ 上限（ABILITY_CAP）で止める（98で成功すると103になっていた）
+    stats[kind.prop] = Math.min(ABILITY_CAP, old + bonus);
+    if (stats[kind.prop] !== old) pushGrowth(report, kind.statName, old, stats[kind.prop]);
+  } else {
+    pushGrowth(report, kind.failName, kind.label(current), kind.label(target), 0);
+    const penalty = Math.floor(Math.random() * 3) + 1;
+    const old = kind.failOld(stats[kind.prop]);
+    if (old > 20) {
+      stats[kind.prop] = Math.max(15, old - penalty);
+      pushGrowth(report, kind.statName, old, stats[kind.prop]);
+    }
+  }
+}
+
+/** 打席変更: 両打ち・片打ちへの転向に挑戦（器用さで成功率が上下・失敗でミート低下） */
+function subSwitchHit(player, options, _staffBonus, report) {
+  const currentBats = player.batting?.bats || player.physical?.bats || 'right';
+  const targetBats = options.targetBats && options.targetBats !== currentBats
+    ? options.targetBats
+    : (currentBats === 'switch' ? null : 'switch');
+  if (!targetBats || targetBats === currentBats) {
+    pushGrowth(report, '打席変更', BATS_SHORT[currentBats], '変更不要', 0);
+    return;
+  }
+  // ハイリスクハイリターン: switch→片打は30%、片打→switchは15%、片打→反対は20%
+  const isToSwitch = targetBats === 'switch';
+  const isFromSwitch = currentBats === 'switch';
+  // ⚠ 器用さで成功率が動く（器用さ50で従来どおり）。
+  //    両打ちへの転向は「新しい形を身につける」の最たるものなので幅は広め
+  const successRate = (isToSwitch ? 0.15 : isFromSwitch ? 0.30 : 0.20)
+    * dexterityMult(player, 0.9);
+  if (Math.random() < successRate) {
+    if (!player.batting) player.batting = {};
+    player.batting.bats = targetBats;
+    report.push({ statName: '打席', before: BATS_SHORT[currentBats], after: BATS_SHORT[targetBats], growth: 0, isAwakening: true });
+    // ミート微減リスク（switchへの場合のみ）
+    if (isToSwitch && player.batting.meet > 30) {
+      const penalty = Math.floor(Math.random() * 3) + 1;
+      const oldMeet = player.batting.meet;
+      player.batting.meet = Math.max(20, oldMeet - penalty);
+      pushGrowth(report, 'ミート', oldMeet, player.batting.meet);
+    }
+  } else {
+    pushGrowth(report, '打席変更', BATS_SHORT[currentBats], '変更失敗', 0);
+    // 失敗ペナルティ: ミート-1~2
+    if (player.batting?.meet > 25) {
+      const penalty = Math.floor(Math.random() * 2) + 1;
+      const oldMeet = player.batting.meet;
+      player.batting.meet = Math.max(20, oldMeet - penalty);
+      pushGrowth(report, 'ミート', oldMeet, player.batting.meet);
+    }
+  }
+}
+
+/** 変化球練習（サブ練習版）: 合計4〜8ポイントを保有変化球に分配。1球種を指定すれば集中練習 */
+function subBreaking(player, options, staffBonus, report) {
+  if (!(player.position === 'pitcher' && player.pitching)) return;
+  const arsenal = player.pitching?.arsenal || [];
+  const nonStraight = arsenal.filter(p => p.type !== 'straight');
+  const playerForm = player.pitching?.form;
+  const battVal = staffBonus ? (staffBonus.batteryCoach || 50) : 50;
+  const battMult = 0.9 + (battVal / 100) * 0.2;
+  if (nonStraight.length === 0) return;
+
+  const age = player.age || 20;
+  const ageBase = getAgeGrowthBase(age, false);
+  const ageMult = Math.max(0.6, 1.0 + ageBase * 0.12); // 0.6〜1.1
+  // ⚠ 器用さの幅を 0.15 → **0.30** に広げた（2026-11-24。いしだ「自然成長をやや下げる。
+  //    その代わりに器用さをちょっと増やす」）。旧式 `0.85 + dext/100*0.30` は
+  //    `dexterityMult(player, 0.15)` と同値で、実測の帯（p5 27・p95 72）では
+  //    0.86〜1.13 しか動かず、才能の差がほとんど出ていなかった。
+  //    いまは 器用10→0.76 / 50→1.00 / 95→1.27。物差しは共通の `dexterityMult`
+  const dextMult = dexterityMult(player, 0.30);
+
+  // 基本プール4〜8ポイント、補正後も整数に丸める
+  const rawPool = Math.floor(Math.random() * 5) + 4;
+  const effectivePool = Math.max(1, Math.round(rawPool * ageMult * dextMult * battMult));
+
+  // MAXに達した球種は配分対象から除外（プールを無駄にしない）
+  const growable = nonStraight.filter(p => p.level < 100);
+  const maxed = nonStraight.filter(p => p.level >= 100);
+
+  // MAX球種はレポートに表示するだけ
+  maxed.forEach(pitch => {
+    pushGrowth(report, `${getPitchTypeName(pitch.type)} [MAX]`, pitch.level, pitch.level, 0);
+  });
+
+  // **1球種を指定して集中練習できる**（options.targetPitch）。
+  // 分散させず1つに全ポイントを注ぎ込むので伸びが速い。
+  // 習熟度の低い球は「防御率は変わらず四球だけ増える」ので、
+  // 封印しつつ1つを集中して磨く、という育成が成立する。
+  const focus = options.targetPitch
+    ? growable.find(p => p.type === options.targetPitch) : null;
+  if (focus) {
+    const formAff = getFormPitchAffinity(playerForm, focus.type);
+    // 集中練習は分散させないぶん +2（適性があればさらに +1）
+    // ⚠ 高レベルの減衰（`dampBreakingGain`）を掛けてから足す
+    const growth = dampBreakingGain(focus.level, effectivePool + 2 + (formAff ? 1 : 0));
+    const before = focus.level;
+    focus.level = Math.min(100, before + growth);
+    pushGrowth(report, `${getPitchTypeName(focus.type)}${formAff ? ' [適性]' : ''} [集中]`, before, focus.level);
+  } else if (growable.length > 0) {
+    // プールをレベルアップ可能な球種で均等分配し、余りはランダムな球種に+1
+    const count = growable.length;
+    const base = Math.floor(effectivePool / count);
+    const extraCount = effectivePool - base * count;
+    const extraSet = new Set(
+      shuffleInPlace([...Array(count).keys()]).slice(0, extraCount)
+    );
+
+    growable.forEach((pitch, i) => {
+      const formAff = getFormPitchAffinity(playerForm, pitch.type);
+      const formBonus = formAff ? 1 : 0;
+      // ⚠ 減衰は**球種ごと**に掛ける（プールの分配は先に済ませる）。
+      //    磨き上げた球だけが伸びにくくなり、低い球はそのまま伸びる
+      const growth = dampBreakingGain(pitch.level, base + (extraSet.has(i) ? 1 : 0) + formBonus);
+      const before = pitch.level;
+      pitch.level = Math.min(100, before + growth);
+      const affinityTag = formAff ? ' [適性]' : '';
+      pushGrowth(report, `${getPitchTypeName(pitch.type)}${affinityTag}`, before, pitch.level);
+    });
+  }
+}
+
+/** 新球種習得（サブ練習版 - 成功率低め、フォーム適性で確率UP） */
+function subNewPitch(player, options, _staffBonus, report) {
+  if (!(player.position === 'pitcher' && player.pitching)) return;
+  const currentArsenal = (player.pitching.arsenal || []).map(a => a.type);
+  const available = PITCH_TYPES.filter(t => !currentArsenal.includes(t));
+  // フォーム適性のある球種を優先的に選ぶ（50%の確率で適性球種を選択）
+  const playerForm = player.pitching?.form;
+  const affinityTypes = available.filter(t => getFormPitchAffinity(playerForm, t));
+  const useAffinity = affinityTypes.length > 0 && Math.random() < 0.5;
+  const candidates = useAffinity ? affinityTypes : available;
+  if (available.length === 0) {
+    pushGrowth(report, '新球種', '-', '習得済み', 0);
+    return;
+  }
+  // ⚠ **狙う球種を指定できる**（`options.targetPitch`）。指定が無ければ
+  //    従来どおり適性寄りの抽選。指定しても**成功率は上がらない**——
+  //    フォーム適性と器用さで決まるので、適性の無い球種は難しいまま。
+  const wanted = available.includes(options.targetPitch)
+    ? options.targetPitch
+    : null;
+  const newType =
+    wanted || candidates[Math.floor(Math.random() * candidates.length)];
+  const formAff = getFormPitchAffinity(playerForm, newType);
+  // ⚠ 0.12→0.16→**0.22**・適性の上限 0.25→0.32→**0.40**
+  //    （いしだ 2026-11-16「取得率が低い」／2026-11-20「新球種取得の確率が低すぎる気が
+  //     します。確認してください」）。オンラインで新球種を覚える道は**このサブ練習だけ**
+  //     （`CAMP_MENUS` に newpitch は無い）なので、ここが遅いと一生覚えない。
+  //    実測（初期セットの投手137人・器用さ平均53）: 1クール 24.3%→**29.9%**、
+  //    4クール続けて1つ以上 66.9%→**75.7%**、平均 0.95→1.21球種
+  // ⚠ 2026-11-29 に基本 0.22→**0.32**・上限 0.40→**0.50**（いしだ「全体的に、あと10％程増やしましょう」。
+  //    どの帯も10ポイント上がる。器用さ50・適性なしで 22%→32%、適性球で 32%→42%）
+  const baseRate = NEW_PITCH_SUB_RATE;
+  // ⚠ フォーム適性を足した**後**に器用さを掛ける。先に掛けると
+  //    上限のクランプで器用さが消える
+  // スリークォーターは適性球が無い代わりに、どの球種も少し覚えやすい（`newPitchLearnBonus`）
+  const successRate = Math.min(NEW_PITCH_SUB_CAP, baseRate + newPitchLearnBonus(playerForm, newType))
+    * dexterityMult(player, 0.8);
+  if (Math.random() < successRate) {
+    // 覚えたときの出来（`NEW_PITCH_SUB_TIERS`）。前は Lv20〜39 の一様だった
+    const tier = pickNewPitchTier(Math.random());
+    const level = levelInTier(tier);
+    // ⚠ 球種の id と第2適性はメイン練習の新球種と同じく付け直す（`addLearnedPitch`。監査 2026-11-30）
+    addLearnedPitch(player.pitching, newType, level);
+    const affinityTag = formAff ? ' [適性]' : '';
+    // ⚠ 「覚醒!」の札は覚醒の段だけ（監査 2026-11-30。全段に付けていて、Lv7 の習得にも「覚醒!」が出ていた）
+    report.push({ statName: '新球種', before: '-', after: `${getPitchTypeName(newType)}Lv${level}${tier.label}${affinityTag}`, growth: 0, isAwakening: tier.key === 'awakening' });
+  } else {
+    pushGrowth(report, '新球種', '-', '習得失敗', 0);
+  }
+}
+
+/** スピン解析: スピン+1〜3・持ち球すべてのLv+1程度・制球+0〜1（器用さで上下） */
+function subSpinAnalysis(player, _options, _staffBonus, report) {
+  if (!player.pitching) return;
+  // スピン（回転数）+1〜3（器用さで上下）
+  // ⚠ **器用さが効いていなかった**（2026-11-25 の実測。器用72 が 0.97倍で器用50 を
+  //    下回っていた）。原因は `Math.max(1, Math.min(3, Math.round(生の1〜3 × 倍率)))`。
+  //    上限3と `Math.round` で倍率が潰れ、下限1で低い側も持ち上がっていた。
+  //    他の練習と同じ「掛けてから最後に確率的に丸める」形にする（`stochasticRound`）。
+  //    倍率の幅は元の式（`0.5 + dex/100`）と同じ 0.5＝共通の `dexterityMult(player, 0.5)`。
+  const oldSpin = player.pitching.spinRate || 50;
+  if (oldSpin < 100) {
+    const rawSpin = Math.floor(Math.random() * 3) + 1; // 1〜3
+    const spinGrowth = stochasticRound(rawSpin * dexterityMult(player, 0.5));
+    if (spinGrowth > 0) {
+      const newSpin = Math.min(100, oldSpin + spinGrowth);
+      player.pitching.spinRate = newSpin;
+      pushGrowth(report, 'スピン', oldSpin, newSpin);
+    }
+  }
+  // 持ち球の**全部**が +1 程度（器用さで上下）。
+  // ⚠ いしだ 2026-11-25「スピン練習は、変化球にも1程度全部が伸びるようにしましょうか」。
+  //    前は「1球種だけ +2〜4」で、変化球練習（プールを配る）と役目が重なっていた。
+  //    全部を少しずつにすると「持ち球の多い投手ほど得」＝変化球練習（1つに寄せられる）と
+  //    役目が分かれる。合計は 2球種で約2・5球種で約5（前はどちらも約3）。
+  // ⚠ 天井は変化球練習と**同じ物差し**（`dampBreakingGain`）。掛けないと
+  //    「変化球練習が止まったらスピン解析で磨く」に流れるだけで抜けが残る
+  //    （直す前の実測で Lv30 でも Lv95 でも +3.0 固定だった）
+  const arsenal = player.pitching.arsenal || [];
+  for (const pitch of arsenal) {
+    if (pitch.type === 'straight' || (pitch.level || 0) >= 100) continue;
+    const oldLv = pitch.level || 0;
+    const lv = dampBreakingGain(oldLv, 1 * dexterityMult(player, 0.5));
+    if (lv <= 0) continue;
+    pitch.level = Math.min(100, oldLv + lv);
+    pushGrowth(report, `${getPitchTypeName(pitch.type)}LV`, oldLv, pitch.level);
+  }
+  // 制球 +0〜1（40%の確率・高能力値減衰あり）
+  if (Math.random() < 0.4) {
+    growTechStat(report, player.pitching, 'control', player.pitching.control || 50, 1, '制球');
+  }
+}
+
+/** Cリード学習: リード+1〜3（バッテリーコーチで上下） */
+function subCleadStudy(player, _options, staffBonus, report) {
+  if (!player.catching) player.catching = {};
+  const batteryValue = staffBonus ? (staffBonus.batteryCoach || 50) : 50;
+  const batteryMult = 0.7 + (batteryValue / 100) * 0.6;
+  const rawGain = Math.floor(Math.random() * 3) + 1; // 1~3
+  const gain = Math.max(1, Math.round(rawGain * batteryMult));
+  raiseStat(report, player.catching, 'lead', player.catching.lead || 40, gain, 'Cリード');
+}
+
+/** 遠投: 肩力+0〜3（投手は球速連動）・投手は回転+0〜3 */
+function subLongThrow(player, _options, _staffBonus, report) {
+  if (player.physical) {
+    // 肩力は才能依存が強いため半減（50%の確率で適用）
+    const armRaw = Math.random() < 0.5 ? (Math.random() < 0.35 ? 3 : Math.random() < 0.5 ? 2 : 1) : (Math.random() < 0.3 ? 1 : 0);
+    const armRawHalved = Math.random() < 0.5 ? armRaw : 0;
+    if (armRawHalved > 0) {
+      const oldArm = player.physical.arm || 50;
+      const armGain = Math.min(armRawHalved, 100 - oldArm);
+      if (armGain > 0) {
+        player.physical.arm = oldArm + armGain;
+        pushGrowth(report, '肩力', oldArm, player.physical.arm, armGain);
+        if (player.pitching) linkVelocityToArm(player, armGain, 0.6, report);
+      }
+    }
+  }
+  // 回転（ノビ）: 投手は遠投で回転数を伸ばせる（20%で+0、40%で+1、30%で+2、10%で+3）
+  if (player.pitching) {
+    const spinRoll = Math.random();
+    const spinRaw = spinRoll < 0.2 ? 0 : spinRoll < 0.6 ? 1 : spinRoll < 0.9 ? 2 : 3;
+    if (spinRaw > 0) {
+      const oldSpin = player.pitching.spinRate || 50;
+      if (oldSpin < 100) {
+        const spinGain = Math.min(spinRaw, 100 - oldSpin);
+        player.pitching.spinRate = oldSpin + spinGain;
+        pushGrowth(report, '回転/ノビ', oldSpin, player.pitching.spinRate, spinGain);
+      }
+    }
+  }
+}
+
+/** 選球眼練習: 選球眼+0〜2 */
+function subEye(player, _options, _staffBonus, report) {
+  const eyeRaw = subGrowthRoll();
+  if (eyeRaw > 0 && player.batting) {
+    growTechStat(report, player.batting, 'eye', player.batting.eye || 50, eyeRaw, '選球眼');
+  }
+}
+
+/** サブポジ練習: 守備+0〜2・今の守備位置の適正+4〜8・指定ポジションの適正+9〜15（器用さで上下） */
+function subSubposition(player, options, _staffBonus, report) {
+  // 本職の守備（もと「守備補強」の中身）: 守備+0〜2（40%）・今の守備位置の適正を確定で+4〜8。
+  // ⚠ 指定ポジションの適正より**先に**やる。後の `syncPositionToFitness` で守備位置が
+  //    変わると（CPU球団）、上げる「今の守備位置」がずれる
+  const defRaw = subGrowthRoll();
+  if (defRaw > 0 && player.fielding) {
+    growTechStat(report, player.fielding, 'defense', player.fielding.defense || 50, defRaw, '守備', EFFORT_DAMP.defense);
+  }
+  if (!player.positionFitness) player.positionFitness = {};
+  if (player.position && player.position !== 'pitcher') {
+    const curPos = player.position;
+    const oldFit = player.positionFitness[curPos] || 0;
+    if (oldFit < 100) {
+      const gain = Math.floor(Math.random() * 5) + 4;
+      player.positionFitness[curPos] = Math.min(100, oldFit + gain);
+      pushGrowth(report, `${POSITION_NAMES_MAP[curPos] || curPos}適正`, oldFit, player.positionFitness[curPos]);
+    }
+  }
+  // サブポジション練習 - 指定ポジションまたはランダムの適正を上げる（成長3倍）
+  const allPos = ['catcher', 'first', 'second', 'third', 'short', 'left', 'center', 'right'];
+  const nonMainPos = allPos.filter(p => p !== player.position);
+  let picked = options.targetPosition;
+  if (!picked || picked === player.position || !allPos.includes(picked)) {
+    // 「自動」は**既に高い適性を100へ寄せる**のを優先する。
+    // 半端な適性をいくつも作るより、1つを守れる水準まで上げ切るほうが使える
+    // （`lineupGenerator` は適性の高い選手をそのポジションに置くため）。
+    // ⚠ 以前は「80未満の弱いポジションからランダム」で、狙いが逆だった。
+    const room = nonMainPos.filter(p => (player.positionFitness[p] || 0) < 100);
+    const pool = room.length > 0 ? room : nonMainPos;
+    const top = pool.reduce((m, p) => Math.max(m, player.positionFitness[p] || 0), -1);
+    // ⚠ 同点は必ず起きる（投手は全ポジション一律30、野手も横並びになりうる）。
+    //    `reduce` で最大値を1つ選ぶと配列の先頭＝常に捕手になるので、同点内で引く。
+    const best = pool.filter(p => (player.positionFitness[p] || 0) === top);
+    picked = best[Math.floor(Math.random() * best.length)];
+  }
+  if (picked) {
+    // 3倍成長: 元(50%で0,30%で3,20%で5) → 常に成長、9-15程度
+    // ⚠ 器用さで伸び幅が動く（器用さ50で従来どおり 9-15）。
+    //    新しい守備位置を覚えるのは器用さの仕事。幅は控えめ（毎クール掛かるため）
+    const baseGain = Math.max(1, Math.round(
+      (Math.floor(Math.random() * 7) + 9) * dexterityMult(player, 0.4)));
+    const old = player.positionFitness[picked] || 0;
+    player.positionFitness[picked] = Math.min(100, old + baseGain);
+    pushGrowth(report, `${POSITION_NAMES_MAP[picked] || picked}適正`, old, player.positionFitness[picked]);
+    // ⚠ **人の球団（一人用の自分の球団）は守備位置を動かさない**（`keepPosition`）。
+    //    守備位置は編成の画面で決めるもので、サブポジ練習の後の適性への合わせで黙って変えない
+    //    （方針「短所を埋める×技術」はサブポジ練習になるので、遊撃手が二塁へ移っていた。
+    //    実測 200人中90人）。オンラインの人の球団と同じ規則（`runCampRound` の `keepPosition`）。
+    //    CPU球団は今までどおり適性に合わせる
+    if (!options.keepPosition) syncPositionToFitness(player);
+  }
+}
+
+/**
+ * サブ練習の名前 → 中身。`SUB_TRAINING_MENUS` のキーと同じ並び・同じ数
+ * （古い名前は `canonicalSubMenu` で読み替えてから引く）
+ */
+const SUB_TRAINING_RUNS = {
+  physique: subPhysique,
+  weight: subWeight,
+  stretch: subStretch,
+  form_change: subFormChange,
+  switch_hit: subSwitchHit,
+  breaking: subBreaking,
+  subposition: subSubposition,
+  clead_study: subCleadStudy,
+  long_throw: subLongThrow,
+  eye: subEye,
+  newpitch: subNewPitch,
+  spin_analysis: subSpinAnalysis,
+};
+
 /**
  * サブ練習を実行（メイン練習の半分程度の効果）
  * @param {Object} player - 選手
@@ -795,561 +1361,7 @@ export function executeSubTraining(player, rawSubType, options = {}, staffBonus 
   if (!menu) return { player, growthReport: [] };
 
   const growthReport = [];
-  const growthAmount = () => Math.random() < 0.4 ? (Math.random() < 0.3 ? 2 : 1) : 0;
-
-  switch (subType) {
-    case 'physique': {
-      // 体力+2〜4（確定）
-      if (player.physical) {
-        const bsBefore = player.physical.bodyStamina ?? 50;
-        if (bsBefore < 99) {
-          const bsGrowth = Math.floor(Math.random() * 3) + 2; // 2〜4
-          player.physical.bodyStamina = Math.min(99, bsBefore + bsGrowth);
-          growthReport.push({ statName: '体力', before: bsBefore, after: player.physical.bodyStamina, growth: player.physical.bodyStamina - bsBefore });
-        }
-        // 体幹 +0〜1（50%で+1）
-        // ⚠ **ウエイトより上げないこと**（いしだ 2026-11-20「基礎体力練習でウエイトより
-        //    体幹が上がってしまいます」）。以前はどちらも +1〜3 で、基礎体力は体力と
-        //    スタミナまで付くぶん丸ごと上位互換だった。体幹を鍛えるのはウエイトの役
-        const oldMuscle = player.physical.muscle ?? 50;
-        if (oldMuscle < 100 && Math.random() < 0.5) {
-          // ⚠ ウエイトと同じ減衰（`EFFORT_DAMP.muscle`）。片方だけ素通しにすると抜け道になる
-          const mGain = applyTechStatDecay(oldMuscle, 1, EFFORT_DAMP.muscle);
-          if (mGain > 0) {
-            player.physical.muscle = Math.min(ABILITY_CAP, oldMuscle + mGain);
-            growthReport.push({ statName: '体幹', before: oldMuscle, after: player.physical.muscle, growth: player.physical.muscle - oldMuscle });
-          }
-        }
-      }
-      // 投手はスタミナ+1〜2も上昇
-      if (player.pitching) {
-        const staGrowth = Math.random() < 0.4 ? 2 : 1;
-        const before = player.pitching.stamina || 80;
-        player.pitching.stamina = Math.min(200, before + staGrowth);
-        growthReport.push({ statName: 'スタミナ', before, after: player.pitching.stamina, growth: staGrowth });
-      }
-      break;
-    }
-    case 'weight': {
-      // 体幹 +2〜4（確定）
-      // ⚠ **体幹を鍛える練習はこれ**（いしだ 2026-11-20「キャンプのウエイトの効果を上げて、
-      //    基礎体力練習の体幹上昇効果を下げてください」）。基礎体力は体力・スタミナの役
-      if (player.physical) {
-        const oldMuscle = player.physical.muscle ?? 50;
-        if (oldMuscle < 100) {
-          // ⚠ 高い体幹では鈍る（`EFFORT_DAMP.muscle`。85で0）
-          const mGrowth = applyTechStatDecay(oldMuscle, Math.floor(Math.random() * 3) + 2, EFFORT_DAMP.muscle);
-          if (mGrowth > 0) {
-            player.physical.muscle = Math.min(ABILITY_CAP, oldMuscle + mGrowth);
-            growthReport.push({ statName: '体幹', before: oldMuscle, after: player.physical.muscle, growth: player.physical.muscle - oldMuscle });
-          }
-        }
-        // 肩力 +0〜1（40%で+1）投手は球速連動
-        if (Math.random() < 0.4) {
-          const oldArm = player.physical.arm || 50;
-          if (oldArm < 100) {
-            player.physical.arm = Math.min(ABILITY_CAP, oldArm + 1);
-            growthReport.push({ statName: '肩力', before: oldArm, after: player.physical.arm, growth: 1 });
-            if (player.pitching) {
-              const armNow = player.physical.arm;
-              const velChange = Math.round(0.5 * getVelocityCatchupMult(armNow, player.pitching.velocity || 120));
-              if (velChange > 0) {
-                const oldVel = player.pitching.velocity || 120;
-                const newVel = Math.min(getVelocityCap(armNow), oldVel + velChange);
-                if (newVel > oldVel) {
-                  player.pitching.velocity = newVel;
-                  growthReport.push({ statName: '球速', before: oldVel, after: newVel, growth: newVel - oldVel, isLinked: true });
-                }
-              }
-            }
-          }
-        }
-      }
-      // パワー +0〜1（55%で+1。⚠ ウエイトの効きを上げた。40%→55%）
-      if (player.batting && Math.random() < 0.55) {
-        const oldPower = player.batting.power || 0;
-        const powerGrowth = applyTechStatDecay(oldPower, 1);
-        if (powerGrowth > 0) {
-          player.batting.power = Math.min(ABILITY_CAP, oldPower + powerGrowth);
-          growthReport.push({ statName: 'パワー', before: oldPower, after: player.batting.power, growth: powerGrowth });
-        }
-      }
-      break;
-    }
-    case 'stretch': {
-      // 投手は制球・球速・スタミナ含む6能力、野手はミート・パワー・選球眼・走力・肩力・守備からランダム1つ+1
-      // ⚠ 野手に選球眼、投手にスタミナを足した（2026-11-23）。指導者の「満遍なく」のサブ練習はこれで、
-      //    毎クール必ずどれかが+1になる。野手は選球眼が候補に無く、投手は制球・球速に2割ずつ入るので、
-      //    10年でリーグの制球が 49→69・選球眼は横ばいになり、四球が半分になっていた（10年の長期シミュ）
-      const isPitcher = player.position === 'pitcher';
-      const stats = isPitcher ? [
-        { key: 'pitching.control', name: '制球', isTech: true },
-        { key: 'pitching.velocity', name: '球速', isTech: false, isVelocity: true },
-        { key: 'pitching.stamina', name: 'スタミナ', isTech: false, isStamina: true },
-        { key: 'physical.arm', name: '肩力', isTech: false },
-        { key: 'fielding.defense', name: '守備', isTech: true },
-        { key: 'batting.meet', name: 'ミート', isTech: true },
-      ] : [
-        { key: 'batting.meet', name: 'ミート', isTech: true },
-        { key: 'batting.power', name: 'パワー', isTech: true },
-        { key: 'batting.eye', name: '選球眼', isTech: true },
-        { key: 'physical.speed', name: '走力', isTech: false },
-        { key: 'physical.arm', name: '肩力', isTech: false },
-        { key: 'fielding.defense', name: '守備', isTech: true },
-      ];
-      const picked = stats[Math.floor(Math.random() * stats.length)];
-      const [obj, prop] = picked.key.split('.');
-      if (player[obj]) {
-        const old = player[obj][prop] ?? (picked.isVelocity ? 120 : 50);
-        let gain;
-        if (picked.isVelocity) {
-          const armVal = player.physical?.arm || 50;
-          gain = old < getVelocityCap(armVal) ? 1 : 0;
-        } else {
-          // 守備はサブポジ練習（もと守備補強）と同じ努力系の減衰（70から）。技術系（50から）だと
-          // ストレッチだけ守備が伸びにくかった（2026-11-24 監査）
-          gain = picked.key === 'fielding.defense' ? applyTechStatDecay(old, 1, EFFORT_DAMP.defense)
-            : picked.isTech ? applyTechStatDecay(old, 1) : 1;
-        }
-        if (gain > 0) {
-          // ⚠ スタミナは 1〜200 の物差し（`executeCampTraining` の maxValue と同じ）
-          const maxVal = picked.isVelocity ? getVelocityCap(player.physical?.arm || 50) : picked.isStamina ? 200 : ABILITY_CAP;
-          player[obj][prop] = Math.min(maxVal, old + gain);
-          growthReport.push({ statName: picked.name, before: old, after: player[obj][prop], growth: gain });
-          if (picked.key === 'physical.arm' && !isPitcher) {
-            const armNow = player.physical?.arm || 50;
-            const velChange = Math.round(gain * 0.5 * getVelocityCatchupMult(armNow, player.pitching?.velocity || 120));
-            if (velChange > 0 && player.pitching) {
-              const oldVel = player.pitching.velocity || 120;
-              const newVel = Math.min(getVelocityCap(armNow), oldVel + velChange);
-              if (newVel !== oldVel) {
-                player.pitching.velocity = newVel;
-                growthReport.push({ statName: '球速', before: oldVel, after: newVel, growth: newVel - oldVel, isLinked: true });
-              }
-            }
-          }
-        }
-      }
-      // 回復力UP（30%の確率で+1）
-      if (player.physical && Math.random() < 0.3) {
-        const recBefore = player.physical.recovery || 50;
-        player.physical.recovery = Math.min(99, recBefore + 1);
-        growthReport.push({ statName: '回復', before: recBefore, after: player.physical.recovery, growth: 1 });
-      }
-      break;
-    }
-    case 'form_change': {
-      if (player.position === 'pitcher' && player.pitching) {
-        const currentForm = player.pitching.form || 'threeQuarter';
-        const forms = SUB_FORMS;
-        const targetForm = options.targetForm && options.targetForm !== currentForm
-          ? options.targetForm
-          : forms.filter(f => f !== currentForm)[Math.floor(Math.random() * (forms.length - 1))];
-        // 成功/失敗にかかわらずフォームは変わる
-        player.pitching.form = targetForm;
-        // ⚠ 器用さで成功率が動く（基準20%・器用さ50で据え置き）。
-        //    実測の p5(27)→10.8% / p95(72)→28.8% / 最高87→34.8%
-        const formRate = 0.20 * dexterityMult(player, 1.0);
-        if (Math.random() < formRate) {
-          // 成功: フォーム変更 + 制球+3~5 大幅アップ
-          growthReport.push({ statName: 'フォーム改造成功', before: FORM_SHORT[currentForm], after: FORM_SHORT[targetForm], growth: 0, isAwakening: true });
-          const bonus = Math.floor(Math.random() * 3) + 3;
-          const oldCtrl = player.pitching.control || 50;
-          // ⚠ 上限（ABILITY_CAP）で止める（98で成功すると103になっていた）
-          player.pitching.control = Math.min(ABILITY_CAP, oldCtrl + bonus);
-          if (player.pitching.control !== oldCtrl)
-            growthReport.push({ statName: '制球', before: oldCtrl, after: player.pitching.control, growth: player.pitching.control - oldCtrl });
-        } else {
-          // 失敗: フォーム変更 + 制球-1~3 ダウン
-          growthReport.push({ statName: 'フォーム改造', before: FORM_SHORT[currentForm], after: FORM_SHORT[targetForm], growth: 0 });
-          const penalty = Math.floor(Math.random() * 3) + 1;
-          if (player.pitching.control > 20) {
-            const oldCtrl = player.pitching.control;
-            player.pitching.control = Math.max(15, oldCtrl - penalty);
-            growthReport.push({ statName: '制球', before: oldCtrl, after: player.pitching.control, growth: player.pitching.control - oldCtrl });
-          }
-        }
-      } else if (player.batting) {
-        // ============================================================
-        // 【野手のフォーム改造＝打撃フォームを変える】いしだ 2026-11-23
-        //   「オープン：インコースが得意になり、アウトコースが苦手になる／スクエア：
-        //    平均的／クローズ：アウトコースが得意になり、インコースが苦手になる…
-        //    苦手を無くす打撃フォームにするか、得意を伸ばす打撃フォームにするか、
-        //    プレイヤーの判断で変わります」
-        //
-        // ⚠ それまではミートが少し伸びるだけで、打撃練習の劣化版だった。
-        // ⚠ 投手のフォーム改造と**同じ形**にする（成否にかかわらずフォームは変わり、
-        //    成功なら主要能力が伸び、失敗なら下がる。成功率は器用さで動く）。
-        //    違うのは動く能力がミートであることだけ。
-        // ⚠ 得意ゾーンへの効き目は `src/game/batterZone.js`（`BATTING_STANCES`）。
-        //    ここは「どのフォームにするか」だけを決める。
-        // ============================================================
-        const currentStance = battingStanceOf(player);
-        const stances = Object.keys(BATTING_STANCES);
-        const targetStance = options.targetStance && BATTING_STANCES[options.targetStance]
-          && options.targetStance !== currentStance
-          ? options.targetStance
-          : stances.filter(f => f !== currentStance)[Math.floor(Math.random() * (stances.length - 1))];
-        player.battingStance = targetStance;
-        const stanceRate = 0.20 * dexterityMult(player, 1.0);
-        const label = (k) => BATTING_STANCES[k].label;
-        if (Math.random() < stanceRate) {
-          growthReport.push({ statName: '打撃フォーム改造成功', before: label(currentStance), after: label(targetStance), growth: 0, isAwakening: true });
-          const bonus = Math.floor(Math.random() * 3) + 3;
-          const oldMeet = player.batting.meet || 50;
-          player.batting.meet = Math.min(ABILITY_CAP, oldMeet + bonus);
-          if (player.batting.meet !== oldMeet)
-            growthReport.push({ statName: 'ミート', before: oldMeet, after: player.batting.meet, growth: player.batting.meet - oldMeet });
-        } else {
-          growthReport.push({ statName: '打撃フォーム改造', before: label(currentStance), after: label(targetStance), growth: 0 });
-          const penalty = Math.floor(Math.random() * 3) + 1;
-          const oldMeet = player.batting.meet || 50;
-          if (oldMeet > 20) {
-            player.batting.meet = Math.max(15, oldMeet - penalty);
-            growthReport.push({ statName: 'ミート', before: oldMeet, after: player.batting.meet, growth: player.batting.meet - oldMeet });
-          }
-        }
-      }
-      break;
-    }
-    case 'switch_hit': {
-      const currentBats = player.batting?.bats || player.physical?.bats || 'right';
-      const targetBats = options.targetBats && options.targetBats !== currentBats
-        ? options.targetBats
-        : (currentBats === 'switch' ? null : 'switch');
-      if (!targetBats || targetBats === currentBats) {
-        growthReport.push({ statName: '打席変更', before: BATS_SHORT[currentBats], after: '変更不要', growth: 0 });
-        break;
-      }
-      // ハイリスクハイリターン: switch→片打は30%、片打→switchは15%、片打→反対は20%
-      const isToSwitch = targetBats === 'switch';
-      const isFromSwitch = currentBats === 'switch';
-      // ⚠ 器用さで成功率が動く（器用さ50で従来どおり）。
-      //    両打ちへの転向は「新しい形を身につける」の最たるものなので幅は広め
-      const successRate = (isToSwitch ? 0.15 : isFromSwitch ? 0.30 : 0.20)
-        * dexterityMult(player, 0.9);
-      if (Math.random() < successRate) {
-        if (!player.batting) player.batting = {};
-        player.batting.bats = targetBats;
-        growthReport.push({ statName: '打席', before: BATS_SHORT[currentBats], after: BATS_SHORT[targetBats], growth: 0, isAwakening: true });
-        // ミート微減リスク（switchへの場合のみ）
-        if (isToSwitch && player.batting.meet > 30) {
-          const penalty = Math.floor(Math.random() * 3) + 1;
-          const oldMeet = player.batting.meet;
-          player.batting.meet = Math.max(20, oldMeet - penalty);
-          growthReport.push({ statName: 'ミート', before: oldMeet, after: player.batting.meet, growth: player.batting.meet - oldMeet });
-        }
-      } else {
-        growthReport.push({ statName: '打席変更', before: BATS_SHORT[currentBats], after: '変更失敗', growth: 0 });
-        // 失敗ペナルティ: ミート-1~2
-        if (player.batting?.meet > 25) {
-          const penalty = Math.floor(Math.random() * 2) + 1;
-          const oldMeet = player.batting.meet;
-          player.batting.meet = Math.max(20, oldMeet - penalty);
-          growthReport.push({ statName: 'ミート', before: oldMeet, after: player.batting.meet, growth: player.batting.meet - oldMeet });
-        }
-      }
-      break;
-    }
-    case 'breaking': {
-      // 変化球練習（サブ練習版）
-      // 合計4〜8ポイントを保有変化球に分配。1球種のみの投手は集中練習として一気に上昇
-      if (player.position === 'pitcher' && player.pitching) {
-        const arsenal = player.pitching?.arsenal || [];
-        const nonStraight = arsenal.filter(p => p.type !== 'straight');
-        const playerForm = player.pitching?.form;
-        const battVal = staffBonus ? (staffBonus.batteryCoach || 50) : 50;
-        const battMult = 0.9 + (battVal / 100) * 0.2;
-
-        if (nonStraight.length > 0) {
-          const age = player.age || 20;
-          const ageBase = getAgeGrowthBase(age, false);
-          const ageMult = Math.max(0.6, 1.0 + ageBase * 0.12); // 0.6〜1.1
-          // ⚠ 器用さの幅を 0.15 → **0.30** に広げた（2026-11-24。いしだ「自然成長をやや下げる。
-          //    その代わりに器用さをちょっと増やす」）。旧式 `0.85 + dext/100*0.30` は
-          //    `dexterityMult(player, 0.15)` と同値で、実測の帯（p5 27・p95 72）では
-          //    0.86〜1.13 しか動かず、才能の差がほとんど出ていなかった。
-          //    いまは 器用10→0.76 / 50→1.00 / 95→1.27。物差しは共通の `dexterityMult`
-          const dextMult = dexterityMult(player, 0.30);
-
-          // 基本プール4〜8ポイント、補正後も整数に丸める
-          const rawPool = Math.floor(Math.random() * 5) + 4;
-          const effectivePool = Math.max(1, Math.round(rawPool * ageMult * dextMult * battMult));
-
-          // MAXに達した球種は配分対象から除外（プールを無駄にしない）
-          const growable = nonStraight.filter(p => p.level < 100);
-          const maxed = nonStraight.filter(p => p.level >= 100);
-
-          // MAX球種はレポートに表示するだけ
-          maxed.forEach(pitch => {
-            growthReport.push({ statName: `${getPitchTypeName(pitch.type)} [MAX]`, before: pitch.level, after: pitch.level, growth: 0 });
-          });
-
-          // **1球種を指定して集中練習できる**（options.targetPitch）。
-          // 分散させず1つに全ポイントを注ぎ込むので伸びが速い。
-          // 習熟度の低い球は「防御率は変わらず四球だけ増える」ので、
-          // 封印しつつ1つを集中して磨く、という育成が成立する。
-          const focus = options.targetPitch
-            ? growable.find(p => p.type === options.targetPitch) : null;
-          if (focus) {
-            const formAff = getFormPitchAffinity(playerForm, focus.type);
-            // 集中練習は分散させないぶん +2（適性があればさらに +1）
-            // ⚠ 高レベルの減衰（`dampBreakingGain`）を掛けてから足す
-            const growth = dampBreakingGain(focus.level, effectivePool + 2 + (formAff ? 1 : 0));
-            const before = focus.level;
-            focus.level = Math.min(100, before + growth);
-            growthReport.push({
-              statName: `${getPitchTypeName(focus.type)}${formAff ? ' [適性]' : ''} [集中]`,
-              before, after: focus.level, growth: focus.level - before,
-            });
-          } else if (growable.length > 0) {
-            // プールをレベルアップ可能な球種で均等分配し、余りはランダムな球種に+1
-            const count = growable.length;
-            const base = Math.floor(effectivePool / count);
-            const extraCount = effectivePool - base * count;
-            const extraSet = new Set(
-              shuffleInPlace([...Array(count).keys()]).slice(0, extraCount)
-            );
-
-            growable.forEach((pitch, i) => {
-              const formAff = getFormPitchAffinity(playerForm, pitch.type);
-              const formBonus = formAff ? 1 : 0;
-              // ⚠ 減衰は**球種ごと**に掛ける（プールの分配は先に済ませる）。
-              //    磨き上げた球だけが伸びにくくなり、低い球はそのまま伸びる
-              const growth = dampBreakingGain(pitch.level, base + (extraSet.has(i) ? 1 : 0) + formBonus);
-              const before = pitch.level;
-              pitch.level = Math.min(100, before + growth);
-              const affinityTag = formAff ? ' [適性]' : '';
-              growthReport.push({ statName: `${getPitchTypeName(pitch.type)}${affinityTag}`, before, after: pitch.level, growth: pitch.level - before });
-            });
-          }
-        }
-      }
-      break;
-    }
-    case 'newpitch': {
-      // 新球種習得（サブ練習版 - 成功率低め、フォーム適性で確率UP）
-      if (player.position === 'pitcher' && player.pitching) {
-        const currentArsenal = (player.pitching.arsenal || []).map(a => a.type);
-        const available = PITCH_TYPES.filter(t => !currentArsenal.includes(t));
-        // フォーム適性のある球種を優先的に選ぶ（50%の確率で適性球種を選択）
-        const playerForm = player.pitching?.form;
-        const affinityTypes = available.filter(t => getFormPitchAffinity(playerForm, t));
-        const useAffinity = affinityTypes.length > 0 && Math.random() < 0.5;
-        const candidates = useAffinity ? affinityTypes : available;
-        if (available.length > 0) {
-          // ⚠ **狙う球種を指定できる**（`options.targetPitch`）。指定が無ければ
-          //    従来どおり適性寄りの抽選。指定しても**成功率は上がらない**——
-          //    フォーム適性と器用さで決まるので、適性の無い球種は難しいまま。
-          const wanted = available.includes(options.targetPitch)
-            ? options.targetPitch
-            : null;
-          const newType =
-            wanted || candidates[Math.floor(Math.random() * candidates.length)];
-          const formAff = getFormPitchAffinity(playerForm, newType);
-          // ⚠ 0.12→0.16→**0.22**・適性の上限 0.25→0.32→**0.40**
-          //    （いしだ 2026-11-16「取得率が低い」／2026-11-20「新球種取得の確率が低すぎる気が
-          //     します。確認してください」）。オンラインで新球種を覚える道は**このサブ練習だけ**
-          //     （`CAMP_MENUS` に newpitch は無い）なので、ここが遅いと一生覚えない。
-          //    実測（初期セットの投手137人・器用さ平均53）: 1クール 24.3%→**29.9%**、
-          //    4クール続けて1つ以上 66.9%→**75.7%**、平均 0.95→1.21球種
-          // ⚠ 2026-11-29 に基本 0.22→**0.32**・上限 0.40→**0.50**（いしだ「全体的に、あと10％程増やしましょう」。
-          //    どの帯も10ポイント上がる。器用さ50・適性なしで 22%→32%、適性球で 32%→42%）
-          const baseRate = NEW_PITCH_SUB_RATE;
-          // ⚠ フォーム適性を足した**後**に器用さを掛ける。先に掛けると
-          //    上限のクランプで器用さが消える
-          // スリークォーターは適性球が無い代わりに、どの球種も少し覚えやすい（`newPitchLearnBonus`）
-          const successRate = Math.min(NEW_PITCH_SUB_CAP, baseRate + newPitchLearnBonus(playerForm, newType))
-            * dexterityMult(player, 0.8);
-          if (Math.random() < successRate) {
-            // 覚えたときの出来（`NEW_PITCH_SUB_TIERS`）。前は Lv20〜39 の一様だった
-            const tier = pickNewPitchTier(Math.random());
-            const level = levelInTier(tier);
-            // ⚠ 球種の id と第2適性はメイン練習の新球種と同じく付け直す（`addLearnedPitch`。監査 2026-11-30）
-            addLearnedPitch(player.pitching, newType, level);
-            const affinityTag = formAff ? ' [適性]' : '';
-            // ⚠ 「覚醒!」の札は覚醒の段だけ（監査 2026-11-30。全段に付けていて、Lv7 の習得にも「覚醒!」が出ていた）
-            growthReport.push({ statName: '新球種', before: '-', after: `${getPitchTypeName(newType)}Lv${level}${tier.label}${affinityTag}`, growth: 0, isAwakening: tier.key === 'awakening' });
-          } else {
-            growthReport.push({ statName: '新球種', before: '-', after: '習得失敗', growth: 0 });
-          }
-        } else {
-          growthReport.push({ statName: '新球種', before: '-', after: '習得済み', growth: 0 });
-        }
-      }
-      break;
-    }
-    case 'spin_analysis': {
-      if (!player.pitching) break;
-      // スピン（回転数）+1〜3（器用さで上下）
-      // ⚠ **器用さが効いていなかった**（2026-11-25 の実測。器用72 が 0.97倍で器用50 を
-      //    下回っていた）。原因は `Math.max(1, Math.min(3, Math.round(生の1〜3 × 倍率)))`。
-      //    上限3と `Math.round` で倍率が潰れ、下限1で低い側も持ち上がっていた。
-      //    他の練習と同じ「掛けてから最後に確率的に丸める」形にする（`stochasticRound`）。
-      //    倍率の幅は元の式（`0.5 + dex/100`）と同じ 0.5＝共通の `dexterityMult(player, 0.5)`。
-      const oldSpin = player.pitching.spinRate || 50;
-      if (oldSpin < 100) {
-        const rawSpin = Math.floor(Math.random() * 3) + 1; // 1〜3
-        const spinGrowth = stochasticRound(rawSpin * dexterityMult(player, 0.5));
-        if (spinGrowth > 0) {
-          const newSpin = Math.min(100, oldSpin + spinGrowth);
-          player.pitching.spinRate = newSpin;
-          growthReport.push({ statName: 'スピン', before: oldSpin, after: newSpin, growth: newSpin - oldSpin });
-        }
-      }
-      // 持ち球の**全部**が +1 程度（器用さで上下）。
-      // ⚠ いしだ 2026-11-25「スピン練習は、変化球にも1程度全部が伸びるようにしましょうか」。
-      //    前は「1球種だけ +2〜4」で、変化球練習（プールを配る）と役目が重なっていた。
-      //    全部を少しずつにすると「持ち球の多い投手ほど得」＝変化球練習（1つに寄せられる）と
-      //    役目が分かれる。合計は 2球種で約2・5球種で約5（前はどちらも約3）。
-      // ⚠ 天井は変化球練習と**同じ物差し**（`dampBreakingGain`）。掛けないと
-      //    「変化球練習が止まったらスピン解析で磨く」に流れるだけで抜けが残る
-      //    （直す前の実測で Lv30 でも Lv95 でも +3.0 固定だった）
-      const arsenal = player.pitching.arsenal || [];
-      for (const pitch of arsenal) {
-        if (pitch.type === 'straight' || (pitch.level || 0) >= 100) continue;
-        const oldLv = pitch.level || 0;
-        const lv = dampBreakingGain(oldLv, 1 * dexterityMult(player, 0.5));
-        if (lv <= 0) continue;
-        pitch.level = Math.min(100, oldLv + lv);
-        growthReport.push({ statName: `${getPitchTypeName(pitch.type)}LV`, before: oldLv, after: pitch.level, growth: pitch.level - oldLv });
-      }
-      // 制球 +0〜1（40%の確率・高能力値減衰あり）
-      if (Math.random() < 0.4) {
-        const oldCtrl = player.pitching.control || 50;
-        const ctrlGain = applyTechStatDecay(oldCtrl, 1);
-        if (ctrlGain > 0) {
-          player.pitching.control = Math.min(ABILITY_CAP, oldCtrl + ctrlGain);
-          growthReport.push({ statName: '制球', before: oldCtrl, after: player.pitching.control, growth: ctrlGain });
-        }
-      }
-      break;
-    }
-    case 'clead_study': {
-      if (!player.catching) player.catching = {};
-      const batteryValue = staffBonus ? (staffBonus.batteryCoach || 50) : 50;
-      const batteryMult = 0.7 + (batteryValue / 100) * 0.6;
-      const rawGain = Math.floor(Math.random() * 3) + 1; // 1~3
-      const gain = Math.max(1, Math.round(rawGain * batteryMult));
-      const old = player.catching.lead || 40;
-      player.catching.lead = Math.min(ABILITY_CAP, old + gain);
-      growthReport.push({ statName: 'Cリード', before: old, after: player.catching.lead, growth: gain });
-      break;
-    }
-    case 'long_throw': {
-      if (player.physical) {
-        // 肩力は才能依存が強いため半減（50%の確率で適用）
-        const armRaw = Math.random() < 0.5 ? (Math.random() < 0.35 ? 3 : Math.random() < 0.5 ? 2 : 1) : (Math.random() < 0.3 ? 1 : 0);
-        const armRawHalved = Math.random() < 0.5 ? armRaw : 0;
-        if (armRawHalved > 0) {
-          const oldArm = player.physical.arm || 50;
-          const armGain = Math.min(armRawHalved, 100 - oldArm);
-          if (armGain > 0) {
-            player.physical.arm = oldArm + armGain;
-            growthReport.push({ statName: '肩力', before: oldArm, after: player.physical.arm, growth: armGain });
-            if (player.pitching) {
-              const armNow = player.physical.arm;
-              const velChange = Math.round(armGain * 0.6 * getVelocityCatchupMult(armNow, player.pitching.velocity || 120));
-              if (velChange > 0) {
-                const oldVel = player.pitching.velocity || 120;
-                const newVel = Math.min(getVelocityCap(armNow), oldVel + velChange);
-                if (newVel > oldVel) {
-                  player.pitching.velocity = newVel;
-                  growthReport.push({ statName: '球速', before: oldVel, after: newVel, growth: newVel - oldVel, isLinked: true });
-                }
-              }
-            }
-          }
-        }
-      }
-      // 回転（ノビ）: 投手は遠投で回転数を伸ばせる（20%で+0、40%で+1、30%で+2、10%で+3）
-      if (player.pitching) {
-        const spinRoll = Math.random();
-        const spinRaw = spinRoll < 0.2 ? 0 : spinRoll < 0.6 ? 1 : spinRoll < 0.9 ? 2 : 3;
-        if (spinRaw > 0) {
-          const oldSpin = player.pitching.spinRate || 50;
-          if (oldSpin < 100) {
-            const spinGain = Math.min(spinRaw, 100 - oldSpin);
-            player.pitching.spinRate = oldSpin + spinGain;
-            growthReport.push({ statName: '回転/ノビ', before: oldSpin, after: player.pitching.spinRate, growth: spinGain });
-          }
-        }
-      }
-      break;
-    }
-    case 'eye': {
-      const eyeRaw = growthAmount();
-      if (eyeRaw > 0 && player.batting) {
-        const old = player.batting.eye || 50;
-        const eyeGain = applyTechStatDecay(old, eyeRaw);
-        if (eyeGain > 0) {
-          player.batting.eye = Math.min(ABILITY_CAP, old + eyeGain);
-          growthReport.push({ statName: '選球眼', before: old, after: player.batting.eye, growth: eyeGain });
-        }
-      }
-      break;
-    }
-    case 'subposition': {
-      // 本職の守備（もと「守備補強」の中身）: 守備+0〜2（40%）・今の守備位置の適正を確定で+4〜8。
-      // ⚠ 指定ポジションの適正より**先に**やる。後の `syncPositionToFitness` で守備位置が
-      //    変わると（CPU球団）、上げる「今の守備位置」がずれる
-      const defRaw = growthAmount();
-      if (defRaw > 0 && player.fielding) {
-        const oldDef = player.fielding.defense || 50;
-        const def = applyTechStatDecay(oldDef, defRaw, EFFORT_DAMP.defense);
-        if (def > 0) {
-          player.fielding.defense = Math.min(ABILITY_CAP, oldDef + def);
-          growthReport.push({ statName: '守備', before: oldDef, after: player.fielding.defense, growth: def });
-        }
-      }
-      if (!player.positionFitness) player.positionFitness = {};
-      if (player.position && player.position !== 'pitcher') {
-        const curPos = player.position;
-        const oldFit = player.positionFitness[curPos] || 0;
-        if (oldFit < 100) {
-          const gain = Math.floor(Math.random() * 5) + 4;
-          player.positionFitness[curPos] = Math.min(100, oldFit + gain);
-          growthReport.push({ statName: `${POSITION_NAMES_MAP[curPos] || curPos}適正`, before: oldFit, after: player.positionFitness[curPos], growth: player.positionFitness[curPos] - oldFit });
-        }
-      }
-      // サブポジション練習 - 指定ポジションまたはランダムの適正を上げる（成長3倍）
-      const allPos = ['catcher', 'first', 'second', 'third', 'short', 'left', 'center', 'right'];
-      const nonMainPos = allPos.filter(p => p !== player.position);
-      let picked = options.targetPosition;
-      if (!picked || picked === player.position || !allPos.includes(picked)) {
-        // 「自動」は**既に高い適性を100へ寄せる**のを優先する。
-        // 半端な適性をいくつも作るより、1つを守れる水準まで上げ切るほうが使える
-        // （`lineupGenerator` は適性の高い選手をそのポジションに置くため）。
-        // ⚠ 以前は「80未満の弱いポジションからランダム」で、狙いが逆だった。
-        const room = nonMainPos.filter(p => (player.positionFitness[p] || 0) < 100);
-        const pool = room.length > 0 ? room : nonMainPos;
-        const top = pool.reduce((m, p) => Math.max(m, player.positionFitness[p] || 0), -1);
-        // ⚠ 同点は必ず起きる（投手は全ポジション一律30、野手も横並びになりうる）。
-        //    `reduce` で最大値を1つ選ぶと配列の先頭＝常に捕手になるので、同点内で引く。
-        const best = pool.filter(p => (player.positionFitness[p] || 0) === top);
-        picked = best[Math.floor(Math.random() * best.length)];
-      }
-      if (picked) {
-        // 3倍成長: 元(50%で0,30%で3,20%で5) → 常に成長、9-15程度
-        // ⚠ 器用さで伸び幅が動く（器用さ50で従来どおり 9-15）。
-        //    新しい守備位置を覚えるのは器用さの仕事。幅は控えめ（毎クール掛かるため）
-        const baseGain = Math.max(1, Math.round(
-          (Math.floor(Math.random() * 7) + 9) * dexterityMult(player, 0.4)));
-        const old = player.positionFitness[picked] || 0;
-        player.positionFitness[picked] = Math.min(100, old + baseGain);
-        const actual = player.positionFitness[picked] - old;
-        growthReport.push({ statName: `${POSITION_NAMES_MAP[picked] || picked}適正`, before: old, after: player.positionFitness[picked], growth: actual });
-        // ⚠ **人の球団（一人用の自分の球団）は守備位置を動かさない**（`keepPosition`）。
-        //    守備位置は編成の画面で決めるもので、サブポジ練習の後の適性への合わせで黙って変えない
-        //    （方針「短所を埋める×技術」はサブポジ練習になるので、遊撃手が二塁へ移っていた。
-        //    実測 200人中90人）。オンラインの人の球団と同じ規則（`runCampRound` の `keepPosition`）。
-        //    CPU球団は今までどおり適性に合わせる
-        if (!options.keepPosition) syncPositionToFitness(player);
-      }
-      break;
-    }
-  }
-
+  SUB_TRAINING_RUNS[subType]?.(player, options, staffBonus, growthReport);
   return { player, growthReport };
 }
 
