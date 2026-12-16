@@ -124,7 +124,7 @@ function seasonSnapshot() {
   }
   // 成績（42球団の全選手）
   let ab = 0, h = 0, d2 = 0, d3 = 0, hr = 0, bb = 0, so = 0, hbp = 0, sb = 0, cs = 0, sf = 0;
-  let ip = 0, er = 0, pk = 0, pbb = 0;
+  let ip = 0, er = 0, pk = 0, pbb = 0, phr = 0, ph = 0, games = 0;
   const qualBat = [], qualPit = [];
   const playedGames = avg(names().map((n) => { const s = st.get(n); return s ? s.wins + s.losses + (s.draws || 0) : 0; }));
   for (const n of names()) for (const p of teams[n]?.players || []) {
@@ -132,7 +132,7 @@ function seasonSnapshot() {
     if (b) { ab += b.atBats || 0; h += b.hits || 0; d2 += b.doubles || 0; d3 += b.triples || 0; hr += b.homeruns || 0; bb += b.walks || 0; so += b.strikeouts || 0; hbp += b.hitByPitch || 0; sb += b.stolenBases || 0; cs += b.caughtStealing || 0; sf += b.sacrificeFlies || 0;
       const pa = b.atBats + b.walks + (b.hitByPitch || 0);
       if (pa >= 3.1 * playedGames) qualBat.push({ name: p.name, team: n, avg: b.hits / b.atBats, hr: b.homeruns, age: p.age }); }
-    if (q) { ip += q.inningsPitched || 0; er += q.earnedRuns || 0; pk += q.strikeouts || 0; pbb += q.walks || 0;
+    if (q) { ip += q.inningsPitched || 0; er += q.earnedRuns || 0; pk += q.strikeouts || 0; pbb += q.walks || 0; phr += q.homeruns || 0; ph += q.hits || 0; games += q.games || 0;
       if ((q.inningsPitched || 0) / 3 >= playedGames) qualPit.push({ name: p.name, team: n, era: (q.earnedRuns * 27) / q.inningsPitched, w: q.wins }); }
   }
   const inn = ip / 3; // ⚠ inningsPitched はアウト数

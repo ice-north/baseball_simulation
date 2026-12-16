@@ -10,20 +10,6 @@ import { getUniversityPipes } from '../university/universityPipeSystem.js';
 import { SPECIALTY_LABELS, SPECIALTY_ICONS } from '../university/universityTeamsData.js';
 import ConfirmBar, { keepAboveConfirmBar } from './ConfirmBar.jsx';
 
-// 能力の棒（名前・棒・値）。`compact` はスタッフ一覧などの詰めた表示
-const AbilityBar = ({ label, value, compact = false }) => (
-  <div className={`flex items-center gap-1.5 ${compact ? 'mb-0.5' : 'mb-1'}`}>
-    <span className={`text-gray-300 ${compact ? 'text-xs w-16' : 'text-xs w-20'}`}>{label}</span>
-    <div className="flex-1 bg-gray-700 rounded h-2.5">
-      <div
-        className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
-        style={{ width: `${Math.min(100, value)}%` }}
-      />
-    </div>
-    <span className={`font-bold w-6 text-right ${compact ? 'text-xs' : 'text-xs'} ${getAbilityColor(value)}`}>{value}</span>
-  </div>
-);
-
 const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   const teamNames = Object.keys(TEAMS_DATA || {});
   const userTeamName = teamNames[0] || '';
@@ -73,6 +59,19 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   };
 
   const roleLabel = (role) => STAFF_ROLE_PROFILES[role]?.name || role;
+
+  const AbilityBar = ({ label, value, compact = false }) => (
+    <div className={`flex items-center gap-1.5 ${compact ? 'mb-0.5' : 'mb-1'}`}>
+      <span className={`text-gray-300 ${compact ? 'text-xs w-16' : 'text-xs w-20'}`}>{label}</span>
+      <div className="flex-1 bg-gray-700 rounded h-2.5">
+        <div
+          className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
+          style={{ width: `${Math.min(100, value)}%` }}
+        />
+      </div>
+      <span className={`font-bold w-6 text-right ${compact ? 'text-xs' : 'text-xs'} ${getAbilityColor(value)}`}>{value}</span>
+    </div>
+  );
 
   const scoutEye = staffBonus.scoutingEye || 0;
   const negotiation = staffBonus.negotiation || 0;
