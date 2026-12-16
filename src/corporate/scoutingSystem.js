@@ -151,7 +151,7 @@ function getHighSchoolScoutPool() {
  * @param {number} year - 年度
  * @returns {Array} スカウト候補者（scoutAccuracy, scoutedAbilities, _poolRef 付き）
  */
-export function generateScoutCandidates(teamData, year) {
+function generateScoutCandidates(teamData, year) {
   const staffBonus = getTeamStaffBonus(teamData.staff || []);
   const scoutEye = staffBonus.scoutingEye || 50;
   const reputation = teamData.corporateData?.reputation ?? 30;
@@ -302,7 +302,7 @@ export function calculateRecruitSuccessRate(player, teamData) {
  * @param {Object} teamData - チームデータ（corporateData付き）
  * @returns {{ success: boolean, rate: number }}
  */
-export function attemptRecruitment(team, player, teamData) {
+function attemptRecruitment(team, player, teamData) {
   const rate = calculateRecruitSuccessRate(player, teamData);
   const roll = Math.random() * 100;
   const success = roll < rate;
@@ -364,10 +364,12 @@ function pushOriginHistory(recruit, ref, year) {
 }
 
 /**
- * ユーザーがスカウト候補者を獲得
- * プールから除去し、チームに追加
+ * スカウト候補者をチームへ入団させる（ユーザー・AI・ライバル球団の共通処理）
+ * プールから除去し、チームに追加する。
+ * dropScoutState: ライバル球団に取られたときだけ true。スカウト中の印
+ * （_rivals・_investigationCount・_revealLevel）も消す（もとの recruitPlayerToTeam の動き）
  */
-export function recruitPlayer(team, player) {
+function joinScoutedPlayer(team, player, dropScoutState) {
   removeFromPool(player);
   const recruit = { ...player };
   const originRef = player._poolRef;
@@ -375,6 +377,11 @@ export function recruitPlayer(team, player) {
   delete recruit.scoutedAbilities;
   delete recruit._poolRef;
   delete recruit._scoutSource;
+  if (dropScoutState) {
+    delete recruit._rivals;
+    delete recruit._investigationCount;
+    delete recruit._revealLevel;
+  }
   recruit.origin = 'scout';
   // 今オフに入団した印。⚠ これが無いと、入団したばかりの選手が次のチームのスカウト候補
   //   （他球団の選手）として拾い直され、同じ日に4球団を渡り歩いていた。年度替わりで消す
@@ -386,6 +393,11 @@ export function recruitPlayer(team, player) {
   if (!recruit.careerHistory) recruit.careerHistory = [];
   recruit.careerHistory.push({ type: 'corporate', year: null, label: team.name });
   addToRoster(team, recruit);
+}
+
+/** ユーザー・AIがスカウト候補者を獲得（スカウト中の印は残る） */
+function recruitPlayer(team, player) {
+  joinScoutedPlayer(team, player, false);
 }
 
 /**
@@ -410,13 +422,7 @@ export function processAIScoutRecruitment(allTeams, userTeamName, year) {
     if (candidates.length === 0) return;
     const acquired = [];
 
-    const posCount = { pitcher: 0, catcher: 0, infield: 0, outfield: 0 };
-    team.players.forEach(p => {
-      if (p.position === 'pitcher') posCount.pitcher++;
-      else if (p.position === 'catcher') posCount.catcher++;
-      else if (['first', 'second', 'third', 'short'].includes(p.position)) posCount.infield++;
-      else posCount.outfield++;
-    });
+    const posCount = countPositionGroups(team.players);
 
     const sortedCandidates = [...candidates].sort((a, b) => {
       const scoreA = getPositionNeedScore(a.position, posCount);
@@ -437,6 +443,18 @@ export function processAIScoutRecruitment(allTeams, userTeamName, year) {
   });
 
   return results;
+}
+
+/** 名簿を 投手・捕手・内野・外野 の人数に数える（AI の獲得とライバルの入札が使う） */
+function countPositionGroups(players) {
+  const posCount = { pitcher: 0, catcher: 0, infield: 0, outfield: 0 };
+  players.forEach(p => {
+    if (p.position === 'pitcher') posCount.pitcher++;
+    else if (p.position === 'catcher') posCount.catcher++;
+    else if (['first', 'second', 'third', 'short'].includes(p.position)) posCount.infield++;
+    else posCount.outfield++;
+  });
+  return posCount;
 }
 
 function getPositionNeedScore(position, posCount) {
@@ -534,10 +552,6 @@ export function cancelScoutTask(teamData, staffId) {
 }
 
 
-export function getAllScoutTasks(teamData) {
-  return teamData?.corporateData?.scoutTasks || {};
-}
-
 /**
  * スカウト派遣を開始（スタッフ指定）
  * @param {Object} teamData - TEAMS_DATA[teamName]
@@ -566,17 +580,7 @@ export function dispatchScout(teamData, target, staffId, currentDate) {
     return { success: false, message: `${targetDef.label}には既に派遣中です` };
   }
 
-  const returnDate = advanceDate(currentDate, targetDef.days);
-  cd.scoutMissions.push({
-    target,
-    staffId,
-    staffName: staff.name,
-    staffScoutEye: staff.abilities?.scoutingEye || 30,
-    dispatchDate: { ...currentDate },
-    returnDate,
-    completed: false,
-    results: null,
-  });
+  const returnDate = pushDispatchMission(cd, target, targetDef, staff, currentDate, false);
 
   return { success: true, message: `${staff.name}を${targetDef.label}に派遣しました（${returnDate.month}/${returnDate.day}帰還予定）` };
 }
@@ -747,7 +751,7 @@ export function processAutoInvestigation(teamData, currentDate) {
   if (!cd.autoInvestFilter) return started;
   const filter = cd.autoInvestFilter;
   const allPlayers = getAllScoutedPlayers(cd);
-  const pendingInvIds = new Set(cd.scoutMissions.filter(m => m.type === 'investigation' && !m.completed).map(m => m.targetPlayerId));
+  const pendingInvIds = getPendingInvestigationIds(cd);
   const availableStaff = (cd.staff || []).filter(s => !busyIds.has(s.id) && !(cd.scoutTasks || {})[s.id]);
 
   if (availableStaff.length === 0) return started;
@@ -848,10 +852,19 @@ export function getFavoriteBonus(teamData, playerId) {
  * 全スカウトレポートから発見済み選手を統合取得
  */
 export function getAllScoutedPlayers(cd) {
+  return collectScoutedPlayers(cd.scoutMissions || [], false);
+}
+
+/**
+ * 派遣の結果の選手を重複なしで集める（getAllScoutedPlayers と getScoutedCandidates の共通処理）
+ * onlyCompleted: 帰還済みの派遣だけを見る。調査の任務は結果を持たないので常に飛ばす
+ */
+function collectScoutedPlayers(missions, onlyCompleted) {
   const players = [];
   const seenIds = new Set();
-  (cd.scoutMissions || []).forEach(m => {
+  missions.forEach(m => {
     if (m.type === 'investigation' || !m.results) return;
+    if (onlyCompleted && !m.completed) return;
     m.results.forEach(p => {
       if (!seenIds.has(p.id)) {
         seenIds.add(p.id);
@@ -878,9 +891,9 @@ function generateScoutReport(teamData, target, staffScoutEye, gameYear) {
   } else if (target === 'university') {
     pool = getUniversityScoutPool(gameYear);
   } else if (target === 'independent') {
-    pool = getIndependentScoutPool(teamData);
+    pool = getIndependentScoutPool();
   } else if (target === 'corporate') {
-    pool = [...getCorporateScoutPool(teamData), ...getClubScoutPool(teamData)];
+    pool = [...getCorporateScoutPool(), ...getClubScoutPool()];
   }
 
   if (pool.length === 0) return [];
@@ -967,56 +980,36 @@ function generateScoutReport(teamData, target, staffScoutEye, gameYear) {
 }
 
 /**
- * 独立リーグの選手プールを取得
+ * 他チームの名簿からスカウト対象を集める（独立L・社会人・クラブの共通処理）
+ * ⚠ 除くのは TEAMS_DATA の先頭（ユーザーのチーム）。引数の excludeTeam は使っていない
  */
-function getIndependentScoutPool(excludeTeam) {
+function collectTeamScoutPool(source, teamFilter) {
   const pool = [];
   const excludeName = Object.keys(TEAMS_DATA)[0];
   Object.entries(TEAMS_DATA).forEach(([teamName, team]) => {
-    if (!team?.players || !team.independentLeagueId) return;
+    if (!team?.players || !teamFilter(team)) return;
     if (teamName === excludeName) return;
     team.players.forEach((p, idx) => {
       if (p._justRecruited) return;   // 今オフに入団したばかりの選手は引き抜かない
-      pool.push({ player: p, source: 'independent', teamName, poolIndex: idx });
+      pool.push({ player: p, source, teamName, poolIndex: idx });
     });
   });
   return pool;
 }
 
-/**
- * 社会人チーム（企業チーム）の選手プールを取得
- */
-function getCorporateScoutPool(excludeTeam) {
-  const pool = [];
-  const excludeName = Object.keys(TEAMS_DATA)[0];
-  Object.entries(TEAMS_DATA).forEach(([teamName, team]) => {
-    if (!team?.players || !team.corporateData) return;
-    if (team.corporateData.type === 'club') return;
-    if (teamName === excludeName) return;
-    team.players.forEach((p, idx) => {
-      if (p._justRecruited) return;   // 今オフに入団したばかりの選手は引き抜かない
-      pool.push({ player: p, source: 'corporate_team', teamName, poolIndex: idx });
-    });
-  });
-  return pool;
+/** 独立リーグの選手プールを取得 */
+function getIndependentScoutPool() {
+  return collectTeamScoutPool('independent', team => team.independentLeagueId);
 }
 
-/**
- * クラブチームの選手プールを取得（社会人視察で発見可能）
- */
-function getClubScoutPool(excludeTeam) {
-  const pool = [];
-  const excludeName = Object.keys(TEAMS_DATA)[0];
-  Object.entries(TEAMS_DATA).forEach(([teamName, team]) => {
-    if (!team?.players || !team.corporateData) return;
-    if (team.corporateData.type !== 'club') return;
-    if (teamName === excludeName) return;
-    team.players.forEach((p, idx) => {
-      if (p._justRecruited) return;   // 今オフに入団したばかりの選手は引き抜かない
-      pool.push({ player: p, source: 'club_team', teamName, poolIndex: idx });
-    });
-  });
-  return pool;
+/** 社会人チーム（企業チーム）の選手プールを取得 */
+function getCorporateScoutPool() {
+  return collectTeamScoutPool('corporate_team', team => team.corporateData && team.corporateData.type !== 'club');
+}
+
+/** クラブチームの選手プールを取得（社会人視察で発見可能） */
+function getClubScoutPool() {
+  return collectTeamScoutPool('club_team', team => team.corporateData && team.corporateData.type === 'club');
 }
 
 /**
@@ -1047,13 +1040,7 @@ export function generateRivalInterest(scoutedPlayers) {
     const reputation = team.corporateData?.reputation || 0;
 
     // ポジション不足を分析
-    const posCount = { pitcher: 0, catcher: 0, infield: 0, outfield: 0 };
-    team.players.forEach(p => {
-      if (p.position === 'pitcher') posCount.pitcher++;
-      else if (p.position === 'catcher') posCount.catcher++;
-      else if (['first', 'second', 'third', 'short'].includes(p.position)) posCount.infield++;
-      else posCount.outfield++;
-    });
+    const posCount = countPositionGroups(team.players);
 
     // スカウト候補をポジション需要＋能力でスコアリング
     const scored = scoutedPlayers.map(p => {
@@ -1127,7 +1114,7 @@ export function negotiateWithCompetition(team, player, teamData) {
     const winnerRival = rivals[Math.floor(Math.random() * rivals.length)];
     const rivalTeam = TEAMS_DATA[winnerRival.teamName];
     if (rivalTeam) {
-      recruitPlayerToTeam(rivalTeam, player);
+      joinScoutedPlayer(rivalTeam, player, true);
     }
     return { success: false, rate: adjustedRate, rivalResult: winnerRival.rank, rivalTeamName: winnerRival.teamName };
   } else if (fate < rivalTakeChance + declineChance) {
@@ -1149,52 +1136,13 @@ export function pickRandomDestination(player, excludeTeam) {
 }
 
 /**
- * 指定チームに選手を入団させる（ライバルチーム用）
- */
-function recruitPlayerToTeam(team, player) {
-  removeFromPool(player);
-  const recruit = { ...player };
-  const originRef = player._poolRef;
-  delete recruit.scoutAccuracy;
-  delete recruit.scoutedAbilities;
-  delete recruit._poolRef;
-  delete recruit._scoutSource;
-  delete recruit._rivals;
-  delete recruit._investigationCount;
-  delete recruit._revealLevel;
-  recruit.origin = 'scout';
-  // 今オフに入団した印。⚠ これが無いと、入団したばかりの選手が次のチームのスカウト候補
-  //   （他球団の選手）として拾い直され、同じ日に4球団を渡り歩いていた。年度替わりで消す
-  recruit._justRecruited = true;
-  recruit.isStarter = false;
-  recruit.battingOrder = 0;
-  recruit.fatigue = 0;
-  pushOriginHistory(recruit, originRef, null);
-  if (!recruit.careerHistory) recruit.careerHistory = [];
-  recruit.careerHistory.push({ type: 'corporate', year: null, label: team.name });
-  addToRoster(team, recruit);
-}
-
-/**
  * スカウトリストから交渉可能な選手を集約
  * 完了済みの全派遣ミッションから候補を統合
  */
 export function getScoutedCandidates(teamData) {
   const cd = teamData?.corporateData;
   if (!cd?.scoutMissions) return [];
-
-  const candidates = [];
-  const seenIds = new Set();
-  cd.scoutMissions.forEach(mission => {
-    if (!mission.completed || !mission.results) return;
-    mission.results.forEach(p => {
-      if (!seenIds.has(p.id)) {
-        seenIds.add(p.id);
-        candidates.push(p);
-      }
-    });
-  });
-  return candidates;
+  return collectScoutedPlayers(cd.scoutMissions, true);
 }
 
 function getSourceLabel(entry) {
@@ -1219,18 +1167,28 @@ function dispatchScoutInternal(teamData, target, staffId, currentDate) {
   if (!staff) return;
   if (!cd.scoutMissions) cd.scoutMissions = [];
 
+  pushDispatchMission(cd, target, targetDef, staff, currentDate, true);
+}
+
+/**
+ * 発掘の派遣を1件積み、帰る日を返す（手動の派遣と巡回の再派遣が使う）。
+ * isAutoRedispatch は巡回の再派遣だけ付ける（手動の派遣には鍵自体が無い）
+ */
+function pushDispatchMission(cd, target, targetDef, staff, currentDate, isAutoRedispatch) {
   const returnDate = advanceDate(currentDate, targetDef.days);
-  cd.scoutMissions.push({
+  const mission = {
     target,
-    staffId,
+    staffId: staff.id,
     staffName: staff.name,
     staffScoutEye: staff.abilities?.scoutingEye || 30,
     dispatchDate: { ...currentDate },
     returnDate,
     completed: false,
     results: null,
-    isAutoRedispatch: true,
-  });
+  };
+  if (isAutoRedispatch) mission.isAutoRedispatch = true;
+  cd.scoutMissions.push(mission);
+  return returnDate;
 }
 
 function autoStartNextInvestigation(teamData, staffId, currentDate) {
@@ -1239,11 +1197,7 @@ function autoStartNextInvestigation(teamData, staffId, currentDate) {
 
   const filter = cd.autoInvestFilter;
   const allPlayers = getAllScoutedPlayers(cd);
-  const pendingInvIds = new Set(
-    (cd.scoutMissions || [])
-      .filter(m => m.type === 'investigation' && !m.completed)
-      .map(m => m.targetPlayerId)
-  );
+  const pendingInvIds = getPendingInvestigationIds(cd);
 
   const targets = filterInvestigationTargets(allPlayers, pendingInvIds, filter);
   if (targets.length === 0) return null;
@@ -1252,6 +1206,15 @@ function autoStartNextInvestigation(teamData, staffId, currentDate) {
   const result = startInvestigation(teamData, target.id, target.name, staffId, currentDate);
   if (result) result._targetName = target.name;
   return result;
+}
+
+/** 調査中（未完了）の選手IDの集合 */
+function getPendingInvestigationIds(cd) {
+  return new Set(
+    (cd.scoutMissions || [])
+      .filter(m => m.type === 'investigation' && !m.completed)
+      .map(m => m.targetPlayerId)
+  );
 }
 
 function filterInvestigationTargets(allPlayers, pendingInvIds, filter) {
