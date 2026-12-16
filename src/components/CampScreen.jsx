@@ -140,8 +140,10 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
   });
   // 右に固定する列の見た目（地は不透明に。下を流れる列が透けない）。左の区切りは border だと
   // 表の border-collapse で固定した列と一緒に動かないので、内側の影で引く
+  // ⚠ 固定は md（768px）以上だけ。390幅では固定した4列だけで枠が埋まり、氏名の列が下に隠れて
+  //    誰の練習を組んでいるのか読めなかった。狭い画面は氏名から順に横へ送って読む
   const opCell = (key, extra = '') => ({
-    className: `sticky z-[1] bg-surface-1 ${key === 'main' ? 'shadow-[inset_1px_0_0_theme(colors.gray.600)] ' : ''}${extra}`,
+    className: `md:sticky z-[1] bg-surface-1 ${key === 'main' ? 'shadow-[inset_1px_0_0_theme(colors.gray.600)] ' : ''}${extra}`,
     style: { right: `var(--op-right-${key}, 0px)` },
   });
 

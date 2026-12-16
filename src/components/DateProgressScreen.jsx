@@ -195,9 +195,11 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           ⚠ 置き場所として挙げていた進行バーも、その後撤去した（すぐ上の注記）。
           データを作る useMemo も併せて撤去済み（描画されない state を残さないため）。 */}
       {/* 2カラムレイアウト: 左にカレンダー+本日の試合、右に順位表 */}
-      <div className="flex gap-3">
+      {/* ⚠ md（768px）未満は縦に積む。以前は左800px・右420pxの横並びのままで、390幅では暦の
+          水曜から先と順位表がずっと右の外にあり、横に送らないと今日の日付も読めなかった */}
+      <div className="flex flex-col md:flex-row gap-3">
         {/* 左カラム: カレンダー＋本日の試合 */}
-        <div className="w-[800px] shrink-0">
+        <div className="w-full md:w-[800px] md:shrink-0 min-w-0">
           <CalendarCard
             seasonData={seasonData}
             selectedMonth={selectedMonth}
@@ -246,7 +248,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         </div>
 
         {/* 右カラム: 順位表 or トーナメント */}
-        <div className="flex-1 min-w-[420px]">
+        <div className="min-w-0 md:flex-1 md:min-w-[420px]">
           {/* 大学モード: トーナメント表示（順位表は共通のものを使用） */}
           {seasonData.settings?.universityMode && (
             <UniversityTournaments

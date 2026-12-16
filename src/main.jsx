@@ -11,6 +11,8 @@ import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 if (window.location.pathname.replace(/\/$/, '') === '/online') {
   window.location.replace(`/online.html${window.location.search}${window.location.hash}`);
 } else {
+  // 一人用だけに当てる見た目の印（`index.css` の狭い画面の表）。オンラインの配布HTMLには付かない
+  document.documentElement.dataset.app = 'solo';
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <AppErrorBoundary>

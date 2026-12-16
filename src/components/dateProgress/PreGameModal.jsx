@@ -318,7 +318,8 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
           日本語の選手名は数字を含まないので影響しない。 */}
       <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl max-w-5xl w-full max-h-full flex flex-col shadow-2xl border border-gray-600/50 tabular-nums">
         {/* ヘッダー（固定） */}
-        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-700">
+        {/* 390幅では対戦の行を2段目に回す（日付と ✕ に挟まれて、両球団の名前が「…」だけになっていた） */}
+        <div className="shrink-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 border-b border-gray-700">
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-white whitespace-nowrap">{formatDate(seasonData.currentDate)} の試合</h2>
             {isTournament && tournamentInfo.title && (
@@ -327,7 +328,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
           </div>
           {/* ⚠ チーム名だけを伸縮させる（`truncate min-w-0`）。長い名前に押されて
               VS が折り返すと、ヘッダーが2段になって本文の高さを食う。 */}
-          <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
+          <div className="flex items-center gap-3 min-w-0 flex-1 justify-center order-last basis-full md:order-none md:basis-auto">
             <span className={`font-bold truncate min-w-0 text-right ${isHome ? 'text-blue-400' : 'text-red-400'}`}>{isHome ? '🏠' : '✈️'} {userTeamName}</span>
             <span className="text-xl text-gray-400 font-bold shrink-0">VS</span>
             <span className={`font-bold truncate min-w-0 ${!isHome ? 'text-blue-400' : 'text-red-400'}`}>{!isHome ? '🏠' : '✈️'} {opponentName}</span>
@@ -340,7 +341,9 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             カードの高さは中身で決まるので、basis 0% だと**中身が短いときに本文が潰れる**。
             auto なら「中身なりの高さ。溢れたら縮んでスクロール」になる。 */}
         <div className="flex-auto min-h-0 overflow-y-auto px-4 py-3">
-        <div className="grid grid-cols-2 gap-3">
+        {/* ⚠ md（768px）未満は1列に積む。2列のままだと390幅で1列が約170pxになり、スタメンと相手の
+            先発の札が重なって読めなかった */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* === 左カラム: 自チーム === */}
           <div className="space-y-2">
             {/* 先発投手選択 */}
@@ -526,22 +529,23 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
         {/* フッター（固定）＝この画面で「次に押すもの」。常に見えていること */}
         {/* ⚠ 手書きの `bg-gray-700 …` だったので `.btn-secondary` へ寄せた。
             `.btn-primary` はこの階層に1つ（試合采配）だけ。 */}
-        <div className="shrink-0 flex gap-3 justify-center items-center px-4 py-3 border-t border-gray-700">
+        {/* ⚠ 390幅では3つが1行に収まらず、「試合スキップ」が1字ずつ縦に折れていた。折り返して字は横のまま */}
+        <div className="shrink-0 flex flex-wrap gap-2 md:gap-3 justify-center items-center px-4 py-3 border-t border-gray-700">
           {/* おまかせ采配（采配の試合で、代打・継投・守備固めをベンチに任せる）。「試合采配」の隣で選ぶ */}
           <button type="button" onClick={() => setAutoManager(v => !v)} aria-pressed={autoManager}
             title={autoManager
               ? '代打・継投・守備固めを、相手の球団と同じ決まりでベンチが決めます'
               : '自分の球団の選手交代は手動で行います（相手の球団はベンチが決めます）'}
-            className={`px-3 py-2 rounded-xl text-sm font-semibold transition ${autoManager ? 'seg-on' : 'seg'}`}>
+            className={`px-3 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap ${autoManager ? 'seg-on' : 'seg'}`}>
             🤖 おまかせ采配 {autoManager ? '入' : '切'}
           </button>
           <button onClick={() => handleGameChoice('manage', { autoManager })}
-            className="group btn-primary py-3 px-8 rounded-xl transition-all text-lg shadow-lg active:scale-95 flex items-center gap-2"
+            className="group btn-primary py-3 px-5 md:px-8 rounded-xl transition-all text-lg shadow-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
           >
             <span className="text-xl group-hover:scale-110 transition-transform">🎮</span>試合采配
           </button>
           <button onClick={() => handleGameChoice('skip')}
-            className="btn-secondary py-3 px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2"
+            className="btn-secondary py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
           >
             <span className="text-xl">⏭</span>試合スキップ
           </button>
