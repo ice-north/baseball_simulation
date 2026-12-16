@@ -65,7 +65,6 @@ for (const n of COUNTS) {
   const gc = generateGrandChampionship(WORLD_DATA.userLeagueId, us, seasonData.settings);
   if (gc) {
     autoPlayGrandChampionship(gc);
-    const finalRound = gc.bracket.rounds[gc.bracket.rounds.length - 1][0];
     const ok = gc.done && !!gc.bracket.champion && !!gc.bracket.runnerUp && countStuck(gc.bracket) === 0;
     report.assert(`グランドCS 実ワールド(${gc.bracket.teamCount}チーム)`, ok,
       ok ? `優勝=${gc.bracket.champion}/準=${gc.bracket.runnerUp}` : 'champion=null等');

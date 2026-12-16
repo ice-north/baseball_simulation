@@ -67,7 +67,6 @@ const KEYS = [
   ['physical', 'arm', 'arm'],
   ['fielding', 'defense', 'defense'],
 ];
-const RANK_MULT = 0.90;  // 独立リーグ＝ランクC相当（`teamRankMult`）
 const GROW_BASE = 38;    // 伸びる側を測る能力値（天井の減衰にかからない）
 const DECLINE_BASE = 50; // 衰える側を測る能力値（`ref` と同じ＝比例が1倍）
 

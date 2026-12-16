@@ -32,7 +32,6 @@ import {
 } from '../../src/online/tactics.js';
 import { performanceFor } from '../../server/performanceLabels.mjs';
 import { createReplay } from '../../server/replayRecord.mjs';
-import { replayPitchResult, replayLabel } from '../../src/online/replayText.js';
 const log = console.log;
 console.log = () => {};
 const now = '2026-10-28T00:00:00.000Z';

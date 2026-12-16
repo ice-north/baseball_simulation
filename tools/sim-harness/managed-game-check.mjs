@@ -139,11 +139,6 @@ const tirePitcher = (team) => {
   assert.equal(staminaOf(memory, ap), startStaminaOf(ap), 'ホームの投手が投げたら相手の投手のスタミナまで減った');
 }
 
-// 画面と同じく、updates を state に重ねる
-const applyUpdates = (team, map) => ({
-  ...team, players: team.players.map(p => (map.has(p.id) ? { ...p, ...map.get(p.id) } : p)),
-});
-
 // ---- ④ 捕手の代打を本職の捕手に戻す ----
 {
   let home = managedTeam(homeName);

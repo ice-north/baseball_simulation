@@ -12,7 +12,7 @@
 //    高卒・大学プール出身は最初から1人も入らないので、
 //    実NPBの「指名者全体の一軍到達 40〜50%」と直接比べてはいけない。
 // ============================================================
-import { SRC } from './lib/bootstrap.mjs';
+import './lib/bootstrap.mjs';
 import { bootstrapWorld, advanceYear, TEAMS_DATA } from './lib/world.mjs';
 
 const YEARS = Number(process.env.YEARS || 12);
