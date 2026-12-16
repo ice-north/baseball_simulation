@@ -599,7 +599,7 @@ function Market({ staff, busy, act, ask, setAsk, mobile = false }) {
     <section className="online-card">
       <h2>市場（呼べる指導者）</h2>
       <p className="online-muted">
-        キャンプの間だけ入れ替えられます。空いた席に呼べます（先に解任して席を空けてください）。CPU球団はキャンプの終わりに市場から埋めるので、早い者勝ちです。
+        キャンプの間だけ入れ替えられます。空いた席に呼べます（先に解任して席を空けてください）。CPU球団はキャンプの終わりに市場から埋めるので、早い者勝ちです。勇退・辞任で空いた席は、その席に任せている分野があれば（おるすばん中も）、呼ばなくてもキャンプの終わりに市場から迎えます。
         {!mobile && staff.market.length ? '行を押すと、その人の詳しい紹介と呼ぶボタンが開きます。' : ''}
       </p>
       {!staff.market.length ? (

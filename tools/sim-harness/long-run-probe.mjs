@@ -1,8 +1,9 @@
 // オンラインのリーグを何年も試合込みで進め、年ごとのバランスと不整合を出す（計測だけ。合否なし）。
 //   node tools/sim-harness/long-run-probe.mjs [年数=10] [種=20261028] [出力JSON]
 //   HUMAN_CAMP=push で人の球団がキャンプで集中練習を当て続ける（野手はミートかパワー・投手は制球）
-//   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
-// 人2人（標準案＝指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
+//   HUMAN_STAFF=advice で人の球団が指導者に任せない（「意見を聞く」。既定は全部の分野を任せる）。
+//     そのとき HUMAN_TRADE=delegate でトレードだけ監督に任せる
+// 人2人（標準案＝どの分野も指導者任せ）＋CPU40球団。シーズンの終わり（ストーブリーグ／契約更改が開いた時点）ごとに
 // 勝率の散らばり・打撃投手の成績・能力の平均と上位・年齢・名簿・保存の大きさ・不整合を記録する。
 // ⚠ 打撃・投球の成績（stats）だけは、レギュラーシーズンの最後の試合の直後に取ったもの（`captureSeasonStats`）。
 //    ストーブリーグが開いた時には解雇された選手が名簿から抜けていて、その人の成績が数えられないため。
@@ -19,6 +20,7 @@ import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
 import { getBatterType } from '../../src/game/batterType.js';
 import { SEASON_PHASES } from '../../src/season/seasonManager.js';
+import { STAFF_AREA_KEYS } from '../../src/online/coaches.js';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -33,8 +35,13 @@ const out = (...a) => origLog(...a);
 let now = new Date('2026-10-28T00:00:00Z');
 const league = quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
 const startYear = league.season.year;
-// HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
-if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
+// 人の球団は**どの分野も指導者に任せる**（トレードも）。任せた人・おるすばんの人の球団が CPU 球団と同じように
+// 回るかを見る形。HUMAN_STAFF=advice で前の形（保存した任せ方なし＝「意見を聞く」。トレードは HUMAN_TRADE=delegate
+// のときだけ監督に任せる）。
+// ⚠ 「意見を聞く」の人は、勇退で空いた席に自分で指導者を呼ぶ前提（この道具は呼ばない）。前はこの形で回していて、
+//    年を取った指導者が抜けるたびに席が空いたままになり、20年目には人の球団の席の半分が空席だった（2026-12-16）
+if (process.env.HUMAN_STAFF !== 'advice') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
+else if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
 const humans = () => new Set(league.members.map((m) => m.teamName));
 const names = () => league.season.settings.teamNames;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -147,6 +154,9 @@ function seasonSnapshot() {
   const strength = {};
   for (const [lg, ns] of Object.entries(byLeague)) { const v = ns.map((n) => squadStrength(teams[n]?.players || [])); strength[lg] = { avg: r1(avg(v)), min: r1(Math.min(...v)), max: r1(Math.max(...v)) }; }
   const humanStrength = [...hs].map((n) => ({ team: n, lg: league.teams.find((t) => t.name === n)?.league, s: r1(squadStrength(teams[n]?.players || [])) }));
+  // 指導者の空席（人の球団の合計と、CPU 球団の合計）。任せた席が空いたままだと、その分野は誰も決めない
+  const emptySeats = (ns) => sum(ns.map((n) => ['manager', 'pitching', 'batting'].filter((r) => !league.coaches?.teams?.[n]?.[r]).length));
+  const staffEmpty = { humans: emptySeats([...hs]), cpu: emptySeats(names().filter((n) => !hs.has(n))) };
   // 対人リーグの外（社会人・独立・クラブなど世界の残り）。トライアウトの候補はここから来るので、インフレの元を見る
   const inLeague = new Set(names());
   const outside = Object.entries(teams).filter(([n]) => !inLeague.has(n)).flatMap(([, t]) => t?.players || []);
@@ -181,7 +191,7 @@ function seasonSnapshot() {
     horizons[h] = (horizons[h] || 0) + 1;
   }
   const winRates = Object.fromEntries(league.season.standings.map((x) => [x.team, r3(x.wins / Math.max(1, x.wins + x.losses))]));
-  return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
+  return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, staffEmpty, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
 }
 
 // 打撃・投球の成績（42球団の全選手の今季成績の合計）。
@@ -309,9 +319,24 @@ function takeSnapshot() {
   out(JSON.stringify({ growth: snap.growth, horizons: snap.horizons }));
   out(JSON.stringify({ abilities: snap.abilities, world: snap.world, strength: snap.strength, humanStrength: snap.humanStrength, age: snap.age, roster: snap.roster, players: snap.players }));
   out(JSON.stringify(snap.size));
-  if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, issues: Object.fromEntries(issues) }, null, 1));
+  if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, gapLog, issues: Object.fromEntries(issues) }, null, 1));
 }
 
+// 戦力（squadStrength）の動きを区切りごとに分ける: 手続き（キャンプ・ストーブリーグ…）と、試合の月ごと。
+// 人の球団の平均の動きと CPU 球団の平均の動きを年ごと・区切りごとに足す（どこで差が開くかを見る）
+const gapLog = {}; // 年 → 区切り → { h, c, n }
+let prevStrength = null;
+const strengthNow = () => Object.fromEntries(names().map((n) => [n, squadStrength(league.game.teams[n]?.players || [])]));
+function gapStep(label, year) {
+  const cur = strengthNow();
+  if (prevStrength) {
+    const hs = humans();
+    const d = (ns) => avg(ns.map((n) => cur[n] - prevStrength[n]));
+    const row = ((gapLog[year] ||= {})[label] ||= { h: 0, c: 0, n: 0 });
+    row.h = r1(row.h + d(names().filter((n) => hs.has(n)))); row.c = r1(row.c + d(names().filter((n) => !hs.has(n)))); row.n++;
+  }
+  prevStrength = cur;
+}
 let days = 0, lastPhase = null;
 const t0 = Date.now();
 let tYear = Date.now();
@@ -328,9 +353,13 @@ while (days < 20000) {
         isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) }]))
       : {};
     // ⚠ ストーブリーグは1回目で契約更改を確定し、2回目でリストを出して締め切る（lib/leagueDays.mjs の runLeagueDays も2回呼ぶ）
+    const gapYear = league.season.year;
+    gapStep('pre', gapYear);
     for (let round = 0; round < 3 && league.phase?.id === phase.id && league.status === 'waiting'; round++) {
+      const step = phase.stove ? `stove${round}` : phase.kind;
       try { quiet(() => submitDefaults(league, now.toISOString(), extra)); }
       catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); break; }
+      gapStep(`phase:${step}`, gapYear);
     }
     if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); process.exitCode = 1; break; }
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
@@ -345,10 +374,12 @@ while (days < 20000) {
   if (league.season.year >= startYear + YEARS) break;
   now = new Date(now.getTime() + 4 * 3600000);
   for (const m of league.members) touchPresence(league, m.userId, now.toISOString());
+  const gapAt = { y: league.season.year, m: league.season.currentDate?.month };
   try { quiet(() => advanceLeagueDay(league, `long:${days}`, now.toISOString())); }
   catch (e) { note('exception', `advanceLeagueDay ${league.season.year}/${league.season.currentDate?.month}/${league.season.currentDate?.day} ${e.stack?.split('\n').slice(0, 3).join(' | ')}`); if (issues.size > 200) break; now = new Date(now.getTime() + 3600000); }
   days++;
   captureSeasonStats();
+  gapStep(`day:${String(gapAt.m).padStart(2, '0')}`, gapAt.y);
   const h = league.history.at(-1);
   if (h && offseasons.at(-1)?.year !== h.year) {
     offseasons.push({ year: h.year, champion: h.playoffChampion, moves: (league.notices.find((x) => x.type === 'promotion' && x.year === h.year)?.moves || []).length, roster: rosterNow() });
@@ -359,4 +390,4 @@ out(`\n=== 終わり ${Math.round((Date.now() - t0) / 60000)}分 ${days}回 ===`
 out(JSON.stringify(offseasons));
 out(JSON.stringify(sizes()));
 for (const [k, v] of issues) out(`${v}× ${k}`);
-if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, finalSize: sizes(), issues: Object.fromEntries(issues) }, null, 1));
+if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, gapLog, finalSize: sizes(), issues: Object.fromEntries(issues) }, null, 1));

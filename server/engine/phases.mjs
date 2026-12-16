@@ -21,7 +21,8 @@ import { calcSecondAffinity } from '../../src/season/campTraining.js';
 import { captureWorld } from '../worldSnapshot.mjs';
 import { applySelfTraining } from '../freeAgents.mjs';
 import { freezeComparison } from '../recordedStats.mjs';
-import { pruneTrades, forgetLastYearPlans } from '../social.mjs';
+import { pruneTrades, forgetLastYearPlans, pushInbox } from '../social.mjs';
+import { ROLE_LABELS } from '../../src/online/coaches.js';
 import { clearOpenChallenges } from '../exhibition.mjs';
 import {
   phaseDeadlineAt,
@@ -250,7 +251,23 @@ export function resolvePhase(league, now) {
     const done = (league.phase.camp ||= {});
     // ⚠ **CPU球団の空いた席はキャンプの終わりに埋める**（人の球団がキャンプの間に
     //    市場から先に選べるように）。練習より前に埋めて、新しいコーチの方針で練習する
-    if (league.coaches) fillVacancies(league);
+    // ⚠ 人の球団も、**任せている席**（おるすばん中は3席とも）が空いていれば呼ぶ（`entrustedSeat`）。お知らせを残す
+    if (league.coaches)
+      fillVacancies(league, {
+        onEntrustedHire: ({ team, role, coach }) => {
+          const member = league.members.find((m) => m.teamName === team);
+          if (member)
+            pushInbox(
+              league,
+              member.userId,
+              {
+                type: 'staffHired',
+                text: `空いていた${ROLE_LABELS[role]}の席に、${coach.name}（${coach.age}歳）を迎えました（任せている分野の受け持ちです。替えるときは次のキャンプで）`,
+              },
+              now,
+            );
+        },
+      });
     const leagueTeams = new Set(league.season.settings.teamNames);
     for (const [name, team] of Object.entries(TEAMS_DATA)) {
       if (!team.players?.length) continue;
