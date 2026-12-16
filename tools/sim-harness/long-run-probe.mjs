@@ -23,8 +23,8 @@ import { splitBundle } from '../../server/storage/snapshotParts.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
 import { getBatterType } from '../../src/game/batterType.js';
-import { STAFF_AREA_KEYS } from '../../src/online/coaches.js';
 import { SEASON_PHASES } from '../../src/season/seasonManager.js';
+import { STAFF_AREA_KEYS } from '../../src/online/coaches.js';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -395,8 +395,8 @@ while (days < 20000) {
   try { quiet(() => advanceLeagueDay(league, `long:${days}`, now.toISOString())); }
   catch (e) { note('exception', `advanceLeagueDay ${league.season.year}/${league.season.currentDate?.month}/${league.season.currentDate?.day} ${e.stack?.split('\n').slice(0, 3).join(' | ')}`); if (issues.size > 200) break; now = new Date(now.getTime() + 3600000); }
   days++;
-  gapStep(`day:${String(gapAt.m).padStart(2, '0')}`, gapAt.y);
   captureSeasonStats();
+  gapStep(`day:${String(gapAt.m).padStart(2, '0')}`, gapAt.y);
   const h = league.history.at(-1);
   if (h && offseasons.at(-1)?.year !== h.year) {
     offseasons.push({ year: h.year, champion: h.playoffChampion, moves: (league.notices.find((x) => x.type === 'promotion' && x.year === h.year)?.moves || []).length, roster: rosterNow() });
