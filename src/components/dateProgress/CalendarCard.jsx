@@ -22,8 +22,9 @@ const getEventColor = (label) => {
 const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, dayNames, monthlyStats, calendarCells, calendarLabel, userTeamName, isTwoLeague, league1Teams, league2Teams, isSimulating, autoAdvanceLeft, daysToNextGame, startAutoAdvance, handleProgressDate }) => {
   return (
     <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl p-3 shadow-xl border border-gray-700/30 mb-3">
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+      {/* ⚠ 狭い画面（390幅）では日付と押すボタンが1行に収まらないので折り返す（PC は1行のまま） */}
+      <div className="flex flex-wrap items-center justify-between gap-y-2 mb-2">
+        <h2 className="text-lg font-bold text-white flex flex-wrap items-center gap-x-2">
           {/* 撤去した進行バーの日付をここへ統合してある。
               ⚠ **「4月」と日付を並べて出さないこと**。今月を見ている間ずっと
               同じ月が2回出る（実際にそうなっていた）。見出しは1つだけ持ち、
@@ -89,7 +90,8 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
           >
             {/* 残りは「試合日まで」で数える（`autoAdvanceLeft` は試合日に呼ぶ1回分を含む） */}
             {autoAdvanceLeft > 1 ? `進行中… 残り${autoAdvanceLeft - 1}日` : autoAdvanceLeft === 1 ? '進行中…' : '1日進める'}
-            {autoAdvanceLeft === 0 && <kbd aria-hidden="true" className={KEY_HINT_CLASS}>Space</kbd>}
+            {/* キーの印はキーボードの無いスマホ幅では出さない（390幅でボタンが枠の外にはみ出した） */}
+            {autoAdvanceLeft === 0 && <kbd aria-hidden="true" className={`${KEY_HINT_CLASS} max-md:hidden`}>Space</kbd>}
           </button>
         </div>
       </div>
@@ -146,7 +148,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
                         if (userRegionEvents.length === 0) {
                           const hasAnyDone = cell.tournamentEvents.some(t => t.done);
                           const name = getTournamentName(cell.tournamentEvents[0]?.type);
-                          return <div className={`text-xs font-bold leading-tight ${hasAnyDone ? 'text-gray-400' : 'text-orange-400'}`}>{name}</div>;
+                          return <div title={name} className={`text-xs font-bold leading-tight max-md:truncate ${hasAnyDone ? 'text-gray-400' : 'text-orange-400'}`}>{name}</div>;
                         }
                         const deduped = [];
                         const seen = new Set();
@@ -162,13 +164,13 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
                           const tournamentCount = new Set(userRegionEvents.map(e => getTournamentName(e.type))).size;
                           const label = tournamentCount > 1 ? `${getTournamentName(t.type)} ${rawLabel}` : rawLabel;
                           const color = t.isUserMatch ? 'text-yellow-400' : t.done ? 'text-gray-400' : 'text-orange-400';
-                          return <div key={ti} className={`text-xs font-bold leading-tight ${color}`}>{label}{t.isUserMatch ? '⚾' : ''}</div>;
+                          return <div key={ti} title={label} className={`text-xs font-bold leading-tight max-md:truncate ${color}`}>{label}{t.isUserMatch ? '⚾' : ''}</div>;
                         });
                       })()}
                     </div>
                   )}
                   {cell.eventLabel && cell.games.length > 0 && (
-                    <div className={`text-xs font-bold leading-tight mb-0.5 ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
+                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mb-0.5 max-md:truncate ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
                   )}
                   {cell.games.length > 0 ? (
                     <div className="space-y-0">
@@ -224,7 +226,8 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
                       })}
                     </div>
                   ) : cell.eventLabel ? (
-                    <div className={`text-xs font-bold leading-tight mt-0.5 ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
+                    // ⚠ 390幅（1マス約50px）では1行で切る。折ると「地域ト/ーナメ/ント」とマスが縦に伸びた
+                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mt-0.5 max-md:truncate ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
                   ) : (
                     <div className="text-xs text-gray-400">-</div>
                   )}

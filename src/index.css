@@ -206,6 +206,17 @@ body {
 .ns-flicker { animation: ns-flicker 7s ease-in-out infinite; }
 .ns-drift   { animation: ns-drift 28s ease-in-out infinite alternate; }
 
+/* 一人用の狭い画面（md 未満。スマホ）では表の字を折らない。PC 向けの列の多い表がそのまま縮み、
+   選手名・スタッフ名が1字ずつ縦に並んで読めなかった（契約更改・キャンプの成長レポート・スカウト交渉など）。
+   折らない代わりに表は横に送って読む（App.jsx の自動倍率の「狭い画面は等倍のまま横に送る」と同じ考え）。
+   ⚠ 一人用だけ（`main.jsx` が html に付ける data-app）。オンラインは画面ごとにスマホの形を持つ */
+@media (max-width: 767px) {
+  html[data-app='solo'] td,
+  html[data-app='solo'] th {
+    white-space: nowrap;
+  }
+}
+
 /* ⚠ **動きを止める設定を必ず尊重すること**。背景の明滅は装飾なので、
    止めても情報は一切失われない */
 @media (prefers-reduced-motion: reduce) {

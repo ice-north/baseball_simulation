@@ -611,7 +611,8 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         </div>
       )}
 
-      {tradeTab === 'propose' && <div className="grid grid-cols-2 gap-4 mb-5">
+      {/* ⚠ md 未満は自チーム・相手を縦に積む（390幅で2つ並べると1つ約170pxで、名前と能力の列が潰れた） */}
+      {tradeTab === 'propose' && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
         <TeamTable
           players={myTeam.players || []}
           teamName={userTeamName}

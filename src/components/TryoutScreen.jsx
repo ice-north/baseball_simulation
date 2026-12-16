@@ -565,7 +565,8 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
             <button
               key={key}
               onClick={() => setViewTab(key)}
-              className={`flex-1 px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
+              // 390幅でも4つが1行に収まるよう、狭い画面は左右の余白を詰めて字を折らない（「ドラフ/ト」と割れていた）
+              className={`flex-1 px-1 md:px-4 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition ${
                 viewTab === key ? 'seg-on' : 'seg'
               }`}
             >

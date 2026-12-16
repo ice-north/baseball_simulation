@@ -125,6 +125,27 @@ function cpuDecisionCore(league, fromTeam, to, offerIds, wantIds, judge, theirs,
 }
 
 /**
+ * お知らせに添える交換の中身（受け取る人から見た「出す・来る」）。`side` は受け取る人の側（'from' か 'to'）。
+ * ⚠ 名前は**動く前の名簿**から引く（成立の後に引くと、移った選手が見つからない）。
+ *    以前のお知らせは「〜とのトレードが成立しました」だけで、誰が動いたのかは取引の記録を開くまで分からなかった
+ */
+function dealNamesText(trade, side, { done = false } = {}) {
+  const names = (team, ids) =>
+    (ids || [])
+      .map((id) => TEAMS_DATA[team]?.players.find((p) => p.id === id)?.name)
+      .filter(Boolean)
+      .join('・');
+  const fromGives = names(trade.fromTeam, trade.offer);
+  const toGives = names(trade.toTeam, trade.want);
+  const [gives, gets] = side === 'from' ? [fromGives, toGives] : [toGives, fromGives];
+  const parts = [
+    `${done ? '出した' : '出す'}: ${gives || 'なし'}`,
+    `${done ? '来た' : '来る'}: ${gets || 'なし'}`,
+  ];
+  return `（${parts.join('／')}）`;
+}
+
+/**
  * トレードを提案する。相手は**CPU球団でもよい**。
  *
  * ⚠ **CPU球団はその場で答える**。返事を待つ相手が居ないので、提案した瞬間に
@@ -189,6 +210,18 @@ export function openTrade(league, userId, { to, offer, want, note }, now) {
   };
   if (partner) {
     league.trades.push(trade);
+    // 相手（人）に知らせる。⚠ 以前は CPU からの提案だけがお知らせに載り、人からの提案は
+    //    左メニューの数字でしか分からなかった（返事の期限が無いぶん、気づかないと放っておかれる）
+    pushInbox(
+      league,
+      partner.userId,
+      {
+        type: 'tradeOffered',
+        tradeId: id,
+        text: `${teamLabelIn(league, mine.member.teamName)}からトレードの提案が届きました${dealNamesText(trade, 'to')}`,
+      },
+      now,
+    );
     return { id, status: 'offered' };
   }
   // --- CPU球団はその場で答える
@@ -256,11 +289,13 @@ export function respondTrade(league, userId, { tradeId, action, offer, want, not
   const myLabel = teamLabelIn(league, mine ? trade.fromTeam : trade.toTeam);
   const tell = (type, text) =>
     otherId && pushInbox(league, otherId, { type, tradeId: trade.id, text }, now);
+  // 知らせを受け取る人の側（中身の「出す・来る」をその人から見て書く）
+  const otherSide = mine ? 'to' : 'from';
   if (action === 'reject') {
     drop();
     // ⚠ 断るのはどちらの側からでもできる。提案した側が引いたのなら「取り下げ」
-    if (mine) tell('tradeWithdrawn', `${myLabel}がトレードの提案を取り下げました`);
-    else tell('tradeRejected', `${myLabel}がトレードの提案を断りました`);
+    if (mine) tell('tradeWithdrawn', `${myLabel}がトレードの提案を取り下げました${dealNamesText(trade, otherSide)}`);
+    else tell('tradeRejected', `${myLabel}がトレードの提案を断りました${dealNamesText(trade, otherSide)}`);
     return { status: 'rejected' };
   }
   requireOnline(canRespond(trade, userId), 'いまは相手の返事待ちです', 409);
@@ -303,7 +338,7 @@ export function respondTrade(league, userId, { tradeId, action, offer, want, not
     const reply = tradeNote(note);
     if (reply) trade.replyNote = reply;
     else delete trade.replyNote;
-    tell('tradeCountered', `${myLabel}からトレードの逆提案が届きました`);
+    tell('tradeCountered', `${myLabel}からトレードの逆提案が届きました${dealNamesText(trade, otherSide)}`);
     return { status: 'countered' };
   }
 
@@ -338,8 +373,10 @@ export function respondTrade(league, userId, { tradeId, action, offer, want, not
       `${teamLabelIn(league, trade.fromTeam)} は、名簿や選手の力が変わったので、この提案をもう続けません。断って閉じてください`,
     );
   drop();
+  // ⚠ 名前は動く前に引く
+  const acceptedDeal = dealNamesText(trade, otherSide, { done: true });
   applyTrade(league, trade, now);
-  tell('tradeAccepted', `${myLabel}とのトレードが成立しました`);
+  tell('tradeAccepted', `${myLabel}とのトレードが成立しました${acceptedDeal}`);
   return { status: 'accepted' };
 }
 

@@ -63,7 +63,9 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
 
   const AbilityBar = ({ label, value, compact = false }) => (
     <div className={`flex items-center gap-1.5 ${compact ? 'mb-0.5' : 'mb-1'}`}>
-      <span className={`text-gray-300 ${compact ? 'text-xs w-16' : 'text-xs w-20'}`}>{label}</span>
+      {/* ⚠ 項目名は折らない。幅は一番長い「モチベーション管理」（9字）が入る w-28。以前は w-16・w-20 で
+          「守備走塁指/導」「モチベーショ/ン管理」と2段に折れ、棒の位置が行ごとにずれていた */}
+      <span className="text-gray-300 text-xs w-28 shrink-0 whitespace-nowrap">{label}</span>
       <div className="flex-1 bg-gray-700 rounded h-2.5">
         <div
           className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
@@ -155,7 +157,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
           {/* チーム総合ボーナス */}
           <div className="bg-surface-2 rounded-lg p-4 mb-4">
             <h2 className="text-sm font-bold text-gray-300 mb-2">チームスタッフ総合力</h2>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0">
               {Object.entries(STAFF_ABILITIES).map(([key, info]) => (
                 <AbilityBar key={key} label={info.name} value={staffBonus[key] || 0} compact />
               ))}
@@ -192,7 +194,8 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                         : 'bg-gray-750 border-gray-700 hover:border-gray-500'
                     }`}
                   >
-                    <div className="flex items-center gap-3 text-sm">
+                    {/* ⚠ 狭い画面では折り返す（名前は折らない）。以前は1行に詰めて、390幅で名前が1字ずつ縦に並んだ */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm whitespace-nowrap">
                       <span className={`font-bold ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
                       <span className="text-yellow-400 text-xs w-16">{roleLabel(s.role)}</span>
                       <span className="text-white font-medium flex-1">{s.name}</span>
@@ -219,7 +222,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                     {/* 詳細展開 */}
                     {selectedStaff?.id === s.id && (
                       <div className="mt-3 pt-3 border-t border-gray-600">
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-0 mb-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0 mb-3">
                           {Object.entries(STAFF_ABILITIES).map(([key, info]) => (
                             <AbilityBar key={key} label={info.name} value={s.abilities[key] || 0} />
                           ))}
@@ -283,14 +286,15 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
               </div>
               <div className="space-y-1 max-h-96 overflow-y-auto">
                 {marketStaff.map(s => (
-                  <div key={s.id} className="flex items-center gap-2 p-2 bg-gray-750 rounded text-xs hover:bg-gray-700 transition">
+                  // ⚠ md 未満は得意分野の札を2段目に回す（1行に詰めると、390幅で札が1字ずつ縦に並んだ）
+                  <div key={s.id} className="flex flex-wrap md:flex-nowrap items-center gap-x-2 gap-y-1 p-2 bg-gray-750 rounded text-xs hover:bg-gray-700 transition whitespace-nowrap">
                     <span className={`font-bold w-8 ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
                     <span className="text-yellow-400 w-16">{roleLabel(s.role)}</span>
                     <span className="text-white font-medium w-20">{s.name}</span>
                     <span className="text-gray-400 w-10">{s.age}歳</span>
                     <span className="text-gray-400 w-12">経験{s.experience}年</span>
                     <span className="text-gray-400 w-12">{s.personality}</span>
-                    <div className="flex gap-1 flex-1 flex-wrap">
+                    <div className="flex gap-1 flex-wrap w-full md:w-auto md:flex-1 order-last md:order-none">
                       {s.specialtyLabel && (
                         <span className="text-xs bg-purple-900/30 text-purple-400 px-1 py-0.5 rounded font-bold">
                           {s.specialtyLabel}
@@ -1228,7 +1232,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
           onConfirm={() => handleHire(confirmHire)}
           onCancel={() => setConfirmHire(null)}
         >
-          <div className="grid grid-cols-2 gap-x-4 gap-y-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0">
             {Object.entries(STAFF_ABILITIES).map(([key, info]) => (
               <AbilityBar key={key} label={info.name} value={confirmHire.abilities[key] || 0} compact />
             ))}

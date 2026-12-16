@@ -4,7 +4,8 @@ import { teamLabel } from '../gameText.js';
 import { kindOf } from '../playerColumns.js';
 import { DealList, dealProblems, TradeComposer } from './TradeComposer.jsx';
 import { respondResultText, DealConfirm, TradeResult } from './TradeResult.jsx';
-import { usePartnerRoster } from './tradeRosters.js';
+import { usePartnerRoster, useLeagueRosters } from './tradeRosters.js';
+import { useTierOf, TierContext } from './TradeOdds.jsx';
 import { MeritPanel, NO_OTHERS, Impact, TradeTable } from './TradeTable.jsx';
 
 /** 提案の中身（id と名前）を、名簿の選手（能力・成績つき）に引き当てる */
@@ -348,8 +349,11 @@ export function MobileTradeReplies({ view, busy, run, command }) {
   const waiting = (view.trades || []).filter((t) => t.myTurn);
   // 返事の結果（成立・断るとカードごと消えるので、上に残す。PCと同じ）
   const [answered, setAnswered] = useState(null);
+  // ⚠ 値段の段（高・中・低）はリーグ全員の値段で引く（PC の `TradeScreen` と同じ）。
+  //    以前はスマホの返事にこの文脈が無く、どの選手も「値—」と出ていた
+  const tierOf = useTierOf(useLeagueRosters(view));
   return (
-    <>
+    <TierContext.Provider value={tierOf}>
       <section className="online-card">
         <h2>トレードの返事</h2>
         <p className="online-muted">
@@ -371,6 +375,6 @@ export function MobileTradeReplies({ view, busy, run, command }) {
           mobile
         />
       ))}
-    </>
+    </TierContext.Provider>
   );
 }
