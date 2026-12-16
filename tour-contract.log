@@ -1,0 +1,41 @@
+--------- beginning of main
+12-16 10:24:25.920  6629  6648 I ScreenTour: shot contract-01-home-sealed.png
+12-16 10:24:30.881  6629  6648 I ScreenTour: shot contract-02-home-quick-replay.png
+12-16 10:24:33.059  6629  6648 I ScreenTour: shot contract-03-home-quick-replay-end.png
+12-16 10:24:36.690  6629  6648 I ScreenTour: shot contract-04-home.png
+12-16 10:24:38.043  6629  6648 I ScreenTour: shot contract-05-home-2.png
+12-16 10:24:39.355  6629  6648 I ScreenTour: shot contract-06-home-3.png
+12-16 10:24:40.653  6629  6648 I ScreenTour: shot contract-07-home-4.png
+12-16 10:24:42.498  6629  6648 W ScreenTour: skip home-page2: Failed to inject touch input.
+12-16 10:24:42.498  6629  6648 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '2面 チーム' (ignoreCase: false)'
+12-16 10:24:42.498  6629  6648 W ScreenTour: There are no existing nodes for that selector.
+12-16 10:24:44.365  6629  6648 W ScreenTour: skip home-page3: Failed to inject touch input.
+12-16 10:24:44.365  6629  6648 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '3面 記録' (ignoreCase: false)'
+12-16 10:24:44.365  6629  6648 W ScreenTour: There are no existing nodes for that selector.
+12-16 10:24:46.200  6629  6648 W ScreenTour: skip home-page1: Failed to inject touch input.
+12-16 10:24:46.200  6629  6648 W ScreenTour: Can't retrieve node at index '0' of 'Text + InputText + EditableText contains '1面' (ignoreCase: false)'
+12-16 10:24:46.200  6629  6648 W ScreenTour: There are no existing nodes for that selector.
+12-16 10:24:50.612  6629  6648 I ScreenTour: shot contract-08-home-national.png
+12-16 10:24:52.038  6629  6648 I ScreenTour: shot contract-09-home-national-2.png
+12-16 10:24:53.392  6629  6648 I ScreenTour: shot contract-10-home-national-3.png
+12-16 10:25:00.667  6629  6648 I ScreenTour: shot contract-11-home-web.png
+12-16 10:25:01.982  6629  6648 I ScreenTour: shot contract-12-home-web-2.png
+12-16 10:25:03.284  6629  6648 I ScreenTour: shot contract-13-home-web-3.png
+12-16 10:25:07.416  6629  6648 I ScreenTour: shot contract-14-home-plain.png
+12-16 10:25:08.750  6629  6648 I ScreenTour: shot contract-15-home-plain-2.png
+12-16 10:25:10.056  6629  6648 I ScreenTour: shot contract-16-home-plain-3.png
+12-16 10:25:14.465  6629  6648 I ScreenTour: shot contract-17-home-menu.png
+12-16 10:25:21.550  6629  6648 I ScreenTour: shot contract-18-home-back-issues.png
+12-16 10:25:28.632  6629  6648 I ScreenTour: shot contract-19-home-inbox.png
+12-16 10:25:34.508  6629  6648 I ScreenTour: shot contract-20-procedures.png
+12-16 10:25:35.847  6629  6648 I ScreenTour: shot contract-21-procedures-2.png
+12-16 10:25:37.170  6629  6648 I ScreenTour: shot contract-22-procedures-3.png
+12-16 10:25:38.470  6629  6648 I ScreenTour: shot contract-23-procedures-4.png
+12-16 10:25:39.775  6629  6648 I ScreenTour: shot contract-24-procedures-5.png
+12-16 10:25:41.071  6629  6648 I ScreenTour: shot contract-25-procedures-6.png
+12-16 10:25:46.202  6629  6648 I ScreenTour: shot contract-26-games-news.png
+12-16 10:25:47.478  6629  6648 I ScreenTour: shot contract-27-games-news-2.png
+12-16 10:25:51.152  6629  6648 I ScreenTour: shot contract-28-plan-order.png
+12-16 10:25:54.800  6629  6648 I ScreenTour: shot contract-29-players.png
+12-16 10:26:03.222  6629  6648 I ScreenTour: shot contract-30-rename-dialog.png
+12-16 10:26:04.645  6629  6648 I ScreenTour: done contract: 30 shots
