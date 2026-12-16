@@ -25,7 +25,6 @@ export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDr
     const result = autoSimulateGame(game.home, game.away, false, seed, observer, { soloStats: !recording });
     recording?.finish(game, result, observer);
     const decisions = result.decisions || decisionsFromResult(result);
-    const isHomeWin = result.homeScore > result.awayScore;
     // 記録は autoSimulateGame が済ませている（二重に積まない）
     const scheduleIndex = scheduleIndexById.get(game.id) ?? -1;
     const decisionsForDisplay = {

@@ -12,9 +12,6 @@ const keyStrBase64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 
 function compressToBase64(input) {
   if (input == null) return "";
-  let result = "";
-  let current = 0;
-  let position = 0;
   let bits = 6;
 
   const context_dictionary = {};
@@ -236,7 +233,6 @@ function decompressFromBase64(input) {
 
   let length = input.length;
   const resetValue = 32;
-  const bits = 6;
   let enlargeIn = 4;
   let dictSize = 4;
   let numBits = 3;

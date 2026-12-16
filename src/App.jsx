@@ -1,44 +1,29 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
-// Utility imports
-import { FORM_PITCH_SYNERGY, HAND_LABELS, formatAtBatResult, atBatResultColor, getPitchTypeName, FORM_SHORT } from './utils/constants.js';
-
-import { formatInnings, getAbilityColor, getInfielderEffectiveArm } from './utils/physics.js';
-
 // Data imports
-import { createPlayerStats, createSeasonStats, createCareerStats } from './players.js';
-import { initializeTeamsData, TEAMS_DATA, LEAGUE_SETTINGS, normalizeMaxExtraInnings, initializeTeamsForCount, selectReliefPitcher, updateReliefFatigue, recoverReliefFatigue } from './teams-data.js';
-import { generateRandomPlayerName } from './data/playerNames.js';
+import { initializeTeamsData, TEAMS_DATA, LEAGUE_SETTINGS, normalizeMaxExtraInnings, initializeTeamsForCount } from './teams-data.js';
 
 // Game logic imports
-import { judgeFielderReach } from './simulation-logic.js';
-import { autoSimulateGame } from './game/autoSimulation.js';
 import { useManagedGame } from './game/useManagedGame.jsx';
-import { describeDeception } from './game/deception.js';
 import { setGameSnapshotProvider } from './game/crashRecovery.js';
 import { getUiScale, UISCALE_EVENT } from './game/uiSettings.js';
-import { CONDITION_COLORS, CONDITION_ICONS, updateAllPlayersCondition, initializeAllPlayersCondition } from './game/condition.js';
+import { initializeAllPlayersCondition } from './game/condition.js';
 
 // Save system imports
-import { readSaveSlots, readSaveSlotsSync, setCachedSlots, ensureMigration, migrateOldSaveData, saveGameToSlot, loadGameFromSlot, deleteSaveSlot, autoSave, isAutosaveEnabled, AUTOSAVE_KEY, resumeTargetOf } from './game/saveSystem.js';
+import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, deleteSaveSlot, autoSave, isAutosaveEnabled, AUTOSAVE_KEY, resumeTargetOf } from './game/saveSystem.js';
 
 // Season management imports
-import { createSeasonData, PHASE_INFO, formatDate, getDayOfWeek, isGameDay, getCurrentPhase, initializeStandings } from './season/seasonManager.js';
-import { generateFullSeasonSchedule, assignPitchersToSchedule, getScheduleByDate, getTeamSchedule } from './season/scheduleGenerator.js';
-import { DEFAULT_REGULATIONS, REGULATION_PRESETS, validateRegulations, getPlayoffFormatDescription, canModifyRegulations, applyPreset } from './season/regulationSettings.js';
-import { progressDate, handlePhaseTransition, recordGameResult, updatePlayoffProgress } from './season/dateProgression.js';
-import { generateTryoutCandidates, selectPlayerForAI, generateSnakeDraftOrder } from './season/tryoutSystem.js';
-import { processSeasonEnd, advanceToNextYear, advanceToNextYearSandbox, processRetirements, updateAllPlayerAges, releasePlayer, TRAINING_MENUS, updateAllPlayersExperience, executeCampTraining, executeTeamCampTraining } from './season/yearProgressionSystem.js';
-import { processNPBDraft } from './season/npbDraft.js';
+import { createSeasonData, formatDate, initializeStandings } from './season/seasonManager.js';
+import { generateFullSeasonSchedule } from './season/scheduleGenerator.js';
 import { repairLeagueConfig } from './season/nextSeasonRegulations.js';
-import { initializeParallelWorldForIndependent, ensureUserIndependentLeagueTagged, recoverMissingParallelTeams } from './corporate/corporateInit.js';
+import { ensureUserIndependentLeagueTagged, recoverMissingParallelTeams } from './corporate/corporateInit.js';
 import { WORLD_DATA } from './corporate/worldData.js';
 
 // Component imports
 import ManagementScreen from './components/ManagementScreen.jsx';
 import ManagedGameScreen from './components/ManagedGameScreen.jsx';
 import GameFlowScreens from './components/GameFlowScreens.jsx';
-import { Sidebar, AccordionSection, TeamPitcherPanel } from './components/GameUIComponents.jsx';
+import { Sidebar } from './components/GameUIComponents.jsx';
 
     // ========================================================================
     // App.jsx セクション構成 (行番号はおおよその目安)

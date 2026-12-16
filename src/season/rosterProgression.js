@@ -16,7 +16,7 @@ import { RANK_DESC, blankSeasonStats, blankCareerStats } from '../utils/constant
 import { generatePositionFitness, createCandidatePlayer } from './playerFactory.js';
 import { generateHighSchoolPlayer } from './schoolPool/highSchoolPlayers.js';
 import { syncPositionToFitness } from '../utils/physics.js';
-import { releasedPlayersPool, TEAMS_DATA } from '../teams-data.js';
+import { releasedPlayersPool } from '../teams-data.js';
 import { addToReleasedPool, replaceReleasedPool, removeFromReleasedPoolByIds } from '../state/pools.js';
 import { addToRoster, replaceRoster } from '../state/roster.js';
 import { homeBlockOf, blockOfCorporate, HOME_WINDOW } from '../data/regions.js';

@@ -6,14 +6,11 @@
 
 import { WORLD_DATA } from '../corporate/worldData.js';
 import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS } from './universityTeamsData.js';
-import { TEAMS_DATA } from '../teams-data.js';
 import { RANK_ORDER } from '../utils/constants.js';
 import { compareStandings } from '../season/seasonManager.js';
 import {
   createBracket,
-  recordResult,
   autoPlayBracket,
-  simulateQuickMatch,
   assignMainTournamentDates,
   simulateBracketRoundOnDate,
   getRoundName,
@@ -114,7 +111,6 @@ export function generateUniversityChampionship(userSeasonData, calendarYear = 20
   if (bracket) { bracket.achievementTournament = '全日本大学選手権'; bracket.achievementGameYear = calendarYear - 2023; }
   assignMainTournamentDates(bracket, { year: calendarYear, month: 6, day: 10 }, 4);
 
-  const userRegion = WORLD_DATA.universityLeague?.userRegion;
   const userTeamName = WORLD_DATA.universityLeague?.userTeam;
   const userQualified = teamNames.includes(userTeamName);
 

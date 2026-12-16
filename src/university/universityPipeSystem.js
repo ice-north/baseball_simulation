@@ -4,7 +4,7 @@
 // パイプがある大学への派遣枠が増える
 // ============================================================
 
-import { UNIVERSITY_TEAMS, getUniversityTeamById, getUniversityTeamsByRank } from './universityTeamsData.js';
+import { getUniversityTeamById, getUniversityTeamsByRank } from './universityTeamsData.js';
 
 /**
  * チームの大学パイプ一覧を取得

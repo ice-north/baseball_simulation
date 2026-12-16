@@ -8,7 +8,7 @@ import { WORLD_DATA, initializeWorld } from '../corporate/worldData.js';
 import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS, generateLeagueAbbreviations } from './universityTeamsData.js';
 import { initializeUniversityLeagues } from './universityLeagueManager.js';
 import { generateCorporateRoster, initializeCorporateParallelWorld } from '../corporate/corporateInit.js';
-import { seedInitialUniversityClasses, warmUpPlayerPipeline, absorbUniversityPoolIntoRosters } from '../season/universityPool.js';
+import { warmUpPlayerPipeline, absorbUniversityPoolIntoRosters } from '../season/universityPool.js';
 import { clearUniversityPool, clearHighSchoolPool, universityPool } from '../state/schoolPools.js';
 import { autoSelectActive } from './activeRoster.js';
 
@@ -23,7 +23,6 @@ const UNI_VELOCITY_CAP = { S: 150, A: 148, B: 143, C: 136, D: 130 };
 const UNI_CONTROL_CAP = { S: 72, A: 66, B: 58, C: 48, D: 38 };
 const UNI_BATTING_CAP = { S: 68, A: 62, B: 55, C: 47, D: 40 };
 
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const randInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
 // ユーザーチームのベンチ登録選手を初期化（投手10名+野手15名=25名）。⚠ 編成の「自動で選ぶ」と同じ関数（`activeRoster.js`）
@@ -39,15 +38,6 @@ export const refreshUniversityAbbreviations = () => {
   if (uniNames.length === 0) return;
   const abbrs = generateLeagueAbbreviations(uniNames);
   uniNames.forEach(n => { TEAMS_DATA[n].abbreviation = abbrs[n]; });
-};
-
-// 大学生の年齢分布（19-22歳、1-4年生）
-const assignUniversityAge = (player) => {
-  const roll = Math.random();
-  if (roll < 0.25) player.age = 19;       // 1年生
-  else if (roll < 0.50) player.age = 20;  // 2年生
-  else if (roll < 0.75) player.age = 21;  // 3年生
-  else player.age = 22;                   // 4年生
 };
 
 // 大学チームのロスターを生成（学年別人数を均等に配分）

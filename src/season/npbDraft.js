@@ -57,7 +57,6 @@ export function processNPBDraft(allTeams, gameYear = 1) {
     'オリックス・バファローズ', 'ソフトバンクホークス', '西武ライオンズ',
     '楽天ゴールデンイーグルス', '千葉ロッテマリーンズ', '日本ハムファイターズ'
   ];
-  const DRAFT_ROUND_LABELS = ['育成指名', 'ドラフト6位', 'ドラフト5位', 'ドラフト4位', 'ドラフト3位', 'ドラフト2位', 'ドラフト1位'];
 
   const awardBonusMap = computeSeasonAwardBonuses(allTeams);
 
@@ -247,7 +246,7 @@ export function processNPBDraft(allTeams, gameYear = 1) {
 
   // === 指名エントリ生成ヘルパー ===
   const createDraftEntry = (candidate, npbTeam, roundLabel, huntTool = null) => {
-    const { player, teamName, score, bonus = 0, awards = [], source, hofResult } = candidate;
+    const { player, teamName, score, bonus = 0, source, hofResult } = candidate;
     const isPitcher = player.position === 'pitcher';
     const reasons = [];
     if (source === 'highschool') reasons.push(`高卒ドラフト: 潜在能力${Math.round(score)}pt`);

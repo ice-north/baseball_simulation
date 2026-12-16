@@ -864,7 +864,6 @@ export function getTournamentDatesForCalendar(toshitaikou, userTeamName) {
 // 全12地域の予選＋本戦を生成（日付ベース進行対応版）
 export function generateToshitaikou(options = {}) {
   const {
-    defendingChampionName = null,
     userTeamName = null,
     calendarYear = 2024,
     seeds = null,

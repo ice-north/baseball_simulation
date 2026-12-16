@@ -24,9 +24,9 @@
 import { generateTryoutCandidates, selectPlayerForAI } from '../season/tryoutSystem.js';
 import { generateScoutComment } from '../game/scoutComment.js';
 import { generateRandomPlayerName } from '../data/playerNames.js';
-import { taperLow, RANK_ORDER, RANK_DESC } from '../utils/constants.js';
+import { taperLow, RANK_DESC } from '../utils/constants.js';
 import { generateStaff, STAFF_GRADE_CAP } from './staffData.js';
-import { getTeamsByRegion, REGIONS, getAllTeamsEffective } from './corporateTeamsData.js';
+import { getAllTeamsEffective } from './corporateTeamsData.js';
 import { initializeWorld, WORLD_DATA } from './worldData.js';
 import { TEAMS_DATA, clearReleasedPlayersPool, initializeAllPitchingRotations } from '../teams-data.js';
 import { reservePlayerIds } from '../state/playerIds.js';
@@ -35,7 +35,7 @@ import { generateFullSeasonSchedule } from '../season/scheduleGenerator.js';
 import { initializeStandings } from '../season/seasonManager.js';
 import { initializeUniversityLeagues } from '../university/universityLeagueManager.js';
 import { UNIVERSITY_TEAMS } from '../university/universityTeamsData.js';
-import { seedInitialUniversityClasses, warmUpPlayerPipeline } from '../season/universityPool.js';
+import { warmUpPlayerPipeline } from '../season/universityPool.js';
 import { universityPool, clearUniversityPool, clearHighSchoolPool } from '../state/schoolPools.js';
 import { assignInitialUniversityBackgrounds } from '../university/universityPipeSystem.js';
 import { UNIVERSITY_REGIONS } from '../university/universityTeamsData.js';
@@ -773,7 +773,7 @@ const generateUniversityRosterPW = (def) => {
 const initializeUniversityTeamsForParallelWorld = () => {
   // universityPool プレイヤーを大学チーム名でグループ化
   const teamPlayers = {};
-  for (const [enrollYear, entries] of Object.entries(universityPool || {})) {
+  for (const [, entries] of Object.entries(universityPool || {})) {
     if (!entries) continue;
     for (const entry of entries) {
       const teamName = entry.universityTeamName;
@@ -939,7 +939,6 @@ export const initializeCorporateGame = (teamDef) => {
 
   // 社会人179チーム生成
   const userTeamName = teamDef.displayName || teamDef.name;
-  const userRegion = teamDef.region;
   const { allTeamNames, userRoster, userStaff } = buildAllCorporateTeams(userTeamName);
 
   WORLD_DATA.corporateLeague.userTeam = userTeamName;
