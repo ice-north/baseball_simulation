@@ -9,7 +9,7 @@ import { getVelocityCap, getVelocityCatchupMult } from '../utils/physics.js';
 import { getPitchTypeName } from './campTraining.js';
 import { dampBreakingGain } from './growthSystem.js';
 import { getAvailableUniversityDispatches, getRemainingDispatchSlots } from '../university/universityPipeSystem.js';
-import { getUniversityTeamById, getSpecialtyLabel, SPECIALTY_LABELS, SPECIALTY_RANK_BOOST } from '../university/universityTeamsData.js';
+import { getUniversityTeamById, getSpecialtyLabel, SPECIALTY_RANK_BOOST } from '../university/universityTeamsData.js';
 
 const POSITION_NAMES_SHORT = { catcher: '捕', first: '一', second: '二', third: '三', short: '遊', left: '左', center: '中', right: '右' };
 

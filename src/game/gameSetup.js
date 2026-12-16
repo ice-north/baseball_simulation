@@ -10,7 +10,7 @@ import { recordGameResult } from '../season/dateProgression.js';
 import { decidePitchers, recordDecisions } from './pitcherDecisions.js';
 import { slotsPlayedBy, pitchersUsedOf } from './gameSlots.js';
 
-import { advanceQualifierWithResult, autoPlayBracket, isBracketComplete, getBracketRankings, buildLosersBracket, recordResult } from '../corporate/toshitaikou.js';
+import { advanceQualifierWithResult, autoPlayBracket, isBracketComplete, getBracketRankings, recordResult } from '../corporate/toshitaikou.js';
 
 /**
  * setupManagedGame - 采配モードの試合セットアップ
@@ -245,7 +245,7 @@ export function executeSetupManagedGame(ctx, gameInfo) {
 export function executeHandleManagedGameEnd(ctx) {
   const {
     managedGameInfoRef, score, homeTeam, awayTeam, decisionLog, slotLog = null,
-    seasonData, setSeasonData, selectedMonth, setSelectedMonth,
+    seasonData, setSeasonData,
     setManagedGameInfo, setScreenMode, setManagementView
   } = ctx;
 
@@ -360,7 +360,7 @@ export function executeHandleManagedGameEnd(ctx) {
     const utPending = updatedSeasonData[tournamentKey]?.pendingMatch;
     if (utPending && info.isTournament) {
       const ut = { ...updatedSeasonData[tournamentKey] };
-      const { userWon, winnerName, scoreArr } = tournamentOutcome();
+      const { winnerName, scoreArr } = tournamentOutcome();
 
       recordResult(ut.bracket, utPending.roundIdx, utPending.matchIdx, winnerName, scoreArr);
       if (isBracketComplete(ut.bracket)) {
@@ -385,7 +385,7 @@ export function executeHandleManagedGameEnd(ctx) {
   const rtPending = updatedSeasonData.regionalTournament?.pendingMatch;
   if (rtPending && info.isTournament) {
     const rt = { ...updatedSeasonData.regionalTournament };
-    const { userWon, winnerName, scoreArr } = tournamentOutcome();
+    const { winnerName, scoreArr } = tournamentOutcome();
 
     const region = rt.brackets?.[rtPending.regionId];
     if (region) {

@@ -403,8 +403,6 @@ export const updateAllTeamReputations = (seasonData) => {
     }
   }
 
-  const rankChanges = [];
-
   for (const teamName of Object.keys(TEAMS_DATA)) {
     const teamData = TEAMS_DATA[teamName];
     if (!teamData?.corporateData) continue;

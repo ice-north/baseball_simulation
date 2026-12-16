@@ -705,7 +705,6 @@ const simulateGame = (homeTeamName, awayTeamName, isCupGame = false, observer = 
     gameState.awayTeam.players.forEach(p => { if (p._reachedOnError) delete p._reachedOnError; delete p._chargedToId; });
 
     const inningLabel = `${gameState.inning}回${gameState.isTopInning ? '表' : '裏'}`;
-    const offenseTeam = gameState.isTopInning ? gameState.awayTeam.name : gameState.homeTeam.name;
     // 回ごとの得点（紙面の「逆転」「先制」に使う）。⚠ 乱数は引かない（記録するだけ）
     const offenseKey = gameState.isTopInning ? 'away' : 'home';
     const runsBeforeInning = gameState.score[offenseKey];
