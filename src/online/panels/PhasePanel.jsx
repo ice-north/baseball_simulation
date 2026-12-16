@@ -25,9 +25,7 @@ import { phaseTexts, STOVE_STEPS } from '../phaseTexts.js';
 import { ReadContext } from '../useRead.js';
 import CampPlanner from '../CampPlanner.jsx';
 import ContractPlanner, { staffMoveLines } from '../ContractPlanner.jsx';
-// ⚠ `LeaguePanels.jsx` はこのファイルを読み直して出している（輪になる）。`formatDeadline` を使うのは
-//    描くときだけなので読み込みの順には依らない（`SeasonFlow.jsx`・`CampPlanner.jsx` も同じ読み方）
-import { formatDeadline } from '../LeaguePanels.jsx';
+import { formatDeadline } from './deadline.js';
 
 /** セットの構成の書き方（`PackSelect` のカードと同じ） */
 const PACK_GROUPS = [
