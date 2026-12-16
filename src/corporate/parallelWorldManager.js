@@ -83,7 +83,7 @@ export const simulateParallelWorldDate = (currentDate) => {
     }
   }
 
-  for (const [leagueId, leagueData] of Object.entries(WORLD_DATA.independentLeagues)) {
+  for (const [, leagueData] of Object.entries(WORLD_DATA.independentLeagues)) {
     if (!leagueData || !leagueData.schedule) continue;
 
     const gamesToday = getScheduleByDateForLeague(leagueData.schedule, currentDate);

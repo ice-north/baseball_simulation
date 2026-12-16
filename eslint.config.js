@@ -33,6 +33,21 @@ const jsxNoUndef = {
   },
 };
 
+// JSX の部品として使った名前（`<Foo />`）を「使った」と数える（eslint-plugin-react の jsx-uses-vars と同じ。
+// これが無いと no-unused-vars が JSX でしか使わない import を使っていないと言う）
+const jsxUsesVars = {
+  meta: { type: 'problem' },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        let name = node.name;
+        while (name.type === 'JSXMemberExpression') name = name.object;
+        if (name.type === 'JSXIdentifier') context.sourceCode.markVariableAsUsed(name.name, node);
+      },
+    };
+  },
+};
+
 export default [
   {
     files: ['src/**/*.{js,jsx}'],
@@ -44,7 +59,9 @@ export default [
     },
   },
   // 名前の打ち間違い・import の忘れ（実行して初めて ReferenceError になる）を機械で拾う。
-  // サーバー・道具は lint していなかった（監査22）。使っていない変数（no-unused-vars）はいま966件あるので、まだ入れない
+  // サーバー・道具は lint していなかった（監査22）。
+  // 使っていない変数（no-unused-vars）は 2026-12-16 に0件にして入れた。引数と catch の名前は見ない。残すときは名前の頭に _ を付ける。
+  // `React` の import は JSX の変換の決め方（esbuild の古い変換で読む検査がある）に関わるので見ない
   {
     files: ['src/**/*.{js,jsx}', 'server/**/*.mjs', 'api/**/*.mjs', 'tools/**/*.mjs'],
     languageOptions: {
@@ -53,8 +70,16 @@ export default [
       globals: { ...globals.browser, ...globals.node },
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
-    plugins: { local: { rules: { 'jsx-no-undef': jsxNoUndef } } },
-    rules: { 'no-undef': 'error', 'local/jsx-no-undef': 'error' },
+    plugins: { local: { rules: { 'jsx-no-undef': jsxNoUndef, 'jsx-uses-vars': jsxUsesVars } } },
+    rules: {
+      'no-undef': 'error',
+      'local/jsx-no-undef': 'error',
+      'local/jsx-uses-vars': 'error',
+      'no-unused-vars': ['error', {
+        args: 'none', caughtErrors: 'none', ignoreRestSiblings: true,
+        varsIgnorePattern: '^(_|React$)', destructuredArrayIgnorePattern: '^_',
+      }],
+    },
   },
   // 乱数を返す比較関数での並べ替え（`arr.sort(() => Math.random() - 0.5)`）は、ブラウザでは同じ乱数列でも
   // 回すたびに並びが変わることがあった（2026-12-05、開幕日の早送りが揺れた）。混ぜるときは
@@ -69,4 +94,6 @@ export default [
       }],
     },
   },
+  // 長期シミュの道具は ice-north PR #208 が同じ所を書き直しているので、ぶつからないよう今は見ない（#208 が入ったら phr・ph・games を消してこの行を外す）
+  { files: ['tools/sim-harness/long-run-probe.mjs'], rules: { 'no-unused-vars': 'off' } },
 ];

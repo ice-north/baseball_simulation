@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import SortHeader from './SortHeader.jsx';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { POSITION_NAMES } from '../utils/constants.js';
@@ -9,7 +10,6 @@ import {
   negotiateWithCompetition,
   processAIScoutRecruitment,
   getFavoriteBonus,
-  calculateRecruitSuccessRate,
   estimateRivalCount,
   getScoutRecommendation,
   pickRandomDestination,
@@ -187,12 +187,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
   const totalAcquired = allResults.filter(r => r.success).length;
   const totalAiRecruited = aiResults ? Object.values(aiResults).reduce((sum, arr) => sum + arr.length, 0) : 0;
 
-  const SortHeader = ({ k, label, w }) => (
-    <th onClick={() => handleSort(k)}
-      className={`py-1.5 px-1.5 cursor-pointer hover:text-white transition select-none whitespace-nowrap ${w || ''} ${sortKey === k ? 'text-cyan-400' : 'text-gray-400'}`}>
-      {label}{sortKey === k ? (sortAsc ? ' ▲' : ' ▼') : ''}
-    </th>
-  );
+  const sortHead = { activeKey: sortKey, asc: sortAsc, onSort: handleSort };
 
   // 能力表示は共通の AbilityValue に統一（球速/スタミナの正規化・S〜F色を一元化）
   const renderVal = (val, isVel, isSta) => <AbilityValue value={val} isVel={isVel} isSta={isSta} />;
@@ -407,24 +402,24 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
             <thead className="bg-surface-2 border-b border-gray-700">
               <tr className="text-left">
                 <th className="px-1.5 py-2 w-8"></th>
-                <SortHeader k="rec" label="推薦" />
-                <SortHeader k="name" label="選手名" />
-                <SortHeader k="age" label="齢" />
+                <SortHeader {...sortHead} k="rec" label="推薦" />
+                <SortHeader {...sortHead} k="name" label="選手名" />
+                <SortHeader {...sortHead} k="age" label="齢" />
                 <th className="px-1.5 py-2 text-gray-400 whitespace-nowrap">体</th>
                 <th className="px-1.5 py-2 text-gray-400 whitespace-nowrap">守備</th>
                 <th className="px-1.5 py-2 text-gray-400 whitespace-nowrap min-w-[5rem]">出身</th>
-                <SortHeader k="meet" label="ミ" />
-                <SortHeader k="power" label="パ" />
-                <SortHeader k="eye" label="眼" />
-                <SortHeader k="speed" label="走" />
-                <SortHeader k="defense" label="守" />
-                <SortHeader k="velocity" label="球速" />
-                <SortHeader k="control" label="制" />
-                <SortHeader k="stamina" label="ス" />
-                <SortHeader k="professionalism" label="プ" />
-                <SortHeader k="recovery" label="回" />
-                <SortHeader k="rate" label="交渉%" />
-                <SortHeader k="rivals" label="他球団" />
+                <SortHeader {...sortHead} k="meet" label="ミ" />
+                <SortHeader {...sortHead} k="power" label="パ" />
+                <SortHeader {...sortHead} k="eye" label="眼" />
+                <SortHeader {...sortHead} k="speed" label="走" />
+                <SortHeader {...sortHead} k="defense" label="守" />
+                <SortHeader {...sortHead} k="velocity" label="球速" />
+                <SortHeader {...sortHead} k="control" label="制" />
+                <SortHeader {...sortHead} k="stamina" label="ス" />
+                <SortHeader {...sortHead} k="professionalism" label="プ" />
+                <SortHeader {...sortHead} k="recovery" label="回" />
+                <SortHeader {...sortHead} k="rate" label="交渉%" />
+                <SortHeader {...sortHead} k="rivals" label="他球団" />
               </tr>
             </thead>
             <tbody>

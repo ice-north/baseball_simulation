@@ -23,7 +23,6 @@ import {
   PYRAMID_TEAM_COUNT,
   TEAMS_PER_LEAGUE,
 } from '../../src/online/pyramidLeague.js';
-import { createSeededRandom } from '../../src/game/rng.js';
 
 const fresh = () => ({
   teams: generatePyramidTeams(20261029).map((t) => ({ ...t })),

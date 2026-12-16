@@ -2,14 +2,13 @@
 import '../engine-bootstrap.mjs';
 import { captainsOfYear, numberLeagueTeams } from '../teamFace.mjs';
 import { PLAYOFF_REPLAY } from '../playoffReplay.mjs';
-import { careerSummaryOf, annotateHistory, recordRetirements } from '../chronicle.mjs';
+import { annotateHistory, recordRetirements } from '../chronicle.mjs';
 import { TEAMS_DATA, releasedPlayersPool } from '../../src/teams-data.js';
 import { WORLD_DATA } from '../../src/corporate/worldData.js';
 import { getLeagueRankFromTeams } from '../../src/corporate/corporateInit.js';
 import { openingDayFields, getPlayoffChampion } from '../../src/season/seasonManager.js';
 import { generateTryoutCandidates } from '../../src/season/tryoutSystem.js';
 import {
-  cleanupPlayerReferences,
   generateAprilHighSchoolClass,
   advanceToNextYear,
 } from '../../src/season/yearProgressionSystem.js';
@@ -18,12 +17,11 @@ import { generatePitchingRotation } from '../../src/game/lineupGenerator.js';
 import { initializeAllPlayersCondition } from '../../src/game/condition.js';
 import { withSeededRandom, hashSeed } from '../../src/game/rng.js';
 import { assignTeamControllers, humanTeamNames } from '../../src/game/teamControl.js';
-import { getAIReleaseCandidates } from '../../src/game/contractRules.js';
 import { calcSecondAffinity } from '../../src/season/campTraining.js';
 import { captureWorld } from '../worldSnapshot.mjs';
 import { applySelfTraining } from '../freeAgents.mjs';
-import { keyFor, freezeComparison } from '../recordedStats.mjs';
-import { recordTransaction, moveOf, pruneTrades, forgetLastYearPlans } from '../social.mjs';
+import { freezeComparison } from '../recordedStats.mjs';
+import { pruneTrades, forgetLastYearPlans } from '../social.mjs';
 import { clearOpenChallenges } from '../exhibition.mjs';
 import {
   phaseDeadlineAt,
@@ -39,10 +37,6 @@ import { generateRosterPacks } from '../../src/online/rosterPack.js';
 import { abilitySnapshot, abilityGains } from '../../src/online/campGains.js';
 import {
   phaseDelegated,
-  releaseBiasFor,
-  hirePlayerAsCoach,
-  validateStaffMoves,
-  reserveStaffMoves,
   fillVacancies,
   campPlanFor,
   coachSeasonRows,
@@ -55,7 +49,6 @@ import { defaultPhasePlan, validatePhasePlan } from './phasePlan.mjs';
 import {
   applyPendingPacks,
   refreshTeamPlan,
-  releasePlayers,
   fillMissingCatchers,
   refillOwnRotations,
 } from './roster.mjs';

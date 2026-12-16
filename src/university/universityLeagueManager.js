@@ -50,7 +50,6 @@ function generateLeagueSchedule(teamNames, year, season) {
   }
 
   // 日程に配置（火・水・土・日に試合）
-  const gameDays = ['tue', 'wed', 'sat', 'sun'];
   const dates = [];
   for (let m = cfg.startMonth; m <= cfg.endMonth; m++) {
     const daysInMonth = new Date(year, m, 0).getDate();

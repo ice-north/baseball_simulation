@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import SortHeader from './SortHeader.jsx';
 import { rosterIndex, departedSince } from '../season/departedStats.js';
 import { TEAMS_DATA } from '../teams-data.js';
 import { POSITION_NAMES, getAbilityColor, getPositionSortIndex } from '../utils/constants.js';
@@ -6,7 +7,7 @@ import { AbilityValue } from './AbilityValue.jsx';
 import { processCorporateRetirements, executeDepartures } from '../corporate/corporateDepartures.js';
 import { getPlayerSalary, getStaffSalary, convertPlayerToStaff, STAFF_ABILITIES, MAX_STAFF } from '../corporate/staffData.js';
 import { budgetBreakdown, generateSponsorOffers, acceptSponsor, SPONSOR_TIERS } from '../corporate/corporateInit.js';
-import { getTeamStaffBonus, STAFF_GRADES } from '../corporate/staffData.js';
+import { STAFF_GRADES } from '../corporate/staffData.js';
 import { hashSeed, withSeededRandom } from '../game/rng.js';
 import ConfirmBar from './ConfirmBar.jsx';
 
@@ -42,7 +43,6 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
   const activePlayers = players.filter(p => !userRetiredIds.has(p.id));
 
   // 予算計算
-  const staffBonus = getTeamStaffBonus(staff);
   const { baseBudget, reputationBonus, managingBonus, tournamentBonus, sponsorIncome: currentSponsorIncome } = budgetBreakdown(cd, staff);
   const staffSalaryTotal = staff.reduce((sum, s) => sum + getStaffSalary(s), 0);
 
@@ -209,14 +209,7 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
     setConfirmed(true);
   };
 
-  const SortHeader = ({ label, sortKeyVal, className = '' }) => (
-    <th
-      className={`py-1 px-1 cursor-pointer hover:text-white hover:bg-gray-600 transition select-none text-xs ${sortKey === sortKeyVal ? 'bg-gray-600 text-white' : ''} ${className}`}
-      onClick={() => handleSort(sortKeyVal)}
-    >
-      {label}{sortKey === sortKeyVal ? (sortAsc ? '↑' : '↓') : ''}
-    </th>
-  );
+  const sortHead = { variant: 'fill', activeKey: sortKey, asc: sortAsc, onSort: handleSort, textClass: 'text-xs' };
 
   const totalAiReleases = Object.values(aiReleases).reduce((sum, arr) => sum + arr.length, 0);
   const totalRetirements = retirements.length;
@@ -506,18 +499,18 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
           <thead className="bg-surface-2 text-gray-300">
             <tr>
               <th className="py-1 px-1 w-12 text-xs">判定</th>
-              <SortHeader label="名前" sortKeyVal="name" />
-              <SortHeader label="年齢" sortKeyVal="age" />
-              <SortHeader label="守" sortKeyVal="position" />
-              {!isClub && <SortHeader label="年俸" sortKeyVal="salary" />}
-              <SortHeader label="ミ" sortKeyVal="meet" />
-              <SortHeader label="パ" sortKeyVal="power" />
-              <SortHeader label="走" sortKeyVal="speed" />
-              <SortHeader label="守備" sortKeyVal="defense" />
-              <SortHeader label="球速" sortKeyVal="velocity" />
-              <SortHeader label="制球" sortKeyVal="control" />
-              <SortHeader label="ス" sortKeyVal="stamina" />
-              <SortHeader label="試合" sortKeyVal="games" />
+              <SortHeader {...sortHead} label="名前" k="name" />
+              <SortHeader {...sortHead} label="年齢" k="age" />
+              <SortHeader {...sortHead} label="守" k="position" />
+              {!isClub && <SortHeader {...sortHead} label="年俸" k="salary" />}
+              <SortHeader {...sortHead} label="ミ" k="meet" />
+              <SortHeader {...sortHead} label="パ" k="power" />
+              <SortHeader {...sortHead} label="走" k="speed" />
+              <SortHeader {...sortHead} label="守備" k="defense" />
+              <SortHeader {...sortHead} label="球速" k="velocity" />
+              <SortHeader {...sortHead} label="制球" k="control" />
+              <SortHeader {...sortHead} label="ス" k="stamina" />
+              <SortHeader {...sortHead} label="試合" k="games" />
             </tr>
           </thead>
           <tbody>

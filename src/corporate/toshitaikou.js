@@ -575,14 +575,11 @@ export function autoPlayMainTournament(tournament) {
 // 統合: 都市対抗大会の全工程を生成
 // ============================================================
 
-// 本戦用: 1日あたりmatchesPerDay試合ずつ日付を割り当て
-// 各試合に個別の日付を付与し、bracket.matchDates[ri][mi] = {year, month, day}
-// roundDatesも各ラウンド初日として互換用に設定
-export function assignMainTournamentDates(bracket, startDate, matchesPerDay = 3) {
-  if (!bracket) return;
+// ブラケットの各試合に日付を割り当てる共通部分（d は最初の試合日。動かしながら使う）
+// nextDay(d): 次の試合日へ進める。ラウンドの切れ目と1日の枠が埋まったときに呼ぶ
+function fillBracketDates(bracket, d, matchesPerDay, nextDay) {
   bracket.matchDates = [];
   bracket.roundDates = [];
-  let d = new Date(startDate.year, startDate.month - 1, startDate.day);
   let daySlotUsed = 0;
 
   for (let r = 0; r < bracket.rounds.length; r++) {
@@ -590,9 +587,9 @@ export function assignMainTournamentDates(bracket, startDate, matchesPerDay = 3)
     bracket.matchDates[r] = [];
     let roundFirstDate = null;
 
-    // 前ラウンドの最終日の翌日からこのラウンドを開始（ラウンド間に1日休み）
+    // 前ラウンドの最終日の翌日（試合日）からこのラウンドを開始
     if (r > 0 && daySlotUsed > 0) {
-      d.setDate(d.getDate() + 1);
+      nextDay(d);
       daySlotUsed = 0;
     }
 
@@ -603,7 +600,7 @@ export function assignMainTournamentDates(bracket, startDate, matchesPerDay = 3)
         continue;
       }
       if (daySlotUsed >= matchesPerDay) {
-        d.setDate(d.getDate() + 1);
+        nextDay(d);
         daySlotUsed = 0;
       }
       const dateObj = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
@@ -616,56 +613,33 @@ export function assignMainTournamentDates(bracket, startDate, matchesPerDay = 3)
   }
 }
 
+// 本戦用: 1日あたりmatchesPerDay試合ずつ日付を割り当て（毎日。ラウンド間に1日休み）
+// 各試合に個別の日付を付与し、bracket.matchDates[ri][mi] = {year, month, day}
+// roundDatesも各ラウンド初日として互換用に設定
+export function assignMainTournamentDates(bracket, startDate, matchesPerDay = 3) {
+  if (!bracket) return;
+  const d = new Date(startDate.year, startDate.month - 1, startDate.day);
+  fillBracketDates(bracket, d, matchesPerDay, (day) => day.setDate(day.getDate() + 1));
+}
+
 
 // 週末のみの日程割り当て（土日だけに試合を配置）
 export function assignWeekendQualifierDates(bracket, startDate, matchesPerDay = 3) {
   if (!bracket) return;
-  bracket.matchDates = [];
-  bracket.roundDates = [];
-  let d = new Date(startDate.year, startDate.month - 1, startDate.day);
+  const d = new Date(startDate.year, startDate.month - 1, startDate.day);
 
   // 最初の土曜日まで進める
   while (d.getDay() !== 6 && d.getDay() !== 0) {
     d.setDate(d.getDate() + 1);
   }
 
-  let daySlotUsed = 0;
-
-  const advanceToNextWeekend = () => {
-    if (d.getDay() === 6) {
-      d.setDate(d.getDate() + 1); // 土→日
+  fillBracketDates(bracket, d, matchesPerDay, (day) => {
+    if (day.getDay() === 6) {
+      day.setDate(day.getDate() + 1); // 土→日
     } else {
-      d.setDate(d.getDate() + 6); // 日→土
+      day.setDate(day.getDate() + 6); // 日→土
     }
-    daySlotUsed = 0;
-  };
-
-  for (let r = 0; r < bracket.rounds.length; r++) {
-    const round = bracket.rounds[r];
-    bracket.matchDates[r] = [];
-    let roundFirstDate = null;
-
-    if (r > 0 && daySlotUsed > 0) {
-      advanceToNextWeekend();
-    }
-
-    for (let m = 0; m < round.length; m++) {
-      const match = round[m];
-      if (match.isBye && !(match.team1 && match.team2)) {
-        bracket.matchDates[r][m] = null;
-        continue;
-      }
-      if (daySlotUsed >= matchesPerDay) {
-        advanceToNextWeekend();
-      }
-      const dateObj = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
-      bracket.matchDates[r][m] = dateObj;
-      if (!roundFirstDate) roundFirstDate = { ...dateObj };
-      daySlotUsed++;
-    }
-
-    bracket.roundDates[r] = roundFirstDate || { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
-  }
+  });
 }
 
 
@@ -688,17 +662,46 @@ export function assignQualifierDates(qualifier, startDate, matchesPerDay = 3) {
   qualifier.losersStartDate = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
 }
 
+// 日付 {year, month, day} が dateObj と同じ日か（rd が無ければ false）
+function isSameDate(rd, dateObj) {
+  return !!rd && rd.year === dateObj.year && rd.month === dateObj.month && rd.day === dateObj.day;
+}
+
+// 試合の日付: matchDatesがあれば試合単位、なければラウンド単位
+function matchDateOf(bk, r, m) {
+  return bk.matchDates ? bk.matchDates[r]?.[m] : bk.roundDates[r];
+}
+
+// ラウンド単位の日付だけを見る（都市対抗の予選のユーザー試合探し）
+function roundDateOf(bk, r) {
+  return bk.roundDates[r];
+}
+
+// bk の中で dateObj の日に組まれた、まだ決着していないユーザーの試合を探す（最初の1つ）
+// needOpponent: 相手も決まっている試合だけにするか
+function findUserMatchOnDate(bk, dateObj, userTeamName, dateOf = matchDateOf, needOpponent = true) {
+  for (let r = 0; r < bk.rounds.length; r++) {
+    for (let m = 0; m < bk.rounds[r].length; m++) {
+      if (!isSameDate(dateOf(bk, r, m), dateObj)) continue;
+      const match = bk.rounds[r][m];
+      if (match.winner || match.isBye) continue;
+      if (needOpponent && !(match.team1 && match.team2)) continue;
+      if (match.team1 === userTeamName || match.team2 === userTeamName) {
+        return { roundIdx: r, matchIdx: m, match };
+      }
+    }
+  }
+  return null;
+}
+
 // 指定日に該当する試合を消化（matchDates対応）
 // 戻り値: そのラウンドで試合が行われたか
 export function simulateBracketRoundOnDate(bracket, teamDefsMap, dateObj, userTeamName = null) {
   if (!bracket || !bracket.roundDates) return false;
-  const hasMatchDates = !!bracket.matchDates;
   let played = false;
   for (let r = 0; r < bracket.rounds.length; r++) {
     for (let m = 0; m < bracket.rounds[r].length; m++) {
-      // 日付照合: matchDatesがあれば試合単位、なければラウンド単位
-      const rd = hasMatchDates ? bracket.matchDates[r]?.[m] : bracket.roundDates[r];
-      if (!rd || rd.year !== dateObj.year || rd.month !== dateObj.month || rd.day !== dateObj.day) continue;
+      if (!isSameDate(matchDateOf(bracket, r, m), dateObj)) continue;
       const match = bracket.rounds[r][m];
       if (match.winner || match.isBye || !match.team1 || !match.team2) continue;
       if (userTeamName && (match.team1 === userTeamName || match.team2 === userTeamName)) continue;
@@ -762,138 +765,105 @@ export function simulateMainTournamentOnDate(tournament, dateObj, userTeamName =
 export function getUserMatchOnDate(toshitaikou, dateObj, userTeamName) {
   if (!toshitaikou || !userTeamName) return null;
 
-  // 予選チェック（勝者側＋敗者復活）
+  // 予選チェック（勝者側＋敗者復活。どちらもラウンド単位の日付で見る）
   if (!toshitaikou.qualifiersDone && toshitaikou.userRegionId) {
     const q = toshitaikou.qualifiers[toshitaikou.userRegionId];
-    // 勝者側ブラケット
-    if (q && q.mainBracket?.roundDates) {
-      for (let r = 0; r < q.mainBracket.rounds.length; r++) {
-        const rd = q.mainBracket.roundDates[r];
-        if (!rd || rd.year !== dateObj.year || rd.month !== dateObj.month || rd.day !== dateObj.day) continue;
-        for (let m = 0; m < q.mainBracket.rounds[r].length; m++) {
-          const match = q.mainBracket.rounds[r][m];
-          if (!match.winner && !match.isBye && match.team1 && match.team2) {
-            if (match.team1 === userTeamName || match.team2 === userTeamName) {
-              return { type: 'qualifier', regionId: toshitaikou.userRegionId, roundIdx: r, matchIdx: m, match, bracketType: 'main' };
-            }
-          }
-        }
-      }
-    }
-    // 敗者復活ブラケット
-    if (q && q.losersBracket?.roundDates) {
-      for (let r = 0; r < q.losersBracket.rounds.length; r++) {
-        const rd = q.losersBracket.roundDates[r];
-        if (!rd || rd.year !== dateObj.year || rd.month !== dateObj.month || rd.day !== dateObj.day) continue;
-        for (let m = 0; m < q.losersBracket.rounds[r].length; m++) {
-          const match = q.losersBracket.rounds[r][m];
-          if (!match.winner && !match.isBye && match.team1 && match.team2) {
-            if (match.team1 === userTeamName || match.team2 === userTeamName) {
-              return { type: 'qualifier', regionId: toshitaikou.userRegionId, roundIdx: r, matchIdx: m, match, bracketType: 'losers' };
-            }
-          }
-        }
-      }
+    const regionId = toshitaikou.userRegionId;
+    for (const [bk, bracketType] of [[q?.mainBracket, 'main'], [q?.losersBracket, 'losers']]) {
+      if (!q || !bk?.roundDates) continue;
+      const found = findUserMatchOnDate(bk, dateObj, userTeamName, roundDateOf);
+      if (found) return { type: 'qualifier', regionId, roundIdx: found.roundIdx, matchIdx: found.matchIdx, match: found.match, bracketType };
     }
   }
 
   // 本戦チェック（matchDates対応）
   if (toshitaikou.mainTournament && toshitaikou.mainTournament.phase !== 'done') {
-    const mt = toshitaikou.mainTournament;
-    const bk = mt.bracket;
+    const bk = toshitaikou.mainTournament.bracket;
     if (bk?.roundDates) {
-      const hasMatchDates = !!bk.matchDates;
-      for (let r = 0; r < bk.rounds.length; r++) {
-        for (let m = 0; m < bk.rounds[r].length; m++) {
-          const rd = hasMatchDates ? bk.matchDates[r]?.[m] : bk.roundDates[r];
-          if (!rd || rd.year !== dateObj.year || rd.month !== dateObj.month || rd.day !== dateObj.day) continue;
-          const match = bk.rounds[r][m];
-          if (!match.winner && !match.isBye && match.team1 && match.team2) {
-            if (match.team1 === userTeamName || match.team2 === userTeamName) {
-              return { type: 'main', roundIdx: r, matchIdx: m, match, bracketType: 'main_tournament' };
-            }
-          }
-        }
-      }
+      const found = findUserMatchOnDate(bk, dateObj, userTeamName);
+      if (found) return { type: 'main', roundIdx: found.roundIdx, matchIdx: found.matchIdx, match: found.match, bracketType: 'main_tournament' };
     }
   }
 
   return null;
 }
 
+// カレンダー用（予選・地域トーナメント）: ブラケットの試合日を日付ごとに1行へまとめて dates に足す
+// label はユーザーの地域だけに付ける
+function pushRegionBracketDates(dates, bk, userTeamName, { type, regionId, isUserRegion, label }) {
+  if (!bk?.roundDates) return;
+  const dateEntries = {};
+  for (let ri = 0; ri < bk.rounds.length; ri++) {
+    for (let mi = 0; mi < bk.rounds[ri].length; mi++) {
+      const m = bk.rounds[ri][mi];
+      if (m.isBye && !(m.team1 && m.team2)) continue;
+      const rd = matchDateOf(bk, ri, mi);
+      if (!rd) continue;
+      const key = `${rd.year}-${rd.month}-${rd.day}`;
+      if (!dateEntries[key]) dateEntries[key] = { date: rd, label: isUserRegion ? label : null, isUserMatch: false, isUserRegion, type, regionId, done: true };
+      if (!m.winner && !m.isBye && m.team1 && m.team2) dateEntries[key].done = false;
+      if (!m.winner && m.team1 && m.team2 && (m.team1 === userTeamName || m.team2 === userTeamName)) {
+        dateEntries[key].isUserMatch = true;
+      }
+    }
+  }
+  for (const entry of Object.values(dateEntries)) dates.push(entry);
+}
+
+// カレンダー用（本戦）: 試合単位の日付を日付ごとに1行へまとめて dates に足す（label はラウンド名）
+function pushMainBracketDates(dates, bk, userTeamName, type) {
+  const dateEntries = {};
+  for (let ri = 0; ri < bk.rounds.length; ri++) {
+    const roundName = getRoundName(bk, ri);
+    for (let mi = 0; mi < bk.rounds[ri].length; mi++) {
+      const m = bk.rounds[ri][mi];
+      if (m.isBye && !(m.team1 && m.team2)) continue;
+      const rd = matchDateOf(bk, ri, mi);
+      if (!rd) continue;
+      const key = `${rd.year}-${rd.month}-${rd.day}`;
+      if (!dateEntries[key]) dateEntries[key] = { date: rd, label: roundName, isUserMatch: false, done: true };
+      if (!m.winner && m.team1 && m.team2) dateEntries[key].done = false;
+      if (!m.winner && m.team1 && m.team2 && (m.team1 === userTeamName || m.team2 === userTeamName)) {
+        dateEntries[key].isUserMatch = true;
+        dateEntries[key].label = roundName;
+      }
+    }
+  }
+  for (const entry of Object.values(dateEntries)) {
+    dates.push({ ...entry, type });
+  }
+}
+
+// 予選（勝者側＋敗者復活）と本戦の日程を集める（都市対抗・日本選手権・クラブ選手権で共通）
+function collectQualifierTournamentDates(tournament, userTeamName, { qualifierType, losersType, qualifierLabel, losersLabel, mainType }) {
+  const dates = [];
+  if (tournament.qualifiers) {
+    for (const regionId of Object.keys(tournament.qualifiers)) {
+      const q = tournament.qualifiers[regionId];
+      const isUserRegion = regionId === tournament.userRegionId;
+      pushRegionBracketDates(dates, q.mainBracket, userTeamName, { type: qualifierType, regionId, isUserRegion, label: qualifierLabel });
+      pushRegionBracketDates(dates, q.losersBracket, userTeamName, { type: losersType, regionId, isUserRegion, label: losersLabel });
+    }
+  }
+  if (tournament.mainTournament?.bracket?.roundDates) {
+    pushMainBracketDates(dates, tournament.mainTournament.bracket, userTeamName, mainType);
+  }
+  return dates;
+}
+
 // トーナメント日程をカレンダー表示用に取得
 // 戻り値: [{date, label, isUserMatch, type}]
 export function getTournamentDatesForCalendar(toshitaikou, userTeamName) {
   if (!toshitaikou) return [];
-  const dates = [];
-
-  // 予選日程（matchDates対応）
-  const collectBracketDates = (bk, type, regionId, isUserRegion, labelText) => {
-    if (!bk?.roundDates) return;
-    const hasMatchDates = !!bk.matchDates;
-    const dateEntries = {};
-    for (let ri = 0; ri < bk.rounds.length; ri++) {
-      for (let mi = 0; mi < bk.rounds[ri].length; mi++) {
-        const m = bk.rounds[ri][mi];
-        if (m.isBye && !(m.team1 && m.team2)) continue;
-        const rd = hasMatchDates ? bk.matchDates[ri]?.[mi] : bk.roundDates[ri];
-        if (!rd) continue;
-        const key = `${rd.year}-${rd.month}-${rd.day}`;
-        if (!dateEntries[key]) dateEntries[key] = { date: rd, label: isUserRegion ? labelText : null, isUserMatch: false, isUserRegion, type, regionId, done: true };
-        if (!m.winner && !m.isBye && m.team1 && m.team2) dateEntries[key].done = false;
-        if (!m.winner && m.team1 && m.team2 && (m.team1 === userTeamName || m.team2 === userTeamName)) {
-          dateEntries[key].isUserMatch = true;
-        }
-      }
-    }
-    for (const entry of Object.values(dateEntries)) dates.push(entry);
-  };
-
-  if (toshitaikou.qualifiers) {
-    for (const regionId of Object.keys(toshitaikou.qualifiers)) {
-      const q = toshitaikou.qualifiers[regionId];
-      const isUserRegion = regionId === toshitaikou.userRegionId;
-      collectBracketDates(q.mainBracket, 'qualifier', regionId, isUserRegion, '予選');
-      collectBracketDates(q.losersBracket, 'qualifier_losers', regionId, isUserRegion, '敗者復活');
-    }
-  }
-
-  // 本戦日程（matchDates対応: 試合単位の日付をカレンダーに集約）
-  if (toshitaikou.mainTournament?.bracket?.roundDates) {
-    const mt = toshitaikou.mainTournament;
-    const bk = mt.bracket;
-    const hasMatchDates = !!bk.matchDates;
-    const dateEntries = {};
-
-    for (let ri = 0; ri < bk.rounds.length; ri++) {
-      const roundName = getRoundName(bk, ri);
-      for (let mi = 0; mi < bk.rounds[ri].length; mi++) {
-        const m = bk.rounds[ri][mi];
-        if (m.isBye && !(m.team1 && m.team2)) continue;
-        const rd = hasMatchDates ? bk.matchDates[ri]?.[mi] : bk.roundDates[ri];
-        if (!rd) continue;
-        const key = `${rd.year}-${rd.month}-${rd.day}`;
-        if (!dateEntries[key]) dateEntries[key] = { date: rd, label: roundName, isUserMatch: false, done: true };
-        if (!m.winner && m.team1 && m.team2) dateEntries[key].done = false;
-        if (!m.winner && m.team1 && m.team2 && (m.team1 === userTeamName || m.team2 === userTeamName)) {
-          dateEntries[key].isUserMatch = true;
-          dateEntries[key].label = roundName;
-        }
-      }
-    }
-
-    for (const entry of Object.values(dateEntries)) {
-      dates.push({ ...entry, type: 'main' });
-    }
-  }
-
-  return dates;
+  return collectQualifierTournamentDates(toshitaikou, userTeamName, {
+    qualifierType: 'qualifier', losersType: 'qualifier_losers',
+    qualifierLabel: '予選', losersLabel: '敗者復活', mainType: 'main',
+  });
 }
 
 // 全12地域の予選＋本戦を生成（日付ベース進行対応版）
 export function generateToshitaikou(options = {}) {
   const {
-    defendingChampionName = null,
     userTeamName = null,
     calendarYear = 2024,
     seeds = null,
@@ -1130,19 +1100,25 @@ export function simulateNihonSenshukenOnDate(tournament, dateObj, userTeamName =
     return;
   }
 
-  // 本戦フェーズ
+  // 本戦フェーズ（本戦の進め方は都市対抗と同じ。終わったら優勝・準優勝を大会側へ写す）
   if (tournament.mainTournament && tournament.phase === 'main') {
-    simulateBracketRoundOnDate(tournament.mainTournament.bracket, tournament.mainTournament.teamDefsMap, dateObj, userTeamName);
-    if (isBracketComplete(tournament.mainTournament.bracket)) {
-      const rankings = getBracketRankings(tournament.mainTournament.bracket);
-      tournament.champion = rankings[0] || null;
-      tournament.runnerUp = rankings[1] || null;
-      tournament.mainTournament.champion = tournament.champion;
-      tournament.mainTournament.runnerUp = tournament.runnerUp;
-      tournament.mainTournament.phase = 'done';
+    const mt = tournament.mainTournament;
+    simulateMainTournamentOnDate(mt, dateObj, userTeamName);
+    if (mt.phase === 'done') {
+      tournament.champion = mt.champion;
+      tournament.runnerUp = mt.runnerUp;
       tournament.phase = 'done';
     }
   }
+}
+
+// 予選のユーザーの次の試合が dateObj の日なら返す（日本選手権・クラブ選手権）
+function userNextMatchIfOnDate(bk, dateObj, userTeamName) {
+  const next = getUserNextMatch(bk, userTeamName);
+  if (!next) return null;
+  const rd = bk.matchDates?.[next.roundIdx]?.[next.matchIdx] || bk.roundDates?.[next.roundIdx];
+  if (!isSameDate(rd, dateObj)) return null;
+  return { roundIdx: next.roundIdx, matchIdx: next.matchIdx, match: next.match || bk.rounds[next.roundIdx][next.matchIdx] };
 }
 
 export function getUserNihonSenshukenMatchOnDate(tournament, dateObj, userTeamName) {
@@ -1152,22 +1128,15 @@ export function getUserNihonSenshukenMatchOnDate(tournament, dateObj, userTeamNa
   if (tournament.phase === 'qualifiers' && tournament.qualifiers && tournament.userRegionId) {
     const q = tournament.qualifiers[tournament.userRegionId];
     if (q && q.phase !== 'done') {
-      const match = getUserNextMatch(q.mainBracket, userTeamName);
-      if (match) {
-        const bk = q.mainBracket;
-        const rd = bk.matchDates?.[match.roundIdx]?.[match.matchIdx] || bk.roundDates?.[match.roundIdx];
-        if (rd && rd.year === dateObj.year && rd.month === dateObj.month && rd.day === dateObj.day) {
-          return { type: 'nihon_senshuken_qualifier', roundIdx: match.roundIdx, matchIdx: match.matchIdx, match: match.match || bk.rounds[match.roundIdx][match.matchIdx], bracketType: 'nihon_senshuken_qualifier', regionId: tournament.userRegionId };
-        }
+      const regionId = tournament.userRegionId;
+      const found = userNextMatchIfOnDate(q.mainBracket, dateObj, userTeamName);
+      if (found) {
+        return { type: 'nihon_senshuken_qualifier', roundIdx: found.roundIdx, matchIdx: found.matchIdx, match: found.match, bracketType: 'nihon_senshuken_qualifier', regionId };
       }
       if (q.losersBracket && q.phase === 'losers') {
-        const lMatch = getUserNextMatch(q.losersBracket, userTeamName);
-        if (lMatch) {
-          const lbk = q.losersBracket;
-          const rd = lbk.matchDates?.[lMatch.roundIdx]?.[lMatch.matchIdx] || lbk.roundDates?.[lMatch.roundIdx];
-          if (rd && rd.year === dateObj.year && rd.month === dateObj.month && rd.day === dateObj.day) {
-            return { type: 'nihon_senshuken_qualifier', roundIdx: lMatch.roundIdx, matchIdx: lMatch.matchIdx, match: lMatch.match || lbk.rounds[lMatch.roundIdx][lMatch.matchIdx], bracketType: 'nihon_senshuken_qualifier_losers', regionId: tournament.userRegionId };
-          }
+        const lFound = userNextMatchIfOnDate(q.losersBracket, dateObj, userTeamName);
+        if (lFound) {
+          return { type: 'nihon_senshuken_qualifier', roundIdx: lFound.roundIdx, matchIdx: lFound.matchIdx, match: lFound.match, bracketType: 'nihon_senshuken_qualifier_losers', regionId };
         }
       }
     }
@@ -1177,84 +1146,18 @@ export function getUserNihonSenshukenMatchOnDate(tournament, dateObj, userTeamNa
   if (tournament.mainTournament && tournament.phase === 'main') {
     const bk = tournament.mainTournament.bracket;
     if (!bk?.roundDates) return null;
-    const hasMatchDates = !!bk.matchDates;
-    for (let r = 0; r < bk.rounds.length; r++) {
-      for (let m = 0; m < bk.rounds[r].length; m++) {
-        const rd = hasMatchDates ? bk.matchDates[r]?.[m] : bk.roundDates[r];
-        if (!rd || rd.year !== dateObj.year || rd.month !== dateObj.month || rd.day !== dateObj.day) continue;
-        const match = bk.rounds[r][m];
-        if (!match.winner && !match.isBye && match.team1 && match.team2) {
-          if (match.team1 === userTeamName || match.team2 === userTeamName) {
-            return { type: 'nihon_senshuken', roundIdx: r, matchIdx: m, match, bracketType: 'nihon_senshuken' };
-          }
-        }
-      }
-    }
+    const found = findUserMatchOnDate(bk, dateObj, userTeamName);
+    if (found) return { type: 'nihon_senshuken', roundIdx: found.roundIdx, matchIdx: found.matchIdx, match: found.match, bracketType: 'nihon_senshuken' };
   }
   return null;
 }
 
 export function getNihonSenshukenDatesForCalendar(tournament, userTeamName, typePrefix = 'nihon_senshuken') {
   if (!tournament) return [];
-  const dates = [];
-
-  const collectBracketDates = (bk, type, regionId, isUserRegion, labelText) => {
-    if (!bk?.roundDates) return;
-    const hasMatchDates = !!bk.matchDates;
-    const dateEntries = {};
-    for (let ri = 0; ri < bk.rounds.length; ri++) {
-      for (let mi = 0; mi < bk.rounds[ri].length; mi++) {
-        const m = bk.rounds[ri][mi];
-        if (m.isBye && !(m.team1 && m.team2)) continue;
-        const rd = hasMatchDates ? bk.matchDates[ri]?.[mi] : bk.roundDates[ri];
-        if (!rd) continue;
-        const key = `${rd.year}-${rd.month}-${rd.day}`;
-        if (!dateEntries[key]) dateEntries[key] = { date: rd, label: isUserRegion ? labelText : null, isUserMatch: false, isUserRegion, type, regionId, done: true };
-        if (!m.winner && !m.isBye && m.team1 && m.team2) dateEntries[key].done = false;
-        if (!m.winner && m.team1 && m.team2 && (m.team1 === userTeamName || m.team2 === userTeamName)) {
-          dateEntries[key].isUserMatch = true;
-        }
-      }
-    }
-    for (const entry of Object.values(dateEntries)) dates.push(entry);
-  };
-
-  if (tournament.qualifiers) {
-    for (const regionId of Object.keys(tournament.qualifiers)) {
-      const q = tournament.qualifiers[regionId];
-      const isUserRegion = regionId === tournament.userRegionId;
-      collectBracketDates(q.mainBracket, `${typePrefix}_qualifier`, regionId, isUserRegion, '選手権予選');
-      collectBracketDates(q.losersBracket, `${typePrefix}_qualifier_losers`, regionId, isUserRegion, '選手権敗者復活');
-    }
-  }
-
-  if (tournament.mainTournament?.bracket?.roundDates) {
-    const mt = tournament.mainTournament;
-    const bk = mt.bracket;
-    const hasMatchDates = !!bk.matchDates;
-    const dateEntries = {};
-    for (let ri = 0; ri < bk.rounds.length; ri++) {
-      const roundName = getRoundName(bk, ri);
-      for (let mi = 0; mi < bk.rounds[ri].length; mi++) {
-        const m = bk.rounds[ri][mi];
-        if (m.isBye && !(m.team1 && m.team2)) continue;
-        const rd = hasMatchDates ? bk.matchDates[ri]?.[mi] : bk.roundDates[ri];
-        if (!rd) continue;
-        const key = `${rd.year}-${rd.month}-${rd.day}`;
-        if (!dateEntries[key]) dateEntries[key] = { date: rd, label: roundName, isUserMatch: false, done: true };
-        if (!m.winner && m.team1 && m.team2) dateEntries[key].done = false;
-        if (!m.winner && m.team1 && m.team2 && (m.team1 === userTeamName || m.team2 === userTeamName)) {
-          dateEntries[key].isUserMatch = true;
-          dateEntries[key].label = roundName;
-        }
-      }
-    }
-    for (const entry of Object.values(dateEntries)) {
-      dates.push({ ...entry, type: typePrefix });
-    }
-  }
-
-  return dates;
+  return collectQualifierTournamentDates(tournament, userTeamName, {
+    qualifierType: `${typePrefix}_qualifier`, losersType: `${typePrefix}_qualifier_losers`,
+    qualifierLabel: '選手権予選', losersLabel: '選手権敗者復活', mainType: typePrefix,
+  });
 }
 
 // ============================================================
@@ -1352,25 +1255,17 @@ export function getUserRegionalTournamentMatchOnDate(tournament, dateObj, userTe
   const bracket = region.bracket;
   if (!bracket?.matchDates) return null;
 
-  for (let r = 0; r < bracket.rounds.length; r++) {
-    for (let m = 0; m < bracket.rounds[r].length; m++) {
-      const rd = bracket.matchDates[r]?.[m];
-      if (!rd || rd.year !== dateObj.year || rd.month !== dateObj.month || rd.day !== dateObj.day) continue;
-      const match = bracket.rounds[r][m];
-      if (match.winner || match.isBye) continue;
-      if (match.team1 === userTeamName || match.team2 === userTeamName) {
-        return {
-          type: 'regional_tournament',
-          roundIdx: r,
-          matchIdx: m,
-          match,
-          bracketType: 'regional_tournament',
-          regionId: tournament.userRegionId,
-        };
-      }
-    }
-  }
-  return null;
+  // 地域トーナメントは相手が未定の試合も返す（前からの動き）
+  const found = findUserMatchOnDate(bracket, dateObj, userTeamName, matchDateOf, false);
+  if (!found) return null;
+  return {
+    type: 'regional_tournament',
+    roundIdx: found.roundIdx,
+    matchIdx: found.matchIdx,
+    match: found.match,
+    bracketType: 'regional_tournament',
+    regionId: tournament.userRegionId,
+  };
 }
 
 export function getRegionalTournamentDatesForCalendar(tournament, userTeamName) {
@@ -1381,26 +1276,7 @@ export function getRegionalTournamentDatesForCalendar(tournament, userTeamName) 
     const region = tournament.brackets[regionId];
     if (!region.bracket?.matchDates) continue;
     const isUserRegion = userTeamName && regionId === tournament.userRegionId;
-    const bk = region.bracket;
-
-    const dateEntries = {};
-    for (let r = 0; r < bk.rounds.length; r++) {
-      for (let m = 0; m < bk.rounds[r].length; m++) {
-        const rd = bk.matchDates[r]?.[m];
-        if (!rd) continue;
-        const match = bk.rounds[r][m];
-        if (match.isBye && !(match.team1 && match.team2)) continue;
-        const key = `${rd.year}-${rd.month}-${rd.day}`;
-        if (!dateEntries[key]) {
-          dateEntries[key] = { date: rd, label: isUserRegion ? '地域トーナメント' : null, isUserMatch: false, isUserRegion, type: 'regional_tournament', regionId, done: true };
-        }
-        if (!match.winner && !match.isBye && match.team1 && match.team2) dateEntries[key].done = false;
-        if (!match.winner && match.team1 && match.team2 && (match.team1 === userTeamName || match.team2 === userTeamName)) {
-          dateEntries[key].isUserMatch = true;
-        }
-      }
-    }
-    for (const entry of Object.values(dateEntries)) dates.push(entry);
+    pushRegionBracketDates(dates, region.bracket, userTeamName, { type: 'regional_tournament', regionId, isUserRegion, label: '地域トーナメント' });
   }
 
   return dates;

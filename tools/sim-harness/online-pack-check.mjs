@@ -23,7 +23,6 @@ import { captureWorld } from '../../server/worldSnapshot.mjs';
 import { packWaiting, packLateText, pendingProcedure, PACK_AFTER_STOVE_TEXT, PACK_AFTER_CAMP_TEXT } from '../../src/online/notices.js';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import { projectLeague } from '../../server/projection.mjs';
-import { jstWeekday } from '../../src/online/shared.js';
 import { UNIVERSITY_MIN_AGE } from '../../src/season/playerOrigin.js';
 import { CITY_PREFS, localPlayers } from '../../src/online/hometown.js';
 import {

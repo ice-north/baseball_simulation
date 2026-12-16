@@ -137,7 +137,6 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                 return score > bestScore ? p : best;
               });
               if (mvpPitcher) {
-                const ip = mvpPitcher.seasonStats.pitching.inningsPitched || 0;
                 mvpPitcher = {
                   name: mvpPitcher.name,
                   wins: mvpPitcher.seasonStats.pitching.wins || 0,

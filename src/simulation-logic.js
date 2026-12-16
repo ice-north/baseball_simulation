@@ -187,7 +187,6 @@ export const calculatePhysicsContact = (pitcher, batter, isGuessRight, pitch, tu
 
   // ★修正: 係数は投手の「素の球速」で連続的に決定
   const basePitcherVelocity = pitcher.velocity;
-  const clampedVel = Math.max(120, Math.min(165, basePitcherVelocity));
   // 基準係数 0.42。**一連のコースシステム（段階1〜8）で捕手が段階的に賢くなり、
   // その累積で打者が不利になったぶんを戻す再較正**。
   // 弱点狙い・場面別の目的・球種に合ったコース要求…はどれも「捕手が良い仕事を
@@ -766,7 +765,7 @@ export function pickOutfielder(direction, defense = {}) {
 export const judgeFielderReach = (battedBall, defense, batter) => {
   // 防御的チェック: defenseがnullまたはundefinedの場合はデフォルト値を使用
   const safeDefense = defense || {};
-  const { exitVelocity, launchAngle, distance, hangTime, direction } = battedBall || {};
+  const { exitVelocity, launchAngle, distance, direction } = battedBall || {};
 
   // スタジアム形状: ポール際99m, センター122m, 方向で補間
   // direction 0°=センター→122m, ±45°=ポール際→99m をcos²で補間

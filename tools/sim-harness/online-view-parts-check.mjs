@@ -18,7 +18,7 @@ import { quietAsync } from './lib/quiet.mjs';
 import { FileStore } from '../../server/storage/fileStore.mjs';
 import { LeagueService } from '../../server/leagueService.mjs';
 import { routeSignedIn } from '../../server/http.mjs';
-import { LAZY_VIEW_PARTS, liteView } from '../../src/online/viewParts.js';
+import { liteView } from '../../src/online/viewParts.js';
 import { paperView } from '../../src/online/paper/paperView.js';
 import { buildFrontPage } from '../../src/online/paper/frontPage.js';
 import { buildNationalPage } from '../../src/online/paper/national.js';

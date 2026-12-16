@@ -12,11 +12,6 @@
 
 import { releasedPlayersPool } from '../teams-data.js';
 
-// 開発時のみ不変条件を検査（Viteのprodビルドでは無効化）。Node(ハーネス)では
-// import.meta.env が未定義のため DEV=true 扱い。
-const DEV = !(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PROD);
-
-
 // プールに選手を追加する。既に同一IDが存在する場合はスキップ（重複防止）。
 export function addToReleasedPool(player) {
   if (!player || player.id == null) return false;

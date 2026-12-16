@@ -37,7 +37,7 @@ import { useLook } from './look/LookContext.jsx';
 /** スマホ版。横に長い表なので、押したときだけ全画面で被せる */
 export default function MobilePitching({ view, busy, onSave, onClose }) {
   const memory = useDraftMemoryStore();
-  const look = useLook();
+  useLook();
   const [orderDraft] = useDraftState(LINEUP_ORDER_DRAFT, null);
   // 開いたときに1回だけ決める（回転して戻ってきた・PCから渡された編集）
   const [restore] = useState(() =>

@@ -1086,7 +1086,7 @@ try {
         '2026-10-26T15:00:00.000Z',
       );
     loadLeagueWorld(l);
-    const [a, b] = l.members;
+    const [a] = l.members;
     TEAMS_DATA[a.teamName].players = TEAMS_DATA[a.teamName].players.filter(
       (p) => p.position !== 'catcher',
     );

@@ -4,8 +4,6 @@
 import assert from 'node:assert/strict';
 import {
   createLeague,
-  defaultPhasePlan,
-  submitPhase,
   advanceLeagueDay,
 } from '../../server/leagueEngine.mjs';
 import { touchPresence } from '../../server/social.mjs';

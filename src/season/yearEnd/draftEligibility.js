@@ -156,9 +156,6 @@ export function checkNPBDraftEligibility(player, awardBonus = 0) {
 
   // 成長力ボーナス（若い選手ほど成長力が大きく評価される）
   const gp = player.growthPotential || 1.0;
-  const gpBonus = age <= 19 ? Math.max(0, (gp - 0.60) * 45)
-               : age <= 22 ? Math.max(0, (gp - 0.8) * 25)
-               : Math.max(0, (gp - 1.0) * 15);
 
   // 知名度ボーナス
   const fame = player.fame || 0;
@@ -170,7 +167,6 @@ export function checkNPBDraftEligibility(player, awardBonus = 0) {
   // 能力点は `draftAbilityScore`（メイン／サブ）に一本化してある。
   // ここでは **投打で比較できる偏差値**に直してから年齢・知名度を足す。
   const { main, sub } = draftAbilityScore(player);
-  const isPitcherBranch = isPitcher;
   const abilityScore = deviationValue(player, main, sub) * potentialMult;
 
   // 成長力ボーナスは「素材があってこそ」なので現在能力に比例させる。

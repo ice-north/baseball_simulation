@@ -4,7 +4,7 @@ import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { highSchoolPool, universityPool } from '../state/schoolPools.js';
 import { releasedPlayersPool } from '../teams-data.js';
-import { POSITION_NAMES, POSITION_ORDER, FORM_SHORT, FORM_CODE } from '../utils/constants.js';
+import { POSITION_NAMES, POSITION_ORDER, FORM_CODE } from '../utils/constants.js';
 import { AbilityValue, overallRating } from './AbilityValue.jsx';
 import { WORLD_DATA } from '../corporate/worldData.js';
 import { addHighSchoolPlayerToScoutList } from '../university/universityScout.js';
@@ -113,7 +113,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
   const [sortAsc, setSortAsc] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [scoutAddMsg, setScoutAddMsg] = useState(null);
-  const [scoutTick, setScoutTick] = useState(0); // スカウト追加後の再描画トリガー
+  const [, setScoutTick] = useState(0); // スカウト追加後の再描画トリガー
   // 能力の条件（16個のチェック）を開いているか（S14。ふだんは「能力で絞る」の1つのボタンに畳む）
   const [filtersOpen, setFiltersOpen] = useState(false);
   // ⚠ 絞り込みの枠は上に固定し、表の見出しはその下に固定する（S7）。枠の高さは条件を開くと

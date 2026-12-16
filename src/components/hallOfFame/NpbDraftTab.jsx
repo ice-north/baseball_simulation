@@ -74,7 +74,6 @@ export default function NpbDraftTab({ getPositionName, npbDraftGridData, npbDraf
                                 <table className="w-full text-xs">
                                   <tbody>
                                   {picks.map((entry, pi) => {
-                                    const srcInfo = SOURCE_LABELS[sourceKey(entry.source)];
                                     const rd = entry.draftRound || '';
                                     const isIkusei = rd.includes('育成');
                                     let roundLabel;

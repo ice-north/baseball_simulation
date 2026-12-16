@@ -4,7 +4,6 @@ import SelectShell from './select/SelectShell.jsx';
 import TeamSelectCard from './select/TeamSelectCard.jsx';
 import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
 import { createSeasonData } from '../season/seasonManager.js';
-import { REGULATION_PRESETS } from '../season/regulationSettings.js';
 import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup } from '../game/lineupGenerator.js';
 import { openSoloSeason } from '../season/soloSeasonSteps.js';
 import { initializeCorporateGame, initializeParallelWorldForIndependent, ensureUserIndependentLeagueTagged } from '../corporate/corporateInit.js';

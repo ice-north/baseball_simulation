@@ -157,7 +157,7 @@ PCのページはどれも `Page`（見出し・補足・右に操作）で同�
 「スタメン設定／投手起用／守備分析」と丸ごと被っていた（同じことを2か所で
 設定でき、どちらが効くのか分からない）。項目が2つになったので区分の
 切り替えも外した。携帯は左メニューを持たないので、「打順」のカードに打順と采配を
-まとめて出す。PCは `DesktopTactics`、携帯は `LeaguePanels.jsx` の `LineupPanel`。
+まとめて出す。PCは `DesktopTactics`、携帯は `src/online/panels/LineupPanel.jsx` の `LineupPanel`。
 携帯の打順・守備・控えは2回のタップで入れ替える縦の表（`TapLineup.jsx`）で、
 保存は方針・采配の下書きとまとめて1回送る。
 
