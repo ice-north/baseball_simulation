@@ -16,6 +16,7 @@ import { splitBundle } from '../../server/storage/snapshotParts.mjs';
 import { projectLeague } from '../../server/projection.mjs';
 import { squadStrength } from '../../src/online/tradeSearch.js';
 import { getBatterType } from '../../src/game/batterType.js';
+import { STAFF_AREA_KEYS } from '../../src/online/coaches.js';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -32,6 +33,8 @@ const league = quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' },
 const startYear = league.season.year;
 // HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
 if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
+// HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（CPU 球団と同じ扱いになるはずの形）
+if (process.env.HUMAN_STAFF === 'delegate') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
 const humans = () => new Set(league.members.map((m) => m.teamName));
 const names = () => league.season.settings.teamNames;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -275,9 +278,24 @@ function takeSnapshot() {
   out(JSON.stringify({ growth: snap.growth, horizons: snap.horizons }));
   out(JSON.stringify({ abilities: snap.abilities, world: snap.world, strength: snap.strength, humanStrength: snap.humanStrength, age: snap.age, roster: snap.roster, players: snap.players }));
   out(JSON.stringify(snap.size));
-  if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, issues: Object.fromEntries(issues) }, null, 1));
+  if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, gapLog, issues: Object.fromEntries(issues) }, null, 1));
 }
 
+// 戦力（squadStrength）の動きを区切りごとに分ける: 手続き（キャンプ・ストーブリーグ…）と、試合の月ごと。
+// 人の球団の平均の動きと CPU 球団の平均の動きを年ごと・区切りごとに足す（どこで差が開くかを見る）
+const gapLog = {}; // 年 → 区切り → { h, c, n }
+let prevStrength = null;
+const strengthNow = () => Object.fromEntries(names().map((n) => [n, squadStrength(league.game.teams[n]?.players || [])]));
+function gapStep(label, year) {
+  const cur = strengthNow();
+  if (prevStrength) {
+    const hs = humans();
+    const d = (ns) => avg(ns.map((n) => cur[n] - prevStrength[n]));
+    const row = ((gapLog[year] ||= {})[label] ||= { h: 0, c: 0, n: 0 });
+    row.h = r1(row.h + d(names().filter((n) => hs.has(n)))); row.c = r1(row.c + d(names().filter((n) => !hs.has(n)))); row.n++;
+  }
+  prevStrength = cur;
+}
 let days = 0, lastPhase = null;
 const t0 = Date.now();
 let tYear = Date.now();
@@ -294,9 +312,13 @@ while (days < 20000) {
         isP(p) ? 'intensive_control' : (p.batting?.meet ?? 0) >= (p.batting?.power ?? 0) ? 'intensive_meet' : 'intensive_power'])) }]))
       : {};
     // ⚠ ストーブリーグは1回目で契約更改を確定し、2回目でリストを出して締め切る（lib/leagueDays.mjs の runLeagueDays も2回呼ぶ）
+    const gapYear = league.season.year;
+    gapStep('pre', gapYear);
     for (let round = 0; round < 3 && league.phase?.id === phase.id && league.status === 'waiting'; round++) {
+      const step = phase.stove ? `stove${round}` : phase.kind;
       try { quiet(() => submitDefaults(league, now.toISOString(), extra)); }
       catch (e) { note('exception', `submitPhase ${phase.kind} ${e.message}`); break; }
+      gapStep(`phase:${step}`, gapYear);
     }
     if (league.phase?.id === phase.id && league.status === 'waiting') { note('stuck', `手続き ${phase.kind} が進まない`); process.exitCode = 1; break; }
     if (phase.kind === 'offseason' || league.offseasonResults?.year !== offseasons.at(-1)?.year) {
@@ -311,9 +333,11 @@ while (days < 20000) {
   if (league.season.year >= startYear + YEARS) break;
   now = new Date(now.getTime() + 4 * 3600000);
   for (const m of league.members) touchPresence(league, m.userId, now.toISOString());
+  const gapAt = { y: league.season.year, m: league.season.currentDate?.month };
   try { quiet(() => advanceLeagueDay(league, `long:${days}`, now.toISOString())); }
   catch (e) { note('exception', `advanceLeagueDay ${league.season.year}/${league.season.currentDate?.month}/${league.season.currentDate?.day} ${e.stack?.split('\n').slice(0, 3).join(' | ')}`); if (issues.size > 200) break; now = new Date(now.getTime() + 3600000); }
   days++;
+  gapStep(`day:${String(gapAt.m).padStart(2, '0')}`, gapAt.y);
   const h = league.history.at(-1);
   if (h && offseasons.at(-1)?.year !== h.year) {
     offseasons.push({ year: h.year, champion: h.playoffChampion, moves: (league.notices.find((x) => x.type === 'promotion' && x.year === h.year)?.moves || []).length });
@@ -324,4 +348,4 @@ out(`\n=== 終わり ${Math.round((Date.now() - t0) / 60000)}分 ${days}回 ===`
 out(JSON.stringify(offseasons));
 out(JSON.stringify(sizes()));
 for (const [k, v] of issues) out(`${v}× ${k}`);
-if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, finalSize: sizes(), issues: Object.fromEntries(issues) }, null, 1));
+if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, gapLog, finalSize: sizes(), issues: Object.fromEntries(issues) }, null, 1));
