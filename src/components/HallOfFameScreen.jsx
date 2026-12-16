@@ -22,7 +22,6 @@ import AlumniTab from './hallOfFame/AlumniTab.jsx';
 const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory = [], seasonData, onClose }) => {
   const [activeTab, setActiveTab] = useState('npbdraft');
   const [statCategory, setStatCategory] = useState('avg');
-  const [expandedPlayer, setExpandedPlayer] = useState(null);
   const [modalPlayer, setModalPlayer] = useState(null);
   const [refreshWatch, setRefreshWatch] = useState(0);   // 注目リスト解除後の再描画
 
@@ -67,16 +66,6 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
   const [expandedYear, setExpandedYear] = useState(null);
   const [draftHistoryYear, setDraftHistoryYear] = useState(null);
   const [npbDraftYear, setNpbDraftYear] = useState(null);
-  const [selectedDraftIndexes, setSelectedDraftIndexes] = useState(() => new Set());
-
-  const toggleDraftSelection = (idx) => {
-    setSelectedDraftIndexes(prev => {
-      const next = new Set(prev);
-      if (next.has(idx)) next.delete(idx);
-      else next.add(idx);
-      return next;
-    });
-  };
 
   const getPositionName = (pos) => POSITION_NAMES[pos] || pos;
   const isCorporate = !!seasonData?.settings?.corporateMode;
@@ -118,14 +107,6 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
       setNpbDraftYear(npbDraftYears[0]);
     }
   }, [npbDraftYears, npbDraftYear]);
-
-  // 入団記録用
-  const draftedPlayers = useMemo(() =>
-    hallOfFamePlayers.filter(p =>
-      p.departureType === 'npb_drafted' || (p.reason && p.reason.includes('NPBドラフト'))
-    ).sort((a, b) => (b.year || 0) - (a.year || 0)),
-    [hallOfFamePlayers]
-  );
 
   const allPlayersForStats = useMemo(() => {
     const players = [];

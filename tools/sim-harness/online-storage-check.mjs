@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { gzipSync } from 'node:zlib';
 import { buildArchiveIndex } from '../../server/archiveIndex.mjs';
 import { SupabaseStore } from '../../server/storage/supabaseStore.mjs';
 import { createHandler } from '../../server/http.mjs';

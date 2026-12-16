@@ -22,7 +22,7 @@
 // ⚠ **差を見るときは種を16以上**。1種の2年目の勝率は人の2球団の平均でも ±.06 ほど揺れる。
 import './lib/bootstrap.mjs';
 import {
-  createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay, loadLeagueWorld, captureLeagueWorld, openTrade,
+  createLeague, advanceLeagueDay, loadLeagueWorld, captureLeagueWorld, openTrade,
   cpuDecisionFor,
 } from '../../server/leagueEngine.mjs';
 import { submitDefaults, contractOpen } from './lib/leagueDays.mjs';

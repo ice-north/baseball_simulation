@@ -60,7 +60,6 @@ const find = (id) => roster().find((p) => p.id === id);
 const registered = new Map(roster().map((p) => [p.id, p.position]));
 
 // --- 二刀流の編成を保存する --------------------------------------------
-const pitchers = roster().filter((p) => p.position === 'pitcher');
 const fielders = roster().filter((p) => p.position !== 'pitcher');
 const saved = team().lineupSettings.battingOrder.filter((e) => e.battingOrder <= 8);
 const starters = [...team().pitchingRotation.starters];

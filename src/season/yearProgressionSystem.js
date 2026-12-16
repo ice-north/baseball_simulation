@@ -339,7 +339,7 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
   applyCorporatePlayerGrowth(updatedTeams, { online });
 
   // 4.65. 加齢で守備範囲が落ちた選手を易しい守備位置へ移す（捕手→一塁、遊撃→三塁…）
-  const positionShifts = applyPositionShifts(updatedTeams);
+  applyPositionShifts(updatedTeams);
 
   // 4.7. 自由契約選手の自主トレ成長（クラブ所属と同等: discipline主導・環境なし）
   applyFreeAgentGrowth(releasedPlayersPool);

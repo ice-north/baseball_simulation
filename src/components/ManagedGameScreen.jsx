@@ -95,8 +95,6 @@ export default function ManagedGameScreen(props) {
     setScreenMode,
     setSelectedBatterAway,
     setSelectedBatterHome,
-    setSelectedPositionAway,
-    setSelectedPositionHome,
     setShowBenchAway,
     setShowBenchHome,
     setShowSubModal,
@@ -880,7 +878,6 @@ export default function ManagedGameScreen(props) {
       {showSubModal && gameStarted && managedGameInfo && (() => {
         const isUserHome = homeTeam.name === userTeamName;
         const userTeam = isUserHome ? homeTeam : awayTeam;
-        const teamType = isUserHome ? 'home' : 'away';
         const fieldPlayers = userTeam.players
           .filter(p => p.isStarter && !p.hasSubbedOut && (p.battingOrder > 0 || p.position === 'pitcher'))
           .sort((a, b) => (a.battingOrder || 10) - (b.battingOrder || 10));

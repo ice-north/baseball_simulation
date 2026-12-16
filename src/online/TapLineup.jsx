@@ -60,7 +60,7 @@ import { PlayerFace } from './look/Art.jsx';
 // ⚠ 決まりは**PCのスタメン設定（`LineupBoard.jsx`）と同じ**: 入れ替えの関数・守れない位置の
 //    判定（適性 `LOW_FITNESS` 未満は赤）・投手は9番で固定（DHなし）・二刀流の投手は控えの最後。
 //    行の作り（2行目を 能力／今季成績／守備適性 で切り替える・気になる所）はアプリの編成と同じ。
-// ⚠ 保存は「打順」カード（`LeaguePanels.jsx` の `LineupPanel`）が方針・采配の下書きと
+// ⚠ 保存は「打順」カード（`panels/LineupPanel.jsx` の `LineupPanel`）が方針・采配の下書きと
 //    まとめて送る（`rebaseLineupParts`）。この部品は打順の編集と表示を受け持つ。
 // ⚠ 編集は下書き（`Drafts` の `lineup.order`）に写し、タブの移動・再読み込みで消さない。
 //    スマホを横にしてPCの画面に切り替わるときは `lineup.full` でPCのスタメン設定へ渡す。

@@ -32,7 +32,6 @@ const baseFielder = (dex) => ({
   positionFitness: { catcher: 20, first: 40, second: 100, third: 45, short: 55, left: 35, center: 30, right: 30 },
   personality: { discipline: 50, mental: 50 }, growthPotential: 1.0,
 });
-const clone = (o) => structuredClone(o);
 
 // 実測の代表点（チーム所属15845人: 平均48.9 / σ13.8 / p5 27 / p95 72）
 const POINTS = [5, 27, 40, 50, 60, 72, 87];

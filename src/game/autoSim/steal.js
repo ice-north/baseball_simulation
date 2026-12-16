@@ -42,7 +42,6 @@ export const attemptStolenBase = ({ gameState, getCurrentPitcher, getCurrentCatc
           if (typeof stolenRunner === 'object' && stolenRunner?.gameStats?.batting) {
             stolenRunner.gameStats.batting.stolenBases = (stolenRunner.gameStats.batting.stolenBases || 0) + 1;
           }
-          const runnerName = typeof stolenRunner === 'object' ? stolenRunner.name : '走者';
           return { success: true, base };
         } else {
           // 刺すはずの送球が乱れると走者は生き、さらに次の塁まで進む（捕手の失策）。

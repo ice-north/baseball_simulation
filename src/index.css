@@ -206,6 +206,19 @@ body {
 .ns-flicker { animation: ns-flicker 7s ease-in-out infinite; }
 .ns-drift   { animation: ns-drift 28s ease-in-out infinite alternate; }
 
+/* 一人用の狭い画面（md 未満。スマホ）では表の字を折らない。PC 向けの列の多い表がそのまま縮み、
+   選手名・スタッフ名が1字ずつ縦に並んで読めなかった（契約更改・キャンプの成長レポート・スカウト交渉など）。
+   折らない代わりに表は横に送って読む（App.jsx の自動倍率の「狭い画面は等倍のまま横に送る」と同じ考え）。
+   ⚠ 一人用だけ（`main.jsx` が html に付ける data-app）。オンラインは画面ごとにスマホの形を持つ
+   ⚠ 選手検索の表（`search-table`）は除く。狭い画面の形を別に持っていて（要望 #10。枠の中で縦にも送る）、
+     折らないと1行になった見出しの左が左上の「☰ メニュー」の下に隠れた（singleplayer-ui-check） */
+@media (max-width: 767px) {
+  html[data-app='solo'] td:not(:where([data-testid='search-table'] *)),
+  html[data-app='solo'] th:not(:where([data-testid='search-table'] *)) {
+    white-space: nowrap;
+  }
+}
+
 /* ⚠ **動きを止める設定を必ず尊重すること**。背景の明滅は装飾なので、
    止めても情報は一切失われない */
 @media (prefers-reduced-motion: reduce) {
@@ -217,4 +230,20 @@ body {
 #root {
   width: 100%;
   min-height: 100vh;
+}
+
+/* 一人用のチーム情報（オンラインのチーム分析の部品を借りる `.online-embed`）を狭い幅で縦に積む。
+   オンラインのスマホ版はこの部品を使わないので、境目はここだけに置く（`src/online/styles/` には書かない）。
+   以前は 390幅でレーダーの横の表が枠から約280pxはみ出し、ページごと横に動いた */
+@media (max-width: 767px) {
+  .online.online-embed .online-team-radar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .online.online-embed .online-radar-legend {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  .online.online-embed .online-team-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

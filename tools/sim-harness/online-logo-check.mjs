@@ -16,7 +16,6 @@ import { readFile } from 'node:fs/promises';
 import { NICKNAMES, generatePyramidTeams } from '../../src/online/pyramidLeague.js';
 import { PALETTES, buildTeamLooks, nameSource } from '../../src/online/look/teamLook.js';
 import {
-  LOGO_SHAPES,
   LOGO_BASES,
   LOGO_FONTS,
   LOGO_LATIN_FONTS,

@@ -21,7 +21,7 @@
 // 試合の計算・保存・画面は変えない（いしだ 2026-12-02「ルールを変えるのはやめたほうがいい」と同じ線）。
 import '../lib/bootstrap.mjs';
 import fs from 'node:fs';
-import { createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay, loadLeagueWorld } from '../../../server/leagueEngine.mjs';
+import { createLeague, advanceLeagueDay, loadLeagueWorld } from '../../../server/leagueEngine.mjs';
 import { submitDefaults, contractOpen } from '../lib/leagueDays.mjs';
 import { prepareDailyLineup } from '../../../server/dailyLineup.mjs';
 import { applyStaffTactics } from '../../../server/coachEngine.mjs';
@@ -92,7 +92,6 @@ function run(league, stop, each = () => {}) {
   let now = new Date('2026-10-28T00:00:00Z');
   for (let day = 0; day < 1500; day++) {
     if (league.status === 'waiting' && league.phase) {
-      const phase = league.phase;
       if (contractOpen(league)) return;
       // 手続きは共通の道具で出す（ストーブリーグは1回目で契約更改、2回目でリスト。監査26）
       quiet(() => submitDefaults(league, now.toISOString()));

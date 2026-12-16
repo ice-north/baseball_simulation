@@ -75,7 +75,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
   const dragRef = useRef(null); // { value:number, fromId:string|null }
 
   // 使用中の番号集合と、トレイに並ぶ空き番号
-  const { usedSet, poolNumbers } = useMemo(() => {
+  const { poolNumbers } = useMemo(() => {
     const used = new Set();
     for (const id in nums) if (nums[id] != null) used.add(nums[id]);
     const pool = [];
@@ -255,9 +255,11 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
   };
 
   return (
-    <div className="h-screen flex flex-col bg-surface-1 text-white p-4">
-      <div className="flex items-center gap-3 mb-2 flex-shrink-0">
-        <h1 className="text-xl font-bold">背番号設定</h1>
+    // ⚠ md（768px）未満は1画面に収めず縦に積む（選手の一覧 → 番号のトレイ）。以前は PC の
+    //    3列のままで、390幅では見出しが1字ずつ縦に折れ、選手名と「内野手（7人）」の見出しが重なっていた
+    <div className="min-h-screen md:h-screen flex flex-col bg-surface-1 text-white p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2 flex-shrink-0">
+        <h1 className="text-xl font-bold whitespace-nowrap">背番号設定</h1>
         <span className="text-sm text-gray-300">{seasonData?.year || 1}年目・シーズン開始前</span>
         <span className="text-xs text-gray-300 ml-1">{userTeamName}</span>
         <button onClick={fillEmpties} className="ml-auto px-3 py-1.5 rounded text-xs font-bold bg-gray-700 hover:bg-gray-600 border border-gray-600">
@@ -271,11 +273,11 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
         右のトレイから番号を選手へドラッグして配置します。選手の番号を別の選手にドラッグすると入れ替え、トレイに戻すと解放されます（番号をクリックでも解放）。トレイには空き番号だけが並ぶため重複しません。
       </p>
 
-      <div className="flex-1 min-h-0 flex gap-4">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4">
         {/* 選手リスト（投手／野手の2カラム）。1280幅では2列が入りきらず、右の列の「現→新」の欄が
             画面の外に出ていた（番号を落とせない）。いまは主要能力の欄だけが縮み、ほかの欄は固定幅のまま。 */}
-        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto pr-1">
-          <div className="flex gap-4 min-[1440px]:gap-8 max-w-[1180px]">
+        <div className="flex-1 min-w-0 min-h-0 md:overflow-y-auto pr-1">
+          <div className="flex flex-col md:flex-row gap-4 min-[1440px]:gap-8 max-w-[1180px]">
             {/* 左：投手（主要能力は4つ）。右の野手は6つ並ぶので、幅を 9:10 で分ける */}
             <div className="flex-[9_1_0%] min-w-0">
               <ColumnHeader />
@@ -295,12 +297,12 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
           onDragEnter={addHi}
           onDragLeave={rmHi}
           onDrop={onDropPool}
-          className="w-44 min-[1440px]:w-52 flex-shrink-0 flex flex-col rounded-lg bg-gray-800/60 border border-gray-700 p-2"
+          className="w-full md:w-44 min-[1440px]:w-52 flex-shrink-0 flex flex-col rounded-lg bg-gray-800/60 border border-gray-700 p-2"
         >
           <div className="text-xs font-bold text-gray-300 mb-1 flex-shrink-0">
             空き番号（{poolNumbers.length}）
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto max-h-60 md:max-h-none">
             <div className="flex flex-wrap gap-1 content-start">
               {poolNumbers.map(n => (
                 <span

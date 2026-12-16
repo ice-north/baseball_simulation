@@ -796,7 +796,6 @@ export const TeamMemberPanel = ({
               .filter(p => p.isStarter)
               .sort((a, b) => a.battingOrder - b.battingOrder)
               .map(player => {
-                const isPitcher = player.position === 'pitcher';
                 const posNames = POSITION_NAMES;
                 const shownPos = lineupPos(player);
                 const throwHand = player.physical.throws === 'right' ? '右' : '左';

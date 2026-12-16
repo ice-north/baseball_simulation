@@ -38,7 +38,7 @@ const candidates = (players) => {
 };
 
 console.log('\n▶ 契約更改のAI戦力外スコープ検証');
-const { seasonData, userTeams } = bootstrapWorld();
+const { seasonData } = bootstrapWorld();
 
 const league = new Set(seasonData.settings.teamNames);
 const userTeamName = Object.keys(TEAMS_DATA)[0];

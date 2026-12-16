@@ -4,7 +4,6 @@ import { rosterShortage } from '../game/lineup.js';
 import { addToRoster, addManyToRoster, removeFromRosterById } from '../state/roster.js';
 import { POSITION_NAMES, FORM_OPTIONS } from '../utils/constants.js';
 import { generateRandomPlayerName } from '../data/playerNames.js';
-import { createSeasonStats, createCareerStats } from '../players.js';
 import { importDraftedPlayers, convertDraftedPlayerToSandboxPlayer } from '../game/saveSystem.js';
 import { getObRegistry, convertObToPlayer } from '../game/obRegistry.js';
 import { reservePlayerIds } from '../state/playerIds.js';

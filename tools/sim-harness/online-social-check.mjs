@@ -51,7 +51,6 @@ import {
   AWAY_DAYS,
   OWNER_COMMENT_MAX,
   TRADE_NOTE_MAX,
-  STARTER_LOCK_TURNS,
   EXHIBITION_LIMIT,
   INBOX_LIMIT,
   cleanText,
@@ -729,8 +728,15 @@ try {
   const humanTrade = (v) => v.trades.find((t) => t.fromTeam === A && t.toTeam === B);
   // CPU球団からの提案（画面では `fromCpu`、保存では `from` が null）を除いた提案
   const humanTrades = (list) => list.filter((t) => !t.fromCpu && t.from !== null);
-  const offeredB = humanTrade(await view('b'));
+  const viewB = await view('b');
+  const offeredB = humanTrade(viewB);
   assert.equal(offeredB.note, '捕手が足りなくて…', '相手にひとことが届いていない');
+  // 人からの提案もお知らせに載る（以前は CPU からの提案だけだった）。受け取る人から見た中身つき
+  assert.equal(viewB.inbox[0].type, 'tradeOffered', '人からの提案がお知らせに載っていない');
+  assert.ok(
+    viewB.inbox[0].text.includes(`出す: ${pB[0].name}`) && viewB.inbox[0].text.includes(`来る: ${pA[0].name}`),
+    `提案のお知らせに選手名が無い: ${viewB.inbox[0].text}`,
+  );
   await send('b', 'tradeRespond', { tradeId: offeredB.id, action: 'counter', offer: [pA[0].id, pA[1].id], want: [pB[0].id], note: 'もう1人なら' });
   const countered = await view('a');
   assert.equal(humanTrade(countered).replyNote, 'もう1人なら', '逆提案のひとことが無い');
@@ -748,7 +754,12 @@ try {
   const afterTrade = await live();
   assert.equal(humanTrades(afterTrade.trades).length, 0, '動いた選手を含む提案が残っている（枠を埋める）');
   assert.ok(afterTrade.revision > revisionBefore);
-  assert.equal((await view('a')).inbox[0].type, 'tradeAccepted', '成立の知らせが無い');
+  const acceptedA = (await view('a')).inbox[0];
+  assert.equal(acceptedA.type, 'tradeAccepted', '成立の知らせが無い');
+  assert.ok(
+    acceptedA.text.includes(`出した: ${pA[0].name}`) && acceptedA.text.includes(`来た: ${pB[0].name}`),
+    `成立のお知らせに動いた選手の名前が無い: ${acceptedA.text}`,
+  );
   assert.ok(
     (await view('c')).inbox.some((n) => n.type === 'tradeWithdrawn'),
     '取り下げた提案の相手に知らせていない',

@@ -6,7 +6,7 @@
 // 前の内側の関数が見ていた値と同じ。
 //
 // ctx に要るもの:
-//   homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted, isTopInning,
+//   homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted,
 //   selectedSubstituteHome, selectedSubstituteAway, setSelectedSubstituteHome, setSelectedSubstituteAway
 //
 // 投手を代えたときのスタミナの棒は、ここでは書かない。useManagedGame.jsx の effect が両チームの
@@ -18,7 +18,7 @@ import { TEAMS_DATA } from '../../teams-data.js';
 
 export function executeSubstituteClick(ctx, teamType, playerId) {
   const {
-    homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted, isTopInning,
+    homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted,
     selectedSubstituteHome, selectedSubstituteAway, setSelectedSubstituteHome, setSelectedSubstituteAway,
   } = ctx;
   const setTeam = teamType === 'home' ? setHomeTeam : setAwayTeam;

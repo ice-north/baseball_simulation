@@ -29,7 +29,7 @@
 
 import { sequenceScore } from './pitchSequence.js';
 import { objectiveRowScore } from './pitchSituation.js';
-import { shapeCallScore, shapeSigma } from './pitchShape.js';
+import { shapeCallScore } from './pitchShape.js';
 
 export const ZONE_MIN = 1;   // ストライクゾーンは col/row とも 1〜3
 export const ZONE_MAX = 3;

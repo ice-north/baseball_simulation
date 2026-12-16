@@ -25,7 +25,7 @@
 import { quiet } from './lib/quiet.mjs';
 import './lib/bootstrap.mjs';
 import { createHash } from 'node:crypto';
-import { readFileSync, existsSync, mkdtempSync, symlinkSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, symlinkSync, rmSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +38,6 @@ import { projectLeague, createViewShared } from '../../server/projection.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
-const SELF = fileURLToPath(import.meta.url);
 const argv = process.argv.slice(2);
 const PRINT = argv.includes('--print');
 const YEAR = argv.includes('--year');

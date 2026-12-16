@@ -4,7 +4,6 @@ import { addSprayBall, batterSideOf } from '../src/online/sprayZones.js';
 import { createHash } from 'node:crypto';
 import { seasonDigestOf } from './storage/seasonGuard.mjs';
 import {
-  PA_KEYS,
   BATTING_KEYS,
   PITCHING_KEYS,
   CATCH_KEYS,

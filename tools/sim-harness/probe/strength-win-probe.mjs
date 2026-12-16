@@ -11,7 +11,7 @@
 //   控えのまま固まり、実際の打順の持ち場の力が人より約8点低かった。
 import '../lib/bootstrap.mjs';
 import {
-  createLeague, defaultPhasePlan, submitPhase, advanceLeagueDay, loadLeagueWorld,
+  createLeague, advanceLeagueDay, loadLeagueWorld,
 } from '../../../server/leagueEngine.mjs';
 import { submitDefaults, contractOpen } from '../lib/leagueDays.mjs';
 import { setStaffModes } from '../../../server/coachEngine.mjs';
@@ -98,10 +98,9 @@ function finishYear() {
   }
 }
 
-let days = 0, dayInYear = 0, lastYear = null, started = {}, done = false;
+let days = 0, lastYear = null, started = {}, done = false;
 while (days < 3000 && !done) {
   if (league.status === 'waiting' && league.phase) {
-    const phase = league.phase;
     if (contractOpen(league)) {
       finishYear();
       if (league.season.year >= 2) break;
@@ -110,7 +109,7 @@ while (days < 3000 && !done) {
     submitDefaults(league, now.toISOString());
     continue;
   }
-  if (league.season.year !== lastYear) { lastYear = league.season.year; dayInYear = 0; }
+  if (league.season.year !== lastYear) { lastYear = league.season.year; }
   const gamesSoFar = league.season.standings.reduce((a, s) => a + s.wins + s.losses, 0);
   if (!started[lastYear] && gamesSoFar === 0 && league.status === 'running' && !league.phase) {
     // 開幕前（キャンプの後）
@@ -118,7 +117,6 @@ while (days < 3000 && !done) {
   now = new Date(now.getTime() + 4 * 3600000);
   advanceLeagueDay(league, `p:${days}`, now.toISOString());
   days++;
-  dayInYear++;
   const g = league.season.standings.reduce((a, s) => a + s.wins + s.losses, 0) / 12;
   if (!started[lastYear] && g >= 1) { snapAll('start'); started[lastYear] = 'start'; }
   else if (started[lastYear] === 'start' && g >= 58) { snapAll('mid'); started[lastYear] = 'mid'; }

@@ -28,8 +28,19 @@
   `tools/expect-logic.mjs` が書き出す期待値（`logic-expected.json`）と `LogicTest` で答え合わせする。
 - トレードの探し方と値段（`tradeSearch.js`。持ち場の力・余り・補強・まとめて抜けた穴・出番の上乗せ `givingTradeValues`・
   CPUの見込み）は `TradeSearch.kt`、相手に与えるメリット（`tradeMerit.js`）は `TradeMerit.kt` に写してあり、
-  同じ `expect-logic.mjs` の期待値（`logic-expected.json` の `tradeMerit`・`giving`）と `LogicTest` で答え合わせする
-  （`TradeSearch.kt` のほかの関数は答え合わせが無い。直すときは Web 版と見比べる）。
+  同じ `expect-logic.mjs` の期待値（`logic-expected.json` の `tradeMerit`・`giving`）と `LogicTest` で答え合わせする。
+  探し方のほかの関数（持ち場の力・余り・補強・穴・CPUの見込み）は下の `expect-calc.mjs` が比べる。
+- そのほかの写した計算は `tools/expect-calc.mjs`（後半は `expect-calc-parts.mjs`）が書き出す期待値（`calc-expected.json`）と
+  `CalcWebTest`・`CalcWebEditTest` で答え合わせする: キャンプの成果（`campGains.js`）・お知らせと手続き（`notices.js`）・年度別成績（`playerYears.js`）・
+  スコアボード（`scoreBoard.js`）・年齢と守備位置の図（`ageOutlook.js`）・能力や率の字（`shared.js`・`playerInfo.js`・`gameText.js`・`careerHistory.js`）・
+  守備範囲と球団の歩み（`defenseRange.js`・`teamHistory.js`）・年代記の文（`chronicleText.js`）・スタメンと投手起用の編集（`lineupEdit.js`・`pitchingEdit.js`）・
+  キャンプで選べる練習（`campMenus.js`）・ビューの分け方（`viewParts.js`）・契約更改の表（`contractTable.js`）・トレードの枠（`trades.js`）。
+  期待値には入力（場面）も一緒に書いてあり、Kotlin の検査は同じ入力で同じ答えになるかを見る。
+  ⚠ 小数の字は `Text.kt` の `jsFixed`（JS の `toFixed` と同じ半分切り上げ）、整数への丸めは `jsRound` を使う。
+  `kotlin.math.round` は偶数丸めなので、Web と末尾の1がずれる（打率 .3125 が .312 と .313 に分かれていた）。
+  まだ比べていないのは、写し元が画面のファイル（`.jsx`）の中にあるもの: `TeamAnalysis.kt` の順位・レーダー・過去の表、`Notices.kt` の `stageHead`、
+  `Commands.kt` の `campSubTargetChoices`、`Chronicle.kt` の球団史の行、`YearSummary.kt` の文、`PlayerPeriods.kt`、`Staff.kt` の `staffModeChanges`、
+  `ViewParts.kt` の `withPackPlayers`・`packAges`。直すときは Web 版と見比べる（写し元を `.js` へ出せば `expect-calc.mjs` に足せる）。
 - 得点経過・最終ログイン・留守中のまとめの文（`social.js`・`awaySummary.js`）は `Social.kt`・`AwaySummary.kt` に写してあり、
   `tools/expect-social.mjs` が書き出す期待値（`social-expected.json`）と `SocialTest` で答え合わせする。
 - 新しい見た目（`src/online/look/` と打席の色分け `gamePlays.js` の `playTone`）は `Look*.kt`・`TodayGame.kt` に写してあり、
@@ -139,6 +150,7 @@
 | `social-expected.json` | Web 版の得点経過・時刻・最終ログイン・留守中のまとめの答え（`view-running.json` の要点から） | `node mobile/tools/expect-social.mjs > mobile/shared/src/jvmTest/resources/social-expected.json`。CI は `--check` | `SocialTest` |
 | `stats-expected.json` | Web 版の成績の列・能力の絞り込みの値と文字、段位・疲労の段・調子の顔の答え（`view-running.json` の名簿と、名簿に出てこない形の選手から） | `node mobile/tools/expect-stats.mjs > mobile/shared/src/jvmTest/resources/stats-expected.json`。CI は `--check` | `StatsWebTest` |
 | `records-expected.json` | Web 版のオンラインの記録の見せ方（選手の打順・守備位置ごとの試合数の2行・順位の推移の線と日ごとの順位。先方 Issue #29）の答え（手で作った `slots`・`standingsTrend` の形から） | `node mobile/tools/expect-records.mjs > mobile/shared/src/jvmTest/resources/records-expected.json`。CI は check の quick の `--check` | `RecordsWebTest` |
+| `calc-expected.json` | Web 版のそのほかの計算の答えと入力（`view-running.json` の名簿と、手で作った場面から） | `node mobile/tools/expect-calc.mjs > mobile/shared/src/jvmTest/resources/calc-expected.json`。CI は check の quick の `--check` | `CalcWebTest`・`CalcWebEditTest` |
 
 - ⚠ 試合の結果は命令の `requestId` で決まる（同じコードなら同じ答え）。`ViewTest` の紙面の検査は「4月4日の自球団の最新の試合が負け」を前提にしているので、`view-fixture.mjs` はその形になる回まで `requestId` を変えて作り直す。試合の計算を変えて30回で合わなくなったら、検査の期待値をビューの中身から作る形に直すかを決める（`docs/audit/2026-11-08.md` の判断待ち 2）。
 
