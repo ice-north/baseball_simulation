@@ -112,7 +112,7 @@ const ManualScreen = ({ onBack }) => {
           <div className="flex-1 min-w-0">
             {/* ⚠ 本文のカードは不透明（bg-surface-2）にする。半透明（gray-800/60）だと
                 明るい地色が透けて灰色になり、本文の gray-300/400 が 2.5:1 前後まで落ちていた */}
-            <div className="bg-surface-2 rounded-xl p-4 border border-gray-700/50">
+            <div data-manual-body className="bg-surface-2 rounded-xl p-4 border border-gray-700/50">
               <h2 className="text-lg font-bold mb-4 text-blue-300 border-b border-gray-700 pb-2">
                 {CATEGORIES.find(c => c.id === selectedCategory)?.label}
               </h2>

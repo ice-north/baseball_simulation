@@ -211,10 +211,12 @@ body {
    折らない代わりに表は横に送って読む（App.jsx の自動倍率の「狭い画面は等倍のまま横に送る」と同じ考え）。
    ⚠ 一人用だけ（`main.jsx` が html に付ける data-app）。オンラインは画面ごとにスマホの形を持つ
    ⚠ 選手検索の表（`search-table`）は除く。狭い画面の形を別に持っていて（要望 #10。枠の中で縦にも送る）、
-     折らないと1行になった見出しの左が左上の「☰ メニュー」の下に隠れた（singleplayer-ui-check） */
+     折らないと1行になった見出しの左が左上の「☰ メニュー」の下に隠れた（singleplayer-ui-check）
+   ⚠ マニュアルの本文（`data-manual-body`）も除く。説明文の入った表で横に送る枠が無く、1行のまま枠から
+     はみ出していた（監査27。「伸びるほど伸びにくくなる」の表が約600px） */
 @media (max-width: 767px) {
-  html[data-app='solo'] td:not(:where([data-testid='search-table'] *)),
-  html[data-app='solo'] th:not(:where([data-testid='search-table'] *)) {
+  html[data-app='solo'] td:not(:where([data-testid='search-table'] *, [data-manual-body] *)),
+  html[data-app='solo'] th:not(:where([data-testid='search-table'] *, [data-manual-body] *)) {
     white-space: nowrap;
   }
 }
