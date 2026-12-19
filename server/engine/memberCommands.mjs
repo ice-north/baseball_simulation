@@ -14,7 +14,7 @@ import {
 } from '../exhibition.mjs';
 import { requireOnline, CONVERT_POSITIONS, stoveStepKind } from '../../src/online/shared.js';
 import { clearTeamSplitName, clearTeamLogo } from '../../src/online/membership.js';
-import { effectiveStaffModes, setStaffModes, staffCommand, phaseDelegated } from '../coachEngine.mjs';
+import { effectiveStaffModes, setStaffModes, staffCommand, phaseDelegated, clearKeepEmpty } from '../coachEngine.mjs';
 import { resolveSettledPhase, anyoneWaited, refreshCpuLists } from './phases.mjs';
 import { confirmStoveContract } from './stove.mjs';
 import { refreshTeamPlan } from './roster.mjs';
@@ -63,6 +63,8 @@ export function releaseMember(league, adminId, targetUserId, now) {
     // 作ったロゴも消す（次に入る人は自動のロゴから始める）
     clearTeamLogo(team);
   }
+  // 自分で空けた席の印も消す（次に入る人に前の人の決めごとを残さない。監査27）
+  clearKeepEmpty(league, member.teamName);
   if (league.phase) {
     delete league.phase.submissions?.[targetUserId];
     delete league.phase.camp?.[targetUserId];

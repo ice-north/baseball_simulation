@@ -411,6 +411,16 @@ function keepEmpty(c, team, role, on) {
 }
 
 /**
+ * その球団の「自分で空けた席」の印を全部外す。人が抜けて CPU に戻った球団に使う
+ * （監査27: 前の人の印が残ると、次に入った人が任せた席まで勇退の後に埋まらなかった）
+ */
+export function clearKeepEmpty(league, team) {
+  const c = league.coaches;
+  if (!c?.keepEmpty?.[team]) return;
+  for (const role of COACH_ROLES) keepEmpty(c, team, role, false);
+}
+
+/**
  * 人の球団の指導者を動かす。`action`:
  *   - `release` … その席の人を解任（市場へ）
  *   - `hire`    … 市場の人を空いた席に呼ぶ（`coachId`）
@@ -1029,6 +1039,9 @@ export function fillVacancies(league, { onEntrustedHire = () => {} } = {}) {
         return scored[0]?.p || null;
       };
       const member = memberOf(league, team);
+      // 埋まった席の印は外す（打診した選手の就任などで埋まった席）。CPU の球団の印は全部外す
+      // （人が抜けた球団。印が残ると、次に入った人が任せた席まで埋まらない。監査27）
+      for (const role of c.keepEmpty?.[team] || []) if (!member || seats[role]) keepEmpty(c, team, role, false);
       if (member) {
         // 人の球団は、契約更改の異動（`applyStaffMoves`）で空けた席だけ、キャンプの間に呼ばなければ
         // ここで市場から埋める（先方の判断 2026-11-23: おすすめどおり）。解任して空けた席・前から空いている席は埋めない
@@ -1038,8 +1051,6 @@ export function fillVacancies(league, { onEntrustedHire = () => {} } = {}) {
         //    止まったまま年々弱くなっていた（20年×種8で、20年目に人の球団の席の半分が空席。2026-12-16）
         //    ⚠ 本人が解任・入れ替えで空けた席（`c.keepEmpty`）は埋めない（自分で決めるために空けた席）。おるすばん中は埋める
         const moved = new Set(c.refill?.[team] || []);
-        // （打診した選手の就任などで埋まった席の印は、ここで外す）
-        for (const role of c.keepEmpty?.[team] || []) if (seats[role]) keepEmpty(c, team, role, false);
         const kept = new Set(member.away ? [] : c.keepEmpty?.[team] || []);
         for (const role of COACH_ROLES) {
           if (seats[role]) continue;
