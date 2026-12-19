@@ -33,6 +33,9 @@ export const METRICS = [
   { key: 'runsPerTeamGame', label: '得点/試合', group: '打撃', digits: 2, get: (y) => y.stats?.runsPerTeamGame },
   { key: 'kPct', label: 'K%', group: '打撃', digits: 3, get: (y) => y.stats?.kPct },
   { key: 'bbPct', label: 'BB%', group: '打撃', digits: 3, get: (y) => y.stats?.bbPct },
+  // 盗塁（2026-12-19 から。チームの1試合あたりと、成功の割合）
+  { key: 'sbPerGame', label: '盗塁/試合', group: '打撃', digits: 2, get: (y) => y.stats?.sbPerGame },
+  { key: 'sbRate', label: '盗塁の成功率', group: '打撃', digits: 3, get: (y) => y.stats?.sbRate },
   { key: 'era', label: '防御率', group: '投手', digits: 2, get: (y) => y.stats?.era },
   { key: 'k9', label: 'K/9', group: '投手', digits: 1, get: (y) => y.stats?.k9 },
   { key: 'bb9', label: 'BB/9', group: '投手', digits: 1, get: (y) => y.stats?.bb9 },
