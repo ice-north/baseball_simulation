@@ -981,7 +981,7 @@ function generateScoutReport(teamData, target, staffScoutEye, gameYear) {
 
 /**
  * 他チームの名簿からスカウト対象を集める（独立L・社会人・クラブの共通処理）
- * ⚠ 除くのは TEAMS_DATA の先頭（ユーザーのチーム）。引数の excludeTeam は使っていない
+ * ⚠ 除くのは TEAMS_DATA の先頭（ユーザーのチーム）
  */
 function collectTeamScoutPool(source, teamFilter) {
   const pool = [];

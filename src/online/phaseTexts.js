@@ -10,7 +10,7 @@
 //
 // ⚠ 決まりの文（`rules`）はアプリの `rulesText`・`rulesDetail`（ProceduresScreen.kt）の写し元。
 //    ストーブリーグの文は PC・スマホ・アプリで同じ、それ以外はスマホの短い文が `rulesText`、
-//    PC の長い文が `rulesDetail`。どちらかを変えたら両方を直す（答え合わせはアプリの `ProcedureRulesTest`）
+//    PC の長い文が `rulesDetail`。どちらかを変えたら両方を直す（アプリの `ProcedureRulesTest` は Kotlin に書いた文と比べるだけで、この文を読んで比べてはいない。手で写す）
 // ⚠ **締め切りの日時はここに書かない**。1年の流れの帯（`SeasonFlow`）が「いまは○○
 //    （締め切り …）」と出し、PCはページの見出しの下・キャンプは `CampPlanner` の見出しの
 //    横にも出している。ここにも書くと同じ日時が1画面に3回並んでいた。ここは決まりだけ
