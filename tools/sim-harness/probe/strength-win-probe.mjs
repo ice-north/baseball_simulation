@@ -13,7 +13,7 @@ import '../lib/bootstrap.mjs';
 import {
   createLeague, advanceLeagueDay, loadLeagueWorld,
 } from '../../../server/leagueEngine.mjs';
-import { submitDefaults, contractOpen } from '../lib/leagueDays.mjs';
+import { submitDefaults, contractOpen, waitingMark } from '../lib/leagueDays.mjs';
 import { setStaffModes } from '../../../server/coachEngine.mjs';
 import { STAFF_AREA_KEYS } from '../../../src/online/coaches.js';
 import { TEAMS_DATA } from '../../../src/teams-data.js';
@@ -98,7 +98,7 @@ function finishYear() {
   }
 }
 
-let days = 0, lastYear = null, started = {}, done = false;
+let days = 0, lastYear = null, started = {}, done = false, stuck = 0;
 while (days < 3000 && !done) {
   if (league.status === 'waiting' && league.phase) {
     if (contractOpen(league)) {
@@ -106,7 +106,15 @@ while (days < 3000 && !done) {
       if (league.season.year >= 2) break;
     }
     // 手続きは共通の道具で出す（ストーブリーグは1回目で契約更改、2回目でリスト。監査26）
+    // ⚠ 出しても手続きが変わらなければ止める（日が進まないので永久に回っていた。監査27）
+    const before = waitingMark(league);
     submitDefaults(league, now.toISOString());
+    stuck = waitingMark(league) === before ? stuck + 1 : 0;
+    if (stuck >= 3) {
+      console.error(`手続き ${league.phase?.kind} が標準案を3回出しても進まない`);
+      process.exitCode = 1;
+      break;
+    }
     continue;
   }
   if (league.season.year !== lastYear) { lastYear = league.season.year; }
