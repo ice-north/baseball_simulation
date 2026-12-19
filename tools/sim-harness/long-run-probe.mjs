@@ -25,6 +25,7 @@ import { squadStrength } from '../../src/online/tradeSearch.js';
 import { getBatterType } from '../../src/game/batterType.js';
 import { SEASON_PHASES } from '../../src/season/seasonManager.js';
 import { STAFF_AREA_KEYS } from '../../src/online/coaches.js';
+import { stealSuccessRate } from '../../src/game/stealing.js';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -193,6 +194,33 @@ function seasonSnapshot() {
       control: r1(avg(pit.map((p) => p.pitching?.control).filter((x) => x != null))), bb9: r1(w * 27 / Math.max(1, outs)) };
   };
   const growth = { league: growthOf(names()), humans: growthOf(names().filter((n) => hs.has(n))) };
+  // 盗塁まわり（2026-12-19 盗塁が年々減る調べ）: スタメン野手の走力・盗塁、正捕手（打席の多い捕手）の肩、
+  // 投手の制球（投球回の重み）と、その平均どうしの盗塁の成功の見込み（`stealSuccessRate`。二塁・右投手）
+  const stealOf = (ns) => {
+    const regs = ns.flatMap((n) => regulars(teams[n]?.players || []));
+    const paOf = (p) => (p.seasonStats?.batting?.atBats || 0) + (p.seasonStats?.batting?.walks || 0);
+    const cats = ns.map((n) => (teams[n]?.players || []).filter((p) => p.position === 'catcher').sort((a, b) => paOf(b) - paOf(a))[0]).filter(Boolean);
+    const pit = ns.flatMap((n) => teams[n]?.players || []).filter(isP);
+    const ipSum = sum(pit.map((p) => p.seasonStats?.pitching?.inningsPitched || 0));
+    const control = ipSum ? sum(pit.map((p) => (p.pitching?.control ?? 50) * (p.seasonStats?.pitching?.inningsPitched || 0))) / ipSum : NaN;
+    const catcherArm = avg(cats.map((p) => p.physical?.arm ?? 50));
+    const succ = regs.map((p) => stealSuccessRate({ runnerSpeed: p.physical?.speed ?? 55, runnerSteal: p.batting?.steal ?? 50, catcherArm, pitcherControl: control }));
+    return { speed: r1(avg(regs.map((p) => p.physical?.speed ?? 0))), steal: r1(avg(regs.map((p) => p.batting?.steal ?? 0))),
+      catcherArm: r1(catcherArm), control: r1(control), success: r3(avg(succ)), over65: r3(succ.filter((x) => x >= 0.65).length / Math.max(1, succ.length)) };
+  };
+  const steal = stealOf(names());
+  // 人の球団と CPU 球団の能力の平均（野手・投手）。キャンプの集中ばかりの人の球団がどこで後れるかを見る
+  const profileOf = (ns) => {
+    const ps = ns.flatMap((n) => teams[n]?.players || []);
+    const b = ps.filter((p) => !isP(p)), q = ps.filter(isP);
+    const m = (arr, f) => r1(avg(arr.map(f).filter((x) => x != null)));
+    return { meet: m(b, (p) => p.batting?.meet), power: m(b, (p) => p.batting?.power), eye: m(b, (p) => p.batting?.eye), speed: m(b, (p) => p.physical?.speed),
+      defense: m(b, (p) => p.fielding?.defense), arm: m(b, (p) => p.physical?.arm), steal: m(b, (p) => p.batting?.steal),
+      velocity: m(q, (p) => p.pitching?.velocity), control: m(q, (p) => p.pitching?.control), stamina: m(q, (p) => p.pitching?.stamina), pArm: m(q, (p) => p.physical?.arm),
+      breaking: m(q, (p) => { const v = (p.pitching?.arsenal || []).filter((x) => x?.type && x.type !== 'straight').map((x) => x.level ?? 50); return v.length ? avg(v) : null; }),
+      age: m(ps, (p) => p.age), strength: r1(avg(ns.map((n) => squadStrength(teams[n]?.players || [])))) };
+  };
+  const profile = { humans: profileOf(names().filter((n) => hs.has(n))), cpu: profileOf(names().filter((n) => !hs.has(n))) };
   const ages = all.map(({ p }) => p.age);
   const ageBins = {}; for (const a of ages) { const b = a <= 22 ? '〜22' : a <= 26 ? '23-26' : a <= 30 ? '27-30' : a <= 34 ? '31-34' : '35〜'; ageBins[b] = (ageBins[b] || 0) + 1; }
   const roster = names().map((n) => teams[n]?.players?.length || 0);
@@ -204,7 +232,7 @@ function seasonSnapshot() {
     horizons[h] = (horizons[h] || 0) + 1;
   }
   const winRates = Object.fromEntries(league.season.standings.map((x) => [x.team, r3(x.wins / Math.max(1, x.wins + x.losses))]));
-  return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, staffEmpty, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
+  return { year: league.season.year, leagues, stats, abilities, traits, growth, steal, profile, horizons, winRates, world, strength, humanStrength, staffEmpty, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
 }
 
 // 打撃・投球の成績（42球団の全選手の今季成績の合計）。
@@ -329,7 +357,7 @@ function takeSnapshot() {
   years.push(snap);
   out(`\n=== ${snap.year}年 終わり（${snap.seconds}秒） ===`);
   out(JSON.stringify({ leagues: snap.leagues, stats: snap.stats }, null, 0));
-  out(JSON.stringify({ growth: snap.growth, horizons: snap.horizons }));
+  out(JSON.stringify({ growth: snap.growth, steal: snap.steal, profile: snap.profile, horizons: snap.horizons }));
   out(JSON.stringify({ abilities: snap.abilities, world: snap.world, strength: snap.strength, humanStrength: snap.humanStrength, age: snap.age, roster: snap.roster, players: snap.players }));
   out(JSON.stringify(snap.size));
   if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, gapLog, issues: Object.fromEntries(issues) }, null, 1));
