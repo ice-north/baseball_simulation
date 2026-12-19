@@ -40,14 +40,15 @@ console.error = (...a) => note('console.error', a.map(String).join(' '));
 console.warn = (...a) => note('console.warn', a.map(String).join(' '));
 const out = (...a) => origLog(...a);
 
-// LOAD=<DUMP で書き出した JSON> で、その状態から続きを回す（年数はそこから数える。直しの前後を、伸びきった後の世界で
+// LOAD=<DUMP で書き出した JSON> で、その状態から続きを回す（年数は読んだ年の次の年から数える。直しの前後を、伸びきった後の世界で
 // 1年だけ比べるときに使う。DUMP は最後の年の終わり＝ストーブリーグが開いた時の状態）
 let now = new Date('2026-10-28T00:00:00Z');
 const league = process.env.LOAD
   ? JSON.parse(readFileSync(process.env.LOAD, 'utf8'))
   : quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
 if (process.env.LOAD && league.phase?.deadline) now = new Date(Date.parse(league.phase.deadline) - 86400000);
-const startYear = league.season.year;
+// ⚠ LOAD のときは読んだ年（その年の終わり＝ストーブリーグ）を数えず、次の年から数える（下で snappedYears に入れる）
+const startYear = league.season.year + (process.env.LOAD ? 1 : 0);
 // HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
 // HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（任せた人・おるすばんの人の球団が CPU 球団と同じように
 // 回るかを見る形）。⚠ 既定（「意見を聞く」）の人は、勇退で空いた席に自分で指導者を呼ぶ前提（この道具は呼ばない）
@@ -350,6 +351,8 @@ function abilityMeans() {
 //    （試合の無い日は1回の進行で最大60日まとめて進む＝ドラフトから 11/9 までが1回で過ぎる。`IDLE_DAYS_PER_TICK`）。
 //    なので、ストーブリーグの年の終わりは名簿の人数（20人未満・投手8人未満・捕手なし）を見ない（年度更新の後に見る）
 const snappedYears = new Set();
+// LOAD で読んだ年の終わりはもう記録済み（解雇の後なので成績も偏る）。もう一度取らない
+if (process.env.LOAD) snappedYears.add(league.season.year);
 function takeSnapshot() {
   if (snappedYears.has(league.season.year)) return;
   snappedYears.add(league.season.year);
