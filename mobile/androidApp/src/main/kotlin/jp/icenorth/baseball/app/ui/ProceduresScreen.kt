@@ -184,7 +184,7 @@ private fun CurrentProcedure(model: AppViewModel, raw: JsonObject, onHome: () ->
 }
 
 /**
- * 選んだセットが名簿に入る時の文（「11/9(月) 0:00 から」「今季の試合が終わった後（ストーブリーグ）から」。Web 版の packStartText と同じ）。
+ * 選んだセットが名簿に入る時の文（「11/9(月) 0:00 から」「今季の試合が終わった後（ストーブリーグ）から」。Web 版 `src/online/panels/PendingPackPanel.jsx` の packStartText と同じ）。
  * ⚠ 前は「キャンプが終わった後の開幕から」。いまはシーズンが終わればすぐ入り、ストーブリーグから自分で決める（2026-12-12）
  */
 fun packStartText(joinsAt: String?, estimated: Boolean, seasonEnd: Boolean = false): String {
