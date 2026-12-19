@@ -60,7 +60,7 @@ import jp.icenorth.baseball.shared.campTargetRequired
 import jp.icenorth.baseball.shared.Choice
 import jp.icenorth.baseball.shared.clampMenu
 import jp.icenorth.baseball.shared.clampSub
-import jp.icenorth.baseball.shared.describeMood
+import jp.icenorth.baseball.shared.describeMoodForMenu
 import jp.icenorth.baseball.shared.int
 import jp.icenorth.baseball.shared.isPitcherJson
 import jp.icenorth.baseball.shared.list
@@ -125,12 +125,13 @@ fun CampPanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, header: @
     val subOf = { p: JsonObject -> clampSub(draft.sub[p.pid] ?: trainingOf(p).sub, p) }
     // 方針を変えたら割り当ても引き直す（方針はやる気にも効くので、練習が前のままだと噛み合いが読めない）
     // ⚠ 1人ずつの上書きも消す（決め方を選び直したら、全員その決め方に従う）
+    // ⚠ 方針どおりの練習は**持たない**（`mainOf`・`subOf` が方針から引く。Web・サーバーと同じ。監査27）。
+    //    持つと次のクールも前の能力で決めた練習のまま残り、伸びて方針の練習が変わったときにやる気が下がる
     val applyPolicy = { mode: String, direction: String, ph: String ->
-        val training = { p: JsonObject -> playerPolicy(p, mode, direction, ph, emptyMap()).let { resolveTraining(p, it.direction, it.phase) } }
         model.campDraft = CampDraft(
             phaseId, direction, ph,
-            roster.associate { it.pid to clampMenu(training(it).main, it) },
-            roster.associate { it.pid to clampSub(training(it).sub, it) },
+            emptyMap(),
+            emptyMap(),
             mode = mode,
             // 対象は残す（送るときに、いまのサブ練習に合うものだけにする。Web と同じ）
             subTarget = draft.subTarget,
@@ -138,12 +139,10 @@ fun CampPanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, header: @
     }
     // この選手だけ本人の希望に合わせる（練習もその方針で引き直す）
     val fitWish = { p: JsonObject ->
-        val wish = playerWish(p)
-        val t = resolveTraining(p, wish.direction, wish.phase)
         model.campDraft = draft.copy(
-            players = draft.players + (p.pid to wish),
-            main = draft.main + (p.pid to clampMenu(t.main, p)),
-            sub = draft.sub + (p.pid to clampSub(t.sub, p)),
+            players = draft.players + (p.pid to playerWish(p)),
+            main = draft.main - p.pid,
+            sub = draft.sub - p.pid,
         )
     }
     // ⚠ 一括は1人ずつ選んだ練習も上書きするので、直後は元に戻せるようにする（確かめずに全員が変わっていた）
@@ -158,7 +157,8 @@ fun CampPanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, header: @
     val execute = {
         val payload = Commands.campRound(
             done + 1, draft.mode, draft.direction, draft.phase, draft.players,
-            roster.associate { it.pid to mainOf(it) },
+            // ⚠ メイン練習は選んだ選手のぶんだけ（ほかはサーバーがクールごとに方針から引く。Web と同じ）
+            roster.filter { draft.main.containsKey(it.pid) }.associate { it.pid to mainOf(it) },
             roster.associate { it.pid to subOf(it) },
             // ⚠ いまのサブ練習に合う対象だけ送る（アプリは対象を送っておらず、新球種は抽選・サブポジ練習は外れていた）
             Commands.campTargetsToSend(roster, subOf, draft.subTarget),
@@ -204,7 +204,8 @@ fun CampPanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, header: @
                 }
                 // ⚠ いしだ指摘: どれくらい伸びるのか・おまかせでいいのかが分からない。Web 版と同じ実測の目安（`CAMP_POLICY_GUIDE`）
                 //    目安は全員同じ方針のときだけ（選手ごとに違うと1つに決まらない）
-                val moods = roster.map { p -> policyOf(p).let { describeMood(p, it.direction, it.phase).tone } }
+                // ⚠ やる気は方針ではなく**実際に当てる練習**で見る（Web の `moodPolicyOf`・サーバーの `runCampRound` と同じ。#34）
+                val moods = roster.map { p -> describeMoodForMenu(p, mainOf(p), policyOf(p)).tone }
                 val moodLine = "希望と噛み合う選手: 意欲的 ${moods.count { it == MoodTone.Good }}人・納得 ${moods.count { it == MoodTone.Mid }}人・身が入らない ${moods.count { it == MoodTone.Bad }}人。"
                 val guide = if (draft.mode == "team") CAMP_POLICY_GUIDE["${draft.direction}:${draft.phase}"] else null
                 if (guide != null) {
@@ -455,8 +456,8 @@ private fun CampPlayerCard(
     onTarget: (String?) -> Unit,
 ) {
     val pitcher = p.isPitcherJson()
-    // ⚠ `policy` は**この選手に当てる方針**（playerPolicy の結果）
-    val mood = describeMood(p, policy.direction, policy.phase)
+    // ⚠ `policy` は**この選手に当てる方針**（playerPolicy の結果）。やる気は実際に当てる練習（`main`）で見る
+    val mood = describeMoodForMenu(p, main, policy)
     val wish = playerWish(p)
     val moodColor = when (mood.tone) {
         MoodTone.Good -> MaterialTheme.colorScheme.primary

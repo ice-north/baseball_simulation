@@ -389,13 +389,16 @@ private fun TradeCard(model: AppViewModel, view: LeagueView, raw: JsonObject, tr
         if (stale) Text("移籍済みの選手が含まれているため、成立できません。", color = MaterialTheme.colorScheme.error)
         problems.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
         if (myTurn) {
+            // ⚠ ストーブリーグの間は受ける・逆提案をサーバーが断る。断るのは通る（Web の TradeCards.jsx と同じ）
+            val stove = view.phase?.stove == true
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { asking = "accept" }, enabled = !stale && problems.isEmpty() && theirs != null) { Text("成立させる") }
+                Button(onClick = { asking = "accept" }, enabled = !stove && !stale && problems.isEmpty() && theirs != null) { Text("成立させる") }
                 if (trade.at("canCounter").bool() == true) {
-                    OutlinedButton(onClick = { model.tradeDraft = TradeDraft(partner, give, get, TradeStep.Players, counterOf = tradeId, counterMine = mine) }) { Text("逆提案") }
+                    OutlinedButton(onClick = { model.tradeDraft = TradeDraft(partner, give, get, TradeStep.Players, counterOf = tradeId, counterMine = mine) }, enabled = !stove) { Text("逆提案") }
                 }
                 OutlinedButton(onClick = { asking = "reject" }) { Text("断る") }
             }
+            if (stove) Muted("ストーブリーグの間は受けられません（断るのはできます）。")
         } else {
             OutlinedButton(onClick = { asking = "reject" }) { Text(if (mine) "取り下げる" else "断る") }
         }

@@ -2,9 +2,9 @@
 //   node mobile/tools/expect-logic.mjs > mobile/shared/src/jvmTest/resources/logic-expected.json
 import { emitExpected } from './expected.mjs';
 import fs from 'node:fs';
-import { resolveTraining, playerWish, describeMood, recommendedPolicy } from '../../src/season/trainingPolicy.js';
+import { resolveTraining, playerWish, describeMood, recommendedPolicy, policyForMenu } from '../../src/season/trainingPolicy.js';
 // 画面（CampPlanner.jsx）と同じ判定を読む（以前は JSX から読めないので写していた）
-import { clampMenu, clampSub } from '../../src/online/campMenus.js';
+import { clampMenu, clampSub, menusFor } from '../../src/online/campMenus.js';
 import {
   plannedPicks, weightedRanked, DEFAULT_WEIGHTS, addToPlan, removeFromPlan, shiftInPlan, moveInPlan, planSummary,
   signTotal, wishedCount, minimumShort,
@@ -25,6 +25,13 @@ for (const direction of ['sharpen', 'balanced', 'patch'])
       const r = resolveTraining(p, direction, phase);
       camp[`${direction}:${phase}:${p.id}`] = [clampMenu(r.main, p), clampSub(r.sub, p), describeMood(p, direction, phase).tone];
     }
+// やる気を決める方針は、実際に当てるメイン練習から（policyForMenu。#34・監査27）
+const moodByMenu = {};
+for (const p of roster)
+  for (const [menu] of menusFor(p.position === 'pitcher')) {
+    const f = policyForMenu(p, menu, 'balanced', 'skill');
+    moodByMenu[`${menu}:${p.id}`] = [f.direction, f.phase, describeMood(p, f.direction, f.phase).tone];
+  }
 const wish = Object.fromEntries(roster.map((p) => [p.id, playerWish(p)]));
 const recommended = Object.fromEntries(roster.map((p) => [p.id, recommendedPolicy(p)]));
 // トライアウト: 名簿の後ろ12人を候補、残りを名簿として扱う
@@ -198,5 +205,5 @@ const tradeMath = {
   ),
   playing: meritMine.map((p) => playingTimeFactor(meritMine, p)),
 };
-const text = JSON.stringify({ restPlans, restPlansTwoWay, restPlansRestAt, camp, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving, needs, tradeMath });
+const text = JSON.stringify({ restPlans, restPlansTwoWay, restPlansRestAt, camp, moodByMenu, wish, recommended, relief, tryout: { ranked, picks, added, removed, shifted, moved, totals, shorts, blocking: summary.blocking, warnings: summary.warnings, warningCases: [fullStaff.warnings, fewPitchers.warnings] }, tradeMerit, giving, needs, tradeMath });
 emitExpected(text, { script: 'expect-logic.mjs', file: 'logic-expected.json', also: 'アプリの共通部も揃えること' });

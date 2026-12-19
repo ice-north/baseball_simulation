@@ -11,6 +11,9 @@ import { api } from '../api.js';
 import { sameEditState } from '../shared.js';
 import { ReadContext } from '../useRead.js';
 
+/** 標準案を取る間に手続きが替わったときの文 */
+const PHASE_CHANGED = '手続きが更新されました。最新状態を確認してください';
+
 /**
  * 手続きの提出の状態と操作。
  * @returns 案（`plan`）・未保存か（`dirty`）・誤り・任せた手続きの指導者の案（`coachPlan`）と、
@@ -58,7 +61,7 @@ export function usePhaseSubmission({ view, auth, run, command, mobile }) {
         .then((d) => {
           if (!cancelled) {
             if (d.phaseId !== phase.id) {
-              setError('手続きが更新されました。最新状態を確認してください');
+              setError(PHASE_CHANGED);
               return;
             }
             setError('');
@@ -98,6 +101,12 @@ export function usePhaseSubmission({ view, auth, run, command, mobile }) {
     setPlan,
     setBaseSubmission,
   ]);
+  // この手続きの標準案を取り直す（取る間に手続きが替わっていたら断る）
+  const loadThisPhaseDefaults = async () => {
+    const defaults = await loadDefaults();
+    if (defaults.phaseId !== phase.id) throw new Error(PHASE_CHANGED);
+    return defaults;
+  };
   const submit = (ready) =>
     run(async () => {
       await command('submit', {
@@ -114,14 +123,7 @@ export function usePhaseSubmission({ view, auth, run, command, mobile }) {
       setError('');
       try {
         let next = phase.submission?.plan;
-        if (!next) {
-          const defaults = await loadDefaults();
-          if (defaults.phaseId !== phase.id)
-            throw new Error(
-              '手続きが更新されました。最新状態を確認してください',
-            );
-          next = defaults.plan;
-        }
+        if (!next) next = (await loadThisPhaseDefaults()).plan;
         setPlan(structuredClone(next));
         setBaseSubmission(structuredClone(phase.submission || null));
         setDirty(false);
@@ -138,9 +140,7 @@ export function usePhaseSubmission({ view, auth, run, command, mobile }) {
     run(async () => {
       setError('');
       try {
-        const defaults = await loadDefaults();
-        if (defaults.phaseId !== phase.id)
-          throw new Error('手続きが更新されました。最新状態を確認してください');
+        const defaults = await loadThisPhaseDefaults();
         setPlan(structuredClone(defaults.plan));
         setDirty(!!phase.submission);
       } catch (error) {
