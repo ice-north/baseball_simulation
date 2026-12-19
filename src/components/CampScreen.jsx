@@ -244,13 +244,16 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
 
   // 育成方針（方向性 × フェーズ）。既定値を作るだけで、個別の上書きは残る。
   // 方針は「方向 × フェーズ」の2軸だが、`'wish'` だけは擬似的な方向で
-  // **選手ごとに本人の希望をそのまま採る**（＝やる気が必ず最大の 意欲的 ×1.15 になる）。
+  // **選手ごとに本人の希望をそのまま採る**（＝やる気が必ず最大の 意欲的 ×1.15 になる。
+  // 希望は能力で変わるので、クールごとに `refreshPolicyMenus` で引き直す）。
   // ⚠ **希望どおりが正解ではない**。やる気は効率にだけ効き、何を伸ばすべきかは
   //    選手の水準と目的（勝敗かドラフトか）が決める。指導者が方向を変えるのが仕事。
   const WISH_KEY = 'wish';
   const policyFor = (pl, dir = policyDir, phase = policyPhase) =>
     (dir === WISH_KEY ? playerWish(pl) : { direction: dir, phase });
 
+  // 方針で決めた練習（個別に替えていない選手を見分ける）。null は方針をまだ当てていない
+  const [policyMenus, setPolicyMenus] = useState(null);
   const applyPolicy = (dir, phase) => {
     setPolicyDir(dir); setPolicyPhase(phase);
     const newAssign = {}; const newSubAssign = {};
@@ -260,6 +263,27 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
       newAssign[p.id] = r.main; newSubAssign[p.id] = r.sub;
     });
     setAssignments(newAssign); setSubAssignments(newSubAssign);
+    setPolicyMenus({ main: newAssign, sub: newSubAssign });
+  };
+  // ⚠ 方針に任せた選手は、クールの頭で**いまの能力で**練習を引き直す（監査27）。
+  //    方針の練習は長所・短所で決まるので、伸びて順位が入れ替わると別の練習になる。
+  //    前のクールの練習のまま残すと、やる気（`policyForMenu`）が「希望と違う練習」と見て
+  //    何もしていないのに意欲が下がっていた。個別に替えた選手の練習はそのまま残す
+  const refreshPolicyMenus = () => {
+    if (!policyMenus) return;
+    const nextAssign = { ...assignments }; const nextSub = { ...subAssignments };
+    const nextMain = { ...policyMenus.main }; const nextPolicySub = { ...policyMenus.sub };
+    userTeam?.players?.forEach(p => {
+      const followMain = assignments[p.id] === policyMenus.main[p.id];
+      const followSub = subAssignments[p.id] === policyMenus.sub[p.id];
+      if (!followMain && !followSub) return;
+      const eff = policyFor(p);
+      const r = resolveTraining(p, eff.direction, eff.phase);
+      if (followMain) { nextAssign[p.id] = r.main; nextMain[p.id] = r.main; }
+      if (followSub) { nextSub[p.id] = r.sub; nextPolicySub[p.id] = r.sub; }
+    });
+    setAssignments(nextAssign); setSubAssignments(nextSub);
+    setPolicyMenus({ main: nextMain, sub: nextPolicySub });
   };
 
   const handleExecuteTraining = () => {
@@ -407,6 +431,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
     setViewMode('select');
     // 新球種選択のステイル状態をクリア（前クールで習得した球種が残り続けるのを防ぐ）
     setNewPitchSelections({});
+    refreshPolicyMenus();
   };
 
   const getArsenalDisplay = (player) => {

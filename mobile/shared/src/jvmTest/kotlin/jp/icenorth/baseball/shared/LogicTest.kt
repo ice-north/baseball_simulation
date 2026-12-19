@@ -28,6 +28,16 @@ class LogicTest {
             val tone = describeMood(p, direction, phase).tone.name.lowercase()
             assertEquals(want, listOf(clampMenu(t.main, p), clampSub(t.sub, p), tone), "$direction:$phase:${p.at("name").str()}")
         }
+        // やる気は実際に当てるメイン練習から（policyForMenu。#34・監査27）
+        var checked = 0
+        for (p in roster) for (menu in campMenusFor(p.isPitcherJson())) {
+            val want = expected.at("moodByMenu", "${menu.key}:${p.pid}").list().map { it.str() }
+            val f = policyForMenu(p, menu.key, "balanced", "skill")
+            val tone = describeMoodForMenu(p, menu.key, Wish("balanced", "skill")).tone.name.lowercase()
+            assertEquals(want, listOf(f?.direction, f?.phase, tone), "${menu.key}:${p.at("name").str()}")
+            checked++
+        }
+        assertTrue(checked > 100, "policyForMenu の期待値が少ない: $checked")
         for (p in roster) {
             val w = playerWish(p)
             assertEquals(expected.at("wish", "${p.pid}", "direction").str(), w.direction)
