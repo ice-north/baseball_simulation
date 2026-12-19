@@ -11,7 +11,7 @@
 // console.error / console.warn と例外も数える。
 import { quiet } from './lib/quiet.mjs';
 import './lib/bootstrap.mjs';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createLeague, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { resolveSettledPhase } from '../../server/engine/phases.mjs';
@@ -37,13 +37,20 @@ console.error = (...a) => note('console.error', a.map(String).join(' '));
 console.warn = (...a) => note('console.warn', a.map(String).join(' '));
 const out = (...a) => origLog(...a);
 
+// LOAD=<DUMP で書き出した JSON> で、その状態から続きを回す（年数はそこから数える。直しの前後を、伸びきった後の世界で
+// 1年だけ比べるときに使う。DUMP は最後の年の終わり＝ストーブリーグが開いた時の状態）
 let now = new Date('2026-10-28T00:00:00Z');
-const league = quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
+const league = process.env.LOAD
+  ? JSON.parse(readFileSync(process.env.LOAD, 'utf8'))
+  : quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
+if (process.env.LOAD && league.phase?.deadline) now = new Date(Date.parse(league.phase.deadline) - 86400000);
 const startYear = league.season.year;
 // HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
 // HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（任せた人・おるすばんの人の球団が CPU 球団と同じように
 // 回るかを見る形）。⚠ 既定（「意見を聞く」）の人は、勇退で空いた席に自分で指導者を呼ぶ前提（この道具は呼ばない）
-if (process.env.HUMAN_STAFF === 'delegate') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
+// HUMAN_STAFF=delegate-nocamp はキャンプだけ「自分で」（ほかは任せる）。HUMAN_CAMP=push と組んで、キャンプの集中ばかりの
+// 効き目だけを「全部任せる」と比べる（既定の人は勇退で空いた席を呼ばないので、席の空きの差が混ざる）
+if (process.env.HUMAN_STAFF === 'delegate' || process.env.HUMAN_STAFF === 'delegate-nocamp') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, k === 'camp' && process.env.HUMAN_STAFF === 'delegate-nocamp' ? 'self' : 'delegate']));
 else if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
 // HUMAN_LEAVE=1: 初期メンバーを選んだ後（最初のキャンプ）で人が抜け、その球団は CPU が動かす（同じ球団名を「人」として
 // 数える）。人の球団だけに通る処理が原因か、球団の生まれ（初期セット）が原因かを分ける対照（2026-12-16 の調べでは、
