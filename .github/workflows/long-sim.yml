@@ -20,7 +20,8 @@ on:
         default: '10'
 
 # ⚠ 同じ sim/ のブランチへ続けて push したら、前の実行は止める（10年×種4本が2組まるごと走っていた。監査27）。
-#    main の週1・手動は止めない
+#    止めるかは新しく来た実行で決まる: push で来たら同じブランチの前の実行（手動も）を止め、週1・手動で来たら
+#    前を止めずに待つ（待っているのはいちばん新しい1つだけ）
 concurrency:
   group: long-sim-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' }}

@@ -888,7 +888,9 @@ export default function CampPlanner({
         round: done + 1,
         policy,
         players: overrides,
-        main: Object.fromEntries(roster.map((p) => [p.id, mainOf(p)])),
+        // ⚠ メイン練習は**選んだ選手のぶんだけ**送る（ほかはサーバーがクールごとに方針から引く。監査27）
+        picked: true,
+        main: Object.fromEntries(roster.filter((p) => main[p.id]).map((p) => [p.id, mainOf(p)])),
         sub: Object.fromEntries(roster.map((p) => [p.id, subOf(p)])),
         // ⚠ **いまのサブ練習に合う対象だけ送る**。練習を変えたあとに前の対象が
         //    残っていると、サーバーが「対象を選べない練習に対象が付いている」と断る

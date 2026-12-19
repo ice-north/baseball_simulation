@@ -666,6 +666,13 @@ function campWith(build, seed = undefined) {
       main: { [follow.id]: ownMain(follow), [picked.id]: other },
     });
     assert.deepEqual(sparse.main, { [picked.id]: other }, '方針どおりの練習まで持った／替えた練習が落ちた');
+    // 今の画面は選んだ練習だけを `picked` で送る。方針の練習と同じでも選んだものは持つ（一括・指導者の案）
+    const kept = validateCampRound(league, teamName, {
+      policy,
+      picked: true,
+      main: { [follow.id]: ownMain(follow), [picked.id]: other },
+    });
+    assert.deepEqual(kept.main, { [follow.id]: ownMain(follow), [picked.id]: other }, '選んだ練習を外した');
   }
   // 実行: やる気は**選手ごとの方針**で決まる（全員を希望どおりなら全員 1.15 倍、
   //    上書きした1人だけその方針の倍率）

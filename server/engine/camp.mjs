@@ -338,13 +338,16 @@ export function validateCampRound(league, teamName, payload) {
   }
   const policy = normalizeCampPolicy(payload?.policy);
   const players = campPlayerPolicies(team.players, payload?.players);
-  // ⚠ **方針どおりのメイン練習は持たない**（監査27）。画面は全員ぶんを送ってくるが、
+  // ⚠ **方針に従う選手のメイン練習は持たない**（監査27）。
   //    方針の練習は長所・短所で決まり、伸びて順位が入れ替わると次のクールでは別の練習になる。
   //    全員ぶんを持つと、次のクール（締め切りで回すクールも）が前の練習のまま回り、
   //    やる気（`policyForMenu`）が「希望と違う練習」と見て、何もしていないのに意欲が下がっていた。
   //    持たない選手は `runCampRound` がそのクールの能力で方針から引き直す（このクールの練習は同じ）
   const main = pick(payload?.main, CAMP_MENUS, menuFitsPlayer, '練習メニューが不正です');
-  for (const [id, key] of Object.entries(main)) {
+  // ⚠ 今の画面（Web・アプリ）は**本人が選んだ練習だけ**を送り、`picked: true` を付ける。選んだ練習は
+  //    方針の練習と同じでも持つ（一括で選んだ・指導者の案の練習が、伸びて方針の練習が変わっても残るように）。
+  //    印の無い前の画面は全員ぶんを送ってくるので、方針どおりのものを外す
+  if (payload?.picked !== true) for (const [id, key] of Object.entries(main)) {
     const player = byId.get(Number(id));
     const own = playerPolicy(player, policy, players);
     if (resolveTraining(player, own.direction, own.phase).main === key) delete main[id];

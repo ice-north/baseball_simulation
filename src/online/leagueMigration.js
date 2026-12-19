@@ -453,7 +453,8 @@ export const MIGRATIONS = [
       //    その前に解任して空けた席には印が無く、任せている分野の席だと次のキャンプの終わりに市場から埋まり、
       //    「解任して空けた席は埋めない」（先方の判断 2026-11-23）に反していた。
       //    人の球団の空いている席で、その席の最後の出来事が解任（`kind: 'release'`）なら印を付ける。
-      //    ⚠ 入れ替え（swap）で空けた席は出来事が残らないので拾えない（印は付けない＝前と同じく埋まりうる）
+      //    ⚠ 入れ替え（swap）で空けた席は出来事が残らないので拾えない（印は付けない＝前と同じく埋まりうる）。
+      //      人が入れ替わった球団の前の人の解任も見分けられない（印が付く＝埋めない側に倒す）
       const c = league.coaches;
       if (!c?.teams) return;
       const humans = new Set((league.members || []).map((m) => m.teamName));
@@ -462,8 +463,18 @@ export const MIGRATIONS = [
         if (!seats) continue;
         for (const role of ['manager', 'pitching', 'batting']) {
           if (seats[role]) continue;
-          const last = (c.events || []).find((e) => e.team === team && e.role === role);
-          if (last?.kind !== 'release') continue;
+          // 新しい順。そのキャンプに市場から呼んだ人をすぐ外した組（同じ年の hire → release、同じ人）は
+          // 取り消しで、席は呼ぶ前のまま（印は付かない）なので飛ばす
+          const mine = (c.events || []).filter((e) => e.team === team && e.role === role);
+          let i = 0;
+          while (
+            mine[i]?.kind === 'release' &&
+            mine[i + 1]?.kind === 'hire' &&
+            mine[i + 1].coachId === mine[i].coachId &&
+            mine[i + 1].year === mine[i].year
+          )
+            i += 2;
+          if (mine[i]?.kind !== 'release') continue;
           const kept = new Set(c.keepEmpty?.[team] || []);
           kept.add(role);
           (c.keepEmpty ||= {})[team] = ['manager', 'pitching', 'batting'].filter((r) => kept.has(r));

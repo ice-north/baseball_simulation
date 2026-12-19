@@ -182,10 +182,14 @@ assert.ok(
     members: [{ userId: 'u', teamName: 'A' }],
     coaches: {
       people: {},
-      teams: { A: seats(null, null, 'c3'), B: seats(null, 'c4', 'c5') },
+      teams: { A: seats(null, null, null), B: seats(null, 'c4', 'c5') },
       events: [
         // 新しい順。監督は解任で空いた／投手コーチは勇退（解任ではない）で空いた
         { year: 2, kind: 'release', team: 'A', role: 'manager', coachId: 'c1' },
+        // 打撃コーチは勇退で空いた席に呼んですぐ外した（取り消し。印は付かない）
+        { year: 2, kind: 'release', team: 'A', role: 'batting', coachId: 'c8' },
+        { year: 2, kind: 'hire', team: 'A', role: 'batting', coachId: 'c8' },
+        { year: 2, kind: 'retire', team: 'A', role: 'batting', coachId: 'c3' },
         { year: 2, kind: 'retire', team: 'A', role: 'pitching', coachId: 'c2' },
         { year: 1, kind: 'release', team: 'A', role: 'pitching', coachId: 'c0' },
         // CPU の球団は見ない

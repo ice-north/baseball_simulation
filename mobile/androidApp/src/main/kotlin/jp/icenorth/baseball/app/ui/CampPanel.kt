@@ -157,7 +157,8 @@ fun CampPanel(model: AppViewModel, raw: JsonObject, phase: JsonObject, header: @
     val execute = {
         val payload = Commands.campRound(
             done + 1, draft.mode, draft.direction, draft.phase, draft.players,
-            roster.associate { it.pid to mainOf(it) },
+            // ⚠ メイン練習は選んだ選手のぶんだけ（ほかはサーバーがクールごとに方針から引く。Web と同じ）
+            roster.filter { draft.main.containsKey(it.pid) }.associate { it.pid to mainOf(it) },
             roster.associate { it.pid to subOf(it) },
             // ⚠ いまのサブ練習に合う対象だけ送る（アプリは対象を送っておらず、新球種は抽選・サブポジ練習は外れていた）
             Commands.campTargetsToSend(roster, subOf, draft.subTarget),
