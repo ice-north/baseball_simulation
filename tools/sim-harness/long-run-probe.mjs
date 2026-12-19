@@ -1,6 +1,9 @@
 // オンラインのリーグを何年も試合込みで進め、年ごとのバランスと不整合を出す（計測だけ。合否なし）。
 //   node tools/sim-harness/long-run-probe.mjs [年数=10] [種=20261028] [出力JSON]
 //   HUMAN_CAMP=push で人の球団がキャンプで集中練習を当て続ける（野手はミートかパワー・投手は制球）
+//     ⚠ 既定の人は勇退で空いた指導者の席を呼ばない（この道具は呼ばない）ので、年々弱く出る。集中の効き目だけを
+//       見るときは HUMAN_STAFF=delegate-nocamp と組み、HUMAN_STAFF=delegate と比べる（2026-12-19。前は既定のまま比べて
+//       「7〜10年目 .44 対 .49」と出ていたが、席を埋めた形では .48 対 .50）
 //   HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる
 //   HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（トレードも）
 //   HUMAN_LEAVE=1 で初期メンバーを選んだ後に人が抜け、その球団を CPU が動かす（同じ球団を「人」として数える対照）
@@ -11,7 +14,7 @@
 // console.error / console.warn と例外も数える。
 import { quiet } from './lib/quiet.mjs';
 import './lib/bootstrap.mjs';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createLeague, advanceLeagueDay } from '../../server/leagueEngine.mjs';
 import { resolveSettledPhase } from '../../server/engine/phases.mjs';
@@ -25,6 +28,7 @@ import { squadStrength } from '../../src/online/tradeSearch.js';
 import { getBatterType } from '../../src/game/batterType.js';
 import { SEASON_PHASES } from '../../src/season/seasonManager.js';
 import { STAFF_AREA_KEYS } from '../../src/online/coaches.js';
+import { stealSuccessRate } from '../../src/game/stealing.js';
 
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
@@ -36,13 +40,21 @@ console.error = (...a) => note('console.error', a.map(String).join(' '));
 console.warn = (...a) => note('console.warn', a.map(String).join(' '));
 const out = (...a) => origLog(...a);
 
+// LOAD=<DUMP で書き出した JSON> で、その状態から続きを回す（年数は読んだ年の次の年から数える。直しの前後を、伸びきった後の世界で
+// 1年だけ比べるときに使う。DUMP は最後の年の終わり＝ストーブリーグが開いた時の状態）
 let now = new Date('2026-10-28T00:00:00Z');
-const league = quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
-const startYear = league.season.year;
+const league = process.env.LOAD
+  ? JSON.parse(readFileSync(process.env.LOAD, 'utf8'))
+  : quiet(() => createLeague({ seed: SEED, members: [{ userId: 'a' }, { userId: 'b' }], now: now.toISOString() }));
+if (process.env.LOAD && league.phase?.deadline) now = new Date(Date.parse(league.phase.deadline) - 86400000);
+// ⚠ LOAD のときは読んだ年（その年の終わり＝ストーブリーグ）を数えず、次の年から数える（下で snappedYears に入れる）
+const startYear = league.season.year + (process.env.LOAD ? 1 : 0);
 // HUMAN_TRADE=delegate で人の球団がトレードを監督に任せる（CPU同士の交換に加わる）
 // HUMAN_STAFF=delegate で人の球団がどの分野も指導者に任せる（任せた人・おるすばんの人の球団が CPU 球団と同じように
 // 回るかを見る形）。⚠ 既定（「意見を聞く」）の人は、勇退で空いた席に自分で指導者を呼ぶ前提（この道具は呼ばない）
-if (process.env.HUMAN_STAFF === 'delegate') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, 'delegate']));
+// HUMAN_STAFF=delegate-nocamp はキャンプだけ「自分で」（ほかは任せる）。HUMAN_CAMP=push と組んで、キャンプの集中ばかりの
+// 効き目だけを「全部任せる」と比べる（既定の人は勇退で空いた席を呼ばないので、席の空きの差が混ざる）
+if (process.env.HUMAN_STAFF === 'delegate' || process.env.HUMAN_STAFF === 'delegate-nocamp') for (const m of league.members) m.staffModes = Object.fromEntries(STAFF_AREA_KEYS.map((k) => [k, k === 'camp' && process.env.HUMAN_STAFF === 'delegate-nocamp' ? 'self' : 'delegate']));
 else if (process.env.HUMAN_TRADE === 'delegate') for (const m of league.members) m.staffModes = { ...(m.staffModes || {}), trade: 'delegate' };
 // HUMAN_LEAVE=1: 初期メンバーを選んだ後（最初のキャンプ）で人が抜け、その球団は CPU が動かす（同じ球団名を「人」として
 // 数える）。人の球団だけに通る処理が原因か、球団の生まれ（初期セット）が原因かを分ける対照（2026-12-16 の調べでは、
@@ -193,6 +205,33 @@ function seasonSnapshot() {
       control: r1(avg(pit.map((p) => p.pitching?.control).filter((x) => x != null))), bb9: r1(w * 27 / Math.max(1, outs)) };
   };
   const growth = { league: growthOf(names()), humans: growthOf(names().filter((n) => hs.has(n))) };
+  // 盗塁まわり（2026-12-19 盗塁が年々減る調べ）: スタメン野手の走力・盗塁、正捕手（打席の多い捕手）の肩、
+  // 投手の制球（投球回の重み）と、その平均どうしの盗塁の成功の見込み（`stealSuccessRate`。二塁・右投手）
+  const stealOf = (ns) => {
+    const regs = ns.flatMap((n) => regulars(teams[n]?.players || []));
+    const paOf = (p) => (p.seasonStats?.batting?.atBats || 0) + (p.seasonStats?.batting?.walks || 0);
+    const cats = ns.map((n) => (teams[n]?.players || []).filter((p) => p.position === 'catcher').sort((a, b) => paOf(b) - paOf(a))[0]).filter(Boolean);
+    const pit = ns.flatMap((n) => teams[n]?.players || []).filter(isP);
+    const ipSum = sum(pit.map((p) => p.seasonStats?.pitching?.inningsPitched || 0));
+    const control = ipSum ? sum(pit.map((p) => (p.pitching?.control ?? 50) * (p.seasonStats?.pitching?.inningsPitched || 0))) / ipSum : NaN;
+    const catcherArm = avg(cats.map((p) => p.physical?.arm ?? 50));
+    const succ = regs.map((p) => stealSuccessRate({ runnerSpeed: p.physical?.speed ?? 55, runnerSteal: p.batting?.steal ?? 50, catcherArm, pitcherControl: control }));
+    return { speed: r1(avg(regs.map((p) => p.physical?.speed ?? 0))), steal: r1(avg(regs.map((p) => p.batting?.steal ?? 0))),
+      catcherArm: r1(catcherArm), control: r1(control), success: r3(avg(succ)), over65: r3(succ.filter((x) => x >= 0.65).length / Math.max(1, succ.length)) };
+  };
+  const steal = stealOf(names());
+  // 人の球団と CPU 球団の能力の平均（野手・投手）。キャンプの集中ばかりの人の球団がどこで後れるかを見る
+  const profileOf = (ns) => {
+    const ps = ns.flatMap((n) => teams[n]?.players || []);
+    const b = ps.filter((p) => !isP(p)), q = ps.filter(isP);
+    const m = (arr, f) => r1(avg(arr.map(f).filter((x) => x != null)));
+    return { meet: m(b, (p) => p.batting?.meet), power: m(b, (p) => p.batting?.power), eye: m(b, (p) => p.batting?.eye), speed: m(b, (p) => p.physical?.speed),
+      defense: m(b, (p) => p.fielding?.defense), arm: m(b, (p) => p.physical?.arm), steal: m(b, (p) => p.batting?.steal),
+      velocity: m(q, (p) => p.pitching?.velocity), control: m(q, (p) => p.pitching?.control), stamina: m(q, (p) => p.pitching?.stamina), pArm: m(q, (p) => p.physical?.arm),
+      breaking: m(q, (p) => { const v = (p.pitching?.arsenal || []).filter((x) => x?.type && x.type !== 'straight').map((x) => x.level ?? 50); return v.length ? avg(v) : null; }),
+      age: m(ps, (p) => p.age), strength: r1(avg(ns.map((n) => squadStrength(teams[n]?.players || [])))) };
+  };
+  const profile = { humans: profileOf(names().filter((n) => hs.has(n))), cpu: profileOf(names().filter((n) => !hs.has(n))) };
   const ages = all.map(({ p }) => p.age);
   const ageBins = {}; for (const a of ages) { const b = a <= 22 ? '〜22' : a <= 26 ? '23-26' : a <= 30 ? '27-30' : a <= 34 ? '31-34' : '35〜'; ageBins[b] = (ageBins[b] || 0) + 1; }
   const roster = names().map((n) => teams[n]?.players?.length || 0);
@@ -204,7 +243,7 @@ function seasonSnapshot() {
     horizons[h] = (horizons[h] || 0) + 1;
   }
   const winRates = Object.fromEntries(league.season.standings.map((x) => [x.team, r3(x.wins / Math.max(1, x.wins + x.losses))]));
-  return { year: league.season.year, leagues, stats, abilities, traits, growth, horizons, winRates, world, strength, humanStrength, staffEmpty, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
+  return { year: league.season.year, leagues, stats, abilities, traits, growth, steal, profile, horizons, winRates, world, strength, humanStrength, staffEmpty, age: { avg: r1(avg(ages)), max: Math.max(...ages), bins: ageBins }, roster: { min: Math.min(...roster), max: Math.max(...roster), avg: r1(avg(roster)) }, players: all.length };
 }
 
 // 打撃・投球の成績（42球団の全選手の今季成績の合計）。
@@ -312,6 +351,8 @@ function abilityMeans() {
 //    （試合の無い日は1回の進行で最大60日まとめて進む＝ドラフトから 11/9 までが1回で過ぎる。`IDLE_DAYS_PER_TICK`）。
 //    なので、ストーブリーグの年の終わりは名簿の人数（20人未満・投手8人未満・捕手なし）を見ない（年度更新の後に見る）
 const snappedYears = new Set();
+// LOAD で読んだ年の終わりはもう記録済み（解雇の後なので成績も偏る）。もう一度取らない
+if (process.env.LOAD) snappedYears.add(league.season.year);
 function takeSnapshot() {
   if (snappedYears.has(league.season.year)) return;
   snappedYears.add(league.season.year);
@@ -329,7 +370,7 @@ function takeSnapshot() {
   years.push(snap);
   out(`\n=== ${snap.year}年 終わり（${snap.seconds}秒） ===`);
   out(JSON.stringify({ leagues: snap.leagues, stats: snap.stats }, null, 0));
-  out(JSON.stringify({ growth: snap.growth, horizons: snap.horizons }));
+  out(JSON.stringify({ growth: snap.growth, steal: snap.steal, profile: snap.profile, horizons: snap.horizons }));
   out(JSON.stringify({ abilities: snap.abilities, world: snap.world, strength: snap.strength, humanStrength: snap.humanStrength, age: snap.age, roster: snap.roster, players: snap.players }));
   out(JSON.stringify(snap.size));
   if (OUT) writeFileSync(OUT, JSON.stringify({ seed: SEED, years, offseasons, phaseLog, gapLog, issues: Object.fromEntries(issues) }, null, 1));
