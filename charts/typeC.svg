@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="150" viewBox="0 0 320 150" font-family="system-ui, sans-serif" role="img" aria-label="C型の割合の年ごとの平均">
+<rect width="320" height="150" fill="#ffffff"/>
+<text x="44" y="16" font-size="12" fill="#191919">C型の割合<tspan fill="#666666" font-size="10">  平均と種の幅</tspan></text>
+<line x1="44" x2="308" y1="37.8" y2="37.8" stroke="#e5e5e5" stroke-width="1"/><text x="40" y="40.8" font-size="9" fill="#666666" text-anchor="end">0.348</text>
+<line x1="44" x2="308" y1="77.0" y2="77.0" stroke="#e5e5e5" stroke-width="1"/><text x="40" y="80.0" font-size="9" fill="#666666" text-anchor="end">0.297</text>
+<line x1="44" x2="308" y1="116.2" y2="116.2" stroke="#e5e5e5" stroke-width="1"/><text x="40" y="119.2" font-size="9" fill="#666666" text-anchor="end">0.247</text>
+<text x="44.0" y="142" font-size="9" fill="#666666" text-anchor="middle">1年</text>
+<text x="102.7" y="142" font-size="9" fill="#666666" text-anchor="middle">3年</text>
+<text x="161.3" y="142" font-size="9" fill="#666666" text-anchor="middle">5年</text>
+<text x="220.0" y="142" font-size="9" fill="#666666" text-anchor="middle">7年</text>
+<text x="278.7" y="142" font-size="9" fill="#666666" text-anchor="middle">9年</text>
+<text x="308.0" y="142" font-size="9" fill="#666666" text-anchor="middle">10年</text>
+<path d="M44.0,72.0 L73.3,76.6 L102.7,65.0 L132.0,59.5 L161.3,37.8 L190.7,58.8 L220.0,70.4 L249.3,65.8 L278.7,72.0 L308.0,71.2 L308.0,116.2 L278.7,106.1 L249.3,88.2 L220.0,77.4 L190.7,74.3 L161.3,88.2 L132.0,101.4 L102.7,74.3 L73.3,104.5 L44.0,95.2 Z" fill="#257de0" fill-opacity="0.16" stroke="none"/>
+<path d="M44.0,85.3 L73.3,86.7 L102.7,71.0 L132.0,82.4 L161.3,70.0 L190.7,66.9 L220.0,73.7 L249.3,80.9 L278.7,85.5 L308.0,94.3" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="44.0" cy="85.3" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>1年目（1年） 平均 0.287（0.274〜0.304）</title></circle>
+<circle cx="73.3" cy="86.7" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>2年目（2年） 平均 0.285（0.262〜0.298）</title></circle>
+<circle cx="102.7" cy="71.0" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>3年目（3年） 平均 0.305（0.301〜0.313）</title></circle>
+<circle cx="132.0" cy="82.4" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>4年目（4年） 平均 0.291（0.266〜0.320）</title></circle>
+<circle cx="161.3" cy="70.0" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>5年目（5年） 平均 0.306（0.283〜0.348）</title></circle>
+<circle cx="190.7" cy="66.9" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>6年目（6年） 平均 0.310（0.301〜0.321）</title></circle>
+<circle cx="220.0" cy="73.7" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>7年目（7年） 平均 0.302（0.297〜0.306）</title></circle>
+<circle cx="249.3" cy="80.9" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>8年目（8年） 平均 0.292（0.283〜0.312）</title></circle>
+<circle cx="278.7" cy="85.5" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>9年目（9年） 平均 0.286（0.260〜0.304）</title></circle>
+<circle cx="308.0" cy="94.3" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>10年目（10年） 平均 0.275（0.247〜0.305）</title></circle>
+</svg>
