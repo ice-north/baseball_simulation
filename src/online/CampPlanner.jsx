@@ -856,24 +856,21 @@ export default function CampPlanner({
     const next = withPolicyDefaults(picked);
     setPolicy(next);
     setOverrides({});
-    const nextMain = {};
-    const nextSub = {};
-    for (const p of roster) {
-      const own = playerPolicy(p, next, {});
-      const r = resolveTraining(p, own.direction, own.phase);
-      nextMain[p.id] = clampMenu(r.main, p);
-      nextSub[p.id] = clampSub(r.sub, p);
-    }
-    setMain(nextMain);
-    setSub(nextSub);
+    // ⚠ 方針どおりの練習は**持たない**（`mainOf`・`subOf` が方針から引く。監査27）。
+    //    持つと次のクールも前の能力で決めた練習のまま残り、伸びて方針の練習が変わったとき
+    //    やる気（`moodPolicyOf`）が「希望と違う練習」と見て下がる。サーバーも方針どおりの
+    //    練習は持たない（`validateCampRound`）
+    setMain({});
+    setSub({});
   };
   // この選手だけ本人の希望に合わせる（練習もその方針で引き直す）
   const fitWish = (p) => {
     const wish = playerWish(p);
     setOverrides({ ...overrides, [p.id]: wish });
-    const r = resolveTraining(p, wish.direction, wish.phase);
-    setMain({ ...main, [p.id]: clampMenu(r.main, p) });
-    setSub({ ...sub, [p.id]: clampSub(r.sub, p) });
+    const { [p.id]: _main, ...restMain } = main;
+    const { [p.id]: _sub, ...restSub } = sub;
+    setMain(restMain);
+    setSub(restSub);
   };
   const applyAll = (key, isPitcherOnly) => {
     const next = { ...main };
@@ -891,7 +888,9 @@ export default function CampPlanner({
         round: done + 1,
         policy,
         players: overrides,
-        main: Object.fromEntries(roster.map((p) => [p.id, mainOf(p)])),
+        // ⚠ メイン練習は**選んだ選手のぶんだけ**送る（ほかはサーバーがクールごとに方針から引く。監査27）
+        picked: true,
+        main: Object.fromEntries(roster.filter((p) => main[p.id]).map((p) => [p.id, mainOf(p)])),
         sub: Object.fromEntries(roster.map((p) => [p.id, subOf(p)])),
         // ⚠ **いまのサブ練習に合う対象だけ送る**。練習を変えたあとに前の対象が
         //    残っていると、サーバーが「対象を選べない練習に対象が付いている」と断る

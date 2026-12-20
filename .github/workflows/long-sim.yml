@@ -19,6 +19,13 @@ on:
         description: 年数
         default: '10'
 
+# ⚠ 同じ sim/ のブランチへ続けて push したら、前の実行は止める（10年×種4本が2組まるごと走っていた。監査27）。
+#    止めるかは新しく来た実行で決まる: push で来たら同じブランチの前の実行（手動も）を止め、週1・手動で来たら
+#    前を止めずに待つ（待っているのはいちばん新しい1つだけ）
+concurrency:
+  group: long-sim-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   probe:
     # 週1はリポジトリの持ち主の側だけ（フォークの main では回さない）
@@ -113,6 +120,8 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          # 鍵は env で渡す（式を run に直接書かない。cleanup と同じ形）
+          PUSH_TOKEN: ${{ github.token }}
         run: |
           export GIT_INDEX_FILE="$RUNNER_TEMP/long-sim-index"
           git read-tree --empty
@@ -120,7 +129,7 @@ jobs:
           tree=$(git write-tree)
           parent=$(git rev-parse -q --verify refs/long-sim/main || true)
           commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "long-sim ${GITHUB_SHA::8} $(date -u +%F)")
-          if git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$commit:refs/long-sim/main"; then
+          if git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$commit:refs/long-sim/main"; then
             echo "置いた: refs/long-sim/main（${GITHUB_SHA::8}）" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::結果を refs/long-sim/main に置けなかった"

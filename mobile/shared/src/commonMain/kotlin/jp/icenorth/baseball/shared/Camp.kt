@@ -128,6 +128,32 @@ fun playerPolicy(player: JsonObject, mode: String, direction: String, phase: Str
         else -> Wish(direction, phase)
     }
 
+/**
+ * **実際に当てるメイン練習**から見た方針（policyForMenu。やる気を決めるのに使う。Web の
+ * `trainingPolicy.js` の写し）。方針どおりの練習なら方針のまま、違うならその練習になる方針のうち
+ * 本人の希望にいちばん近いもの。どの方針にも当たらない練習は、希望とどちらも噛み合わない（null）
+ */
+fun policyForMenu(player: JsonObject, menu: String?, direction: String, phase: String): Wish? {
+    if (menu == null) return Wish(direction, phase)
+    val matches = { d: String, p: String -> resolveTraining(player, d, p).main == menu }
+    if (matches(direction, phase)) return Wish(direction, phase)
+    val wish = playerWish(player)
+    var best: Wish? = null
+    var bestHit = -1
+    for (d in CAMP_DIRECTIONS.map { it.key }) for (p in CAMP_PHASES.map { it.key } + "range") {
+        if (!matches(d, p)) continue
+        val hit = (if (wish.direction == d) 1 else 0) + (if (wish.phase == p) 1 else 0)
+        if (hit > bestHit) { bestHit = hit; best = Wish(d, p) }
+    }
+    return best
+}
+
+/** やる気の一言を、実際に当てる練習から（[policyForMenu] → [describeMood]） */
+fun describeMoodForMenu(player: JsonObject, menu: String?, policy: Wish): Mood {
+    val felt = policyForMenu(player, menu, policy.direction, policy.phase)
+    return describeMood(player, felt?.direction ?: "", felt?.phase ?: "")
+}
+
 enum class MoodTone { Good, Mid, Bad }
 data class Mood(val label: String, val tone: MoodTone)
 

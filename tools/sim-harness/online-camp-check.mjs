@@ -654,6 +654,26 @@ function campWith(build, seed = undefined) {
     () => validateCampRound(league, teamName, { players: { [target.id]: { direction: 'x', phase: 'skill' } } }),
     /育成方針が不正/,
   );
+  // 入口: 方針どおりのメイン練習は持たない（次のクールはそのときの能力で方針から引き直す）。
+  // ⚠ 監査27: 全員ぶんを持つと、伸びて方針の練習が変わったクールでやる気が勝手に下がっていた
+  {
+    const policy = { direction: 'patch', phase: 'skill' };
+    const [follow, picked] = roster.filter((p) => p.position !== 'pitcher');
+    const ownMain = (p) => resolveTraining(p, policy.direction, policy.phase).main;
+    const other = ['batting', 'fielding', 'baserunning'].find((k) => k !== ownMain(picked));
+    const sparse = validateCampRound(league, teamName, {
+      policy,
+      main: { [follow.id]: ownMain(follow), [picked.id]: other },
+    });
+    assert.deepEqual(sparse.main, { [picked.id]: other }, '方針どおりの練習まで持った／替えた練習が落ちた');
+    // 今の画面は選んだ練習だけを `picked` で送る。方針の練習と同じでも選んだものは持つ（一括・指導者の案）
+    const kept = validateCampRound(league, teamName, {
+      policy,
+      picked: true,
+      main: { [follow.id]: ownMain(follow), [picked.id]: other },
+    });
+    assert.deepEqual(kept.main, { [follow.id]: ownMain(follow), [picked.id]: other }, '選んだ練習を外した');
+  }
   // 実行: やる気は**選手ごとの方針**で決まる（全員を希望どおりなら全員 1.15 倍、
   //    上書きした1人だけその方針の倍率）
   loadLeagueWorld(league);

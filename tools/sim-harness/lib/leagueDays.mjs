@@ -78,7 +78,7 @@ export function closeStoveIfDone(league, now) {
 /** 手続き待ちのまま、標準案を出しても何も変わらないのをこの回数続けたら止める */
 const STUCK_ROUNDS = 3;
 /** 手続き待ちの進み具合の印（手続きの id・年と試合数・人ごとの段と出したか）。同じなら進んでいない */
-const waitingMark = (league) =>
+export const waitingMark = (league) =>
   JSON.stringify([
     league.status,
     league.phase?.id ?? null,
