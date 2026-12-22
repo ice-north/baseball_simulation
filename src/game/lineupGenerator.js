@@ -657,9 +657,11 @@ function forgetDeparted(team) {
   return gone.length > 0;
 }
 
-/** 抜けた投手の役割を埋める。自分の球団は残った投手の役割を変えず、空いた所だけを自動の割り当てから取る */
-function refillRotation(team, teamName, genRotation, human) {
-  if (!human) { genRotation(teamName); return; }
+/**
+ * 自分の球団の投手の役割: 残った投手はそのままで、抜けた所と新しく入った投手だけを自動の割り当てから取る。
+ * 先発の人数は、抜けた人が居ないとき（`lost` が false）は変えない（4人で回すなどの決めを崩さない）
+ */
+function refillRotation(team, teamName, genRotation, lost) {
   const auto = { ...team, pitchingRotation: {} };
   genRotation(teamName, auto);
   const fresh = auto.pitchingRotation;
@@ -674,8 +676,9 @@ function refillRotation(team, teamName, genRotation, human) {
     return id;
   };
   // 先発の空きは自動の先発から、足りなければ中継ぎから
+  const target = lost || r.starters.length < 3 ? fresh.starters.length : r.starters.length;
   for (const id of [...fresh.starters, ...fresh.middleRelievers]) {
-    if (r.starters.length >= fresh.starters.length) break;
+    if (r.starters.length >= target) break;
     if (kept.has(id)) continue;
     r.starters.push(give(id));
     if (!fresh.starters.includes(id)) r.pitcherRoles[id] = autoStarterRole(1);
@@ -684,11 +687,13 @@ function refillRotation(team, teamName, genRotation, human) {
     const next = [fresh.closer, ...fresh.setupMen, ...fresh.middleRelievers].find(id => id != null && !kept.has(id));
     if (next != null) { r.closer = give(next); r.pitcherRoles[next] = 'closer'; }
   }
-  // 新しく入った投手にも役割を付ける
+  // 新しく入った投手にも役割を付ける。前の開幕に居た投手（`seenPitchers`）の「役割なし」は、本人が決めたものなので触らない
   const known = new Set([...kept, ...(r.middleRelievers || [])]);
-  const newcomers = [...fresh.starters, fresh.closer, ...fresh.setupMen, ...fresh.middleRelievers].filter(id => id != null && !known.has(id));
+  const newcomers = [...fresh.starters, fresh.closer, ...fresh.setupMen, ...fresh.middleRelievers]
+    .filter(id => id != null && !known.has(id) && r.seenPitchers && !r.seenPitchers.includes(id));
   r.middleRelievers = [...(r.middleRelievers || []), ...newcomers];
-  newcomers.forEach(id => { r.pitcherRoles[id] = fresh.pitcherRoles[id]; });
+  // 自動の割り当てが先発・抑えでも、その席は埋まっているので中継ぎとして入れる
+  newcomers.forEach(id => { r.pitcherRoles[id] = fresh.middleRelievers.includes(id) ? fresh.pitcherRoles[id] : 'long'; });
 }
 
 /**
@@ -721,7 +726,10 @@ export function ensureAllTeamsReady({
       const keep = active.length > ACTIVE_LIMIT ? active.filter(p => p.battingOrder > 0) : active;
       if (teamData.players.length > active.length || active.length > ACTIVE_LIMIT) autoSelectActive(teamData.players, { keep: keep.map(p => p.id) });
     }
-    if (forgetDeparted(teamData)) refillRotation(teamData, teamName, genRotation, human);
+    const lost = forgetDeparted(teamData);
+    if (human && teamData.pitchingRotation?.starters?.length) refillRotation(teamData, teamName, genRotation, lost);
+    else if (lost) genRotation(teamName);
+    if (human && teamData.pitchingRotation) teamData.pitchingRotation.seenPitchers = teamData.players.filter(isPitcherPlayer).map(p => p.id);
     if (!teamData.pitchingRotation || !teamData.pitchingRotation.starters?.length) {
       genRotation(teamName);
     }

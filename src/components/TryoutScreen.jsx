@@ -343,7 +343,8 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
       // クラブチームから指名者を除去（同一選手の二重所属を防止）
       removeDraftedFromClubTeams(allDraftedIds);
     }
-    if (initializeAllPitchingRotations) initializeAllPitchingRotations();
+    // 2年目からは、自分で組んだローテを残す（抜けた枠と新人は開幕の `ensureAllTeamsReady` が埋める）
+    if (initializeAllPitchingRotations) initializeAllPitchingRotations(isInitialTryout ? null : teamsArrayForSave[0]);
     setDraftComplete(true);
     if (isInitialTryout && onComplete) {
       setTimeout(() => onComplete(), 1000);

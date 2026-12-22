@@ -104,6 +104,19 @@ quiet(() => withSeededRandom(32, () => {
   openSoloSeason({ userTeamName: user, year: 1 });
   generateAprilHighSchoolClass(1);
 
+  // ③ 誰も抜けていなければ、自分で組んだ役割は変わらず、新しい投手だけが中継ぎに入る
+  const plan = own.pitchingRotation;
+  plan.starters = plan.starters.slice(0, 4);
+  const benched = plan.middleRelievers.pop();   // 「役割なし」にした投手
+  delete plan.pitcherRoles[benched];
+  const mine = JSON.stringify([plan.starters, plan.closer, plan.setupMen]);
+  const rookie = { ...JSON.parse(JSON.stringify(own.players.find(p => p.position === 'pitcher'))), id: 999999901, name: '新人 投手' };
+  own.players.push(rookie);
+  openSoloSeason({ userTeamName: user, year: 1, preserveUserLineup: true });
+  assert.equal(JSON.stringify([plan.starters, plan.closer, plan.setupMen]), mine, '③ 組んだ役割は変わらない');
+  assert.ok(plan.middleRelievers.includes(rookie.id) && plan.pitcherRoles[rookie.id], '③ 新しい投手は中継ぎに入る');
+  assert.ok(!plan.middleRelievers.includes(benched), '③ 「役割なし」はそのまま');
+
   // ⑥ 同じ巡回を、罰のある年とない年で
   const staff = own.corporateData.staff[0];
   const found = (penalty, seed) => withSeededRandom(seed, () => {
