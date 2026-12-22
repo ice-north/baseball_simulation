@@ -183,6 +183,9 @@ export default function FieldDiagram({
           return (
             <circle
               key={`range-${pos}`}
+              data-field={`range-${player.id}`}
+              data-x={x}
+              data-y={y}
               cx={x}
               cy={y}
               r={reach == null ? 26 : 22 + reach * 56}
@@ -271,6 +274,7 @@ export default function FieldDiagram({
               </text>
               {player && (
                 <>
+                  <g data-field={`name-${player.id}`} data-x={x} data-y={y}>
                   <text
                     x={x}
                     y={y - 29}
@@ -304,6 +308,7 @@ export default function FieldDiagram({
                   >
                     {skill.label}
                   </text>
+                  </g>
                   {!fixed && (
                     <>
                       <text

@@ -459,7 +459,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
 
         {/* 優勝チームカード */}
         {seasonSummary?.champion && (
-          <div className="champion-card bg-gradient-to-r from-yellow-950 via-yellow-900 to-yellow-950 rounded-2xl border border-yellow-500/50 p-5 mb-5 text-center">
+          <div className="champion-card season-crown bg-gradient-to-r from-yellow-950 via-yellow-900 to-yellow-950 rounded-2xl border border-yellow-500/50 p-5 mb-5 text-center">
             <div className="trophy-icon text-5xl mb-2 inline-block">🏆</div>
             <p className="text-yellow-400/80 text-sm font-bold tracking-widest uppercase mb-1">Champion</p>
             <h2 className="text-3xl font-black text-white mb-1">{seasonSummary.champion.team}</h2>
@@ -483,20 +483,20 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
         {seasonSummary?.awards && (() => {
           const a = seasonSummary.awards;
           const titles = [
-            a.battingChampion && { label: '🏏 首位打者', name: a.battingChampion.name, value: a.battingChampion.avg, border: 'border-blue-500/30', titleColor: 'text-blue-400', valueColor: 'text-blue-300' },
-            a.homeRunKing && { label: '💣 本塁打王', name: a.homeRunKing.name, value: `${a.homeRunKing.homeruns}本`, border: 'border-red-500/30', titleColor: 'text-red-400', valueColor: 'text-red-300' },
-            a.rbiKing && { label: '🎯 打点王', name: a.rbiKing.name, value: `${a.rbiKing.rbis}打点`, border: 'border-orange-500/30', titleColor: 'text-orange-400', valueColor: 'text-orange-300' },
-            a.stolenBaseKing && a.stolenBaseKing.stolenBases > 0 && { label: '💨 盗塁王', name: a.stolenBaseKing.name, value: `${a.stolenBaseKing.stolenBases}盗塁`, border: 'border-cyan-500/30', titleColor: 'text-cyan-400', valueColor: 'text-cyan-300' },
-            a.eraChampion && { label: '⚾ 防御率王', name: a.eraChampion.name, value: `ERA ${a.eraChampion.era}`, border: 'border-green-500/30', titleColor: 'text-green-400', valueColor: 'text-green-300' },
-            a.winsLeader && { label: '🏆 最多勝', name: a.winsLeader.name, value: `${a.winsLeader.wins}勝`, border: 'border-yellow-500/30', titleColor: 'text-yellow-400', valueColor: 'text-yellow-300' },
-            a.savesLeader && { label: '🔒 最多セーブ', name: a.savesLeader.name, value: `${a.savesLeader.saves}S`, border: 'border-purple-500/30', titleColor: 'text-purple-400', valueColor: 'text-purple-300' },
-            a.strikeoutKing && { label: '🔥 最多奪三振', name: a.strikeoutKing.name, value: `${a.strikeoutKing.strikeouts}K`, border: 'border-pink-500/30', titleColor: 'text-pink-400', valueColor: 'text-pink-300' },
+            a.battingChampion && { label: '🏏 首位打者', name: a.battingChampion.name, team: a.battingChampion.team, value: a.battingChampion.avg, border: 'border-blue-500/30', titleColor: 'text-blue-400', valueColor: 'text-blue-300' },
+            a.homeRunKing && { label: '💣 本塁打王', name: a.homeRunKing.name, team: a.homeRunKing.team, value: `${a.homeRunKing.homeruns}本`, border: 'border-red-500/30', titleColor: 'text-red-400', valueColor: 'text-red-300' },
+            a.rbiKing && { label: '🎯 打点王', name: a.rbiKing.name, team: a.rbiKing.team, value: `${a.rbiKing.rbis}打点`, border: 'border-orange-500/30', titleColor: 'text-orange-400', valueColor: 'text-orange-300' },
+            a.stolenBaseKing && a.stolenBaseKing.stolenBases > 0 && { label: '💨 盗塁王', name: a.stolenBaseKing.name, team: a.stolenBaseKing.team, value: `${a.stolenBaseKing.stolenBases}盗塁`, border: 'border-cyan-500/30', titleColor: 'text-cyan-400', valueColor: 'text-cyan-300' },
+            a.eraChampion && { label: '⚾ 防御率王', name: a.eraChampion.name, team: a.eraChampion.team, value: `ERA ${a.eraChampion.era}`, border: 'border-green-500/30', titleColor: 'text-green-400', valueColor: 'text-green-300' },
+            a.winsLeader && { label: '🏆 最多勝', name: a.winsLeader.name, team: a.winsLeader.team, value: `${a.winsLeader.wins}勝`, border: 'border-yellow-500/30', titleColor: 'text-yellow-400', valueColor: 'text-yellow-300' },
+            a.savesLeader && { label: '🔒 最多セーブ', name: a.savesLeader.name, team: a.savesLeader.team, value: `${a.savesLeader.saves}S`, border: 'border-purple-500/30', titleColor: 'text-purple-400', valueColor: 'text-purple-300' },
+            a.strikeoutKing && { label: '🔥 最多奪三振', name: a.strikeoutKing.name, team: a.strikeoutKing.team, value: `${a.strikeoutKing.strikeouts}K`, border: 'border-pink-500/30', titleColor: 'text-pink-400', valueColor: 'text-pink-300' },
           ].filter(Boolean);
 
           return titles.length > 0 && (
             <div className="grid grid-cols-4 gap-2.5 mb-5">
               {titles.map((t, i) => (
-                <div key={i} className={`bg-surface-2 rounded-xl border ${t.border} p-2.5 text-center`}>
+                <div key={i} style={{ '--i': i }} className={`title-card bg-surface-2 rounded-xl border ${t.border} p-2.5 text-center${t.team === myTeamName ? ' is-own' : ''}`}>
                   <p className={`${t.titleColor} text-xs font-bold tracking-wide mb-0.5`}>{t.label}</p>
                   <p className="text-white font-black text-sm leading-tight">{t.name}</p>
                   <p className={`${t.valueColor} text-lg font-black mt-0.5`}>{t.value}</p>
@@ -519,7 +519,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
           const renderStandingsRows = (rows) => rows.map((s, idx) => (
             <div
               key={s.team}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${
+              style={{ '--i': rows.length - 1 - idx }}
+              className={`final-rank flex items-center gap-3 rounded-xl px-3 py-2.5 ${
                 idx === 0
                   ? 'bg-yellow-800/30 border border-yellow-600/30'
                   : 'bg-gray-700/40'

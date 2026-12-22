@@ -1,6 +1,7 @@
 // 自分の試合があった日の「何が変わったか」をまとめる（日程画面の結果の動き `MatchReel.jsx` と、順位の一言 `StandingHeadline.jsx`）。
 // 読むだけで、状態は変えない。
-import { compareStandings, SEASON_PHASES } from './seasonManager.js';
+import { getModeCapabilities } from '../game/modeCapabilities.js';
+import { compareStandings, decideSeriesWinner, getPlayoffChampion, SEASON_PHASES } from './seasonManager.js';
 
 const dayKey = (d) => (d ? (d.year || 0) * 10000 + d.month * 100 + d.day : 0);
 const played = (g) => !!g?.result && !g.result.cancelled;
@@ -46,7 +47,8 @@ export function matchStory(schedule, rows, gameId, team, orderBefore) {
     streak: streakOf(outcomesOf(schedule, team, { until: game.date, fall: game.season === 'fall' })),
   };
   const inTable = new Set((rows || []).map((r) => r.team));
-  if (game.phase === SEASON_PHASES.PLAYOFFS || !inTable.has(game.home) || !inTable.has(game.away)) return story;
+  if (game.phase === SEASON_PHASES.PLAYOFFS) return { ...story, ...seriesStory(schedule, game, team) };
+  if (!inTable.has(game.home) || !inTable.has(game.away)) return story;
   const after = [...rows].sort(compareStandings);
   const from = new Map(orderBefore.filter((t) => inTable.has(t)).map((t, i) => [t, i]));
   story.ranks = after.map((r, i) => ({ team: r.team, wins: r.wins || 0, losses: r.losses || 0, from: from.get(r.team), to: i }));
@@ -57,6 +59,66 @@ export function matchStory(schedule, rows, gameId, team, orderBefore) {
     ? `${own.to + 1}位${opening ? 'スタート' : 'のまま'}`
     : own.to < own.from ? (own.to === 0 ? '首位に浮上！' : `${own.to + 1}位に浮上！`) : `${own.to + 1}位に後退`;
   return story;
+}
+
+/** プレーオフの1試合の後のシリーズの様子（勝ち抜け・敗退・何勝何敗） */
+function seriesStory(schedule, game, team) {
+  const all = schedule.filter((g) => g.seriesId === game.seriesId && g.phase === SEASON_PHASES.PLAYOFFS);
+  const final = game.playoffRound === 'final';
+  const title = `プレーオフ ${final ? '決勝' : '準決勝'}`;
+  const winner = decideSeriesWinner(all);
+  if (winner) return { title, headline: winner === team ? (final ? '優勝！' : '決勝へ進出！') : `${final ? '決勝' : '準決勝'}で敗れる` };
+  const done = all.filter((g) => played(g) && dayKey(g.date) <= dayKey(game.date)).map((g) => outcomeOf(g, team));
+  return { title, headline: `${done.filter((o) => o === 'win').length}勝${done.filter((o) => o === 'loss').length}敗` };
+}
+
+/** 半期の試合（大学の秋季とそれ以外）を、プレーオフを除いて */
+const halfOf = (schedule, fall) => (schedule || []).filter((g) => g.phase !== SEASON_PHASES.PLAYOFFS && (g.season === 'fall') === fall);
+const hasBegun = (games) => games.some((g) => g.result);
+
+/**
+ * 自分のリーグの優勝が決まったとき（全試合が終わった・プレーオフの決勝が決着した）の {key, date, team, title, ...}。まだなら null。
+ * `rows` は自分のリーグの順位表。大会しかない社会人は、日程表が無いので出ない
+ */
+export function leagueCrown(seasonData, rows, userTeam) {
+  const schedule = seasonData?.schedule || [];
+  const { university, leaguePlayoffs } = getModeCapabilities(seasonData?.settings);
+  const make = (kind, games, row, title) => {
+    if (!row) return null;
+    const table = [...rows].sort(compareStandings);
+    const own = table.findIndex((r) => r.team === userTeam);
+    const date = games.filter((g) => g.result).map((g) => g.date).sort((a, b) => dayKey(a) - dayKey(b)).at(-1);
+    return { key: `${userTeam}-${kind}-${dayKey(date)}`, date, team: row.team, title, own: row.team === userTeam,
+      wins: row.wins || 0, losses: row.losses || 0, draws: row.draws || 0, ownRank: own < 0 ? null : own + 1 };
+  };
+  const playoffs = schedule.filter((g) => g.phase === SEASON_PHASES.PLAYOFFS);
+  if (playoffs.length > 0) {
+    const winner = getPlayoffChampion(schedule);
+    const row = winner && ((seasonData.standings || []).find((r) => r.team === winner) || { team: winner });
+    return winner ? make('playoff', playoffs, row, 'プレーオフ優勝') : null;
+  }
+  const fall = university && hasBegun(halfOf(schedule, true));
+  const games = halfOf(schedule, fall);
+  if (games.length === 0 || games.some((g) => !g.result) || !rows?.length) return null;
+  const top = [...rows].sort(compareStandings)[0];
+  if (!(top.wins > 0)) return null; // 春季が終わって、秋季の順位表に替わった後
+  return make(fall ? 'fall' : 'season', games, top, university ? `${fall ? '秋季' : '春季'}リーグ優勝` : leaguePlayoffs ? 'レギュラーシーズン1位' : 'リーグ優勝');
+}
+
+/** 今日が開幕の日なら {key, text, sub}。違えば null */
+export function openingOf(seasonData) {
+  const schedule = seasonData?.schedule || [];
+  const today = dayKey(seasonData?.currentDate);
+  const { university } = getModeCapabilities(seasonData?.settings);
+  const first = (games) => games.length > 0 && !hasBegun(games) && Math.min(...games.map((g) => dayKey(g.date))) === today;
+  const year = `${seasonData?.year || seasonData?.settings?.year || 1}年目`;
+  const kinds = [
+    [halfOf(schedule, false), university ? '春季リーグ開幕' : '開幕', `${year}のシーズンが始まります`],
+    [halfOf(schedule, true), '秋季リーグ開幕', `${year}の秋`],
+    [schedule.filter((g) => g.phase === SEASON_PHASES.PLAYOFFS), 'プレーオフ開幕', '優勝をかけた戦い'],
+  ];
+  const hit = kinds.find(([games]) => first(games));
+  return hit ? { key: `${hit[1]}-${today}`, text: hit[1], sub: hit[2] } : null;
 }
 
 /**

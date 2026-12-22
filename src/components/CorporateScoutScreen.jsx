@@ -208,14 +208,14 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
         </p>
 
         <div className="space-y-3 mb-6">
-          {negotiationResults.map(({ player: p, success, rate, rivalResult, rivalTeamName, scoutName, noRivalBonus }) => {
+          {negotiationResults.map(({ player: p, success, rate, rivalResult, rivalTeamName, scoutName, noRivalBonus }, i) => {
             const favBonus = getFavoriteBonus(teamData, p.id);
             const invBonus = (p._investigationCount || 0) * 7;
             const destLabel = rivalTeamName
               ? <span className="text-orange-400 font-bold">{rivalTeamName}</span>
               : <span className="text-gray-300">独立リーグトライアウト</span>;
             return (
-              <div key={p.id} className={`p-4 rounded-lg border ${
+              <div key={p.id} style={{ '--i': i }} className={`offer-result${success ? ' is-hit' : ''} p-4 rounded-lg border ${
                 // ⚠ 面は不透明に（半透明だと明るい地色の上で淡くなり、載っている文字が消える）。
                 //    結果の色は枠が持つ
                 success ? 'bg-surface-2 border-green-600'
@@ -223,7 +223,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
                   : 'bg-surface-2 border-yellow-700'
               }`}>
                 <div className="flex items-center gap-3 text-base">
-                  <span className={`font-black text-xl w-8 text-center ${
+                  <span className={`offer-mark font-black text-xl w-8 text-center ${
                     success ? 'text-green-400' : rivalResult ? 'text-red-400' : 'text-yellow-400'
                   }`}>
                     {success ? 'O' : rivalResult ? 'X' : '△'}

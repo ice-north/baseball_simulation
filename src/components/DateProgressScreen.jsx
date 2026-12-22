@@ -21,6 +21,7 @@ import { useDayAdvance, useResetStaleIndependentSchedules } from './dateProgress
 import { useAutoAdvance } from './dateProgress/autoAdvance.js';
 import { useDevFastForward, DevAdvancePanel } from './dateProgress/devFastForward.jsx';
 import { MatchReel } from './dateProgress/MatchReel.jsx';
+import { SeasonMoments } from './dateProgress/SeasonMoments.jsx';
 import { StandingHeadline } from './dateProgress/StandingHeadline.jsx';
 import { useTournamentPanels, useTournamentAutoCollapse } from './dateProgress/tournamentPanels.js';
 import { useCalendarMonth, DAY_NAMES } from './dateProgress/calendarMonth.js';
@@ -47,6 +48,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const panels = useTournamentPanels(seasonData);
   const [isGeneratingTournament, setIsGeneratingTournament] = useState(false); // 作っている大会の名前（文字）か false
   const [koshienNotice, setKoshienNotice] = useState(null);   // 夏の甲子園の結果ダイアログ
+  const [crownOpen, setCrownOpen] = useState(false); // 優勝の帯が出ている（SeasonMoments が知らせる）
   const [skipNotice, setSkipNotice] = useState(null); // 結果を動きで見せる試合（スキップした自分の試合）
   const [watchTick, setWatchTick] = useState(0);              // 注目リスト更新の再描画トリガー
   const [showTournamentMatchModal, setShowTournamentMatchModal] = useState(null);
@@ -147,7 +149,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     if (e.key !== ' ' && e.key !== 'Enter') return false;
     handleProgressDate(1);
     return true;
-  }, !keyBlocked && !reelOpen);
+  }, !keyBlocked && !reelOpen && !crownOpen);
 
   // スポーツ新聞モーダル用のデータ生成
   // 紙面のデータ作りと描画は dateProgress/Newspaper.jsx へ抽出した（合計409行）
@@ -365,6 +367,10 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           onClose={() => setSkipNotice(null)}
         />
       )}
+
+      {/* 開幕の帯と、リーグの優勝が決まったときの動き（自分の試合の結果を見せた後） */}
+      <SeasonMoments seasonData={seasonData} rows={ownLeagueRows} userTeamName={userTeamName}
+        hidden={reelBlocked || reelOpen} skip={devLeft > 0} onCrownOpen={setCrownOpen} />
 
       {/* 試合選択モーダル */}
       {showGameChoiceModal && <PreGameModal

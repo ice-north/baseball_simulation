@@ -11,6 +11,13 @@ import { STAFF_GRADES } from '../corporate/staffData.js';
 import { hashSeed, withSeededRandom } from '../game/rng.js';
 import ConfirmBar from './ConfirmBar.jsx';
 
+// 判断の札。⚠ 画面の部品の中で定義しない（描き直すたびに作り直され、押すたびに全部の札が動く）
+const DecisionBadge = ({ decision }) => {
+  if (decision === 'release') return <span className="fx-stamp text-red-400 font-bold text-xs bg-red-900/40 px-1.5 py-0.5 rounded">解雇</span>;
+  if (decision === 'retire') return <span className="fx-stamp text-yellow-400 font-bold text-xs bg-yellow-900/40 px-1.5 py-0.5 rounded">引退</span>;
+  return <span className="text-green-400 font-bold text-xs bg-green-900/40 px-1.5 py-0.5 rounded">契約</span>;
+};
+
 const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
   const teamNames = Object.keys(TEAMS_DATA || {});
   const userTeamName = teamNames[0] || '';
@@ -290,24 +297,18 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
     );
   };
 
-  const DecisionBadge = ({ decision }) => {
-    if (decision === 'release') return <span className="text-red-400 font-bold text-xs bg-red-900/40 px-1.5 py-0.5 rounded">解雇</span>;
-    if (decision === 'retire') return <span className="text-yellow-400 font-bold text-xs bg-yellow-900/40 px-1.5 py-0.5 rounded">引退</span>;
-    return <span className="text-green-400 font-bold text-xs bg-green-900/40 px-1.5 py-0.5 rounded">契約</span>;
-  };
-
   if (confirmed) {
     return (
       <div className="p-4">
         {/* 背景は全幅のまま、本文だけ 7xl で止める（他の画面と本文の位置を揃える） */}
         <div className="max-w-7xl mx-auto">
-        <h1 className="text-xl font-bold text-ink mb-3">契約更改完了</h1>
+        <h1 className="fx-stamp is-big text-xl font-bold text-ink mb-3">契約更改完了</h1>
         {totalRetirements + retireCount > 0 && (
           <div className="mb-4">
             <h2 className="text-sm font-bold text-ink mb-2">
               引退選手 ({totalRetirements + retireCount}名)
             </h2>
-            <div className="grid grid-cols-2 gap-1">
+            <div className="fx-list grid grid-cols-2 gap-1">
               {retirements.map(r => (
                 <div key={r.id} className="text-xs text-gray-300 bg-surface-2 p-1 rounded">
                   <span className="text-yellow-300">{POSITION_NAMES[r.position]}</span> {r.name}
@@ -337,7 +338,7 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
         {Object.keys(staffConversions).filter(pid => staffConversions[pid] && staffPreviews[pid]).length > 0 && (
           <div className="mb-4">
             <h2 className="text-sm font-bold text-ink mb-2">スタッフ転向</h2>
-            <div className="grid grid-cols-2 gap-1">
+            <div className="fx-list grid grid-cols-2 gap-1">
               {Object.entries(staffConversions).filter(([, v]) => v).map(([pid]) => {
                 const preview = staffPreviews[pid];
                 if (!preview) return null;
@@ -532,7 +533,7 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
                   }`}
                 >
                   <td className="py-0.5 px-1 text-center">
-                    <DecisionBadge decision={decision} />
+                    <DecisionBadge key={decision} decision={decision} />
                   </td>
                   <td className={`py-0.5 px-1 font-medium ${decision !== 'contract' ? 'line-through' : ''}`}>{player.name}</td>
                   <td className="py-0.5 px-1 text-center">{player.age}</td>

@@ -167,12 +167,84 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
 .lot-suspense { animation: lot-suspense 1.25s ease-in backwards; }
 @keyframes lot-suspense { from, 92% { filter: blur(9px) grayscale(1); } }
 
+/* 決めた印（契約更改の判断・確定）: 判を押すように付く */
+.fx-stamp { display: inline-block; animation: fx-stamp 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+.fx-stamp.is-big { display: block; transform-origin: 0 50%; animation-duration: 0.36s; }
+.text-center > .fx-stamp.is-big { transform-origin: 50% 50%; }
+@keyframes fx-stamp { from { transform: scale(2.2) rotate(-8deg); opacity: 0; } }
+
+/* 並んだ項目が順に入る */
+.fx-list > * { animation: fx-rise 0.3s ease-out 0.45s backwards; }
+.fx-list > :nth-child(1) { animation-delay: 0.05s; }
+.fx-list > :nth-child(2) { animation-delay: 0.1s; }
+.fx-list > :nth-child(3) { animation-delay: 0.15s; }
+.fx-list > :nth-child(4) { animation-delay: 0.2s; }
+.fx-list > :nth-child(5) { animation-delay: 0.25s; }
+.fx-list > :nth-child(6) { animation-delay: 0.3s; }
+.fx-list > :nth-child(7) { animation-delay: 0.35s; }
+.fx-list > :nth-child(8) { animation-delay: 0.4s; }
+
+/* トレード成立: 名前が相手の球団の側から入れ替わる */
+.trade-swap { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-top: 10px; overflow: hidden; color: #fff; text-align: center; }
+.trade-swap > div { padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); }
+.trade-swap small { display: block; font-size: 12px; color: #cbd5e1; }
+.trade-swap b { display: block; font-size: 20px; font-weight: 900; animation: trade-in 0.6s cubic-bezier(0.5, 0, 0.2, 1) 0.15s backwards; --from: 120%; }
+.trade-swap > :last-child b { --from: -120%; }
+.trade-swap i { font-style: normal; font-size: 24px; color: #facc15; animation: trade-turn 0.6s cubic-bezier(0.5, 0, 0.2, 1) 0.15s backwards; }
+@keyframes trade-in { from { transform: translateX(var(--from)); opacity: 0.2; } }
+@keyframes trade-turn { from { transform: rotate(-360deg); } }
+
+/* 交渉の結果: 1人ずつ出て、印が押される */
+.offer-result { animation: fx-from-far-left 0.32s ease-out backwards; animation-delay: calc(var(--i) * 0.28s); }
+.offer-mark { animation: fx-stamp 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: calc(var(--i) * 0.28s + 0.25s); }
+.offer-result.is-hit { box-shadow: inset 6px 0 0 #22c55e; }
+
+/* スポーツ新聞: 回りながら手元に来る。面を替えると紙がめくれる */
+.fx-modal.is-paper > :last-child { animation: paper-in 0.42s cubic-bezier(0.2, 1, 0.3, 1) backwards; }
+@keyframes paper-in { from { transform: scale(0.25) rotate(-28deg); opacity: 0; } }
+.paper-page { transform-origin: 0 50%; animation: paper-turn 0.34s cubic-bezier(0.3, 0.8, 0.3, 1) backwards; }
+@keyframes paper-turn { from { transform: perspective(1600px) rotateY(-55deg); opacity: 0.2; } }
+
+/* リーグの優勝（日程画面）。自分の球団は金の帯と紙吹雪、ほかの球団は静かに */
+.crown-band {
+  --tone: #94a3b8;
+  position: fixed; inset: 50% 0 auto 0; z-index: 41; transform: translateY(-50%); overflow: hidden; cursor: pointer; text-align: center;
+  padding: 26px 16px 30px; color: #fff; background: #101a2b; border-block: 5px solid var(--tone);
+  animation: fx-open 0.32s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.crown-band.is-own { --tone: #facc15; padding-block: 44px 48px; }
+.crown-band > button { position: absolute; top: 8px; right: 14px; padding: 6px; color: #cbd5e1; }
+.crown-band p { position: relative; font-size: 18px; font-weight: 800; color: #cbd5e1; animation: fx-fade 0.3s 0.3s backwards; }
+.crown-band h2 { position: relative; margin: 4px 0 6px; font-size: 44px; font-weight: 900; line-height: 1.15; }
+.crown-band.is-own h2 { font-size: clamp(48px, 9vw, 104px); color: var(--tone); }
+.crown-band h2 span { display: inline-block; white-space: pre; animation: fx-slam 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: calc(0.45s + var(--i) * 0.09s); }
+.crown-band small { position: relative; display: block; font-size: 17px; font-weight: 700; animation: fx-rise 0.3s ease-out 1.4s backwards; }
+.crown-bits i {
+  position: absolute; top: 0; left: calc(var(--x) * 1%); width: 10px; height: 16px; opacity: 0; background: var(--c);
+  transform: translateY(420px) rotate(var(--r)); animation: crown-bit 2.6s linear backwards; animation-delay: calc(0.8s + var(--d) * 1s);
+}
+@keyframes crown-bit { 0% { transform: translateY(-40px) rotate(0); opacity: 0; } 1%, 85% { opacity: 1; } }
+
+/* シーズン終了の画面: 優勝 → 個人タイトルが1枚ずつめくれる → 順位が下から決まる */
+.season-crown { animation: championGlow 2.5s ease-in-out infinite, fx-open 0.4s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+.season-crown h2 { animation: fx-slam 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) 0.35s backwards; }
+.title-card { position: relative; overflow: hidden; animation: title-flip 0.4s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; animation-delay: calc(0.7s + var(--i) * 0.13s); }
+@keyframes title-flip { from { transform: perspective(600px) rotateY(90deg); opacity: 0; } }
+.title-card.is-own { outline: 3px solid #facc15; }
+.title-card.is-own::after {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.5), transparent);
+  transform: translateX(330%) skewX(-18deg); animation: fx-shine 0.9s ease-out backwards; animation-delay: calc(1.1s + var(--i) * 0.13s);
+}
+.final-rank { animation: fx-from-far-left 0.3s ease-out backwards; animation-delay: calc(0.5s + var(--i) * 0.12s); }
+
 @media (max-width: 640px) {
   .flash-band strong { font-size: 26px; }
   .flash-band.is-big strong { font-size: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .click-ring { display: none; }
+  .click-ring, .crown-bits { display: none; }
+  .fx-stamp, .fx-list > *, .trade-swap *, .offer-result, .offer-mark, .paper-page, .crown-band, .crown-band *, .season-crown, .season-crown *, .title-card, .title-card::after, .final-rank { animation: none !important; }
   .fx-modal, .fx-modal > *, nav [aria-current='page'], .seg-on, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
   tbody tr:not(.no-row-fx *), .fx-sweep, .online-trend-chart, .online-radar-team, .online-radar-dot, .pitch-pop, .camp-gain, .draft-round, .lot-entry, .lot-chip, .lot-winner, .lot-lost, .lot-suspense,
   .radar-shape, .stat-grow, .lamp-on, .title-enter *, .day-veil *, .day-veil > :last-child { animation: none !important; }

@@ -119,6 +119,13 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         tradeResult.success ? 'text-green-300 border-green-500/70' : 'text-red-300 border-red-500/70'
       }`}>
       {tradeResult.message}
+      {tradeResult.swap && (
+        <div className="trade-swap" aria-hidden="true">
+          <div><small>{userTeamName}</small><b>{tradeResult.swap.got}</b></div>
+          <i>⇄</i>
+          <div><small>{tradeResult.swap.team}</small><b>{tradeResult.swap.gave}</b></div>
+        </div>
+      )}
     </div>
   );
 
@@ -286,7 +293,8 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
     givePlayerToTeam(targetTeam, proposal.wantedPlayer);
 
     // 受けた所（受信提案）に残って、その枠の上に結果を出す
-    setTradeResult({ success: true, message: `トレード成立！ ${proposal.wantedPlayer.name} ⇄ ${proposal.offeredPlayer.name}（${proposal.fromTeam}）`, where: 'inbox' });
+    setTradeResult({ success: true, message: `トレード成立！ ${proposal.wantedPlayer.name} ⇄ ${proposal.offeredPlayer.name}（${proposal.fromTeam}）`, where: 'inbox',
+      swap: { got: proposal.offeredPlayer.name, gave: proposal.wantedPlayer.name, team: proposal.fromTeam } });
     setUpdateTrigger(prev => prev + 1);
   };
 
@@ -334,6 +342,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         success: true,
         message: `トレード成立！ ${selectedMyPlayer.name} ⇄ ${selectedTargetPlayer.name}`,
         where: 'propose',
+        swap: { got: selectedTargetPlayer.name, gave: selectedMyPlayer.name, team: selectedTargetTeam },
       });
       setSelectedMyPlayer(null);
       setSelectedTargetPlayer(null);
