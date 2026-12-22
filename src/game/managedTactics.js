@@ -17,6 +17,7 @@
 //     （自動の試合も、交代は打席の頭・半イニングの後に行う）
 import { createCpuTactics } from './cpuTactics.js';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
+import { moundPitcherOf } from './managed/onField.js';
 
 const SIDES = ['home', 'away'];
 const blankTrack = () => ({
@@ -78,9 +79,6 @@ export const noteHalfInningEnd = (memory) => {
   memory.halfInningPending = true;
 };
 
-const currentPitcherOf = (team) =>
-  team?.players?.find(p => p.isStarter && p.position === 'pitcher') || null;
-
 // 画面の選手 → 自動の試合の形
 const snapshotPlayer = (memory, p) => {
   const s = {
@@ -118,12 +116,16 @@ export const runManagedTactics = ({ memory, homeTeam, awayTeam, inning, isTopInn
   const snap = { home: snapshotTeam(memory, homeTeam), away: snapshotTeam(memory, awayTeam) };
 
   // 人が投手を代えていたら、救援の登板として帳簿に入れる
+  // ⚠ 攻めている間は数えない。投手の打順に出した代打が「登板した救援」になり、登板疲労まで付いていた
   const currentPitcherId = {};
+  const waiting = {};   // 守りに就いたときに数える（前に投げていた投手の id）
   for (const side of SIDES) {
-    const id = currentPitcherOf(teams[side])?.id ?? null;
+    const id = moundPitcherOf(teams[side])?.id ?? null;
     currentPitcherId[side] = id;
     const prev = memory.pitcherIds[side];
-    if (prev != null && id != null && prev !== id) {
+    if (prev != null && prev !== id && side === (isTopInning ? 'away' : 'home')) {
+      waiting[side] = { prev, id };
+    } else if (prev != null && id != null && prev !== id) {
       memory.pitcherAppearances[side].push({ id, entryInning: inning, entryIsTop: isTopInning, entryScore: { ...score }, isStarter: false });
       const track = memory.reliefTracking[side];
       if (!track.starterLeftInning) track.starterLeftInning = inning;
@@ -235,7 +237,8 @@ export const runManagedTactics = ({ memory, homeTeam, awayTeam, inning, isTopInn
     // スタミナ（半イニングの後の回復・救援の登板は満タンで入る。自動の試合と同じ）
     const mound = snap[side].players.find(p => p.id === pitcherId);
     if (mound) memory.stamina[mound.id] = mound.currentStamina;
-    memory.pitcherIds[side] = pitcherId;
+    // 攻めている間の代打・交代は、守りに就いたときに登板として数える（上の waiting）
+    memory.pitcherIds[side] = waiting[side] && waiting[side].id === pitcherId ? waiting[side].prev : pitcherId;
     // 野手の交代の知らせ（投手の交代は下の pitcherChanges から）
     for (const s of entered) {
       if (s.id === pitcherId) continue;

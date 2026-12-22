@@ -23,9 +23,15 @@ export function executeBunt(ctx) {
     count, outs, bases, score, isTopInning,
     applyCpuTactics, getCurrentBatter, getCurrentPitcher, getCurrentCatcher, getDefenseTeam,
     tacticsMemoryRef, setCurrentStamina, updatePitcherStats, updateBatterStats, addAtBatResult,
-    setLastResult, setGameLog,
+    setGameLog,
   } = ctx;
+  // バントの結果は投球ログにも1行で残す（以前はファウルだけが「0-0 km →」の形で出て、ほかは残らなかった）
+  const setLastResult = (r) => {
+    ctx.setLastResult(r);
+    setGameLog(prev => appendGameLog(prev, { description: `🏏 ${r.description}`, isSpecial: true }));
+  };
   if (!count || count.balls === undefined) return;
+  ctx.strategy?.consumeOneShot();   // 盗塁・敬遠の指示を後の打者まで残さない
   // CPU の采配は throwPitch と同じく打席の頭（0-0）で先に走らせる。交代したらこのバントはしない
   // ⚠ 以前は初球のバントだと CPU の継投・守備固め・代打が飛ばされていた
   if (count.balls === 0 && count.strikes === 0 && applyCpuTactics()) return;
@@ -114,11 +120,10 @@ export function executeBunt(ctx) {
     } else {
       play.count = { ...count, strikes: count.strikes + 1 };
       setLastResult({ description: 'バントファウル' });
-      setGameLog(prev => appendGameLog(prev, { description: 'バントファウル' }));
     }
   } else {
     // フェアバント
-    resolveFairBunt(ctx, play, { buntType, buntSkill, meet, speed, currentBatter, currentPitcher, currentCatcher, defenseTeam });
+    resolveFairBunt({ ...ctx, setLastResult }, play, { buntType, buntSkill, meet, speed, currentBatter, currentPitcher, currentCatcher, defenseTeam });
   }
 
   endBuntPlay(ctx, play, { currentPitcher });
@@ -137,7 +142,7 @@ function advanceOnBuntHit(ctx, play, currentBatter) {
   play.bases = fa.bases;
   if (fa.scored.length) {
     isTopInning ? play.score.away++ : play.score.home++;
-    recordRunsToCurrentPitcher(1, outs, isUnearnedRunner(fa.scored[0]) ? 1 : 0);
+    recordRunsToCurrentPitcher(1, outs, isUnearnedRunner(fa.scored[0]) ? 1 : 0, fa.scored[0]);
     updateBatterStats(currentBatter.id, isTopInning ? 'away' : 'home', { rbis: 1 });
   }
 }
@@ -171,7 +176,7 @@ function resolveFairBunt(ctx, play, { buntType, buntSkill, meet, speed, currentB
 
       if (squeezeRunnerSafe) {
         isTopInning ? play.score.away++ : play.score.home++;
-        recordRunsToCurrentPitcher(1, outs, unearnedAt(play.bases, 2));
+        recordRunsToCurrentPitcher(1, outs, unearnedAt(play.bases, 2), play.bases[2]);
         updateBatterStats(currentBatter.id, offenseTeamType, { rbis: 1 });   // スクイズは打点
         play.bases[2] = false;
       } else {

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { TEAMS_DATA } from '../../teams-data.js';
+import { TEAMS_DATA, LEAGUE_SETTINGS } from '../../teams-data.js';
+import { ensureCompleteLineup } from '../../game/lineup.js';
 import { getScheduleByDate } from '../../season/scheduleGenerator.js';
 import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../../game/condition.js';
 import { POSITION_NAMES, getAbilityColor, FORM_SHORT } from '../../utils/constants.js';
@@ -140,6 +141,12 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
     }
   };
 
+  // ⚠ 打順の補完は窓を開く前に済んでいる。ここで先発を選び直して、その人が打順（二刀流・DH）にも居ると
+  //    1人足りない打順で始まっていたので、始める直前にもう一度通す
+  const start = (choice, opts) => {
+    if (userTeam?.lineupSettings) ensureCompleteLineup(userTeam, LEAGUE_SETTINGS.useDH);
+    handleGameChoice(choice, opts);
+  };
   const handleSelectStarter = (pitcherId) => {
     if (!rotation || !userTeam) return;
     const idx = rotation.starters.indexOf(pitcherId);
@@ -543,13 +550,13 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             className={`px-3 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap ${autoManager ? 'seg-on' : 'seg'}`}>
             🤖 おまかせ采配 {autoManager ? '入' : '切'}
           </button>
-          <button onClick={() => handleGameChoice('manage', { autoManager })}
+          <button onClick={() => start('manage', { autoManager })}
             className="group btn-primary py-3 px-5 md:px-8 rounded-xl transition-all text-lg shadow-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
           >
             <span className="text-xl group-hover:scale-110 transition-transform">🎮</span>試合采配
           </button>
           </>}
-          <button onClick={() => handleGameChoice('skip')}
+          <button onClick={() => start('skip')}
             className={`${canManage ? 'btn-secondary' : 'btn-primary'} py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap`}
           >
             <span className="text-xl">⏭</span>試合スキップ

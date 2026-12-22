@@ -6,7 +6,7 @@
 // 前の内側の関数が見ていた値と同じ。
 //
 // ctx に要るもの:
-//   homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted,
+//   homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted, userTeamName, setBases,
 //   selectedSubstituteHome, selectedSubstituteAway, setSelectedSubstituteHome, setSelectedSubstituteAway
 //
 // 投手を代えたときのスタミナの棒は、ここでは書かない。useManagedGame.jsx の effect が両チームの
@@ -15,16 +15,27 @@
 // ============================================================
 import { getBestFitPosition } from '../../utils/physics.js';
 import { TEAMS_DATA } from '../../teams-data.js';
+import { replaceRunner } from '../baseState.js';
+import { isOnMound } from './onField.js';
+
+/** その側の選手交代を人が決められるか（試合中の相手の球団は決められない） */
+export const canSubstitute = (side, { homeTeam, awayTeam, userTeamName }) => {
+  const [mine, other] = side === 'home' ? [homeTeam, awayTeam] : [awayTeam, homeTeam];
+  return mine?.name === userTeamName || other?.name !== userTeamName;
+};
 
 export function executeSubstituteClick(ctx, teamType, playerId) {
   const {
-    homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted,
+    homeTeam, awayTeam, setHomeTeam, setAwayTeam, gameStarted, setBases,
     selectedSubstituteHome, selectedSubstituteAway, setSelectedSubstituteHome, setSelectedSubstituteAway,
   } = ctx;
   const setTeam = teamType === 'home' ? setHomeTeam : setAwayTeam;
   const team = teamType === 'home' ? homeTeam : awayTeam;
   const selectedSubstitute = teamType === 'home' ? selectedSubstituteHome : selectedSubstituteAway;
   const setSelectedSubstitute = teamType === 'home' ? setSelectedSubstituteHome : setSelectedSubstituteAway;
+
+  // 試合中に相手の球団の選手は代えられない（相手はベンチが決める）
+  if (gameStarted && !canSubstitute(teamType, ctx)) return;
 
   // クリックされた選手を取得
   const clickedPlayer = team.players.find(p => p.id === playerId);
@@ -62,13 +73,14 @@ export function executeSubstituteClick(ctx, teamType, playerId) {
       const teamName = team.name;
       const pitcherRoles = TEAMS_DATA[teamName]?.pitchingRotation?.pitcherRoles || {};
       const RELIEF_ROLES = new Set(['closer', 'setup', 'ace_relief', 'onepoint', 'long', 'behind', 'mopup']);
-      const p1IsPitcher = player1Current.position === 'pitcher';
-      const p2IsPitcher = player2Current.position === 'pitcher';
+      const p1IsPitcher = isOnMound(player1Current);
+      const p2IsPitcher = isOnMound(player2Current);
       const p1HasReliefRole = RELIEF_ROLES.has(pitcherRoles[player1Current.id]);
       const p2HasReliefRole = RELIEF_ROLES.has(pitcherRoles[player2Current.id]);
       const isTwoWaySwap = (p1IsPitcher && !p2IsPitcher && p2HasReliefRole) ||
                            (p2IsPitcher && !p1IsPitcher && p1HasReliefRole);
-      if (!isTwoWaySwap) {
+      // 空いた守備位置に入る控えの野手が居ないと、打順に穴が開くので代えられない
+      if (!isTwoWaySwap || benchFieldersFor(team.players).length === 0) {
         setSelectedSubstitute(null);
         return;
       }
@@ -88,7 +100,7 @@ export function executeSubstituteClick(ctx, teamType, playerId) {
         // スタメン同士の場合
         if (player1.isStarter && player2.isStarter) {
           // 試合中の二刀流リリーフ交代：野手→投手にポジションチェンジ
-          if (gameStarted && (player1.position === 'pitcher' || player2.position === 'pitcher')) {
+          if (gameStarted && (isOnMound(player1) || isOnMound(player2))) {
             swapTwoWayReliever({ players, player1, player2 });
           } else {
             // 試合前：打順のみ交換（守備位置はそのまま）
@@ -104,14 +116,22 @@ export function executeSubstituteClick(ctx, teamType, playerId) {
       }
       return { ...prev, players };
     });
+    // 塁に居た選手が退いたら、走者も代わった選手にする（代走）
+    if (gameStarted && player1Current && player2Current && !(player1Current.isStarter && player2Current.isStarter)) {
+      const [out, inn] = player1Current.isStarter ? [player1Current, player2Current] : [player2Current, player1Current];
+      setBases(prev => replaceRunner(prev, out.id, inn));
+    }
     setSelectedSubstitute(null);
   }
 }
 
+// 控えの野手（まだ出ていない人）
+const benchFieldersFor = (players) => players.filter(p => !p.isStarter && !p.hasSubbedOut && p.position !== 'pitcher');
+
 // 試合中の二刀流リリーフ交代（スタメン同士で一方が投手）。players は setTeam の中で写した配列で、直接書き換える
 function swapTwoWayReliever({ players, player1, player2 }) {
-  const pitcher = player1.position === 'pitcher' ? player1 : player2;
-  const fielder = player1.position === 'pitcher' ? player2 : player1;
+  const pitcher = isOnMound(player1) ? player1 : player2;
+  const fielder = isOnMound(player1) ? player2 : player1;
   const oldFieldPos = fielder.position;
   const oldFieldOrder = fielder.battingOrder;
   const pitcherOldOrder = pitcher.battingOrder;
@@ -125,9 +145,7 @@ function swapTwoWayReliever({ players, player1, player2 }) {
   fielder.position = 'pitcher';
 
   // 空いた野手スロットにベンチから最適な野手を補充
-  const benchFielders = players.filter(p =>
-    !p.isStarter && !p.hasSubbedOut && p.position !== 'pitcher' && p.id !== fielder.id
-  );
+  const benchFielders = benchFieldersFor(players).filter(p => p.id !== fielder.id);
   if (benchFielders.length > 0) {
     benchFielders.sort((a, b) =>
       (b.positionFitness?.[oldFieldPos] || 0) - (a.positionFitness?.[oldFieldPos] || 0)

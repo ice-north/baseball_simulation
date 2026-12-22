@@ -5,7 +5,7 @@
 
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
 import { generateAILineup, writeBackGameStats } from './autoSimulation.js';
-import { applyBattingOrderEntries } from './lineup.js';
+import { applyBattingOrderEntries, nextRotationStarterId } from './lineup.js';
 import { recordGameResult } from '../season/dateProgression.js';
 import { decidePitchers, recordDecisions } from './pitcherDecisions.js';
 import { slotsPlayedBy, pitchersUsedOf } from './gameSlots.js';
@@ -51,7 +51,8 @@ export function executeSetupManagedGame(ctx, gameInfo) {
 
   // ユーザーチームがどちら側かに応じてスタメンを適用
   const applyLineup = (teamData, teamName) => {
-    const players = JSON.parse(JSON.stringify(teamData.players));
+    // 抹消中（大学のベンチ外）の選手は試合に出ない。写さないので交代の控えにも出ない（書き戻しは id で引く）
+    const players = JSON.parse(JSON.stringify(teamData.players.filter(p => p.isActive !== false)));
     const settings = teamData.lineupSettings;
     const isUserTeam = settings?.battingOrder?.length > 0;
     // AIチームの今日の先発（generateAILineup がローテと疲労から選んだ人）
@@ -63,7 +64,11 @@ export function executeSetupManagedGame(ctx, gameInfo) {
       applyBattingOrderEntries(players, settings.battingOrder);
     } else {
       const tempTeamData = { ...teamData, players };
+      const rotation = teamData.pitchingRotation;
+      const savedIndex = rotation?.currentStarterIndex;
       aiStarterId = generateAILineup(tempTeamData, teamName)?.id ?? null;
+      // 大会の試合ではリーグ戦のローテを進めない（自動の試合と同じ）
+      if (gameInfo.isTournament && rotation && savedIndex !== undefined) rotation.currentStarterIndex = savedIndex;
     }
 
     // ユーザーチームのみローテーションから先発を設定
@@ -71,8 +76,9 @@ export function executeSetupManagedGame(ctx, gameInfo) {
     if (isUserTeam) {
       const rotation = teamData.pitchingRotation;
       if (rotation?.starters?.length > 0) {
-        const index = rotation.currentStarterIndex || 0;
-        const starterId = rotation.starters[index];
+        // ⚠ 先発は `nextRotationStarterId`（打順の補完・試合前の窓・自動の試合と同じ決め方）。以前は今の番の
+        //    id をそのまま使い、その番が抹消中・退団済みだと別の人や投手の居ない打順で始まった
+        const starterId = nextRotationStarterId(teamData);
 
         const starterPlayer = players.find(p => p.id === starterId);
         const starterOldOrder = starterPlayer?.battingOrder || 0;
@@ -152,8 +158,7 @@ export function executeSetupManagedGame(ctx, gameInfo) {
       const rotation = teamData.pitchingRotation;
       let starterPitcherId = null;
       if (isUserTeam && rotation?.starters?.length > 0) {
-        const index = rotation.currentStarterIndex || 0;
-        starterPitcherId = rotation.starters[index];
+        starterPitcherId = nextRotationStarterId(teamData);
       } else {
         // ⚠ AIチームは generateAILineup が選んだ先発を使う。以前は名簿で最初の投手を
         //    選び直しており、試合前の「相手先発」と違う人（抑えなど）がマウンドに立ち、
@@ -289,8 +294,10 @@ export function executeHandleManagedGameEnd(ctx) {
     if (isUserTeam) {
       const rotation = teamData?.pitchingRotation;
       if (rotation?.starters?.length > 0) {
+        // 投げた先発の次の番から（今の番の人が投げられず、次の人が投げた日もある）
+        const threw = rotation.starters.indexOf(decisionLog?.appearances?.[teamName === htn ? 'home' : 'away']?.[0]?.id);
         rotation.currentStarterIndex =
-          ((rotation.currentStarterIndex || 0) + 1) % rotation.starters.length;
+          ((threw >= 0 ? threw : (rotation.currentStarterIndex || 0)) + 1) % rotation.starters.length;
       }
     }
   });

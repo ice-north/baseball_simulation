@@ -15,7 +15,8 @@ import { BALL_EFFECTS } from '../utils/constants.js';
 import { TEAMS_DATA, LEAGUE_SETTINGS, normalizeMaxExtraInnings } from '../teams-data.js';
 import { useGameStrategy } from './useGameStrategy.js';
 import { createSequence } from './pitchSequence.js';
-import { makeRunner } from './baseState.js';
+import { makeRunner, chargedPitcherId } from './baseState.js';
+import { moundPitcherOf, decisionPitcherId } from './managed/onField.js';
 import { executeResetGame, executeStartSimMode } from './gameControls.js';
 import { executeSetupManagedGame, executeHandleManagedGameEnd } from './gameSetup.js';
 import { createManagedTacticsMemory, runManagedTactics, staminaOf } from './managedTactics.js';
@@ -134,9 +135,11 @@ export function useManagedGame(app) {
   // 犠飛・暴投・スクイズ等の失点を現在の投手の個人成績にも反映する。
   // （これらは従来ボックススコア用の集計にしか加算されておらず、
   //   個人の失点・防御率に載っていなかった）
-  const recordRunsToCurrentPitcher = (runs, currentOuts, unearned = 0) => {
+  // runner は生還した走者。塁に出した投手（`chargedTo`）に付ける（自動の試合の chargedPitcherOf と同じ。
+  // 以前は、救援が引き継いだ走者の失点が全部いま投げている投手に付いていた）
+  const recordRunsToCurrentPitcher = (runs, currentOuts, unearned = 0, runner = null) => {
     if (runs <= 0) return;
-    const p = getCurrentPitcher();
+    const p = getDefenseTeam().players.find(x => x.id === chargedPitcherId(runner)) || getCurrentPitcher();
     if (!p) return;
     const defenseTeamType = isTopInning ? 'home' : 'away';
     const earned = takeEarnedRuns(runs, currentOuts, unearned);
@@ -333,12 +336,12 @@ export function useManagedGame(app) {
   };
   
   // 打者を塁に置くときの走者（誰が塁に居るかを識別する。baseState.js）
-  const batterAsRunner = (onError = false) => makeRunner(getCurrentBatter(), isTopInning ? 'away' : 'home', onError);
+  const batterAsRunner = (onError = false) => makeRunner(getCurrentBatter(), isTopInning ? 'away' : 'home', onError, getCurrentPitcher()?.id);
 
   // 現在の投手を取得（守備チームから）
   const getCurrentPitcher = () => {
     const team = getDefenseTeam();
-    return team.players.find(p => p.isStarter && p.position === 'pitcher') || team.players[8];
+    return moundPitcherOf(team) || team.players[8];
   };
 
   // 現在の捕手を取得（守備チームから）
@@ -530,6 +533,11 @@ export function useManagedGame(app) {
     decisionLogRef.current = createDecisionLog();
     slotLogRef.current = createSlotLog();
     setGameStarted(true);
+    // 前の試合の選びかけの交代と、打撃・配球の指示を持ち越さない
+    setSelectedSubstituteHome(null);
+    setSelectedSubstituteAway(null);
+    strategy.consumeOneShot();
+    strategy.resetPersistent();
     setSelectedBatterAway(null);
     setSelectedBatterHome(null);
     setSelectedPositionAway(null);
@@ -566,8 +574,7 @@ export function useManagedGame(app) {
   // 試合中の両チームの投手とリードを記録する（帳簿は startManagedGame で作り直す）。
   // ⚠ 以前の采配モードは「先発が5回以上なら先発の勝ち」「最少アウトの投手＝最後の投手」
   //    という推定で勝敗を付けており、0-0で5回に降りた先発に勝ちが付いていた
-  const currentPitcherIdOf = (team) =>
-    team?.players?.find(p => p.isStarter && p.position === 'pitcher')?.id ?? null;
+  const currentPitcherIdOf = (side, team) => decisionPitcherId(decisionLogRef.current, side, team, isTopInning);
   // 画面のスタミナの棒は、いま守っている投手のもの（スタミナは投手ごとに帳簿に持つ）。
   // 人の継投・CPU の継投・攻守交代のどれでも、ここが計算と同じ `staminaOf` から描き直す。
   // ⚠ `pitching` の無い選手（野手を投手の位置に入れた）でも計算は `staminaOf` の既定値で投げるので、
@@ -581,9 +588,13 @@ export function useManagedGame(app) {
   useEffect(() => {
     if (!gameStarted) return;
     observeDecisionLog(decisionLogRef.current, {
-      score, pitcherIds: { home: currentPitcherIdOf(homeTeam), away: currentPitcherIdOf(awayTeam) },
+      score, pitcherIds: { home: currentPitcherIdOf('home', homeTeam), away: currentPitcherIdOf('away', awayTeam) },
     });
-  }, [gameStarted, score.home, score.away, homeTeam, awayTeam]);
+  }, [gameStarted, score.home, score.away, isTopInning, homeTeam, awayTeam]);
+
+  // 球種の指定は持ち球の番号なので、自分の投手が代わったら「おまかせ」に戻す（同じ番号が別の球種になる）
+  const userPitcherId = moundPitcherOf(homeTeam.name === userTeamName ? homeTeam : awayTeam)?.id ?? null;
+  useEffect(() => { setPitchTypeIndex('auto'); }, [userPitcherId]);
 
   const handleManagedGameEnd = () => executeHandleManagedGameEnd({
     managedGameInfoRef, score, homeTeam, awayTeam, decisionLog: decisionLogRef.current, slotLog: slotLogRef.current,
@@ -639,6 +650,7 @@ export function useManagedGame(app) {
     setAwayTeam,
     setBatGuessType,
     setBatGuessZone,
+    setBases,
     setBattingApproach,
     setCurrentStamina,
     setGameLog,

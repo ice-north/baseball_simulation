@@ -5,7 +5,9 @@
 // ctx はフックが描画のたびに作る managedCtx（その描画の時点の state の値）。
 // ============================================================
 import { tryExtraAdvance } from '../baserunning.js';
-import { runnerOf, isUnearnedRunner } from '../baseState.js';
+import { runnerOf } from '../baseState.js';
+import { fieldDefenseOf } from '../pitchEngine.js';
+import { isOnMound } from './onField.js';
 
 // 守備成績（守備機会＝刺殺+補殺 / 失策）を記録する。
 // ⚠ **采配モードには従来これが一切なかった**。自動シミュ（スキップ）だけが
@@ -18,7 +20,7 @@ export function recordFielding(ctx, position, { chance = 0, error = 0, assist = 
   // 守っている選手だけに付ける。投手は打順で見ない（DH制では打順が無い）。DH は守らないので除く
   // （DH は登録の守備位置のままなので、除かないと同じ位置の野手と二重に付いていた）
   const fields = (p) => (position === 'pitcher'
-    ? p.isStarter && p.position === 'pitcher'
+    ? isOnMound(p)
     : p.position === position && p.battingOrder > 0 && !p._isDH);
   setTeam(prev => ({
     ...prev,
@@ -37,26 +39,24 @@ export function recordFielding(ctx, position, { chance = 0, error = 0, assist = 
 
 // 安打の走者を進める。塁は描画の時点の bases から作り、新しい塁・得点・刺したアウトを返す（state は変えない）
 export function advanceRunners(ctx, hitType, fieldingPosition = null, isError = false, extraAdvance = false) {
-  const { bases, outs, isTopInning, awayTeam, homeTeam, getDefenseTeam, batterAsRunner } = ctx;
+  const { bases, outs, isTopInning, awayTeam, homeTeam, getDefenseTeam, getCurrentPitcher, batterAsRunner } = ctx;
   const newBases = [false, false, false];
   let runsScored = 0;
-  let unearnedScored = 0;   // 生還した走者のうち失策で出塁していた数（自責点の判定）
+  const scored = [];   // 生還した走者（失点は塁に出した投手に、自責点は失策で出たかで分ける）
 
   if (hitType === 'homerun') {
     runsScored = 1 + bases.filter(b => b).length;
-    unearnedScored = bases.reduce((n, b) => n + (isUnearnedRunner(b) ? 1 : 0), 0) + (isError ? 1 : 0);
-    // setBases([false, false, false]); ← 削除
-    return { bases: [false, false, false], runsScored, unearnedScored };
+    scored.push(...bases.filter(b => b), batterAsRunner(isError));
+    return { bases: [false, false, false], runsScored, scored };
   }
 
   const advancement = hitType === 'single' ? 1 : hitType === 'double' ? 2 : 3;
 
   // 積極進塁の判定に使う守備値。走者の足は塁に置いた走者本人のもの
   // （識別できない旧形式の `true` だけ攻撃側の平均で近似する）
-  const defTeam = getDefenseTeam();
-  const def = {};
-  defTeam.players.forEach(p => { if (p.battingOrder >= 1) def[p.position] = p; });
-  const ofArms = ['left', 'center', 'right'].map(p => def?.[p]?.physical?.arm ?? 60);
+  // ⚠ 守っている野手は自動の試合と同じ作り（DH を除き、守備適性も効く）。以前は DH の肩で判定することがあった
+  const def = fieldDefenseOf(getDefenseTeam(), getCurrentPitcher());
+  const ofArms = ['left', 'center', 'right'].map(p => def[p]?.arm ?? 60);
   const avgArm = ofArms.reduce((a, b) => a + b, 0) / 3;
   const offense = isTopInning ? awayTeam : homeTeam;
   const starters = offense.players.filter(p => p.battingOrder > 0 && p.battingOrder <= 9);
@@ -77,11 +77,11 @@ export function advanceRunners(ctx, hitType, fieldingPosition = null, isError = 
         //    刺されることがあった）
         // 打球を処理した野手の肩で判定する（自動シミュと同じ）。
         // avgArm だけだと「強肩の外野手を置く」意味が出ない
-        const thrower = fieldingPosition ? def?.[fieldingPosition] : null;
+        const thrower = fieldingPosition ? def[fieldingPosition] : null;
         const { attempt, thrownOut } = tryExtraAdvance({
           hitType, fromBase: i, runnerSpeed: runnerOf(bases[i])?.speed ?? avgSpeed, avgArm,
-          throwerArm: thrower?.physical?.arm ?? null,
-          currentOuts: outs, cutoffDefense: def?.short?.fielding?.defense ?? 60,
+          throwerArm: thrower?.arm ?? null,
+          currentOuts: outs, cutoffDefense: (def.short || def.second)?.defense || 60,
         });
         if (attempt && thrownOut) {
           outsFromThrow++;
@@ -92,7 +92,7 @@ export function advanceRunners(ctx, hitType, fieldingPosition = null, isError = 
       }
       if (newBase >= 3) {
         runsScored++;
-        if (isUnearnedRunner(bases[i])) unearnedScored++;
+        scored.push(bases[i]);
       } else {
         newBases[newBase] = bases[i];
       }
@@ -104,5 +104,5 @@ export function advanceRunners(ctx, hitType, fieldingPosition = null, isError = 
   newBases[advancement - 1] = batterAsRunner(isError);
 
   // setBases(newBases); ← 削除
-  return { bases: newBases, runsScored, unearnedScored, outsMade: outsFromThrow };
+  return { bases: newBases, runsScored, scored, outsMade: outsFromThrow };
 }
