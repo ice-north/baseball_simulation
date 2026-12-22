@@ -1,6 +1,7 @@
 // 自分の試合があった日の「何が変わったか」をまとめる（日程画面の結果の動き `MatchReel.jsx` と、順位の一言 `StandingHeadline.jsx`）。
 // 読むだけで、状態は変えない。
 import { getModeCapabilities } from '../game/modeCapabilities.js';
+import { getRoundName } from '../corporate/toshitaikou.js';
 import { compareStandings, decideSeriesWinner, getPlayoffChampion, SEASON_PHASES } from './seasonManager.js';
 
 const dayKey = (d) => (d ? (d.year || 0) * 10000 + d.month * 100 + d.day : 0);
@@ -133,4 +134,34 @@ export function tournamentStory({ match, title, roundName, best }, team) {
     outcome: won ? 'win' : 'loss', ranks: null, streak: { kind: null, count: 0 }, title,
     headline: won ? (best ? '優勝！' : `${roundName}を突破！`) : `${roundName}で敗れる`,
   };
+}
+
+const PLACES = ['準優勝', 'ベスト4', 'ベスト8', 'ベスト16'];
+
+/**
+ * 負けて自分の大会が終わったときのまとめ。まだ続く（敗者復活がある・勝った・出場権を取った・決まっていない）なら null。
+ * `source`: 地区予選（`mainBracket`・`losersBracket`・`slots`・`qualifiedTeams`・`phase`）か、本戦の `{ mainBracket }`
+ * @returns `{ headline, title, games: [{ round, opponent, own, other, won }] }`
+ */
+export function tournamentExit({ source, qualifier, title }, team) {
+  const played = (bracket, prefix) => (bracket?.rounds || []).flatMap((round, r) => round
+    .filter((m) => m.winner && m.score && !m.isBye && (m.team1 === team || m.team2 === team))
+    .map((m) => {
+      const [own, other] = m.team1 === team ? m.score : [m.score[1], m.score[0]];
+      return { round: `${prefix}${getRoundName(bracket, r)}`, opponent: m.team1 === team ? m.team2 : m.team1, own, other,
+        won: m.winner === team, left: bracket.rounds.length - 1 - r };
+    }));
+  const main = played(source?.mainBracket, '');
+  const second = played(source?.losersBracket, '敗者復活 ');
+  const games = [...main, ...second];
+  const last = games.at(-1);
+  if (!last || last.won) return null;
+  if (qualifier) {
+    if ((source.qualifiedTeams || []).includes(team)) return null;
+    // 予選が済んでいなければ、負けた回から先に出場の枠が残っていないときだけ終わりとみなす
+    const seats = (source.slots || 1) - 1;
+    if (source.phase !== 'done' && seats > 0 && (second.length === 0 || 2 ** last.left < seats)) return null;
+  }
+  const place = !games.some((g) => g.won) ? '初戦' : qualifier ? `地区予選 ${last.round}` : PLACES[last.left] || last.round;
+  return { title, headline: `${place}で終わる`, games: games.map(({ left: _left, ...g }) => g) };
 }

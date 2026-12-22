@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { forgetMoments } from './dateProgress/seenMoments.js';
 import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveSystem.js';
 import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '../game/tutorial.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
@@ -193,6 +194,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
   const [uiScale, setUiScaleState] = useState(getUiScale());
 
   // 前回クラッシュ時の緊急バックアップ／オートセーブの有無をチェック
+  useEffect(forgetMoments, []);
   useEffect(() => {
     getEmergencyInfo().then(setEmergencyInfo);
     getAutosaveInfo().then(setAutosaveInfo);

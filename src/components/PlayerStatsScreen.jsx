@@ -3,10 +3,12 @@ import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { formatInnings } from '../utils/physics.js';
 import { checkNPBDraftEligibility } from '../season/yearProgressionSystem.js';
-import { qualifiedPA, qualifiedOuts as qualifiedOutsFor, plateAppearances } from '../season/seasonManager.js';
+import { plateAppearances } from '../season/seasonManager.js';
+import { leagueTeamsOf, leagueScopeLabel, qualifierOf } from './leagueScope.js';
 import { withDepartedPlayers } from '../season/departedStats.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 import { eraOf } from '../utils/pitchingRates.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // 表に出す人数。初めは20人、「続きを表示」で50人ずつ足す（S2。以前は上位20人で止まり、
 // 21位より下を見る手段が無かった）。「全員を表示」は重くならない人数（下の値）までだけ出す
@@ -58,7 +60,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
     setRowLimit(FIRST_ROWS);
   }
 
-  const SCOPES = [['team', '自チーム'], ['league', '自リーグ'], ['all', '全体']];
+  const SCOPES = [['team', '自チーム'], ['league', leagueScopeLabel(seasonData)], ['all', '全体']];
   const scopeLabel = SCOPES.find(([k]) => k === scope)?.[1] || '全体';
 
   const getAllPlayerStats = () => {
@@ -78,24 +80,9 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
     return allPlayers;
   };
 
-  // 自リーグ＝順位表に載っているチーム。
-  // ⚠ `settings.teamNames` は社会人／大学モードでは自チームしか持たないので使えない
-  //    （日程進行の個人成績ランキングも同じ理由で順位表から作っている）。
-  const leagueTeamSet = useMemo(() => {
-    const s = new Set((seasonData?.standings || []).map(x => x.team));
-    (seasonData?.springStandings || []).forEach(x => s.add(x.team));
-    return s;
-  }, [seasonData?.standings, seasonData?.springStandings]);
-
-  // 規定打席・規定投球回。⚠ 式は `seasonManager` に一本化されている。
-  //    ここで別に持つと「ランキング1位」と「◯◯王」が別人になる（過去にそうなっていた）。
-  const totalGames = seasonData?.settings?.gamesPerSeason || 60;
-  const seasonProgress = useMemo(() => {
-    const played = (seasonData?.standings || []).map(s => s.gamesPlayed || 0);
-    return Math.min(Math.max(...played, 1) / totalGames, 1);
-  }, [seasonData?.standings, totalGames]);
-  const qualifiedAB = qualifiedPA(totalGames, seasonProgress);
-  const qualifiedOuts = qualifiedOutsFor(totalGames, seasonProgress);
+  const leagueTeamSet = useMemo(() => leagueTeamsOf(seasonData, userTeamName), [seasonData, userTeamName]);
+  // 規定。⚠ 式は `seasonManager` に一本化されている（別に持つと「ランキング1位」と「◯◯王」が別人になる）
+  const qualifier = qualifierOf(seasonData);
 
   // ⚠ 規定は**シーズンの値**なので通算には当てはめない（通算では絞り込みを無効にする）
   const canFilterQualified = statsTab === 'season';
@@ -134,7 +121,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   const getCombinedCareer = (p, type) => {
     const career = p.careerStats?.[type] || {};
-    const season = p.seasonStats?.[type] || {};
+    const season = shownSeason(p)?.[type] || {};
     const combined = {};
     const keys = new Set([...Object.keys(career), ...Object.keys(season)]);
     // 数の項目だけ足す（打順・守備位置 `slots` は形が違う。`gameSlots.js`）
@@ -146,13 +133,13 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   const battingRanked = allPlayers
     .filter(p => {
-      const stats = statsTab === 'season' ? p.seasonStats?.batting : getCombinedCareer(p, 'batting');
+      const stats = statsTab === 'season' ? shownSeason(p)?.batting : getCombinedCareer(p, 'batting');
       if (!stats || !(stats.atBats > 0)) return false;
-      if (applyQualified && plateAppearances(stats) < qualifiedAB) return false;
+      if (applyQualified && !qualifier.bat(p, p.teamKey)) return false;
       return true;
     })
     .map(p => {
-      const stats = statsTab === 'season' ? p.seasonStats.batting : getCombinedCareer(p, 'batting');
+      const stats = statsTab === 'season' ? shownSeason(p)?.batting : getCombinedCareer(p, 'batting');
       const avg = stats.atBats > 0 ? (stats.hits / stats.atBats) : 0;
       const pa = plateAppearances(stats);
       const obp = pa > 0 ? ((stats.hits + (stats.walks || 0) + (stats.hitByPitch || 0)) / pa) : 0;
@@ -176,13 +163,13 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   const pitchingRanked = allPlayers
     .filter(p => {
-      const stats = statsTab === 'season' ? p.seasonStats?.pitching : getCombinedCareer(p, 'pitching');
+      const stats = statsTab === 'season' ? shownSeason(p)?.pitching : getCombinedCareer(p, 'pitching');
       if (!stats || !(stats.inningsPitched > 0)) return false;
-      if (applyQualified && stats.inningsPitched < qualifiedOuts) return false;
+      if (applyQualified && !qualifier.pit(p, p.teamKey)) return false;
       return true;
     })
     .map(p => {
-      const stats = statsTab === 'season' ? p.seasonStats.pitching : getCombinedCareer(p, 'pitching');
+      const stats = statsTab === 'season' ? shownSeason(p)?.pitching : getCombinedCareer(p, 'pitching');
       const era = eraOf(stats) ?? 0;
       const ip = formatInnings(stats.inningsPitched);
       const innings = stats.inningsPitched / 3;
@@ -311,7 +298,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
           </SegmentBar>
           {applyQualified ? (
             <span className="text-xs text-ink-sub tabular-nums ml-1">
-              規定打席 {qualifiedAB} / 規定投球回 {(qualifiedOuts / 3).toFixed(1)}
+              {qualifier.note}
             </span>
           ) : canFilterQualified ? null : (
             <span className="text-xs text-ink-sub ml-1">通算では規定を使いません</span>
@@ -323,15 +310,15 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
         <div className="bg-surface-2 rounded-xl border border-gray-700/50 overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-700/50">
             <h2 className="text-sm font-semibold text-white">自チーム選手 能力成長履歴</h2>
-            <p className="text-xs text-gray-300 mt-0.5">キャンプを終えたときの能力を記録して、前の年と比べます。</p>
+            <p className="text-xs text-gray-300 mt-0.5">開幕のときの能力を記録して、前の年と比べます。</p>
           </div>
           {growthPlayers.length === 0 ? (
             <div className="py-12 text-center text-gray-300 text-sm">選手データがありません</div>
           ) : !growthPlayers.some((p) => (p.growthHistory || []).length >= 2) ? (
             /* ⚠ 1年目は比べる記録が無いので、全行に「2年目以降」を並べず案内1枚にする（S12） */
             <div className="py-12 px-4 text-center" data-testid="growth-first-year">
-              <p className="text-sm font-bold text-gray-100">2年目のキャンプが終わると、ここに伸びが出ます。</p>
-              <p className="text-xs text-gray-300 mt-1">キャンプを終えるたびに能力を記録して、前の年と比べた伸びを選手ごとに並べます。</p>
+              <p className="text-sm font-bold text-gray-100">3年目の開幕から、ここに伸びが出ます。</p>
+              <p className="text-xs text-gray-300 mt-1">2年目の開幕から毎年、能力を記録して、前の年と比べた伸びを選手ごとに並べます。</p>
             </div>
           ) : (
             <div className="overflow-x-auto">

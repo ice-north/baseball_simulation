@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import TutorialHint from './TutorialHint.jsx';
 import { ScreenShell } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -21,6 +21,9 @@ import { useDayAdvance, useResetStaleIndependentSchedules } from './dateProgress
 import { useAutoAdvance } from './dateProgress/autoAdvance.js';
 import { useDevFastForward, DevAdvancePanel } from './dateProgress/devFastForward.jsx';
 import { MatchReel } from './dateProgress/MatchReel.jsx';
+import { TournamentExit } from './dateProgress/TournamentExit.jsx';
+import { tournamentExit } from '../season/dayStory.js';
+import { finalSeniors } from '../season/sendOffs.js';
 import { SeasonMoments } from './dateProgress/SeasonMoments.jsx';
 import { StandingHeadline } from './dateProgress/StandingHeadline.jsx';
 import { useTournamentPanels, useTournamentAutoCollapse } from './dateProgress/tournamentPanels.js';
@@ -145,6 +148,11 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const reelBlocked = isSimulating || devLeft > 0 || showGameChoiceModal || !!showTournamentMatchModal
     || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
   const reelOpen = skipNotice != null && !reelBlocked;
+  // 出ている間に窓が開いたら、そこで終わりにする（窓を閉じた後に頭からやり直さない）
+  useEffect(() => (reelOpen ? () => setSkipNotice(n => (n === skipNotice ? null : n)) : undefined), [reelOpen, skipNotice]);
+  // 負けて大会が終わったときは、結果の帯の代わりに静かな1枚を出す
+  const cupExit = useMemo(() => (skipNotice?.tournament ? tournamentExit(skipNotice.tournament, userTeamName) : null),
+    [skipNotice, userTeamName]);
   useKeyAction((e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return false;
     handleProgressDate(1);
@@ -173,9 +181,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
               画面検査（lib/singleplayer.mjs の devIdle）は data-testid でこの画面を待つ */}
           <div className="text-ink text-xl font-bold mb-2">{typeof isGeneratingTournament === 'string' ? isGeneratingTournament : '大会'}を準備中...</div>
           <div className="text-ink-sub text-sm">トーナメントの組み合わせを作っています</div>
-          <div className="mt-4 w-48 h-1 bg-gray-700 rounded-full mx-auto overflow-hidden">
-            <div className="h-full bg-blue-500 rounded-full animate-pulse" style={{width: '70%'}}></div>
-          </div>
+          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
         </div>
       </div>
     );
@@ -246,9 +252,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           {/* 個人成績ランキング */}
           <PlayerRankings
             seasonData={seasonData}
-            standings={standings}
             userTeamName={userTeamName}
-            totalGames={totalGames}
             isTwoLeague={isTwoLeague}
             league1Teams={league1Teams}
             league2Teams={league2Teams}
@@ -355,7 +359,16 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
       )}
 
       {/* スキップした試合の結果（8秒で消える。早送りの間と窓が開いている間は出さない） */}
-      {reelOpen && (
+      {reelOpen && cupExit && (
+        <TournamentExit
+          key={skipNotice.gameId}
+          exit={cupExit}
+          seniors={skipNotice.tournament.lastForSeniors
+            ? finalSeniors(TEAMS_DATA[userTeamName], seasonData.universityNpbDrafted, userTeamName) : []}
+          onClose={() => setSkipNotice(null)}
+        />
+      )}
+      {reelOpen && !cupExit && (
         <MatchReel
           key={skipNotice.gameId}
           seasonData={seasonData}
@@ -396,7 +409,6 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         onClose={() => setPendingPhaseEvent(null)}
         onProceed={(evt) => {
           setPendingPhaseEvent(null);
-          setSeasonData(prev => (prev?.pendingPhaseEvent ? { ...prev, pendingPhaseEvent: null } : prev));
           if (onForceEvent) onForceEvent(evt);
         }} />
       {devToolsEnabled && (

@@ -814,6 +814,13 @@ export function processNPBDraft(allTeams, gameYear = 1) {
       if (source === 'highschool') hsDraftMap.set(playerId, { team: npbTeam, round: draftRound });
     });
     if (hsDraftMap.size > 0) {
+      // 推薦で確保していた選手が指名されたら、確保を外して候補の一覧へ戻す（枠が1つ空く）
+      const scout = WORLD_DATA._universityScout;
+      const taken = (scout.recruited || []).filter(p => hsDraftMap.has(p.id));
+      if (taken.length > 0) {
+        scout.recruited = scout.recruited.filter(p => !hsDraftMap.has(p.id));
+        scout.candidates = [...scout.candidates, ...taken];
+      }
       WORLD_DATA._universityScout.candidates.forEach(c => {
         const info = hsDraftMap.get(c.id);
         if (info) {

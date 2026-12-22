@@ -13,9 +13,11 @@ import { getZoneProfile, zoneHeatmap, describeZoneProfile, describeBatterShape, 
 import { getDeception, describeDeception } from '../game/deception.js';
 import { getBatterType, BATTER_TYPE_LABEL, BATTER_TYPE_NOTE } from '../game/batterType.js';
 import { naturalGrowthOf, naturalGrowthText, naturalGrowthColor, naturalGrowthTitle } from '../utils/naturalGrowth.js';
+import { plateAppearances } from '../season/seasonManager.js';
 import { formatEra } from '../utils/pitchingRates.js';
 import { slotLinesOf, SLOT_NOTE } from '../online/playerInfo.js';
 import { sumSlots } from '../game/gameSlots.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // コース適性のヒートマップ（5×5）。内側の3×3がストライクゾーン。
 // 色はパワプロ等と同じ慣習で 赤=得意（ホットゾーン） / 青=苦手（コールドゾーン）。
@@ -138,8 +140,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
   if (!player) return null;
 
   const isPitcher = player.position === 'pitcher';
-  const batting = player.seasonStats?.batting || {};
-  const pitching = player.seasonStats?.pitching || {};
+  const batting = shownSeason(player)?.batting || {};
+  const pitching = shownSeason(player)?.pitching || {};
   const careerBase = isPitcher ? player.careerStats?.pitching : player.careerStats?.batting;
   const seasonCurrent = isPitcher ? pitching : batting;
   // ⚠ 数の項目だけ足す（打順・守備位置 `slots` は形が違う。完投・完封は付いた選手にだけ項目がある）
@@ -469,8 +471,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                 ) : (
                   <div className="relative pl-6">
                     {/* 縦のレール */}
-                    <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-gray-600" />
-                    <div className="space-y-2">
+                    <div className="story-rail absolute left-[7px] top-2 bottom-2 w-0.5 bg-gray-600" />
+                    <div className="fx-list space-y-2">
                       {events.map((ev, i) => (
                         <div key={i} className="relative">
                           {/* ドット */}
@@ -615,7 +617,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                           <td className="px-2 py-1 text-white font-bold">{h.year}年目</td>
                           <td className="px-2 py-1 text-center">{b.games || 0}</td>
                           <td className="px-2 py-1 text-center text-yellow-400">{avg}</td>
-                          <td className="px-2 py-1 text-center">{b.atBats || 0}</td>
+                          <td className="px-2 py-1 text-center">{plateAppearances(b)}</td>
                           <td className="px-2 py-1 text-center">{b.hits || 0}</td>
                           <td className="px-2 py-1 text-center">{b.doubles || 0}</td>
                           <td className="px-2 py-1 text-center">{b.triples || 0}</td>
@@ -632,7 +634,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                         <td className="px-2 py-1 text-cyan-400 font-bold">今季</td>
                         <td className="px-2 py-1 text-center">{batting.games || 0}</td>
                         <td className="px-2 py-1 text-center text-yellow-400">{batting.atBats > 0 ? (batting.hits / batting.atBats).toFixed(3) : '.000'}</td>
-                        <td className="px-2 py-1 text-center">{batting.atBats || 0}</td>
+                        <td className="px-2 py-1 text-center">{plateAppearances(batting)}</td>
                         <td className="px-2 py-1 text-center">{batting.hits || 0}</td>
                         <td className="px-2 py-1 text-center">{batting.doubles || 0}</td>
                         <td className="px-2 py-1 text-center">{batting.triples || 0}</td>
@@ -648,7 +650,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                         <td className="px-2 py-1">通算</td>
                         <td className="px-2 py-1 text-center">{career.games || 0}</td>
                         <td className="px-2 py-1 text-center text-yellow-400">{career.atBats > 0 ? (career.hits / career.atBats).toFixed(3) : '.000'}</td>
-                        <td className="px-2 py-1 text-center">{career.atBats || 0}</td>
+                        <td className="px-2 py-1 text-center">{plateAppearances(career)}</td>
                         <td className="px-2 py-1 text-center">{career.hits || 0}</td>
                         <td className="px-2 py-1 text-center">{career.doubles || 0}</td>
                         <td className="px-2 py-1 text-center">{career.triples || 0}</td>

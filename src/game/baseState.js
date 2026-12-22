@@ -18,8 +18,9 @@
  *    塁が要るのは「誰か（id）」「どちらのチームか」「足」「失策で出たか」だけ
  * @param side 'home' | 'away'（成績を足すチーム。`updateBatterStats` の teamType）
  * @param onError 失策で出塁した走者か（この走者の生還は非自責。`isUnearnedRunner`）
+ * @param chargedTo 塁に出した投手の id（生還の失点はこの投手に付く。`chargedPitcherId`）
  */
-export function makeRunner(player, side, onError = false) {
+export function makeRunner(player, side, onError = false, chargedTo = null) {
   if (!player) return true;   // 選手が引けなければ従来どおり「誰か居る」
   return {
     id: player.id,
@@ -28,8 +29,16 @@ export function makeRunner(player, side, onError = false) {
     speed: player.physical?.speed ?? 55,
     steal: player.batting?.steal ?? 50,
     onError: !!onError,
+    chargedTo: chargedTo ?? null,
   };
 }
+
+/** その走者を塁に出した投手の id（分からなければ null） */
+export const chargedPitcherId = (v) => (v && typeof v === 'object' ? v.chargedTo ?? null : null);
+
+/** 塁に居る選手が代わったら、走者も代わった選手にする（代走。出塁のいきさつは元の走者のまま） */
+export const replaceRunner = (bases, outId, player) => bases.map(b => (
+  b && typeof b === 'object' && b.id === outId ? makeRunner(player, b.side, b.onError, b.chargedTo) : b));
 
 /**
  * 失策で出塁した走者か（自責点の判定）。自動シミュの `_reachedOnError` に当たる。

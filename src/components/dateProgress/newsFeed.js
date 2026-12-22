@@ -7,6 +7,13 @@ import { formatInnings } from '../../utils/physics.js';
 import { eraOf } from '../../utils/pitchingRates.js';
 import { ACTIVE_LIMIT } from '../../university/activeRoster.js';
 import { getStartingPitcher } from './gameInfo.js';
+import { shownSeason } from '../../season/shownStats.js';
+
+// `seasonData.results` の1試合の点の置き場は2通りある: 日程の進行で消化した試合は `result` の中
+// （`daySimulation.js`）、采配した試合は直下（`recordGameResult`）。直下の形にそろえて読む。
+// ⚠ 片方だけを読むと、もう片方の試合・連勝の話題と自チームのレポートが出ない（どちらの向きでも起きた）
+const flatResult = (g) => (g.homeScore == null && g.result && !g.result.cancelled
+  ? { ...g, homeScore: g.result.homeScore, awayScore: g.result.awayScore } : g);
 
 // トピック生成（試合結果が増えた時だけ再計算 = 試合のある日のみ更新）
 export function buildLeagueTopics(seasonData, userTeamName) {
@@ -29,10 +36,7 @@ export function buildLeagueTopics(seasonData, userTeamName) {
   const recentCount = (seasonData?.settings?.corporateMode || seasonData?.settings?.universityMode)
     ? Math.min(40, (seasonData.results || []).length)
     : Math.max(allTeamNames.length, 1);
-  // ⚠ `seasonData.results` の各試合は**平たい形**（`{home, away, homeScore, awayScore}`）。
-  //    点が `result` の中にあるのは日程（`schedule`）の側だけ。`r.result` を読むと
-  //    どの試合も素通りして、試合・連勝のトピックと自チームのレポートが一度も出なかった
-  const recentResults = (seasonData.results || []).slice(-recentCount);
+  const recentResults = (seasonData.results || []).slice(-recentCount).map(flatResult);
   recentResults.forEach(r => {
     if (r.homeScore == null) return;
     const hs = r.homeScore;
@@ -47,14 +51,14 @@ export function buildLeagueTopics(seasonData, userTeamName) {
       topics.push({ cat: 'game_shutout', icon: '🛡️', text: `${getTeamAbbreviation(winner)}投手陣が完封勝利`, color: 'text-blue-400' });
     }
     if (hs > as && diff === 1) {
-      topics.push({ cat: 'game_walkoff', icon: '🎉', text: `${getTeamAbbreviation(r.home)}がサヨナラ勝ち！`, color: 'text-yellow-400' });
+      topics.push({ cat: 'game_close', icon: '🎉', text: `${getTeamAbbreviation(r.home)}が${hs}-${as}の1点差を制す`, color: 'text-yellow-400' });
     }
   });
 
   // 個人成績のマイルストーン
   allPlayers.forEach(p => {
-    const bs = p.seasonStats?.batting;
-    const ps = p.seasonStats?.pitching;
+    const bs = shownSeason(p)?.batting;
+    const ps = shownSeason(p)?.pitching;
     const abbr = getTeamAbbreviation(p.teamName);
     if (bs?.atBats >= 30 && bs.hits / bs.atBats >= 0.350) {
       topics.push({ cat: 'bat_avg', icon: '🔥', text: `${abbr} ${p.name}が打率${(bs.hits / bs.atBats).toFixed(3)}と好調`, color: 'text-orange-400' });
@@ -108,7 +112,7 @@ export function buildLeagueTopics(seasonData, userTeamName) {
       topics.push({ cat: 'game_pitching', icon: '🧊', text: `${getTeamAbbreviation(r.home)}vs${getTeamAbbreviation(r.away)}は${hs}-${as}の緊迫した投手戦`, color: 'text-blue-300' });
     }
     if (hs > as && diff >= 2 && diff <= 3 && hs >= 5) {
-      topics.push({ cat: 'game_comeback', icon: '🔄', text: `${getTeamAbbreviation(r.home)}が終盤の粘りで逆転勝利`, color: 'text-green-400' });
+      topics.push({ cat: 'game_outslug', icon: '🔄', text: `${getTeamAbbreviation(r.home)}が${hs}-${as}で打ち勝つ`, color: 'text-green-400' });
     }
     if (hs === as) {
       topics.push({ cat: 'game_draw', icon: '🤝', text: `${getTeamAbbreviation(r.home)}vs${getTeamAbbreviation(r.away)}は${hs}-${as}の引き分け`, color: 'text-gray-300' });
@@ -116,9 +120,10 @@ export function buildLeagueTopics(seasonData, userTeamName) {
   });
 
   // チーム連勝・連敗
+  const allResults = (seasonData.results || []).map(flatResult);
   allTeamNames.forEach(tn => {
     const abbr = getTeamAbbreviation(tn);
-    const teamResults = (seasonData.results || []).filter(g => g.homeScore != null && (g.home === tn || g.away === tn));
+    const teamResults = allResults.filter(g => g.homeScore != null && (g.home === tn || g.away === tn));
     if (teamResults.length >= 5) {
       let streak = 0;
       let streakType = null;
@@ -148,8 +153,8 @@ export function buildLeagueTopics(seasonData, userTeamName) {
 
   // 個人成績の追加トピック
   allPlayers.forEach(p => {
-    const bs = p.seasonStats?.batting;
-    const ps = p.seasonStats?.pitching;
+    const bs = shownSeason(p)?.batting;
+    const ps = shownSeason(p)?.pitching;
     const abbr = getTeamAbbreviation(p.teamName);
 
     const rbi = bs?.rbis || 0;
@@ -340,7 +345,7 @@ export function buildTeamReport(seasonData, userTeamName) {
   const userTeam = TEAMS_DATA[userTeamName];
   if (!userTeam?.players) return reports;
   const players = userTeam.players;
-  const results = seasonData.results || [];
+  const results = (seasonData.results || []).map(flatResult);
   const teamGames = results.filter(g => g.homeScore != null && (g.home === userTeamName || g.away === userTeamName));
   if (teamGames.length < 3) return reports;
 
@@ -378,7 +383,7 @@ export function buildTeamReport(seasonData, userTeamName) {
   // --- 好調・不調の野手 ---
   const fieldPlayers = players.filter(p => p.position !== 'pitcher');
   fieldPlayers.forEach(p => {
-    const bs = p.seasonStats?.batting;
+    const bs = shownSeason(p)?.batting;
     if (!bs || bs.atBats < 15) return;
     const recentGameData = results.slice(-8);
     let rh = 0, rab = 0, rhr = 0;
@@ -406,7 +411,7 @@ export function buildTeamReport(seasonData, userTeamName) {
   // --- 投手陣の状況 ---
   const pitchers = players.filter(p => p.position === 'pitcher');
   pitchers.forEach(p => {
-    const ps = p.seasonStats?.pitching;
+    const ps = shownSeason(p)?.pitching;
     if (!ps || (ps.inningsPitched || 0) < 18) return; // 6イニング以上
     const era = eraOf(ps);
     if (era <= 2.00) {
@@ -447,8 +452,8 @@ export function buildTeamReport(seasonData, userTeamName) {
   // --- チーム打撃成績の傾向 ---
   let totalHR = 0, totalSB = 0;
   fieldPlayers.forEach(p => {
-    totalHR += p.seasonStats?.batting?.homeruns || 0;
-    totalSB += p.seasonStats?.batting?.stolenBases || 0;
+    totalHR += shownSeason(p)?.batting?.homeruns || 0;
+    totalSB += shownSeason(p)?.batting?.stolenBases || 0;
   });
   if (teamGames.length >= 10 && totalHR < teamGames.length * 0.3) {
     reports.push({ icon: '💤', text: `チーム本塁打が${totalHR}本と少ない。長打不足が課題だ。`, color: 'text-gray-300' });
@@ -509,7 +514,7 @@ export function buildNewsFeed(teamReport, scoutReportNotifications, cachedTopics
   // リーグの話題（自チーム順位が最優先、次いでマイルストーン、試合トピック）
   const TOPIC_PRI = {
     standings: 59, bat_hr: 42, pitch_wins: 42, pitch_k: 40, young: 40, bat_avg: 38,
-    game_walkoff: 34, team_wr: 32, game_shutout: 32, game_blowout: 30,
+    game_close: 34, team_wr: 32, game_shutout: 32, game_blowout: 30,
   };
   cachedTopics.forEach(t => items.push({ ...t, src: 'topic', pri: TOPIC_PRI[t.cat] ?? 30 }));
   // 重要度降順（同点は report > scout > topic の順で自チーム寄りを優先）

@@ -239,7 +239,9 @@ export function recordResult(bracket, roundIdx, matchIdx, winnerName, score) {
   const match = bracket.rounds[roundIdx][matchIdx];
   match.winner = winnerName;
   match.loser = match.team1 === winnerName ? match.team2 : match.team1;
-  match.score = score;
+  // 得点は [team1, team2] の順で持つ。⚠ 采配した試合は自チームがいつもホームとして [自分, 相手] で来るので、
+  //    以前は自分が team2 の試合だけ組み合わせ表の得点が逆に出ていた。勝った側の得点が多くなるように向きをそろえる
+  match.score = score && (score[0] > score[1]) !== (match.team1 === winnerName) ? [score[1], score[0]] : score;
 
   if (roundIdx < bracket.rounds.length - 1) {
     const nm = Math.floor(matchIdx / 2);
@@ -443,43 +445,6 @@ export function autoPlayQualifier(qualifier, userTeamName = null) {
   return qualifier;
 }
 
-// ユーザーの試合結果を記録（同ラウンドの他AI試合も消化）
-export function advanceQualifierWithResult(qualifier, roundIdx, matchIdx, winnerName, score, userTeamName) {
-  recordResult(qualifier.mainBracket, roundIdx, matchIdx, winnerName, score);
-  // 同じラウンドの残りAI試合を消化
-  const round = qualifier.mainBracket.rounds[roundIdx];
-  for (let m = 0; m < round.length; m++) {
-    const match = round[m];
-    if (match.winner || match.isBye || !match.team1 || !match.team2) continue;
-    if (match.team1 === userTeamName || match.team2 === userTeamName) continue;
-    const def1 = qualifier.teamDefsMap[match.team1];
-    const def2 = qualifier.teamDefsMap[match.team2];
-    if (!def1 || !def2) continue;
-    const result = simulateQuickMatch(def1, def2);
-    recordResult(qualifier.mainBracket, roundIdx, m, result.winner, result.score);
-  }
-
-  // ユーザーが敗退した場合、以降の全ラウンドを自動消化
-  const userLost = winnerName !== userTeamName;
-  if (userLost) {
-    autoPlayBracket(qualifier.mainBracket, qualifier.teamDefsMap);
-  }
-
-  if (isBracketComplete(qualifier.mainBracket)) {
-    qualifier.qualifiedTeams = [qualifier.mainBracket.champion];
-    if (qualifier.slots > 1) {
-      if (!qualifier.losersBracket) buildLosersBracket(qualifier);
-      autoPlayBracket(qualifier.losersBracket, qualifier.teamDefsMap);
-      if (isBracketComplete(qualifier.losersBracket)) {
-        const losersRankings = getBracketRankings(qualifier.losersBracket);
-        qualifier.qualifiedTeams.push(...losersRankings.slice(0, qualifier.slots - 1));
-      }
-    }
-    qualifier.phase = 'done';
-  }
-  return qualifier;
-}
-
 // ============================================================
 // 本戦（32チームトーナメント）
 // ============================================================
@@ -672,17 +637,12 @@ function matchDateOf(bk, r, m) {
   return bk.matchDates ? bk.matchDates[r]?.[m] : bk.roundDates[r];
 }
 
-// ラウンド単位の日付だけを見る（都市対抗の予選のユーザー試合探し）
-function roundDateOf(bk, r) {
-  return bk.roundDates[r];
-}
-
 // bk の中で dateObj の日に組まれた、まだ決着していないユーザーの試合を探す（最初の1つ）
 // needOpponent: 相手も決まっている試合だけにするか
-function findUserMatchOnDate(bk, dateObj, userTeamName, dateOf = matchDateOf, needOpponent = true) {
+function findUserMatchOnDate(bk, dateObj, userTeamName, needOpponent = true) {
   for (let r = 0; r < bk.rounds.length; r++) {
     for (let m = 0; m < bk.rounds[r].length; m++) {
-      if (!isSameDate(dateOf(bk, r, m), dateObj)) continue;
+      if (!isSameDate(matchDateOf(bk, r, m), dateObj)) continue;
       const match = bk.rounds[r][m];
       if (match.winner || match.isBye) continue;
       if (needOpponent && !(match.team1 && match.team2)) continue;
@@ -765,13 +725,14 @@ export function simulateMainTournamentOnDate(tournament, dateObj, userTeamName =
 export function getUserMatchOnDate(toshitaikou, dateObj, userTeamName) {
   if (!toshitaikou || !userTeamName) return null;
 
-  // 予選チェック（勝者側＋敗者復活。どちらもラウンド単位の日付で見る）
+  // 予選チェック（勝者側＋敗者復活）。⚠ 試合ごとの日付で見る（暦・ほかの試合の消化と同じ）。以前はラウンドの
+  //    初日で見ていて、暦に 5/18 と出た試合が 5/15 に始まった
   if (!toshitaikou.qualifiersDone && toshitaikou.userRegionId) {
     const q = toshitaikou.qualifiers[toshitaikou.userRegionId];
     const regionId = toshitaikou.userRegionId;
     for (const [bk, bracketType] of [[q?.mainBracket, 'main'], [q?.losersBracket, 'losers']]) {
       if (!q || !bk?.roundDates) continue;
-      const found = findUserMatchOnDate(bk, dateObj, userTeamName, roundDateOf);
+      const found = findUserMatchOnDate(bk, dateObj, userTeamName);
       if (found) return { type: 'qualifier', regionId, roundIdx: found.roundIdx, matchIdx: found.matchIdx, match: found.match, bracketType };
     }
   }
@@ -950,7 +911,7 @@ const CLUB_SENSHUKEN_SLOTS = {
  *    クラブ側の挙動を正として統一してある。実データでは最少の地区でも
  *    企業3・クラブ3なので現状は発火しないが、戻さないこと。
  */
-function buildRegionalQualifiers({ slotsMap, teamType, seedsKey, userTeamName, calendarYear, seeds }) {
+function buildRegionalQualifiers({ slotsMap, teamType, seedsKey, userTeamName, calendarYear, seeds, today = null }) {
   const qualifiers = {};
   let userRegionId = null;
 
@@ -982,7 +943,10 @@ function buildRegionalQualifiers({ slotsMap, teamType, seedsKey, userTeamName, c
       phase: 'main',
     };
 
-    assignQualifierDates(qualifier, { year: calendarYear, month: 9, day: 1 }, 5);
+    // 9/1 から。⚠ 組み合わせが無いまま保存した 9/1 を読み直すと、作るのが 9/2 になる。過ぎた日に試合を置くと
+    //    消化されず大会が終わらないので、今日より前には置かない
+    const late = today && today.year === calendarYear && today.month === 9 && today.day > 1;
+    assignQualifierDates(qualifier, late ? { ...today } : { year: calendarYear, month: 9, day: 1 }, 5);
 
     if (userTeamName && teamDefsMap[userTeamName]) {
       userRegionId = regionId;
@@ -1005,12 +969,12 @@ function buildRegionalQualifiers({ slotsMap, teamType, seedsKey, userTeamName, c
 }
 
 export function generateNihonSenshuken(options = {}) {
-  const { userTeamName = null, calendarYear = 2024, seeds = null } = options;
+  const { userTeamName = null, calendarYear = 2024, seeds = null, today = null } = options;
   return buildRegionalQualifiers({
     slotsMap: SENSHUKEN_SLOTS,
     teamType: 'corporate',
     seedsKey: 'senshukenQualifiers',
-    userTeamName, calendarYear, seeds,
+    userTeamName, calendarYear, seeds, today,
   });
 }
 
@@ -1019,12 +983,12 @@ export function generateNihonSenshuken(options = {}) {
 // ============================================================
 
 export function generateClubSenshuken(options = {}) {
-  const { userTeamName = null, calendarYear = 2024, seeds = null } = options;
+  const { userTeamName = null, calendarYear = 2024, seeds = null, today = null } = options;
   return buildRegionalQualifiers({
     slotsMap: CLUB_SENSHUKEN_SLOTS,
     teamType: 'club',
     seedsKey: 'clubQualifiers',
-    userTeamName, calendarYear, seeds,
+    userTeamName, calendarYear, seeds, today,
   });
 }
 
@@ -1256,7 +1220,7 @@ export function getUserRegionalTournamentMatchOnDate(tournament, dateObj, userTe
   if (!bracket?.matchDates) return null;
 
   // 地域トーナメントは相手が未定の試合も返す（前からの動き）
-  const found = findUserMatchOnDate(bracket, dateObj, userTeamName, matchDateOf, false);
+  const found = findUserMatchOnDate(bracket, dateObj, userTeamName, false);
   if (!found) return null;
   return {
     type: 'regional_tournament',

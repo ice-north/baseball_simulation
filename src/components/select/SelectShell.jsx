@@ -23,7 +23,7 @@ import React from 'react';
  *   実測でカードの下段が途中で切れ、不具合に見えた。
  */
 const SelectShell = ({ kicker, title, sub, children, footer, fitHeight = true }) => (
-  <div {...(fitHeight ? { 'data-fit-height': true } : {})}
+  <div key={title} {...(fitHeight ? { 'data-fit-height': true } : {})}
        className={`min-h-screen relative overflow-hidden flex justify-center py-10 px-6 ${fitHeight ? 'items-center' : 'items-start'}`}
        style={{ backgroundColor: '#0a111a' }}>
     {/* 地平線の光。タイトルの照明がこちらまで届いている、という一枚 */}
@@ -32,14 +32,14 @@ const SelectShell = ({ kicker, title, sub, children, footer, fitHeight = true })
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[40%]"
          style={{ background: 'radial-gradient(120% 100% at 50% 0%, rgba(219,234,254,0.07) 0%, transparent 70%)' }} />
 
-    <div className="relative w-full max-w-5xl">
+    <div className="select-enter relative w-full max-w-5xl">
       <header className="text-center mb-7">
         {kicker && (
-          <p className="text-xs font-bold tracking-[0.3em] text-[var(--accent)] mb-2">{kicker}</p>
+          <p className="text-xs font-bold select-kicker tracking-[0.3em] text-[var(--accent)] mb-2">{kicker}</p>
         )}
         <h1 className="text-3xl font-black text-white leading-tight">{title}</h1>
         {/* 見出しの下に1本。タイトル画面のロゴ下と同じ手で、画面同士を繋ぐ */}
-        <div className="mx-auto mt-3 h-px w-56"
+        <div className="select-line mx-auto mt-3 h-px w-56"
              style={{ background: 'linear-gradient(90deg,transparent,var(--accent),transparent)', opacity: 0.7 }} />
         {sub && <p className="text-sm text-gray-300 mt-3">{sub}</p>}
       </header>

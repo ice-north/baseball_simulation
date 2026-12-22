@@ -10,6 +10,7 @@ import { SEASON_PHASES } from '../../season/seasonManager.js';
 import { getScheduleByDate } from '../../season/scheduleGenerator.js';
 import { progressDate } from '../../season/dateProgression.js';
 import { ensureCompleteLineup } from '../../game/lineup.js';
+import { tournamentKeyOf } from '../../game/managedTournament.js';
 import { simulateQualifierOnDate, simulateMainTournamentOnDate, getUserMatchOnDate, getUserNihonSenshukenMatchOnDate, simulateNihonSenshukenOnDate, simulateRegionalTournamentOnDate, getUserRegionalTournamentMatchOnDate } from '../../corporate/toshitaikou.js';
 import { simulateParallelWorldDate } from '../../corporate/parallelWorldManager.js';
 import { WORLD_DATA } from '../../corporate/worldData.js';
@@ -294,11 +295,7 @@ export function useDayAdvance({
     const d = seasonData.currentDate;
     managedReel = { day: `${d?.year}-${d?.month}-${d?.day}`, notice: opts.notice };
     const oppName = opponentDef?.displayName || opponentDef?.name || opponentName;
-    const isNS = matchInfo.bracketType === 'nihon_senshuken' || matchInfo.bracketType === 'nihon_senshuken_qualifier' || matchInfo.bracketType === 'nihon_senshuken_qualifier_losers';
-    const isCS = matchInfo.bracketType === 'club_senshuken' || matchInfo.bracketType === 'club_senshuken_qualifier' || matchInfo.bracketType === 'club_senshuken_qualifier_losers';
-    const isRT = matchInfo.bracketType === 'regional_tournament';
-    const isUC = matchInfo.type === 'university_championship';
-    const isMJ = matchInfo.type === 'meiji_jingu';
+    const tournamentKey = tournamentKeyOf(matchInfo);
     const pendingMatch = {
       regionId: matchInfo.regionId,
       roundIdx: matchInfo.roundIdx,
@@ -307,29 +304,15 @@ export function useDayAdvance({
       bracketType: matchInfo.bracketType || matchInfo.type || 'main',
     };
 
-    let updatedData;
-    if (isUC) {
-      updatedData = { ...seasonData, universityChampionship: { ...seasonData.universityChampionship, pendingMatch } };
-    } else if (isMJ) {
-      updatedData = { ...seasonData, meijiJingu: { ...seasonData.meijiJingu, pendingMatch } };
-    } else if (isRT) {
-      updatedData = { ...seasonData, regionalTournament: { ...seasonData.regionalTournament, pendingMatch } };
-    } else if (isCS) {
-      updatedData = { ...seasonData, clubSenshuken: { ...seasonData.clubSenshuken, pendingMatch } };
-    } else if (isNS) {
-      updatedData = { ...seasonData, nihonSenshuken: { ...seasonData.nihonSenshuken, pendingMatch } };
-    } else {
-      updatedData = { ...seasonData, toshitaikou: { ...seasonData.toshitaikou, pendingMatch } };
-    }
-    setSeasonData(updatedData);
+    setSeasonData({ ...seasonData, [tournamentKey]: { ...seasonData[tournamentKey], pendingMatch } });
 
-    const prefix = isUC ? 'university_championship' : isMJ ? 'meiji_jingu' : isRT ? 'regional_tournament' : isCS ? 'club_senshuken' : isNS ? 'nihon_senshuken' : 'toshitaikou';
     onSetupManagedGame({
-      gameId: `${prefix}_${matchInfo.bracketType}_${matchInfo.roundIdx}_${matchInfo.matchIdx}`,
+      gameId: `${tournamentKey}_${matchInfo.bracketType}_${matchInfo.roundIdx}_${matchInfo.matchIdx}`,
       home: userTeamName,
       away: oppName,
       otherGames: [],
       isTournament: true,
+      tournamentKey,
       autoManager: opts.autoManager,
       startNow: true,
     });

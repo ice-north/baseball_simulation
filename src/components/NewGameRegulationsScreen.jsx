@@ -3,6 +3,7 @@ import { ScreenShell } from './GameUIComponents.jsx';
 import TutorialHint from './TutorialHint.jsx';
 import { REGULATION_PRESETS, thinTwoLeagueGameCounts, twoLeagueGameCountLabel, twoLeagueSplitLabel } from '../season/regulationSettings.js';
 import { getValidTwoLeagueGameCounts, getValidSingleLeagueGameCounts, fitGamesPerSeason } from '../season/scheduleGenerator.js';
+import { validateLeagueTeamNames } from '../season/nextSeasonRegulations.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { normalizeMaxExtraInnings } from '../teams-data.js';
 
@@ -193,7 +194,11 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
     setTempSettings(t => ({ ...t, maxExtraInnings: normalizeMaxExtraInnings(t.maxExtraInnings === '' ? undefined : t.maxExtraInnings) }));
   };
 
+  // 球団名は選手の名簿の鍵なので、空・重なりのまま始めると球団が1つ減る
+  const nameErrors = validateLeagueTeamNames(tempSettings.teamNames || [], tempSettings.teamNames || []);
+
   const handleStart = () => {
+    if (nameErrors.length > 0) return;
     const maxExtraInnings = normalizeMaxExtraInnings(tempSettings.maxExtraInnings === '' ? undefined : tempSettings.maxExtraInnings);
     onComplete({ ...tempSettings, maxExtraInnings, preset: selectedLeague });
   };
@@ -433,13 +438,14 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
           <p className="text-gray-400 text-xs mt-3">※正式名（最大15文字）はドラフト・記録画面で使用。略称（全角3文字まで）はカレンダー・順位表・ランキングで使用されます</p>
         </div>
 
+        {nameErrors.length > 0 && <p role="alert" className="text-ink text-sm font-bold text-center mb-3">{nameErrors.join('・')}</p>}
         <div className="flex items-center justify-center gap-6">
           {onBack && (
             <button onClick={onBack} className="btn-secondary px-4 py-2 rounded-lg text-sm transition">
               ← 戻る
             </button>
           )}
-          <button onClick={handleStart} className="btn-primary px-12 py-4 rounded-lg text-xl transition">
+          <button onClick={handleStart} disabled={nameErrors.length > 0} className="btn-primary px-12 py-4 rounded-lg text-xl transition">
             {submitLabel}
           </button>
         </div>

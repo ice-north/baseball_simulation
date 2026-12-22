@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { FlashBand } from './motion/FlashBand.jsx';
 import './motion/motion.css';
@@ -230,6 +231,12 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     return result;
   }, [roundData, activeRounds]);
 
+  // ウェーバー（下位から）の巡か。本指名は2位から1巡ごとに逆になり、育成は1巡目がウェーバー（育成の中で数え直す）
+  const isWaiverRound = useMemo(() => {
+    const n = parseInt(currentRound?.match(/\d+/)?.[0] || '1');
+    return isIkuRound ? n % 2 === 1 : n >= 2 && n % 2 === 0;
+  }, [currentRound, isIkuRound]);
+
   const waiverRevealOrder = useMemo(() => {
     if (!currentTeamMap || isFirstRound) return [];
     const isIku = currentRound?.startsWith('育成');
@@ -242,21 +249,9 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
       return sc === currentRoundIdx;
     });
     // ウェーバー（下位から）か逆ウェーバー（上位から）かで発表順を変える
-    // 本指名: ドラフト2位(idx=1)=ウェーバー, 3位(idx=2)=逆ウェーバー, 4位(idx=3)=ウェーバー…
-    // 育成: 育成1巡目=ウェーバー, 育成2巡目=逆ウェーバー…
-    let isWaiverRound = false;
-    if (isIku) {
-      const ikuNum = parseInt(currentRound.match(/\d+/)?.[0] || '1');
-      isWaiverRound = ikuNum % 2 === 1;
-    } else {
-      const roundNum = parseInt(currentRound.match(/(\d+)/)?.[1] || '1');
-      // ドラフトN位 → yearProgressionSystemのround変数 = N-1
-      // round=1(2位)→ウェーバー, round=2(3位)→逆ウェーバー
-      isWaiverRound = roundNum >= 2 && (roundNum - 1) % 2 === 1;
-    }
     const ordered = isWaiverRound ? [...filtered].reverse() : filtered;
     return ordered.map(t => t.name);
-  }, [currentTeamMap, isFirstRound, draftedPlayers, currentRound, gridOrder, firstSelectionComplete, firstIkuSelectionComplete, currentRoundIdx]);
+  }, [currentTeamMap, isFirstRound, draftedPlayers, currentRound, gridOrder, firstSelectionComplete, firstIkuSelectionComplete, currentRoundIdx, isWaiverRound]);
 
   const collisionColors = useMemo(() => {
     if (!currentPhase) return {};
@@ -697,8 +692,8 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
         <div className="text-gray-400 text-xs mt-1.5 mb-1">
           {currentRoundIdx + 1} / {activeRounds.length} ラウンド
           {isFirstRound && ' (入札制)'}
-          {!isFirstRound && currentRoundIdx % 2 === 1 && ' (ウェーバー制 ← 下位球団から)'}
-          {!isFirstRound && currentRoundIdx % 2 === 0 && ' (逆ウェーバー制 → 上位球団から)'}
+          {!isFirstRound && isWaiverRound && ' (ウェーバー制 ← 下位球団から)'}
+          {!isFirstRound && !isWaiverRound && ' (逆ウェーバー制 → 上位球団から)'}
         </div>
         <div className="max-w-xs mx-auto flex items-center gap-2">
           <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">
@@ -998,12 +993,12 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
           {[['highschool', '高校'], ['university', '大学'], ['corporate', '社会人'], ['independent', '独立'], ['club', 'クラブ']].map(([key, label]) => (
             <div key={key} className="bg-surface-2 rounded-xl px-4 py-2 border border-gray-700/50 text-center min-w-[80px]">
               <div className="text-xs text-gray-300">{label}</div>
-              <div className={`text-lg font-black ${SOURCE_LABELS[key]?.color?.split(' ')[0] || 'text-white'}`}>{draftBySource[key] || 0}名</div>
+              <div className={`text-lg font-black ${SOURCE_LABELS[key]?.color?.split(' ')[0] || 'text-white'}`}><Roll value={draftBySource[key] || 0} />名</div>
             </div>
           ))}
           <div className="bg-surface-2 rounded-xl px-4 py-2 border border-yellow-600/60 text-center min-w-[80px]">
             <div className="text-xs text-yellow-400">全体</div>
-            <div className="text-lg font-black text-yellow-300">{draftBySource.total || 0}名</div>
+            <div className="text-lg font-black text-yellow-300"><Roll value={draftBySource.total || 0} />名</div>
           </div>
         </div>
       )}

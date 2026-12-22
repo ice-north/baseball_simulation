@@ -11,7 +11,9 @@
 // ============================================================
 import { stealSuccessRate, stealAttemptRate } from '../stealing.js';
 import { runnerOf, unearnedAt } from '../baseState.js';
+import { getThrowErrorRate } from '../../simulation-logic.js';
 import { appendGameLog } from './gameLog.js';
+import { recordFielding } from './runners.js';
 
 const pushSpecialLog = (setGameLog, description) => {
   setGameLog(prev => appendGameLog(prev, { description, isSpecial: true }));
@@ -20,6 +22,8 @@ const pushSpecialLog = (setGameLog, description) => {
 // ワイルドピッチ/パスボール判定（打席が続いていて、走者が居るとき）
 export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
   const { isTopInning, bases, outs, getCurrentPitcher, updatePitcherStats, recordRunsToCurrentPitcher, setGameLog } = ctx;
+  // ⚠ ファウルの球では走者は動けない（以前は起きて、三塁走者が還っていた）
+  if (result.type === 'foul' || result.type === 'foul_2strike') return;
   if (!(!play.atBatOver && play.outs < 3 && (bases[0] || bases[1] || bases[2]))) return;
   const pitcherControl = pitcher.control / 100;
   const catcherDefense = (defense.catcher?.defense ?? 50) / 100;
@@ -39,6 +43,11 @@ export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
 
   if (!(Math.random() < wildPitchRate)) return;
   // ワイルドピッチ発生
+  updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { wildPitches: 1 });
+  const throwOut = (cover) => {   // 捕手の補殺と、塁の刺殺
+    recordFielding(ctx, 'catcher', { chance: 1, assist: 1 });
+    recordFielding(ctx, cover, { chance: 1 });
+  };
 
   const catcherArm = (defense.catcher?.arm ?? 50) / 100;
   // 刺されるかは走る走者本人の足で決まる（識別できない旧形式は打者で近似）
@@ -51,11 +60,12 @@ export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
   if (play.bases[2]) {
     if (Math.random() < throwoutChance(2)) {
       wpDescription += ' 🛡️ 捕手が三塁ランナーを刺した！';
+      throwOut('pitcher');
       play.outs++;
       updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { outs: 1 });
     } else {
       isTopInning ? play.score.away++ : play.score.home++;
-      recordRunsToCurrentPitcher(1, outs, unearnedAt(play.bases, 2));
+      recordRunsToCurrentPitcher(1, outs, unearnedAt(play.bases, 2), play.bases[2]);
       wpDescription += ' ⚡ 三塁ランナーがホームイン';
     }
     play.bases[2] = false;
@@ -65,6 +75,7 @@ export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
   if (play.bases[1] && play.outs < 3) {
     if (Math.random() < throwoutChance(1)) {
       wpDescription += ' 🛡️ 二塁ランナーを刺した！';
+      throwOut('third');
       play.outs++;
       updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { outs: 1 });
     } else {
@@ -78,6 +89,7 @@ export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
   if (play.bases[0] && play.outs < 3) {
     if (Math.random() < throwoutChance(0)) {
       wpDescription += ' 🛡️ 一塁ランナーを刺した！';
+      throwOut('second');
       play.outs++;
       updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { outs: 1 });
     } else {
@@ -103,6 +115,34 @@ export function rollSteals(ctx, play, { result, batter, pitcher, defense, doForc
   if (bases[1] && !bases[2] && play.bases[1] && !play.bases[2] && play.outs < 3) {
     stealThird(ctx, play, { batter, pitcher, defense });
   }
+}
+
+// 盗塁刺は捕手の補殺＋塁のカバーの刺殺（自動の試合 autoSim/steal.js と同じ）
+function caughtBy(ctx, cover) {
+  recordFielding(ctx, 'catcher', { chance: 1, assist: 1 });
+  recordFielding(ctx, cover, { chance: 1 });
+}
+
+// 刺すはずの送球が逸れたか（捕手の失策）。逸れたら走者は盗んだ塁の1つ先まで進み、三盗なら生還する。
+// 先の塁が埋まっていれば盗んだ塁で止まる（自動の試合と同じ決まり）。逸れなければ false
+function throwAway(ctx, play, { from, defense }) {
+  const { isTopInning, outs, setTeamErrors, recordRunsToCurrentPitcher, setGameLog } = ctx;
+  const cover = defense[from === 0 ? 'second' : 'third'];
+  if (Math.random() >= getThrowErrorRate(defense.catcher?.arm ?? 50, cover?.defense ?? 60, 0.4)) return false;
+  const runner = play.bases[from];
+  play.bases[from] = false;
+  const dest = from === 0 && play.bases[2] ? 1 : from + 2;
+  if (dest <= 2) {
+    play.bases[dest] = runner;
+  } else {
+    isTopInning ? play.score.away++ : play.score.home++;
+    recordRunsToCurrentPitcher(1, outs, 1, runner);   // 失策が絡むので非自責
+  }
+  recordFielding(ctx, 'catcher', { error: 1 });
+  const side = isTopInning ? 'home' : 'away';
+  setTeamErrors(prev => ({ ...prev, [side]: prev[side] + 1 }));
+  pushSpecialLog(setGameLog, `🏃 盗塁の送球が逸れた！${runnerOf(runner)?.name ? ` ${runnerOf(runner).name}` : ''} ${dest === 3 ? 'ホームイン' : dest === 2 ? '三塁へ' : '二塁へ'}`);
+  return true;
 }
 
 function stealSecond(ctx, play, { batter, pitcher, defense, doForceSteal }) {
@@ -136,8 +176,9 @@ function stealSecond(ctx, play, { batter, pitcher, defense, doForceSteal }) {
       play.bases[0] = false;
       if (runner1) updateBatterStats(runner1.id, runner1.side, { stolenBases: 1 });
       pushSpecialLog(setGameLog, `🏃 盗塁成功！${runner1 ? runner1.name + ' ' : ''}一塁→二塁`);
-    } else {
+    } else if (!throwAway(ctx, play, { from: 0, defense })) {
       // 盗塁失敗（盗塁死のアウトも投手の投球回に入る）
+      caughtBy(ctx, 'second');
       play.bases[0] = false;
       if (runner1) updateBatterStats(runner1.id, runner1.side, { caughtStealing: 1 });
       play.outs++;
@@ -171,8 +212,9 @@ function stealThird(ctx, play, { batter, pitcher, defense }) {
       play.bases[1] = false;
       if (runner2) updateBatterStats(runner2.id, runner2.side, { stolenBases: 1 });
       pushSpecialLog(setGameLog, `🏃 盗塁成功！${runner2 ? runner2.name + ' ' : ''}二塁→三塁`);
-    } else {
+    } else if (!throwAway(ctx, play, { from: 1, defense })) {
       // 盗塁失敗（盗塁死のアウトも投手の投球回に入る）
+      caughtBy(ctx, 'third');
       play.bases[1] = false;
       if (runner2) updateBatterStats(runner2.id, runner2.side, { caughtStealing: 1 });
       play.outs++;

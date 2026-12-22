@@ -767,14 +767,14 @@ export const applyBudgetDeficitPenalty = (teamData) => {
     }
   }
 
-  // 3. スカウト制限（契約更改時に既に適用済み、レポートに含める）
+  // 3. スカウト制限（決算の画面で決めた人数をレポートに含める）
   const scoutReduction = cd.scoutPenalty || 0;
   if (scoutReduction > 0) {
     penalties.push({ type: 'scout', value: -scoutReduction });
   }
 
   cd.budgetDeficit = 0;
-  cd.scoutPenalty = 0;
+  // scoutPenalty は消さない（翌年の巡回の候補数に効く。次の年度末決算が書き直す）
   cd.lastDeficitPenalties = penalties;
   return penalties;
 };

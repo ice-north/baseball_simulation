@@ -1,4 +1,6 @@
 import React from 'react';
+import { championPath } from './bracketPath.js';
+import '../motion/motion.css';
 
 // 都市対抗・日本選手権・大学トーナメント等のブラケットをSVGの接続線付きで描画する。
 // DateProgressScreen から実装のみを抽出（userTeamName は敗退判定用に引数で受け取る）。
@@ -28,6 +30,9 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
     const DEF_COLOR = '#4b5563';
     const WIN_W = 2.5;
     const DEF_W = 1;
+    const OWN_COLOR = '#fde047';
+    const OWN_W = 4;
+    const TAIL = 20; // 優勝の線の、最後に突き出す長さ
 
     const svgH = PAD_TOP + firstRoundCount * SLOT_H + PAD_BOTTOM;
     const svgW = PAD_LEFT + NAME_W + numRounds * CONN_W + 30;
@@ -42,6 +47,12 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
       return isTop ? getMatchMidY(ri - 1, i1) : getMatchMidY(ri - 1, i2);
     };
     const getMatchMidY = (ri, mi) => (getTeamCY(ri, mi, true) + getTeamCY(ri, mi, false)) / 2;
+
+    // ⚠ 灰色の線の上に重ねて置く（勝ちが決まった線だけが新しく現れ、そこだけ伸びる。`motion.css` の .bracket-win）
+    const winLine = (ri, d) => (
+      <path className="bracket-win" style={{ '--r': ri }} d={d} pathLength={1} fill="none" stroke={WIN_COLOR} strokeWidth={WIN_W} />
+    );
+    const ownPath = userTeamName && championPath(rounds, userTeamName, { teamY: getTeamCY, midY: getMatchMidY, left: PAD_LEFT + NAME_W, step: CONN_W, tail: TAIL });
 
     const isEliminated = (teamName) => {
       for (const round of rounds) {
@@ -73,7 +84,7 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
 
     return (
       <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '700px' }}>
-        <svg className="fx-sweep" width={svgW} height={svgH} xmlns="http://www.w3.org/2000/svg"
+        <svg className="bracket-svg" width={svgW} height={svgH} xmlns="http://www.w3.org/2000/svg"
           style={{ display: 'block', fontFamily: "'Hiragino Sans','Yu Gothic','Meiryo',system-ui,sans-serif" }}>
 
           {/* Team names */}
@@ -111,8 +122,8 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
                 const wonNext = byeTeam && nextMatch?.winner === byeTeam;
                 return (
                   <g key={`m${ri}-${mi}`}>
-                    <line x1={xL} y1={midY} x2={xR} y2={midY}
-                      stroke={wonNext ? WIN_COLOR : DEF_COLOR} strokeWidth={wonNext ? WIN_W : DEF_W} />
+                    <line x1={xL} y1={midY} x2={xR} y2={midY} stroke={DEF_COLOR} strokeWidth={DEF_W} />
+                    {wonNext && winLine(ri, `M${xL} ${midY} H${xR}`)}
                   </g>
                 );
               }
@@ -129,55 +140,37 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
                   {/* Base vertical bar (gray, full height) */}
                   <line x1={xMid} y1={cy1} x2={xMid} y2={cy2} stroke={DEF_COLOR} strokeWidth={DEF_W} />
 
-                  {/* Winner's vertical path overlay (winner's Y → midpoint) */}
-                  {hasW && (
-                    <line x1={xMid} y1={w1 ? cy1 : cy2} x2={xMid} y2={midY}
-                      stroke={WIN_COLOR} strokeWidth={WIN_W} />
-                  )}
-
-                  {/* Team1 horizontal */}
-                  <line x1={xL} y1={cy1} x2={xMid} y2={cy1}
-                    stroke={w1 ? WIN_COLOR : DEF_COLOR} strokeWidth={w1 ? WIN_W : DEF_W} />
-
-                  {/* Team2 horizontal */}
-                  <line x1={xL} y1={cy2} x2={xMid} y2={cy2}
-                    stroke={w2 ? WIN_COLOR : DEF_COLOR} strokeWidth={w2 ? WIN_W : DEF_W} />
-
+                  <line x1={xL} y1={cy1} x2={xMid} y2={cy1} stroke={DEF_COLOR} strokeWidth={DEF_W} />
+                  <line x1={xL} y1={cy2} x2={xMid} y2={cy2} stroke={DEF_COLOR} strokeWidth={DEF_W} />
                   {/* Output horizontal (midpoint → next round) */}
                   {ri < numRounds - 1 && (
-                    <line x1={xMid} y1={midY} x2={xR} y2={midY}
-                      stroke={hasW ? WIN_COLOR : DEF_COLOR} strokeWidth={hasW ? WIN_W : DEF_W} />
+                    <line x1={xMid} y1={midY} x2={xR} y2={midY} stroke={DEF_COLOR} strokeWidth={DEF_W} />
                   )}
+                  {/* 勝った側の道: 名前の側から次の回の入口まで、1本で引く */}
+                  {(w1 || w2) && winLine(ri, `M${xL} ${w1 ? cy1 : cy2} H${xMid} V${midY} H${ri < numRounds - 1 ? xR : xMid + TAIL}`)}
 
                   {/* Scores straddling the output line */}
                   {hasW && m.score && (
-                    <>
-                      <text x={xMid + 3} y={midY - 3}
+                    <g className="bracket-score" style={{ '--r': ri }}>
+                      <text x={xMid + 5} y={midY - 4}
                         fill={w1 ? '#fbbf24' : '#9ca3af'} fontSize={SCORE_FONT}
                         fontWeight={w1 ? 'bold' : 'normal'}>
                         {m.score[0]}
                       </text>
-                      <text x={xMid + 3} y={midY + SCORE_FONT + 1}
+                      <text x={xMid + 5} y={midY + SCORE_FONT + 2}
                         fill={w2 ? '#fbbf24' : '#9ca3af'} fontSize={SCORE_FONT}
                         fontWeight={w2 ? 'bold' : 'normal'}>
                         {m.score[1]}
                       </text>
-                    </>
+                    </g>
                   )}
                 </g>
               );
             });
           })}
 
-          {/* Champion terminal line */}
-          {bracket.champion && (() => {
-            const lastXMid = PAD_LEFT + NAME_W + (numRounds - 1) * CONN_W + CONN_W / 2;
-            const midY = getMatchMidY(numRounds - 1, 0);
-            return (
-              <line x1={lastXMid} y1={midY} x2={lastXMid + 20} y2={midY}
-                stroke={WIN_COLOR} strokeWidth={WIN_W} />
-            );
-          })()}
+          {/* 自分のチームの道。回が進むと伸びた形で引き直す */}
+          {ownPath && <path key={ownPath} className="bracket-win is-own" d={ownPath} pathLength={1} fill="none" stroke={OWN_COLOR} strokeWidth={OWN_W} strokeLinejoin="round" />}
 
           {/* Round dates */}
           {rounds.map((_, ri) => {

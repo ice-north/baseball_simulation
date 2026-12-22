@@ -1026,14 +1026,14 @@ const LineupSettingContent = ({
           };
 
           return (
-            <div className="grid grid-cols-3 gap-4"
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4"
               onClick={(e) => {
                 // 何も無いところをクリック → 選択を取り消す
                 if (selectedDefensePos && !e.target.closest?.('[data-defpos]')) setSelectedDefensePos(null);
               }}>
-              <div className="bg-surface-2 rounded-lg p-4 col-span-2">
-                <div className="flex items-center justify-between gap-3 mb-4 min-h-[1.75rem]">
-                  <h2 className="text-xl font-bold text-white shrink-0">守備分析 - ポジション配置</h2>
+              <div className="bg-surface-2 rounded-lg p-4 min-w-0 md:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4 min-h-[1.75rem]">
+                  <h2 className="text-xl font-bold text-white">守備分析 - ポジション配置</h2>
                   {/* 入れ替えたときの適性（自分の今の位置 → 入れ替え先）を2人分並べる */}
                   {swapPreview ? (
                     <div className="flex items-center gap-2 flex-wrap justify-end text-sm" aria-live="polite">
@@ -1275,7 +1275,7 @@ const LineupSettingContent = ({
               </div>
 
               {/* 右側: 守備力サマリー + 適正 */}
-              <div className="bg-surface-2 rounded-lg p-4 col-span-1">
+              <div className="bg-surface-2 rounded-lg p-4 min-w-0">
                 <h2 className="text-lg font-bold text-white mb-3">守備力サマリー</h2>
                 <div className="space-y-1.5">
                   {Object.entries(posCoords).map(([pos]) => {
@@ -1308,7 +1308,7 @@ const LineupSettingContent = ({
                           {player && <span className={`font-bold text-xl ${grade.color}`}>{grade.label}</span>}
                         </div>
                         {player && (
-                          <div className="flex items-center justify-between mt-1">
+                          <div className="flex flex-wrap items-center justify-between gap-y-1 mt-1">
                             <div className="flex items-center gap-2.5 text-sm">
                               <span className="text-white">守<span className={getRankColor(getAbilityRank(player.fielding?.defense || 0))}>{player.fielding?.defense || 0}</span></span>
                               <span className="text-white">走<span className={getRankColor(getAbilityRank(player.physical?.speed || 0))}>{player.physical?.speed || 0}</span></span>
@@ -1381,7 +1381,7 @@ const LineupSettingContent = ({
               </div>
 
               {/* デプスチャート */}
-              <div className="bg-surface-2 rounded-lg p-4 col-span-3 mt-4">
+              <div className="bg-surface-2 rounded-lg p-4 md:col-span-3 mt-4">
                 <h2 className="text-lg font-bold text-white mb-3">デプスチャート</h2>
                 <div className="grid grid-cols-4 gap-3">
                   {fieldPositions.map(pos => {

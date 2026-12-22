@@ -1,3 +1,5 @@
+import { SendOff } from './motion/SendOff.jsx';
+import { departureSendOff } from '../season/sendOffs.js';
 import { getAIReleaseCandidates } from '../game/contractRules.js';
 import React, { useState, useMemo, useRef } from 'react';
 import SortHeader from './SortHeader.jsx';
@@ -48,6 +50,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
     return aiReleases;
   });
   const [confirmed, setConfirmed] = useState(false);
+  const [sendOff, setSendOff] = useState([]); // 確定した後の送り出し
   // 確定で名簿から外した選手の、その年の成績の写し（次へ進むときに seasonData へ渡す）
   const departedRef = useRef([]);
   const [sortKey, setSortKey] = useState(null);
@@ -137,6 +140,10 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
   //    画面には「自チーム: 0人」と出ていた）。
   const handleConfirm = (releases = releasedPlayers) => {
     const currentYear = seasonData?.year || 1;
+    const leaving = players.filter(p => (releases[userTeamName] || []).includes(p.id));
+    setSendOff(departureSendOff({
+      released: leaving.filter(p => (p.age || 20) < 33), retired: leaving.filter(p => (p.age || 20) >= 33),
+    }));
     // 全チームの解雇を実行
     Object.entries(releases).forEach(([teamName, playerIds]) => {
       const td = TEAMS_DATA[teamName];
@@ -176,7 +183,10 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
     .reduce((sum, [, arr]) => sum + arr.length, 0);
 
   return (
-    <div className="p-4">
+    <>
+    {/* ⚠ `.fx-screen` の外に置く（中だと、画面が入る動きの間だけ全画面の幕が小さなカードの中に出る） */}
+    {sendOff.length > 0 && <SendOff title="チームを去る選手" people={sendOff} onDone={() => setSendOff([])} />}
+    <div className="fx-screen p-4">
       {/* ⚠ 見出しは地色（明るい紙）の上なので text-ink。**表と凡例はカードに載せること**。
           以前は表がそのまま地色の上にあり、白や薄い灰色の文字・ランク色がほとんど読めなかった */}
       <h1 className="text-xl font-bold text-ink mb-1">契約更改 - {seasonData?.year || 1}年目</h1>
@@ -384,6 +394,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
         </div>
       )}
     </div>
+    </>
   );
 };
 

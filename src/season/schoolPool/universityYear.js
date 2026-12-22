@@ -14,7 +14,7 @@ import {
   dampBreakingGain,
 } from '../growthSystem.js';
 import { TEAMS_DATA } from '../../teams-data.js';
-import { universityPool } from '../../state/schoolPools.js';
+import { highSchoolPool, universityPool } from '../../state/schoolPools.js';
 import { addToRoster } from '../../state/roster.js';
 import { WORLD_DATA } from '../../corporate/worldData.js';
 import { reservePlayerIds } from '../../state/playerIds.js';
@@ -398,6 +398,36 @@ export function enrollInUniversity(players, enrollYear, allTeams = TEAMS_DATA) {
       });
     }
   }
+}
+
+/**
+ * 推薦の争いで進学先が決まった高校生を、その大学へ入れる（自分の大学の分は `processUniversityTeamGraduation`）。
+ * ⚠ 進路の振り分けは印（`_universityReserved`）のある選手を飛ばす。以前はライバルの大学が取った選手を
+ *    入れる所が無く、注目していた有力な高校生ほど、そのまま居なくなっていた（総合監査 2026-12-22）
+ */
+export function enrollReservedFreshmen(enrollYear, allTeams = TEAMS_DATA) {
+  const placed = new Set();
+  for (const player of highSchoolPool.players) {
+    const name = player._universityReserved;
+    const team = name && UNIVERSITY_TEAMS.find(t => t.name === name);
+    if (!team) continue;
+    const roster = allTeams[name];
+    const rank = roster?.universityData?.rank || team.rank;
+    delete player._universityReserved;
+    player.age = Math.max(player.age || 18, 19);
+    player.careerHistory = [...(player.careerHistory || []), { type: 'university', year: enrollYear, label: name }];
+    if (roster?.players) {
+      prepareUniversityFreshman(player, rank, team);
+      addToRoster(roster, player);
+    } else {
+      // 名簿を持たない大学（大学モードの、自分のリーグの外）は、ほかの新入生と同じ仮置きへ
+      (universityPool[enrollYear] = universityPool[enrollYear] || []).push({
+        player, enrollYear, graduateYear: enrollYear + 4, universityRank: rank, universityTeamId: team.id, universityTeamName: name,
+      });
+    }
+    placed.add(player);
+  }
+  highSchoolPool.players = highSchoolPool.players.filter(p => !placed.has(p));
 }
 
 // 名簿に入る新1年生の支度（所属・学年・成績欄）

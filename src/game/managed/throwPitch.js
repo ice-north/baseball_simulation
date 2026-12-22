@@ -58,7 +58,8 @@ export function executeThrowPitch(ctx) {
 
   // CPU の采配（打席の頭の代打・継投、半イニングの後の継投・守備固め）。
   // 交代したらこの球は投げない（次の球は交代した後の選手で投げる）
-  if (count.balls === 0 && count.strikes === 0 && applyCpuTactics()) return;
+  // ⚠ 盗塁・エンドラン・敬遠の指示はここで消す（残ると、代わって出てきた打者を敬遠する）
+  if (count.balls === 0 && count.strikes === 0 && applyCpuTactics()) { strategy.consumeOneShot(); return; }
   // 一人用の打順・守備位置の帳簿（`gameSlots.js`。同じ打席で何度控えても1回）
   noteManagedSlots(ctx);
 
@@ -155,7 +156,7 @@ export function executeThrowPitch(ctx) {
     atBatOver: false,
   };
 
-  applyPitchResult(ctx, play, result, { doIntentionalWalk, batter });
+  applyPitchResult(ctx, play, result, { doIntentionalWalk });
 
   // ワイルドピッチ/パスボール判定
   rollWildPitch(ctx, play, { result, batter, pitcher, defense });

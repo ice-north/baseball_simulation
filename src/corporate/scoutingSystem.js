@@ -302,45 +302,43 @@ export function calculateRecruitSuccessRate(player, teamData) {
  * @param {Object} teamData - チームデータ（corporateData付き）
  * @returns {{ success: boolean, rate: number }}
  */
-function attemptRecruitment(team, player, teamData) {
+function attemptRecruitment(team, player, teamData, year) {
   const rate = calculateRecruitSuccessRate(player, teamData);
   const roll = Math.random() * 100;
   const success = roll < rate;
 
   if (success) {
-    recruitPlayer(team, player);
+    recruitPlayer(team, player, year);
   }
 
   return { success, rate };
 }
 
 /**
- * 獲得した選手をプールから除去
- * @param {Object} player - _poolRef を持つスカウト候補者
+ * スカウト候補の写しから、いまの本人を探して、居る場所すべてから外す（見つからなければ null）。
+ * ⚠ 候補は調べた日の写しで、入団までに本人が動く（戦力外で自由契約・別の球団へ・高校の夏の成長）。
+ *    以前は写しの場所（`_poolRef`）だけを見ていて、戦力外の選手が「自分の球団＋自由契約」の2人になり、
+ *    その年の成績と成長が付いていない古い写しが入団していた（総合監査 2026-12-22）。
+ * ⚠ id は別の球団の選手と重なることがあるので、名前も見る
  */
-function removeFromPool(player) {
-  const ref = player._poolRef;
-  if (!ref) return;
-
-  if (ref.source === 'highschool') {
-    removeFromRosterById(highSchoolPool, player.id);
-  } else if (ref.source === 'university' && ref.teamName && TEAMS_DATA[ref.teamName]?.universityData) {
-    removeFromRosterById(TEAMS_DATA[ref.teamName], player.id);
-  } else if (ref.source === 'university') {
-    const cohort = universityPool[ref.enrollYear];
-    if (cohort) {
-      const idx = cohort.findIndex(e => e.player.id === player.id);
-      if (idx >= 0) cohort.splice(idx, 1);
-      if (cohort.length === 0) delete universityPool[ref.enrollYear];
-    }
-  } else if (ref.source === 'released') {
-    removeFromReleasedPoolById(player.id);
-  } else if ((ref.source === 'independent' || ref.source === 'corporate_team' || ref.source === 'club_team') && ref.teamName) {
-    const srcTeam = TEAMS_DATA[ref.teamName];
-    if (srcTeam?.players) {
-      removeFromRosterById(srcTeam, player.id);
-    }
+function takeFromWorld(player) {
+  const same = (p) => p.id === player.id && p.name === player.name;
+  let live = null;
+  const take = (p) => { live = live || p; return true; };
+  for (const team of [...Object.values(TEAMS_DATA), highSchoolPool]) {
+    const found = team?.players?.find(same);
+    if (found && take(found)) removeFromRosterById(team, found.id);
   }
+  const released = releasedPlayersPool.find(same);
+  if (released && take(released)) removeFromReleasedPoolById(released.id);
+  for (const [enrollYear, cohort] of Object.entries(universityPool)) {
+    const idx = cohort.findIndex(e => same(e.player));
+    if (idx < 0) continue;
+    take(cohort[idx].player);
+    cohort.splice(idx, 1);
+    if (cohort.length === 0) delete universityPool[enrollYear];
+  }
+  return live;
 }
 
 /**
@@ -369,9 +367,8 @@ function pushOriginHistory(recruit, ref, year) {
  * dropScoutState: ライバル球団に取られたときだけ true。スカウト中の印
  * （_rivals・_investigationCount・_revealLevel）も消す（もとの recruitPlayerToTeam の動き）
  */
-function joinScoutedPlayer(team, player, dropScoutState) {
-  removeFromPool(player);
-  const recruit = { ...player };
+function joinScoutedPlayer(team, player, dropScoutState, year = null) {
+  const recruit = { ...player, ...takeFromWorld(player) };
   const originRef = player._poolRef;
   delete recruit.scoutAccuracy;
   delete recruit.scoutedAbilities;
@@ -391,13 +388,13 @@ function joinScoutedPlayer(team, player, dropScoutState) {
   recruit.fatigue = 0;
   pushOriginHistory(recruit, originRef, null);
   if (!recruit.careerHistory) recruit.careerHistory = [];
-  recruit.careerHistory.push({ type: 'corporate', year: null, label: team.name });
+  recruit.careerHistory.push({ type: 'corporate', year, label: team.name });
   addToRoster(team, recruit);
 }
 
 /** ユーザー・AIがスカウト候補者を獲得（スカウト中の印は残る） */
-function recruitPlayer(team, player) {
-  joinScoutedPlayer(team, player, false);
+function recruitPlayer(team, player, year) {
+  joinScoutedPlayer(team, player, false, year);
 }
 
 /**
@@ -431,7 +428,7 @@ export function processAIScoutRecruitment(allTeams, userTeamName, year) {
     });
 
     for (let i = 0; i < sortedCandidates.length && acquired.length < need; i++) {
-      const { success } = attemptRecruitment(team, sortedCandidates[i], team);
+      const { success } = attemptRecruitment(team, sortedCandidates[i], team, year);
       if (success) {
         acquired.push({ name: sortedCandidates[i].name, position: sortedCandidates[i].position });
       }
@@ -551,6 +548,13 @@ export function cancelScoutTask(teamData, staffId) {
   }
 }
 
+/** 辞めるスタッフの派遣とお気に入りの担当を外す（残すと、その派遣先に誰も出せなくなる） */
+export function releaseScout(teamData, staffId) {
+  cancelScoutTask(teamData, staffId);
+  for (const f of Object.values(teamData?.corporateData?.favoritePlayerIds || {})) {
+    if (f.staffId === staffId) Object.assign(f, { staffId: null, staffName: null, staffNegotiation: 0 });
+  }
+}
 
 /**
  * スカウト派遣を開始（スタッフ指定）
@@ -898,7 +902,9 @@ function generateScoutReport(teamData, target, staffScoutEye, gameYear) {
 
   if (pool.length === 0) return [];
 
-  const candidateCount = Math.min(pool.length, 3 + Math.floor(scoutEye / 14)); // 3〜10人
+  // 3〜10人（年度末決算が赤字だと翌年は最大4人減る。2人は残す）
+  const penalty = teamData.corporateData?.scoutPenalty || 0;
+  const candidateCount = Math.min(pool.length, Math.max(2, 3 + Math.floor(scoutEye / 14) - penalty));
 
   // 既にスカウト済みのIDを除外
   const existingIds = new Set();
@@ -1074,7 +1080,7 @@ export function generateRivalInterest(scoutedPlayers) {
  * ライバルがいる場合、表示成功率をベースに競合ペナルティを適用
  * 他チームに入団と判定された場合、実際にそのチームに入団させる
  */
-export function negotiateWithCompetition(team, player, teamData) {
+export function negotiateWithCompetition(team, player, teamData, year = null) {
   const rivals = player._rivals || [];
 
   // 表示済みの成功率を使う（スカウトボーナス・調査・絆を含む）
@@ -1086,7 +1092,7 @@ export function negotiateWithCompetition(team, player, teamData) {
     const boostedRate = Math.min(95, displayedRate + noRivalBonus);
     const roll = Math.random() * 100;
     const success = roll < boostedRate;
-    if (success) recruitPlayer(team, player);
+    if (success) recruitPlayer(team, player, year);
     return { success, rate: boostedRate, rivalResult: null, rivalTeamName: null, noRivalBonus };
   }
 
@@ -1099,7 +1105,7 @@ export function negotiateWithCompetition(team, player, teamData) {
   const success = roll < adjustedRate;
 
   if (success) {
-    recruitPlayer(team, player);
+    recruitPlayer(team, player, year);
     return { success, rate: adjustedRate, rivalResult: null, rivalTeamName: null };
   }
 
@@ -1114,7 +1120,7 @@ export function negotiateWithCompetition(team, player, teamData) {
     const winnerRival = rivals[Math.floor(Math.random() * rivals.length)];
     const rivalTeam = TEAMS_DATA[winnerRival.teamName];
     if (rivalTeam) {
-      joinScoutedPlayer(rivalTeam, player, true);
+      joinScoutedPlayer(rivalTeam, player, true, year);
     }
     return { success: false, rate: adjustedRate, rivalResult: winnerRival.rank, rivalTeamName: winnerRival.teamName };
   } else if (fate < rivalTakeChance + declineChance) {

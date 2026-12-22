@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { TEAMS_DATA } from '../../teams-data.js';
+import { TEAMS_DATA, LEAGUE_SETTINGS } from '../../teams-data.js';
+import { ensureCompleteLineup } from '../../game/lineup.js';
 import { getScheduleByDate } from '../../season/scheduleGenerator.js';
 import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../../game/condition.js';
 import { POSITION_NAMES, getAbilityColor, FORM_SHORT } from '../../utils/constants.js';
@@ -9,6 +10,7 @@ import { overallRating } from '../AbilityValue.jsx';
 import { useEscapeToClose } from '../useEscapeToClose.js';
 import { getAutoManagerPref } from '../../game/managedGamePrefs.js';
 import { formatEra } from '../../utils/pitchingRates.js';
+import { shownSeason } from '../../season/shownStats.js';
 
 // 行の列幅は1箇所で決める。⚠ **表を二重に作らないこと**——ここを直せば
 // スタメン・控え・先発投手選択・相手控え投手の4種の行が同時に揃う。
@@ -33,6 +35,8 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   useEscapeToClose(() => setShowGameChoiceModal(false));
 
   const isTournament = !!tournamentInfo;
+  // ⚠ 相手の名簿が無い大会（大学の全国大会）では「試合采配」を出さない。以前は押しても窓が閉じるだけだった
+  const canManage = tournamentInfo?.canManage !== false;
   let opponentName, isHome;
   if (isTournament) {
     opponentName = tournamentInfo.opponentName;
@@ -138,6 +142,12 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
     }
   };
 
+  // ⚠ 打順の補完は窓を開く前に済んでいる。ここで先発を選び直して、その人が打順（二刀流・DH）にも居ると
+  //    1人足りない打順で始まっていたので、始める直前にもう一度通す
+  const start = (choice, opts) => {
+    if (userTeam?.lineupSettings) ensureCompleteLineup(userTeam, LEAGUE_SETTINGS.useDH);
+    handleGameChoice(choice, opts);
+  };
   const handleSelectStarter = (pitcherId) => {
     if (!rotation || !userTeam) return;
     const idx = rotation.starters.indexOf(pitcherId);
@@ -182,7 +192,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   };
 
   const BattingStats = ({ player }) => {
-    const bs = player.seasonStats?.batting;
+    const bs = shownSeason(player)?.batting;
     if (!bs || !bs.atBats) return <span className="text-gray-400 text-xs">-</span>;
     const avg = (bs.hits / bs.atBats).toFixed(3);
     return (
@@ -278,8 +288,8 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   const renderPitcherRow = (pitcher, { showRole = false, teamRotation = null } = {}) => {
     const role = teamRotation?.pitcherRoles?.[pitcher.id];
     // ⚠ 欄は w-12（48px）なので略称だけ。「クローザー」（5字）ははみ出した。略称はオンラインの札（ROLE_SHORT）と同じ「抑え」
-    const roleLabel = { closer: '抑え', setup: 'セット', ace_relief: '中エース', long: 'ロング', onepoint: 'ワンポ', behind: 'ビハ', mopup: '敗処' };
-    const ps = pitcher.seasonStats?.pitching;
+    const roleLabel = { ace: '先発', complete: '先発', quality: '先発', short: '先発', opener: '先発', auto_s: '先発', auto_r: '中継', closer: '抑え', setup: 'セット', ace_relief: '中エース', long: 'ロング', onepoint: 'ワンポ', behind: 'ビハ', mopup: '敗処' };
+    const ps = shownSeason(pitcher)?.pitching;
     const era = formatEra(ps, null);
     return (
       <div key={pitcher.id} className="flex items-center gap-1 rounded px-1.5 py-0.5 bg-gray-800/40 text-xs">
@@ -354,7 +364,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
                   const isSelected = pitcher.id === currentStarter?.id;
                   const f = pitcher.fatigue || 0;
                   const tooTired = f >= 80;
-                  const ps = pitcher.seasonStats?.pitching;
+                  const ps = shownSeason(pitcher)?.pitching;
                   const era = formatEra(ps, null);
                   return (
                     <div key={pitcher.id} onClick={() => !tooTired && handleSelectStarter(pitcher.id)}
@@ -464,7 +474,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             <div className="bg-surface-1 rounded-lg p-2.5 border border-gray-700">
               <h3 className="text-xs font-bold text-gray-300 mb-1.5">相手先発投手</h3>
               {opponentStarter ? (() => {
-                const ps = opponentStarter.seasonStats?.pitching;
+                const ps = shownSeason(opponentStarter)?.pitching;
                 const era = formatEra(ps);
                 return (<>
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -532,6 +542,8 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
         {/* ⚠ 390幅では3つが1行に収まらず、「試合スキップ」が1字ずつ縦に折れていた。折り返して字は横のまま */}
         <div className="shrink-0 flex flex-wrap gap-2 md:gap-3 justify-center items-center px-4 py-3 border-t border-gray-700">
           {/* おまかせ采配（采配の試合で、代打・継投・守備固めをベンチに任せる）。「試合采配」の隣で選ぶ */}
+          {!canManage && <p className="text-sm text-gray-300">この大会の試合は、結果だけを決めて進みます</p>}
+          {canManage && <>
           <button type="button" onClick={() => setAutoManager(v => !v)} aria-pressed={autoManager}
             title={autoManager
               ? '代打・継投・守備固めを、相手の球団と同じ決まりでベンチが決めます'
@@ -539,13 +551,14 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             className={`px-3 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap ${autoManager ? 'seg-on' : 'seg'}`}>
             🤖 おまかせ采配 {autoManager ? '入' : '切'}
           </button>
-          <button onClick={() => handleGameChoice('manage', { autoManager })}
+          <button onClick={() => start('manage', { autoManager })}
             className="group btn-primary py-3 px-5 md:px-8 rounded-xl transition-all text-lg shadow-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
           >
             <span className="text-xl group-hover:scale-110 transition-transform">🎮</span>試合采配
           </button>
-          <button onClick={() => handleGameChoice('skip')}
-            className="btn-secondary py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
+          </>}
+          <button onClick={() => start('skip')}
+            className={`${canManage ? 'btn-secondary' : 'btn-primary'} py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap`}
           >
             <span className="text-xl">⏭</span>試合スキップ
           </button>

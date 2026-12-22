@@ -104,6 +104,14 @@
   .reel-roll { font-size: 34px; }
   .reel-verdict strong { font-size: 52px; }
 }
+/* 携帯の幅では、回の枠を残りの幅に合わせて縮める（延長でも得点が外へ出ない） */
+@media (max-width: 480px) {
+  .reel-side { width: calc(100vw - 48px); }
+  .reel-side b { width: 3.4em; flex: none; }
+  .reel-side ol { flex: 1; min-width: 0; }
+  .reel-side li { flex: 1; width: auto; min-width: 0; font-size: 12px; }
+  .reel-roll { flex: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .match-reel, .match-reel *, .standing-headline * { animation: none !important; }
 }

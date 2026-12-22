@@ -23,6 +23,7 @@ import {
   processUniversityYear,
   distributeHighSchoolGraduates,
   enrollInUniversity,
+  enrollReservedFreshmen,
 } from './universityPool.js';
 import { highSchoolPool } from '../state/schoolPools.js';
 import { initializeUniversityLeagues } from '../university/universityLeagueManager.js';
@@ -64,7 +65,7 @@ import {
   renewWorldLeagues,
 } from './yearEnd/offseasonRoutes.js';
 import { simulateParallelWorldStats } from './yearEnd/parallelWorldStats.js';
-import { collectAllPlayers, recordAwardsToPlayers, resetSeasonStats } from './yearEnd/playerSeason.js';
+import { clearSeasonStats, collectAllPlayers, recordAwardsToPlayers, resetSeasonStats } from './yearEnd/playerSeason.js';
 import { processRetirements } from './yearEnd/retirement.js';
 export { cleanupPlayerReferences, releasePlayer, finalizePlayerSeason } from './yearEnd/playerSeason.js';
 export {
@@ -243,6 +244,9 @@ export function updateAllPlayerAges(allTeams) {
 export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], onlineTeamNames = null } = {}) {
   // オンラインの対人リーグの球団（自然成長の式を分ける。`growthSystem` の `CATEGORY_GROWTH.online`）
   const online = onlineTeamNames ? new Set(onlineTeamNames) : null;
+  // 終わった年に指揮していた側の設定（年度末に監督を移籍すると settings は移籍先のものになる）
+  const played = seasonData._playedSettings || seasonData.settings;
+
   // 0. プロへ送り出した教え子のキャリアを1年進める（NPBは観るだけの階層）
   const npbYear = seasonData.settings?.year || seasonData.year || 1;
   processNpbCareers(allTeams, npbYear);
@@ -259,7 +263,7 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
   const awards = seasonData.frozenAwards || processSeasonEnd(seasonData, allTeams);
 
   // 2. タイトルを選手に記録
-  let updatedTeams = recordAwardsToPlayers(allTeams, awards, seasonData.settings?.gamesPerSeason || seasonData.schedule?.length || 0, seasonData.settings?.teamNames);
+  let updatedTeams = recordAwardsToPlayers(allTeams, awards, played?.gamesPerSeason || seasonData.schedule?.length || 0, played?.teamNames);
 
   // 2.5. 成長率変動を更新（疲労酷使ペナルティ・優勝ボーナス）
   updateGrowthModifiers(updatedTeams, awards);
@@ -319,12 +323,14 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
   //    1球団の打数が2,700前後）。成績の一覧・タイトル争いが最初から壊れる
   const playedTeams = [
     ...playedTeamNames,
-    ...(seasonData.settings?.teamNames || []),
+    ...(played?.teamNames || []),
+    // 大学の春の入替で上がり、秋を自分のリーグで戦った球団（teamNames は春の部のまま）
+    ...(seasonData.standings || []).map(s => s.team),
     ...Object.values(WORLD_DATA.independentLeagues || {})
       .filter(league => league?.schedule?.length)
       .flatMap(league => league.teams || []),
   ];
-  simulateParallelWorldStats(updatedTeams, playedTeams);
+  simulateParallelWorldStats(updatedTeams, playedTeams, { mark: !online });
 
   // 4. 選手の年齢を更新
   updatedTeams = updateAllPlayerAges(updatedTeams);
@@ -376,6 +382,7 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
     // ランク別に大学入学
     // ⚠ 名簿は `teamsAfterRetirement` 側に入れる（呼び出し側がこれで TEAMS_DATA を書き戻す）
     enrollInUniversity(hsDistribution.university, currentYear + 1, teamsAfterRetirement);
+    enrollReservedFreshmen(currentYear + 1, teamsAfterRetirement);
     // 社会人候補はリリースプールへ
     hsDistribution.corporate.forEach(p => {
       p.isStarter = false;
@@ -396,15 +403,15 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
   //      クラブは年齢で引退）。⚠ 補充（5.8〜）より前に置くこと——空いた枠を
   //      同じオフの新卒で埋めるため。自リーグは ContractScreen が担当するので除外
   {
-    const turnover = processLowerTierTurnover(teamsAfterRetirement, currentYear, seasonData.settings?.teamNames || []);
+    const turnover = processLowerTierTurnover(teamsAfterRetirement, currentYear, played?.teamNames || []);
     retirements.push(...turnover.retirements);
   }
 
   // 5.75. CPU社会人・独立チームの自動戦力外通告（非社会人モードのみ）
   // 社会人モードは CorporateDepartureScreen の AI 放出処理が担当するため除外
-  if (!seasonData.settings?.corporateMode) {
+  if (!played?.corporateMode) {
     // 自リーグは ContractScreen（11/9）が担当済みなので除外する
-    releaseCPUCorporatePlayers(teamsAfterRetirement, currentYear, seasonData.settings?.teamNames || []);
+    releaseCPUCorporatePlayers(teamsAfterRetirement, currentYear, played?.teamNames || []);
   }
 
   // ━━━ 入団優先度: S社会人 → A社会人 → 独立リーグ → B社会人 → C/D社会人 → クラブ ━━━
@@ -462,6 +469,7 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
     newSeasonData.schedule = getUniversityLeagueSchedule(regionId);
     // 入替でユーザーの部が変わった場合、settings.teamNamesも更新
     const leagueTeams = WORLD_DATA.universityLeague?.leagueTeams || seasonData.settings.teamNames;
+    leagueTeams.filter(name => !playedTeams.includes(name)).forEach(name => clearSeasonStats(teamsAfterRetirement[name]));
     newSeasonData.standings = getUniversityLeagueStandings(regionId, leagueTeams);
     newSeasonData.settings.teamNames = [...leagueTeams];
     newSeasonData.settings.teamsCount = leagueTeams.length;
@@ -479,7 +487,7 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
   }
 
   // 赤字ペナルティレポート（BudgetSettlementScreenで設定済みの場合のみ引き継ぐ）
-  if (seasonData.deficitPenalties?.length > 0) {
+  if (seasonData.deficitPenalties?.length > 0 && seasonData.settings?.corporateMode) {
     newSeasonData.deficitPenalties = seasonData.deficitPenalties;
   }
 

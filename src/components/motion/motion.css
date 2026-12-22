@@ -13,8 +13,86 @@
 @keyframes fx-count { from { transform: translateY(0); } }
 @keyframes fx-shine { from { transform: translateX(-120%) skewX(-18deg); } }
 
-/* 画面を開いたとき（ScreenShell） */
-.fx-screen { animation: fx-rise 0.22s ease-out backwards; }
+/* 全画面に共通の4つの文法（オシャレに・洗練・シンプル。いしだの要望 2026-12-22）。画面ごとの動きを足す前に、まずこれで足りるかを見る:
+   1. 見出しは幕が上がるように現れ、下に短い線が1本引かれる
+   2. カードは上から順に、静かに入る
+   3. その画面でいちばん見せたい数字だけ、桁ごとに回って止まる（Roll.jsx）
+   4. 選択の印は、前の項目から次の項目へ滑る（segSlide.js） */
+:root[data-app='solo'] h1.text-ink {
+  padding-bottom: 5px; background: linear-gradient(var(--ink-accent), var(--ink-accent)) 0 100% / 28px 2px no-repeat;
+  animation: fx-title-line 0.7s var(--ease-calm), fx-title-in 0.4s var(--ease-calm) backwards;
+}
+:root[data-app='solo'] { --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1); }
+:root[data-app='solo'] .text-center > h1.text-ink { background-position: 50% 100%; }
+@keyframes fx-title-line { from { background-size: 0 2px; } 55% { background-size: min(100%, 220px) 2px; } }
+@keyframes fx-title-in { from { clip-path: inset(100% 0 0 0); translate: 0 8px; } }
+
+/* 画面を開いたとき（ScreenShell と、同じ枠を持つ画面）。⚠ 詳細度を0にしておく（自分の動きを持つ帯や窓が勝つ）。
+   ⚠ transform ではなく translate（Tailwind の -translate-x-1/2 で真ん中に置いた帯がずれないように） */
+:where(.fx-screen > :not(.fixed, .contents)) { animation: fx-lift-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+:where(.fx-screen > :nth-child(2)) { animation-delay: 0.05s; }
+:where(.fx-screen > :nth-child(3)) { animation-delay: 0.1s; }
+:where(.fx-screen > :nth-child(4)) { animation-delay: 0.15s; }
+:where(.fx-screen > :nth-child(n + 5)) { animation-delay: 0.2s; }
+@keyframes fx-lift-in { from { translate: 0 12px; opacity: 0; } }
+
+/* 桁ごとに回る数字 */
+.roll { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.roll i { position: relative; display: inline-block; font-style: normal; line-height: 1.25; clip-path: inset(0); -webkit-text-fill-color: transparent; text-shadow: none; }
+.roll i::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; position: absolute; top: 0; left: 0; pointer-events: none;
+  -webkit-text-fill-color: currentColor; transform: translateY(calc(var(--d) * -1.25em));
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: fx-roll 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(0.12s + (6 - min(var(--p), 6)) * 0.05s);
+}
+@keyframes fx-roll { from { transform: translateY(0); } }
+
+/* 選択の印の滑り */
+.seg-ghost { position: fixed; z-index: 90; pointer-events: none; background: rgba(34, 211, 238, 0.16); box-shadow: inset 0 0 0 1.5px #22d3ee; }
+
+/* はじめ方を選ぶ画面: 字間が締まり、線が左右へ伸び、カードが順に入る */
+.select-kicker { animation: select-kicker 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes select-kicker { from { letter-spacing: 0.7em; opacity: 0; } }
+.select-enter h1 { animation: fx-title-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards; }
+.select-line { animation: fx-grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
+.select-enter .lift-card { animation: fx-lift-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s backwards; }
+.select-enter .lift-card:nth-child(1) { animation-delay: 0.15s; }
+.select-enter .lift-card:nth-child(2) { animation-delay: 0.2s; }
+.select-enter .lift-card:nth-child(3) { animation-delay: 0.25s; }
+.select-enter .lift-card:nth-child(4) { animation-delay: 0.3s; }
+.select-enter .lift-card:nth-child(5) { animation-delay: 0.35s; }
+.select-enter .lift-card:nth-child(6) { animation-delay: 0.4s; }
+
+/* 決める帯は下から、知らせは右から。保存の知らせは左から塗られる */
+.confirm-rise { animation: confirm-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes confirm-rise { from { translate: 0 28px; opacity: 0; } }
+.toast-in { animation: toast-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes toast-in { from { translate: 24px 0; opacity: 0; } }
+.fx-wipe { animation: fx-sweep 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* 待ち時間の線（世界を作る・大会の組み合わせを作る）。端から端へ、光が1本走り続ける */
+.load-line { height: 2px; overflow: hidden; background: rgba(148, 163, 184, 0.35); }
+.load-line::after { content: ''; display: block; width: 40%; height: 100%; background: #22d3ee; animation: load-line 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+@keyframes load-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* 背番号: 番号が上から順に収まる */
+.jersey-chip { animation: fx-fade 0.25s ease-out backwards, jersey-chip 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 0.03s); }
+@keyframes jersey-chip { from { translate: 14px 0; } }
+
+/* 決算: 収入・支出の行が帳簿に書かれるように1行ずつ入る */
+.ledger > * { animation: fx-sweep 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s backwards; }
+.ledger > :nth-child(1) { animation-delay: 0.15s; }
+.ledger > :nth-child(2) { animation-delay: 0.25s; }
+.ledger > :nth-child(3) { animation-delay: 0.35s; }
+.ledger > :nth-child(4) { animation-delay: 0.45s; }
+
+/* 選手の歩み: 縦の線が上から引かれ、出来事が順に付く */
+.story-rail { transform-origin: 50% 0; animation: story-rail 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes story-rail { from { transform: scaleY(0); } }
+
+/* 押せる行: マウスを乗せると、左に細い線が立つ */
+:root[data-app='solo'] tbody tr.cursor-pointer > td:first-child { transition: box-shadow 0.15s; }
+:root[data-app='solo'] tbody tr.cursor-pointer:hover > td:first-child { box-shadow: inset 2px 0 0 #22d3ee; }
 
 /* ホームの表: 行が順に入り、棒が伸びる（開いたときの1回だけ） */
 .solo-home-card tbody tr, .solo-home-card .online-leader-box li { animation: fx-rise 0.28s ease-out backwards; }
@@ -88,13 +166,8 @@
 .fx-modal > :last-child { animation: fx-lift 0.24s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
 @keyframes fx-lift { from { transform: translateY(18px) scale(0.95); opacity: 0; } }
 
-/* 選んでいる項目: 左メニューは横から、タブは軽く弾む */
-nav [aria-current='page'] { animation: fx-from-left 0.2s ease-out backwards; }
-.seg-on { animation: fx-press 0.18s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
-@keyframes fx-from-left { from { transform: translateX(-12px); } }
 @keyframes fx-from-right { from { transform: translateX(60px); opacity: 0; } }
 @keyframes fx-from-far-left { from { transform: translateX(-60px); opacity: 0; } }
-@keyframes fx-press { from { transform: scale(0.92); } }
 
 /* カレンダー: 月が替わると並びが入り、今日の枠が次の日へ跳ぶ。勝敗の印は弾んで付く */
 .cal-grid { animation: fx-rise 0.24s ease-out backwards; }
@@ -238,6 +311,101 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
 }
 .final-rank { animation: fx-from-far-left 0.3s ease-out backwards; animation-delay: calc(0.5s + var(--i) * 0.12s); }
 
+/* トーナメント表: 勝った線が、1回戦から順に次の回へ伸びる。自分のチームの道は、そのあと金の1本で引かれる */
+.bracket-win { stroke-dasharray: 1; animation: bracket-win 0.35s cubic-bezier(0.4, 0, 0.3, 1) backwards; animation-delay: calc(0.15s + var(--r) * 0.24s); }
+.bracket-win.is-own { animation-duration: 1.5s; animation-delay: 0.7s; }
+@keyframes bracket-win { from { stroke-dashoffset: 1; } }
+.bracket-score { animation: fx-fade 0.25s ease-out backwards; animation-delay: calc(0.4s + var(--r) * 0.24s); }
+
+/* 順位の1年（シーズン終了の画面）。球団の行は置き場所だけが動く */
+.race { cursor: default; }
+.race.is-playing { cursor: pointer; }
+.race-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; color: #cbd5e1; font-size: 13px; }
+.race-head > b { width: 122px; flex: none; color: #fff; font-size: 22px; font-weight: 900; }
+.race-head > i { flex: 1; height: 2px; background: #22d3ee; transform-origin: 0 50%; }
+.race ol { position: relative; height: calc(var(--n) * 36px); }
+.race li {
+  position: absolute; inset: 0 0 auto; height: 32px; display: grid; grid-template-columns: 26px 1fr auto 52px; align-items: center; gap: 10px;
+  transform: translateY(calc(var(--rank) * 36px)); color: #e5e7eb; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.race li > b { text-align: center; font-weight: 900; }
+.race li > div { position: relative; height: 100%; }
+.race li > div::before { content: ''; position: absolute; inset: 0; border-radius: 4px; background: #475d7c; transform-origin: 0 50%; transform: scaleX(var(--w)); }
+.race li > div > span { position: relative; display: block; overflow: hidden; padding: 0 10px; line-height: 32px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.race li > em { font-style: normal; }
+.race li > small { text-align: right; font-size: 12px; color: #cbd5e1; }
+.race li.is-own { z-index: 1; color: #fde047; }
+.race li.is-own > div::before { background: #8a6a10; box-shadow: inset 0 0 0 1.5px #facc15; }
+.race.is-playing li { transition: transform 0.38s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.race.is-playing li > div::before { transition: transform var(--step) linear; }
+.race.is-playing .roll i::before { transition-duration: 0.18s; }
+.race-moments { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, 0.25); }
+.race-moments p { visibility: hidden; display: grid; color: #cbd5e1; font-size: 12px; }
+.race-moments p.is-on { visibility: visible; animation: fx-lift-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.race-moments small { font-size: 12px; }
+.race-moments strong { color: #fde047; font-size: 20px; font-weight: 900; line-height: 1.3; }
+
+/* 打席の数字（采配の試合の掲示板の下）: 前の値から回り、良くなった数字は緑・悪くなった数字は赤で残る */
+.plate-ticker { height: 28px; padding: 0 8px; overflow: hidden; background: #000; border-top: 1px solid #1f2937; border-radius: 0 0 4px 4px; }
+.plate-ticker > div { display: flex; justify-content: space-between; gap: 16px; animation: fx-lift-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.plate-ticker p { display: flex; align-items: center; gap: 8px; min-width: 0; height: 27px; color: #fdba74; font-size: 12px; white-space: nowrap; }
+.plate-ticker p > i { font-style: normal; color: #f97316; }
+.plate-ticker p > b { overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.plate-ticker p > em { font-style: normal; color: #fde047; font-weight: 700; }
+.plate-ticker s { margin: 0 2px 0 6px; color: #9ca3af; text-decoration: none; }
+.plate-ticker s::after { content: ' →'; }
+.plate-ticker strong { margin-left: 4px; font-size: 16px; font-weight: 900; color: #fff; }
+.plate-ticker .is-up strong { color: #4ade80; }
+.plate-ticker .is-down strong { color: #f87171; }
+.plate-ticker .roll i::before { animation: none; }
+@media (max-width: 767px) { .plate-ticker p + p { display: none; } } /* 携帯の幅では打者だけ */
+
+/* サヨナラ: 画面が一瞬止まって暗くなり（0.5秒）、そのあと大きい帯が走る。操作は下へ通す */
+.flash-finale { position: relative; }
+.flash-finale::before { content: ''; position: fixed; inset: 0; z-index: 44; pointer-events: none; background: rgba(8, 12, 20, 0.62); animation: fx-fade 0.08s linear backwards, flash-out 0.4s ease-in var(--hold) forwards; }
+.flash-finale .flash-band { inset: 30% 0 auto 0; padding: 26px 16px; animation-delay: 0.5s, var(--hold); }
+.flash-finale .flash-band::before { inset: 0; border-width: 5px 0; animation-duration: 0.55s; animation-delay: 0.5s; }
+.flash-finale .flash-band.is-big strong { font-size: clamp(44px, 9vw, 112px); animation-duration: 0.4s; animation-delay: 0.68s; }
+.flash-finale .flash-band span { font-size: 26px; font-variant-numeric: tabular-nums; animation-delay: 1.05s; }
+
+/* あと1人（負けたら終わりの大会の9回から）: 掲示板の上の線に灯る。場所は取らない */
+.last-out { --tone: #facc15; position: relative; }
+.last-out.is-loss { --tone: #94a3b8; }
+.last-out::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; z-index: 2; border-radius: 3px; background: var(--tone); transform: scaleX(0); }
+.last-out.is-win::before, .last-out.is-loss::before { transform: none; animation: fx-grow-x 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.last-out > p { position: absolute; z-index: 3; top: -17px; left: 50%; translate: -50% 0; padding: 1px 18px; border-radius: 4px; background: var(--tone); color: #101a2b; font-size: 14px; font-weight: 900; letter-spacing: 0.12em; white-space: nowrap; animation: fx-fade 0.35s 0.3s backwards; }
+
+/* 大会の終わり: 少し暗くして静かに1行。操作は下へ通す */
+.cup-exit { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 24px; color: #e2e8f0; text-align: center; background: rgba(10, 15, 25, 0.84); animation: fx-fade 1.1s ease-out backwards; }
+.cup-exit > p { font-size: 15px; letter-spacing: 0.08em; color: #cbd5e1; animation: fx-fade 0.6s 0.5s backwards; }
+.cup-exit > h2 { font-size: clamp(30px, 5vw, 56px); font-weight: 800; line-height: 1.3; letter-spacing: 0.06em; color: #fff; animation: fx-fade 0.9s 0.7s backwards; }
+.cup-exit > ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin-top: 22px; }
+.cup-exit li { display: grid; gap: 2px; min-width: 92px; padding-top: 8px; border-top: 2px solid #64748b; animation: fx-lift-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.cup-exit li.is-won { border-color: #facc15; }
+.cup-exit small { font-size: 12px; color: #cbd5e1; }
+.cup-exit li b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cup-exit li span { font-size: 13px; color: #cbd5e1; }
+.cup-seniors { max-width: 720px; margin-top: 30px; animation: fx-fade 1s backwards; }
+.cup-seniors p { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 6px; font-size: 17px; font-weight: 700; color: #fff; }
+
+/* 送り出し（卒業・引退・退団）: 名前と行き先を1人ずつ。送った名前は下に残る */
+.send-off { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(20px, 5vh, 56px) clamp(20px, 8vw, 140px); color: #fff; background: #0f1828; cursor: pointer; text-align: left; animation: fx-fade 0.5s ease-out backwards; }
+.send-off-title { display: flex; gap: 18px; align-items: baseline; font-size: 18px; font-weight: 700; color: #cbd5e1; }
+.send-off-title span { font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.send-off-one { align-self: center; display: grid; justify-items: start; gap: 6px; }
+.send-off-one small { font-size: 16px; color: #cbd5e1; animation: fx-fade 0.4s 0.1s backwards; }
+.send-off-one h2 { font-size: clamp(42px, 8vw, 96px); font-weight: 900; line-height: 1.15; letter-spacing: 0.04em; animation: send-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.send-off-one i { width: min(100%, 560px); height: 3px; margin: 8px 0; background: #94a3b8; transform-origin: 0 50%; animation: fx-grow-x 0.7s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.send-off-one strong { font-size: clamp(22px, 3.4vw, 40px); font-weight: 800; color: #e2e8f0; animation: send-in 0.55s 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.send-off-one span { font-size: 15px; color: #cbd5e1; animation: fx-fade 0.4s 0.95s backwards; }
+.send-off-one.is-lead i { background: #facc15; }
+.send-off-one.is-lead strong { color: #fde047; }
+.send-off-gone { display: flex; flex-wrap: wrap; gap: 4px 18px; min-height: 44px; padding-right: 150px; font-size: 14px; color: #94a3b8; }
+.send-off-gone span { animation: fx-lift-in 0.4s backwards; }
+.send-off > button { position: absolute; right: clamp(20px, 8vw, 140px); bottom: clamp(20px, 5vh, 56px); padding: 9px 18px; border: 1px solid #64748b; border-radius: 6px; font-size: 14px; color: #e2e8f0; background: #0f1828; }
+.send-off > button:hover { border-color: #e2e8f0; }
+@keyframes send-in { from { opacity: 0; transform: translateX(-28px); } }
+
 @media (max-width: 640px) {
   .flash-band strong { font-size: 26px; }
   .flash-band.is-big strong { font-size: 48px; }
@@ -245,10 +413,15 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
 @media (prefers-reduced-motion: reduce) {
   .click-ring, .crown-bits { display: none; }
   .fx-stamp, .fx-list > *, .trade-swap *, .offer-result, .offer-mark, .paper-page, .crown-band, .crown-band *, .season-crown, .season-crown *, .title-card, .title-card::after, .final-rank { animation: none !important; }
-  .fx-modal, .fx-modal > *, nav [aria-current='page'], .seg-on, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
+  .seg-ghost { display: none; }
+  .bracket-win, .bracket-score, .race-moments p, .plate-ticker > div { animation: none !important; }
+  .race li, .race li > div::before { transition: none !important; }
+  .fx-screen > *, h1, .roll i::before, .select-enter *, .confirm-rise, .toast-in, .fx-wipe, .load-line::after, .jersey-chip, .ledger > *, .story-rail { animation: none !important; transition: none !important; }
+  .fx-modal, .fx-modal > *, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
   tbody tr:not(.no-row-fx *), .fx-sweep, .online-trend-chart, .online-radar-team, .online-radar-dot, .pitch-pop, .camp-gain, .draft-round, .lot-entry, .lot-chip, .lot-winner, .lot-lost, .lot-suspense,
   .radar-shape, .stat-grow, .lamp-on, .title-enter *, .day-veil *, .day-veil > :last-child { animation: none !important; }
-  .fx-screen, .solo-home-card tr, .solo-home-card li, .fx-count *, .growth-spotlight *, .growth-spotlight *::after, .draft-pick { animation: none !important; }
+  .solo-home-card tr, .solo-home-card li, .fx-count *, .growth-spotlight *, .growth-spotlight *::after, .draft-pick { animation: none !important; }
   .growth-spotlight li.is-awake::after { display: none; }
-  .flash-band, .flash-band::before, .flash-band * { animation-duration: 0.01s; }
+  .flash-band, .flash-band::before, .flash-band *, .flash-finale::before { animation-duration: 0.01s !important; }
+  .last-out::before, .last-out > p, .cup-exit, .cup-exit *, .send-off, .send-off * { animation: none !important; }
 }

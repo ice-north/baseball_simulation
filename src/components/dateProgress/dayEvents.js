@@ -11,6 +11,7 @@ import { generateGrandChampionship, autoPlayGrandChampionship, processSpringProm
 import { getUserFallSchedule } from '../../university/universityInit.js';
 import { generateAprilHighSchoolClass } from '../../season/yearProgressionSystem.js';
 import { simulateKoshien } from '../../season/koshien.js';
+import { clearSeasonStats } from '../../season/yearEnd/playerSeason.js';
 import { seedInitialUniversityClasses } from '../../season/universityPool.js';
 import { WORLD_DATA } from '../../corporate/worldData.js';
 import { initUniversityScoutList } from '../../university/universityScout.js';
@@ -124,8 +125,8 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
     setTimeout(() => {
       const calYear = newData.currentDate.year;
       const nsSeeds = newData.tournamentSeeds || null;
-      const ns = generateNihonSenshuken({ userTeamName, calendarYear: calYear, seeds: nsSeeds });
-      const cs = generateClubSenshuken({ userTeamName, calendarYear: calYear, seeds: nsSeeds });
+      const ns = generateNihonSenshuken({ userTeamName, calendarYear: calYear, seeds: nsSeeds, today: newData.currentDate });
+      const cs = generateClubSenshuken({ userTeamName, calendarYear: calYear, seeds: nsSeeds, today: newData.currentDate });
       const updated = {
         ...newData,
         nihonSenshuken: { ...ns, generated: true },
@@ -229,6 +230,9 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
       const newFallGames = fallGames.map((g, i) => ({ ...g, id: nextId + i }));
       // processSpringPromotionRelegation後の新部のチームリストで秋季順位表を初期化
       const newLeagueTeams = WORLD_DATA.universityLeague?.leagueTeams;
+      // 上がってきた大学の作り物の成績を消す（秋は自分のリーグで本物の試合をする）
+      const spring = new Set(newData.standings.map(s => s.team));
+      (newLeagueTeams || []).filter(name => !spring.has(name)).forEach(name => clearSeasonStats(TEAMS_DATA[name]));
       const fallStandingsInit = newLeagueTeams
         ? newLeagueTeams.map(t => ({ team: t, wins: 0, losses: 0, draws: 0, winRate: 0, gamesPlayed: 0 }))
         : newData.standings.map(s => ({ team: s.team, wins: 0, losses: 0, draws: 0, winRate: 0, gamesPlayed: 0 }));
@@ -236,6 +240,9 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
         ...newData,
         schedule: [...springGames, ...newFallGames],
         springPromotionDone: true,
+        // ⚠ 秋の部の顔ぶれに合わせる。春の部のままだと、個人成績の順位と表彰が春の部の球団で数えられる
+        settings: newLeagueTeams ? { ...newData.settings, teamNames: [...newLeagueTeams], teamsCount: newLeagueTeams.length,
+          teamAbbreviations: newLeagueTeams.map(n => n.slice(0, 3)) } : newData.settings,
         springStandings: newData.standings.map(s => ({ ...s })),
         standings: fallStandingsInit,
       };

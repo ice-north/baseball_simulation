@@ -11,6 +11,7 @@ import { resolveGroundOutAdvance } from '../baserunning.js';
 import { createSequence, lastCall } from '../pitchSequence.js';
 import { simulatePitch, pitchArsenalOf } from '../pitchEngine.js';
 import { advanceRunners } from './runnerAdvance.js';
+import { walkOffRunLimit } from '../walkOffRuns.js';
 import { attemptStolenBase } from './steal.js';
 import { decideBunt, executeBunt } from './bunt.js';
 import { buntFielderOf, BUNT_POPUP_FIELDER } from '../bunting.js';
@@ -303,7 +304,7 @@ const applyPitchResult = (env, { result, batter, pitcher, defenseTeam, defense }
       }
       const { bases: newBases, runsScored, outsMade, assistBy, scored } =
         advanceRunners(result.type, gameState.bases, defense, batter, !!result.extraAdvance,
-          result.fieldingPosition || null, gameState.outs);
+          result.fieldingPosition || null, gameState.outs, walkOffRunLimit(gameState));
       batter.gameStats.batting.atBats++;
       // 失策での出塁は「安打」ではない（打数のみ加算し、打点も付かない）。
       // ここを安打扱いにすると失策が増えるほどリーグ打率が上振れする。

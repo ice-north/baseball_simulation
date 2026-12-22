@@ -10,7 +10,7 @@
 // ============================================================
 import { POSITION_NAMES } from '../../utils/constants.js';
 import { resolveGroundOutAdvance } from '../baserunning.js';
-import { runnerOf, forceAdvance, unearnedAt } from '../baseState.js';
+import { runnerOf, forceAdvance, unearnedAt, isUnearnedRunner } from '../baseState.js';
 import { advanceRunners, recordFielding } from './runners.js';
 
 /**
@@ -18,9 +18,9 @@ import { advanceRunners, recordFielding } from './runners.js';
  * @param {object} ctx managedCtx
  * @param {object} play 投球の後の局面（書き換える）
  * @param {object} result simulateManagedPitch の答え（敬遠なら差し替えたもの）
- * @param {{ doIntentionalWalk: boolean, batter: object }} opts batter は throwPitch.js が作った打者の要約（足の速さ）
+ * @param {{ doIntentionalWalk: boolean }} opts
  */
-export function applyPitchResult(ctx, play, result, { doIntentionalWalk, batter }) {
+export function applyPitchResult(ctx, play, result, { doIntentionalWalk }) {
   switch (result.type) {
     case 'ball':
       applyBall(ctx, play, doIntentionalWalk);
@@ -45,7 +45,7 @@ export function applyPitchResult(ctx, play, result, { doIntentionalWalk, batter 
       applyHit(ctx, play, result);
       break;
     case 'out':
-      applyOut(ctx, play, result, batter);
+      applyOut(ctx, play, result);
       break;
   }
 }
@@ -83,7 +83,7 @@ function applyBall(ctx, play, doIntentionalWalk) {
 
       // 押し出し: 投手の失点（自責の判定込み）と打者の打点。
       // ⚠ 以前は失点だけ足して自責点に入らず、打点も付いていなかった
-      recordRunsToCurrentPitcher(1, outs, unearnedAt(bases, 2));
+      recordRunsToCurrentPitcher(1, outs, unearnedAt(bases, 2), bases[2]);
       updateBatterStats(getCurrentBatter().id, isTopInning ? 'away' : 'home', { rbis: 1 });
     } else {
       play.bases = forceAdvance(bases, batterAsRunner()).bases;
@@ -113,7 +113,7 @@ function applyHitByPitch(ctx, play, result) {
   }
   if (bases[0] && bases[1] && bases[2]) {
     isTopInning ? play.score.away++ : play.score.home++;
-    recordRunsToCurrentPitcher(1, outs, unearnedAt(bases, 2));   // 押し出し（自責の判定込み）
+    recordRunsToCurrentPitcher(1, outs, unearnedAt(bases, 2), bases[2]);   // 押し出し（自責の判定込み）
     updateBatterStats(getCurrentBatter().id, isTopInning ? 'away' : 'home', { rbis: 1 });
   } else {
     play.bases = forceAdvance(bases, batterAsRunner()).bases;
@@ -171,13 +171,13 @@ function applyDoublePlay(ctx, play) {
 // 安打（失策での出塁・中継ミスを含む）
 function applyHit(ctx, play, result) {
   const {
-    isTopInning, outs, getCurrentBatter, getCurrentPitcher, inningErrorOutsRef, takeEarnedRuns,
+    isTopInning, outs, getCurrentBatter, getCurrentPitcher, inningErrorOutsRef, recordRunsToCurrentPitcher,
     updateBatterStats, updatePitcherStats, addAtBatResult, setTeamHits, setTeamErrors,
   } = ctx;
   // 失策での出塁は「安打」ではない（打数のみ加算）。
   // ⚠ 中継ミス（hitWithError）は安打のあとの失策なので、打者は安打で出塁している
   const reachedOnError = !!result.isError && !result.hitWithError;
-  const { bases: updatedBases, runsScored: runs, unearnedScored = 0, outsMade: throwOuts = 0 } = advanceRunners(ctx, result.type, result.fieldingPosition, reachedOnError, !!result.extraAdvance);
+  const { bases: updatedBases, runsScored: runs, scored = [], outsMade: throwOuts = 0 } = advanceRunners(ctx, result.type, result.fieldingPosition, reachedOnError, !!result.extraAdvance);
 
   // 選手個別成績を更新
   {
@@ -199,12 +199,11 @@ function applyHit(ctx, play, result) {
     // 失策が無ければアウトだったので「免れたアウト」を+1（走者本人の印は
     // advanceRunners が batterAsRunner(isError) で塁に持たせている）
     if (reachedOnError) inningErrorOutsRef.current++;
-    const earned = takeEarnedRuns(runs, outs, unearnedScored);
+    // 失点は走者を出した投手に1人ずつ付ける（自動の試合と同じ）
+    for (const runner of scored) recordRunsToCurrentPitcher(1, outs, isUnearnedRunner(runner) ? 1 : 0, runner);
     // ⚠ 被安打・被本塁打は以前一度も記録していなかった（采配した試合だけ被安打0）。
     //    積極進塁で刺した走者のアウトも投手の投球回に入る
     updatePitcherStats(currentPitcherPlayer.id, defenseTeamType, {
-      runsAllowed: runs,
-      earnedRuns: earned,
       hits: reachedOnError ? 0 : 1,
       homeruns: (!reachedOnError && result.type === 'homerun') ? 1 : 0,
       outs: throwOuts,
@@ -242,7 +241,7 @@ function applyHit(ctx, play, result) {
 }
 
 // 打球のアウト（ゴロ・フライ・ライナー）。内野ゴロの進塁打とタッチアップもここ
-function applyOut(ctx, play, result, batter) {
+function applyOut(ctx, play, result) {
   const { isTopInning, getCurrentBatter, getCurrentPitcher, updateBatterStats, updatePitcherStats, addAtBatResult } = ctx;
   // 打者成績: アウト
 
@@ -279,8 +278,9 @@ function applyOut(ctx, play, result, batter) {
   }
 
   // タッチアップ判定（外野フライのみ）
+  let sacFly = false;
   if (result.isOutfieldFly && play.outs < 3) {
-    tagUp(ctx, play, result, batter);
+    sacFly = tagUp(ctx, play, result);
   }
 
   play.atBatOver = true;
@@ -294,7 +294,7 @@ function applyOut(ctx, play, result, batter) {
       : desc.includes('ライナー') ? (pc ? `${pc}直` : '直線')
       : desc.includes('フライ') ? (pc ? `${pc}飛` : '飛球')
       : (desc.replace('アウト', '').replace('（ポップフライ）', '') || 'アウト');
-    addAtBatResult(getCurrentBatter().id, isTopInning ? 'away' : 'home', outLabel);
+    addAtBatResult(getCurrentBatter().id, isTopInning ? 'away' : 'home', sacFly ? '犠飛' : outLabel);
   }
 }
 
@@ -310,12 +310,15 @@ function advanceOnGroundOut(ctx, play, result) {
   const adv = resolveGroundOutAdvance({
     hasThird: !!play.bases[2], hasSecond: !!play.bases[1],
     infieldDefense: infVals.reduce((a, b) => a + b, 0) / infVals.length,
+    thirdSpeed: runnerOf(play.bases[2])?.speed ?? 50,
+    secondSpeed: runnerOf(play.bases[1])?.speed ?? 50,
   });
   if (adv.scoreFromThird) {
     const unearned = unearnedAt(play.bases, 2);   // ⚠ 塁を空ける前に読む
+    const runner = play.bases[2];
     play.bases[2] = false;
     if (isTopInning) play.score.away++; else play.score.home++;
-    recordRunsToCurrentPitcher(1, outs, unearned);
+    recordRunsToCurrentPitcher(1, outs, unearned, runner);
     // 内野ゴロの間の生還は打点（併殺の場合は付かない）
     updateBatterStats(getCurrentBatter().id, isTopInning ? 'away' : 'home', { rbis: 1 });
     setLastResult({ ...result, description: (result.description || 'アウト') + '（進塁打）' });
@@ -323,35 +326,42 @@ function advanceOnGroundOut(ctx, play, result) {
   if (adv.secondToThird) { play.bases[2] = play.bases[1]; play.bases[1] = false; }
 }
 
-// 外野フライのタッチアップ（三塁走者の生還＝犠飛・二塁走者の三塁への進塁）
-function tagUp(ctx, play, result, batter) {
-  const { isTopInning, outs, getCurrentBatter, recordRunsToCurrentPitcher, updateBatterStats, setLastResult } = ctx;
+// 外野フライのタッチアップ（三塁走者の生還＝犠飛・二塁走者の三塁への進塁）。犠飛になったら true。
+// 判定と記録は自動の試合（autoSim/atBat.js）と同じ。⚠ 以前は、犠飛を打数に数えて犠飛に数えず、
+// 送球が間に合っても三塁走者がアウトにならずに残っていた（総合監査 2026-12-22）
+function tagUp(ctx, play, result) {
+  const { isTopInning, outs, getCurrentBatter, getCurrentPitcher, recordRunsToCurrentPitcher, updateBatterStats, updatePitcherStats, setLastResult } = ctx;
   const throwbackChance = result.tagupThrowbackChance || 0;
-  // 走者の速さは塁に居る走者本人のもの（識別できない旧形式は打者で近似）
-  const tagupSpeed = (at) => (runnerOf(play.bases[at])?.speed ?? batter.speed) / 100;
+  let sacFly = false;
 
   // 三塁ランナーがいる場合（ホーム進塁）
   if (play.bases[2]) {
-    const tagupSuccess = Math.random() > (throwbackChance - tagupSpeed(2) * 0.3);
-    if (tagupSuccess) {
+    const runner = play.bases[2];
+    const unearned = unearnedAt(play.bases, 2);
+    play.bases[2] = false;
+    if (Math.random() >= throwbackChance) {
       // ⚠ play.score（前の newScore）に足すこと。`setScore(prev => …)` は投球の最後の
       //    `setScore(newScore)` に上書きされ、犠飛の得点がスコアから消えていた
       //    （投手の失点にだけ入り、犠飛でのサヨナラも成立しなかった）
       if (isTopInning) play.score.away++; else play.score.home++;
-      recordRunsToCurrentPitcher(1, outs, unearnedAt(play.bases, 2));
-      updateBatterStats(getCurrentBatter().id, isTopInning ? 'away' : 'home', { rbis: 1 });
-      play.bases[2] = false;
+      recordRunsToCurrentPitcher(1, outs, unearned, runner);
+      // 犠飛は打数に入れない（applyOut で足した1を戻す）
+      updateBatterStats(getCurrentBatter().id, isTopInning ? 'away' : 'home', { rbis: 1, atBats: -1, sacrificeFlies: 1 });
       setLastResult({ ...result, description: result.description + '（犠牲フライ）' });
+      sacFly = true;
+    } else {
+      play.outs++;
+      updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { outs: 1 });
+      setLastResult({ ...result, description: result.description + '（三塁走者は本塁でアウト）' });
     }
   }
 
-  // 二塁ランナーの三塁進塁（三塁が空いている深いフライのみ）。
-  // 以前は1塁走者まで無条件にタッグアップさせており、自動シミュレーション
-  // （2塁走者のみ・確率0.4基準）より大幅に走者が進んでいた。
+  // 二塁ランナーの三塁進塁（三塁が空いているときのみ）
   if (play.bases[1] && !play.bases[2] && play.outs < 3) {
-    if (Math.random() < 0.4 - throwbackChance * 0.5 + tagupSpeed(1) * 0.15) {
+    if (Math.random() < 0.4 - throwbackChance * 0.5) {
       play.bases[2] = play.bases[1];
       play.bases[1] = false;
     }
   }
+  return sacFly;
 }

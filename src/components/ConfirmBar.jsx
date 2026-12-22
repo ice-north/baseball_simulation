@@ -43,7 +43,7 @@ const ConfirmBar = ({
     <>
       <div aria-hidden="true" data-testid="confirm-bar-spacer" style={{ height: spacer }} />
       <div ref={barRef} role="dialog" aria-label={title} data-testid="confirm-bar"
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(40rem,calc(100vw-2rem))] bg-surface-2 border border-cyan-500 rounded-xl shadow-2xl px-4 py-3">
+        className="confirm-rise fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(40rem,calc(100vw-2rem))] bg-surface-2 border border-cyan-500 rounded-xl shadow-2xl px-4 py-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <div className="min-w-0 flex-1 text-sm">
             <div className="text-white font-bold" data-testid="confirm-bar-title">{title}</div>
@@ -78,7 +78,9 @@ export const keepAboveConfirmBar = (el) => {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const bar = document.querySelector('[data-testid="confirm-bar"]');
     if (!bar || !el.isConnected) return;
-    const over = el.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 8);
+    // ⚠ 帯は下から上がってくる途中なので、止まる位置（下端から16px・帯の高さ）から決める。今の位置を測ると行が隠れる
+    const barTop = window.innerHeight - 16 - bar.offsetHeight;
+    const over = el.getBoundingClientRect().bottom - (barTop - 8);
     if (over > 0) window.scrollBy(0, over);
   }));
 };

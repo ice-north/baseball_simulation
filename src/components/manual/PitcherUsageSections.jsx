@@ -6,7 +6,7 @@ import { Entry } from './Entry.jsx';
 export const PitchRolesSection = () => (
   <div className="space-y-4">
     <h3 className="text-blue-300 font-bold text-sm border-b border-blue-800 pb-1">先発ロール</h3>
-    <Entry title="ゲームメーカー（ace）" range="球数上限: 110球">
+    <Entry title="ゲームメーカー（ace）" range="球数上限: スタミナで決まる（最大120球）">
       チームの柱。セットアッパー・クローザーへ繋ぐ。自動配置では最も総合力が高い先発に設定される。
     </Entry>
     <Entry title="完投型（complete）" range="球数上限: 120球">
@@ -15,7 +15,7 @@ export const PitchRolesSection = () => (
     <Entry title="ショートスターター（short）" range="球数上限: 65球">
       序盤3〜4回を目処に交代。スタミナが低い先発や、中継ぎ陣が厚い場合に有効。
     </Entry>
-    <Entry title="勝ち権利交代（quality）" range="球数上限: 100球">
+    <Entry title="勝ち権利交代（quality）" range="球数上限: スタミナで決まる（最大120球）">
       5〜6回を投げ切ることを目標に投球。勝ち投手の権利取得後、状態を見て交代する標準的な運用。
     </Entry>
     <Entry title="オープナー（opener）" range="球数上限: 40球">
@@ -57,7 +57,7 @@ export const PitchSubstitutionSection = () => (
 
     <h3 className="text-red-300 font-bold text-sm border-b border-red-800 pb-1 mt-4">条件1: 球数制限</h3>
     <Entry title="ロール別の球数上限">
-      各ロールに設定された球数上限に到達した時点で降板。
+      各ロールに設定された球数上限に到達した時点で降板。スタミナ120なら、勝ち権利交代は102球、ゲームメーカーは110球。
       <div className="bg-gray-700/50 rounded-lg p-2 mt-2">
         <table className="w-full text-sm">
           <thead><tr className="text-gray-300 border-b border-gray-600">
@@ -65,8 +65,8 @@ export const PitchSubstitutionSection = () => (
           </tr></thead>
           <tbody className="text-gray-300">
             <tr><td className="py-0.5 px-2 text-blue-300">完投型</td><td className="text-right px-2">120球</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-300">ゲームメーカー</td><td className="text-right px-2">110球</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-300">勝ち権利交代</td><td className="text-right px-2">100球</td></tr>
+            <tr><td className="py-0.5 px-2 text-blue-300">ゲームメーカー</td><td className="text-right px-2">68＋スタミナ×0.35（最大120球）</td></tr>
+            <tr><td className="py-0.5 px-2 text-blue-300">勝ち権利交代</td><td className="text-right px-2">60＋スタミナ×0.35（最大120球）</td></tr>
             <tr><td className="py-0.5 px-2 text-blue-300">ショートスターター</td><td className="text-right px-2">65球</td></tr>
             <tr><td className="py-0.5 px-2 text-blue-300">オープナー</td><td className="text-right px-2">40球</td></tr>
             <tr className="border-t border-gray-600"><td className="py-0.5 px-2 text-green-300">ロングリリーフ</td><td className="text-right px-2">60球</td></tr>
@@ -97,6 +97,7 @@ export const PitchSubstitutionSection = () => (
     </Entry>
     <Entry title="イニング別の閾値">
       イニングが進むほど閾値が下がり、終盤では少しのダメージでも降板しやすくなる。
+      実際の閾値は、下の表に「0.7＋残りスタミナの割合」を掛けた値（満タンで1.7倍、残り30%で1.0倍）。余力があれば多少打たれても続投する。
       <div className="bg-gray-700/50 rounded-lg p-2 mt-2">
         <table className="w-full text-sm">
           <thead><tr className="text-gray-300 border-b border-gray-600">
@@ -111,10 +112,10 @@ export const PitchSubstitutionSection = () => (
             <tr>
               <td className="py-0.5 px-2 text-orange-300">閾値</td>
               <td className="text-right px-2">45</td><td className="text-right px-2">40</td>
-              <td className="text-right px-2">35</td><td className="text-right px-2">30</td>
-              <td className="text-right px-2">25</td><td className="text-right px-2">20</td>
-              <td className="text-right px-2">15</td><td className="text-right px-2">10</td>
-              <td className="text-right px-2">5</td>
+              <td className="text-right px-2">36</td><td className="text-right px-2">32</td>
+              <td className="text-right px-2">28</td><td className="text-right px-2">25</td>
+              <td className="text-right px-2">22</td><td className="text-right px-2">19</td>
+              <td className="text-right px-2">16</td>
             </tr>
           </tbody>
         </table>
@@ -126,11 +127,9 @@ export const PitchSubstitutionSection = () => (
     </Entry>
     <Entry title="DP計算の例">
       <div className="text-sm space-y-1 mt-1">
-        <p>例: 3回表に単打(+4)→四球(+4)→二塁打(+6)→失点(+10) = DP24</p>
-        <p>→ 3回の閾値35なので続投。4回へまたぎで-10 → DP14</p>
-        <p>→ 4回に単打(+4)→失点(+10) = DP28。4回の閾値30なので続投。</p>
-        <p>→ 5回へまたぎで-10 → DP18。もう1本単打(+4) = DP22。</p>
-        <p>→ 5回の閾値25なので続投。さらに失点(+10) = DP32 {'>'} 25で降板。</p>
+        <p>例: 5回に単打(+4)→四球(+4)→二塁打(+6)→2点失う(+20) = DP34</p>
+        <p>→ 残りスタミナ60%なら、5回の閾値は 28×1.3 = 36なので続投。6回へまたぎで-10 → DP24</p>
+        <p>→ 6回に単打(+4)→失点(+10) = DP38。残り50%の閾値 25×1.2 = 30を超えたので降板。</p>
       </div>
     </Entry>
   </div>

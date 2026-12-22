@@ -18,6 +18,7 @@ import TournamentsTab from './hallOfFame/TournamentsTab.jsx';
 import AlmanacTab from './hallOfFame/AlmanacTab.jsx';
 import WatchTab from './hallOfFame/WatchTab.jsx';
 import AlumniTab from './hallOfFame/AlumniTab.jsx';
+import { shownSeason } from '../season/shownStats.js';
 
 const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory = [], seasonData, onClose }) => {
   const [activeTab, setActiveTab] = useState('npbdraft');
@@ -116,7 +117,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
           name: p.name, position: p.position,
           teamName: p.teamName || p.team, careerStats: p.careerStats,
           status: p.departureType === 'npb_drafted' ? 'NPB' : '引退',
-          age: p.age, yearsPlayed: p.yearsPlayed
+          age: p.age, yearsPlayed: p.yearsPlayed, source: p
         });
       }
     });
@@ -127,8 +128,8 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
         if (p.id != null && seenIds.has(p.id)) return;
         if (p.id != null) seenIds.add(p.id);
         if (p.careerStats) {
-          const sb = p.seasonStats?.batting || {};
-          const sp = p.seasonStats?.pitching || {};
+          const sb = shownSeason(p)?.batting || {};
+          const sp = shownSeason(p)?.pitching || {};
           const cb = p.careerStats.batting || {};
           const cpitch = p.careerStats.pitching || {};
           const combinedBatting = {};
@@ -142,7 +143,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
           players.push({
             name: p.name, position: p.position, teamName,
             careerStats: { batting: combinedBatting, pitching: combinedPitching }, status: '現役',
-            age: p.age, yearsPlayed: p.yearsPlayed
+            age: p.age, yearsPlayed: p.yearsPlayed, source: p
           });
         }
       });
@@ -220,10 +221,10 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
         const rawVal = a[def.stat];
         const num = parseFloat(rawVal);
         // タイトル数
-        if (!titleCounts[a.name]) titleCounts[a.name] = { name: a.name, team: a.team, total: 0, byKey: {} };
-        titleCounts[a.name].total++;
-        titleCounts[a.name].byKey[def.key] = (titleCounts[a.name].byKey[def.key] || 0) + 1;
-        titleCounts[a.name].team = a.team; // 最新の所属
+        const who = a.id ?? a.name;   // 同じ名前の別の選手を足し合わせない（id の無い古い記録は名前で数える）
+        if (!titleCounts[who]) titleCounts[who] = { id: who, name: a.name, team: a.team, total: 0, byKey: {} };
+        titleCounts[who].total++;
+        titleCounts[who].byKey[def.key] = (titleCounts[who].byKey[def.key] || 0) + 1;
         // シーズン記録（防御率は小さいほど良い）
         if (!isNaN(num)) {
           const cur = bestSeason[def.key];

@@ -1,3 +1,8 @@
+import { SendOff } from './motion/SendOff.jsx';
+import { graduationSendOff } from '../season/sendOffs.js';
+import { SeasonRace } from './motion/SeasonRace.jsx';
+import { seasonRace } from '../season/seasonRace.js';
+import { Roll } from './motion/Roll.jsx';
 import React, { useState, useMemo } from 'react';
 import { ScreenShell } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -20,6 +25,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
   // ⚠ 年度更新が済んだ後の保存から開いたとき（大学の卒業・入部レポートの途中のオートセーブ・
   //    緊急保存）は、年度更新をもう一度走らせない。大学はレポートの続きから出す（`isYearAdvanced`）
   const yearAdvanced = isYearAdvanced(seasonData);
+  // 卒業の送り出し（年度更新の直後に1回だけ。レポートの保存を読み直したときは出さない）
+  const [sendOff, setSendOff] = useState([]);
   const [graduationReport, setGraduationReport] = useState(() => (
     yearAdvanced && gameMode === 'university' && seasonData?.universityGraduationReport
       ? { npbDrafted: [], ...seasonData.universityGraduationReport }
@@ -85,6 +92,16 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
 
     return { champion, leagueFirst, byPlayoff, standings: sorted, topBatter, topHR, topPitcher, awards };
   }, [seasonData]);
+
+  // 順位の1年（日程表の結果から作り直す。大学は春季と秋季）
+  const races = useMemo(() => {
+    if (!seasonSummary) return [];
+    const university = gameMode === 'university';
+    const make = (label, rows, fall) => ({ label, race: seasonRace(seasonData.schedule, rows, myTeamName, { fall }) });
+    const spring = university && [...(seasonData.springStandings || [])].sort((a, b) => b.winRate - a.winRate);
+    return [spring && make('春季', spring, false), make(university ? '秋季' : null, seasonSummary.standings, university)].filter((r) => r && r.race);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonSummary, gameMode, myTeamName]);
 
   const handleAdvanceYear = () => {
     // 年度更新は済んでいる（上の `yearAdvanced`）。翌年の手続きへ進むだけにする
@@ -216,10 +233,9 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       }
       // 大学モード: 卒業レポートを表示してから次へ進む
       if (gameMode === 'university' && result.universityGraduationReport) {
-        setGraduationReport({
-          ...result.universityGraduationReport,
-          npbDrafted: seasonData.universityNpbDrafted || [],
-        });
+        const report = { ...result.universityGraduationReport, npbDrafted: seasonData.universityNpbDrafted || [] };
+        setGraduationReport(report);
+        setSendOff(graduationSendOff(report, myTeamName));
         setProcessing(false);
         return;
       }
@@ -289,6 +305,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       teamGroups[g.team].push(g);
     });
     return (
+      <>
+      {sendOff.length > 0 && <SendOff title="卒業" people={sendOff} onDone={() => setSendOff([])} />}
       <ScreenShell width="form">
           <div className="mb-6">
             <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Graduation Report</p>
@@ -299,15 +317,15 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
           <div className="grid grid-cols-3 gap-3 mb-5">
             <div className="bg-surface-2 rounded-xl p-3 text-center border border-gray-700/40">
               <div className="text-gray-300 text-xs mb-1">卒業生</div>
-              <div className="text-white font-black text-2xl">{r.graduated.length}</div>
+              <div className="text-white font-black text-2xl"><Roll value={r.graduated.length} /></div>
             </div>
             <div className="bg-surface-2 rounded-xl p-3 text-center border border-red-800/30">
               <div className="text-red-400 text-xs mb-1">NPB指名</div>
-              <div className="text-red-300 font-black text-2xl">{npbDrafted.length}</div>
+              <div className="text-red-300 font-black text-2xl"><Roll value={npbDrafted.length} /></div>
             </div>
             <div className="bg-surface-2 rounded-xl p-3 text-center border border-emerald-800/30">
               <div className="text-emerald-400 text-xs mb-1">新入生</div>
-              <div className="text-emerald-300 font-black text-2xl">{r.recruited.length}</div>
+              <div className="text-emerald-300 font-black text-2xl"><Roll value={r.recruited.length} /></div>
             </div>
           </div>
 
@@ -394,7 +412,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                   新入生
                 </h3>
                 <p className="text-xs text-gray-400 mb-3">
-                  推薦入学 {r.recruited.filter(p => p.type === 'recommended').length}名 / 一般入部 {r.recruited.filter(p => p.type === 'general').length}名
+                  推薦入学 {r.recruited.filter(p => p.type === 'scouted').length}名 / セレクション {r.recruited.filter(p => p.type === 'selection').length}名 / 一般入部 {r.recruited.filter(p => p.type === 'general').length}名
                 </p>
                 {Object.entries(recTeamGroups).map(([team, players]) => (
                   <div key={team} className="mb-2 last:mb-0">
@@ -402,13 +420,13 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                     <div className="flex flex-wrap gap-1.5">
                       {players.map((p, i) => (
                         <span key={i} className={`text-xs rounded px-2 py-1 ${
-                          p.type === 'recommended'
+                          p.type === 'scouted'
                             ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-700/40'
                             : 'bg-gray-800/60 text-gray-300'
                         }`}>
                           {p.name}
                           <span className="text-gray-400 ml-1">{posLabel[p.position] || p.position}</span>
-                          {p.type === 'recommended' && <span className="ml-1 text-emerald-500 font-bold">推</span>}
+                          {p.type === 'scouted' && <span className="ml-1 text-emerald-500 font-bold">推</span>}
                         </span>
                       ))}
                     </div>
@@ -427,6 +445,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
             </button>
           </div>
       </ScreenShell>
+      </>
     );
   }
 
@@ -441,11 +460,10 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
           0%, 100% { transform: translateY(0) scale(1); }
           50%       { transform: translateY(-6px) scale(1.08); }
         }
-        .champion-card { animation: championGlow 2.5s ease-in-out infinite; }
         .trophy-icon   { animation: trophyBounce 2s ease-in-out infinite; }
       `}</style>
 
-      <div className="max-w-3xl mx-auto">
+      <div className="fx-screen max-w-3xl mx-auto">
         {/* ヘッダー */}
         <div className="mb-6">
           <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Off Season</p>
@@ -459,7 +477,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
 
         {/* 優勝チームカード */}
         {seasonSummary?.champion && (
-          <div className="champion-card season-crown bg-gradient-to-r from-yellow-950 via-yellow-900 to-yellow-950 rounded-2xl border border-yellow-500/50 p-5 mb-5 text-center">
+          <div className="season-crown overflow-hidden bg-gradient-to-r from-yellow-950 via-yellow-900 to-yellow-950 rounded-2xl border border-yellow-500/50 p-5 mb-5 text-center">
             <div className="trophy-icon text-5xl mb-2 inline-block">🏆</div>
             <p className="text-yellow-400/80 text-sm font-bold tracking-widest uppercase mb-1">Champion</p>
             <h2 className="text-3xl font-black text-white mb-1">{seasonSummary.champion.team}</h2>
@@ -513,6 +531,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
             <SoloHonors awards={seasonSummary.awards} userTeamName={myTeamName} />
           </div>
         )}
+
+        {races.length > 0 && <SeasonRace races={races} userTeamName={myTeamName} />}
 
         {/* 順位表（コンパクト） */}
         {seasonSummary?.standings && seasonSummary.standings.length > 1 && (() => {

@@ -3,6 +3,8 @@ import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
 import { autoStarterRole, isPitcherPlayer } from '../utils/constants.js';
 import { lineupConditionMod, batterFatiguePenalty } from './condition.js';
 import { applyBattingOrderEntries } from './lineup.js';
+import { ACTIVE_LIMIT, autoSelectActive } from '../university/activeRoster.js';
+import { cleanupPlayerReferences } from '../season/yearEnd/playerSeason.js';
 
 // ポジション別の攻守バランス重み
 const POSITION_WEIGHTS = {
@@ -640,6 +642,75 @@ export const generatePitchingRotation = (teamName, given = null) => {
 };
 
 /**
+ * 名簿に居ない選手（卒業・退団・戦力外）を打順と投手の役割から外す。投手の役割から外れた人が居れば true。
+ * ⚠ 名簿から外す所は年度末に何か所もあり、消し忘れると先発の番が空いたまま新しい年が始まる。開幕の前にここで一度に見る
+ */
+function forgetDeparted(team) {
+  const ids = new Set(team.players.map(p => p.id));
+  const order = team.lineupSettings?.battingOrder || [];
+  order.filter(e => e.playerId != null && !ids.has(e.playerId)).forEach(e => cleanupPlayerReferences(team, e.playerId));
+  const r = team.pitchingRotation;
+  if (!r) return false;
+  const gone = [...new Set([...(r.starters || []), r.closer, ...(r.setupMen || []), ...(r.middleRelievers || [])])]
+    .filter(id => id != null && !ids.has(id));
+  gone.forEach(id => cleanupPlayerReferences(team, id));
+  return gone.length > 0;
+}
+
+/**
+ * 自分の球団の投手の役割: 残った投手はそのままで、抜けた所と新しく入った投手だけを自動の割り当てから取る。
+ * 先発の人数は、抜けた人が居ないとき（`lost` が false）は変えない（4人で回すなどの決めを崩さない）
+ */
+function refillRotation(team, teamName, genRotation, lost, starters = null) {
+  const auto = { ...team, pitchingRotation: {} };
+  genRotation(teamName, auto);
+  const fresh = auto.pitchingRotation;
+  if (!fresh.starters) return;   // 投手が居ない（割り当てが作れない）
+  const r = team.pitchingRotation;
+  r.pitcherRoles = r.pitcherRoles || {};
+  r.starters = r.starters || [];
+  const kept = new Set([...r.starters, r.closer, ...(r.setupMen || [])]);
+  const give = (id) => {
+    kept.add(id);
+    r.middleRelievers = (r.middleRelievers || []).filter(x => x !== id);
+    r.pitcherRoles[id] = fresh.pitcherRoles[id];
+    return id;
+  };
+  // 先発の空きは自動の先発から、足りなければ中継ぎから
+  const target = starters ?? (lost || r.starters.length < 3 ? fresh.starters.length : r.starters.length);
+  for (const id of [...fresh.starters, ...fresh.middleRelievers]) {
+    if (r.starters.length >= target) break;
+    if (kept.has(id)) continue;
+    r.starters.push(give(id));
+    if (!fresh.starters.includes(id)) r.pitcherRoles[id] = autoStarterRole(1);
+  }
+  if (r.closer == null) {
+    const next = [fresh.closer, ...fresh.setupMen, ...fresh.middleRelievers].find(id => id != null && !kept.has(id));
+    if (next != null) { r.closer = give(next); r.pitcherRoles[next] = 'closer'; }
+  }
+  // 新しく入った投手にも役割を付ける。前の開幕に居た投手（`seenPitchers`）の「役割なし」は、本人が決めたものなので触らない
+  const known = new Set([...kept, ...(r.middleRelievers || [])]);
+  const newcomers = [...fresh.starters, fresh.closer, ...fresh.setupMen, ...fresh.middleRelievers]
+    .filter(id => id != null && !known.has(id) && r.seenPitchers && !r.seenPitchers.includes(id));
+  r.middleRelievers = [...(r.middleRelievers || []), ...newcomers];
+  // 自動の割り当てが先発・抑えでも、その席は埋まっているので中継ぎとして入れる
+  newcomers.forEach(id => { r.pitcherRoles[id] = fresh.middleRelievers.includes(id) ? fresh.pitcherRoles[id] : 'long'; });
+}
+
+/**
+ * シーズンの途中に選手が抜ける手続き（10月のプロ指名）の後に、自分の球団の先発・抑えの空きを埋める。
+ * ⚠ 開幕の `ensureAllTeamsReady` まで待つと、11月の大会（日本選手権・明治神宮）を先発が欠けたまま戦う（監査 2026-12-22）
+ * @param {number} starters 抜ける前の先発の人数（4人で回すなどの決めはそのまま）
+ */
+export function refillAfterDraft(teamName, starters) {
+  const team = TEAMS_DATA[teamName];
+  const r = team?.pitchingRotation;
+  if (!r?.starters || !starters) return;
+  if (r.starters.length >= starters && r.closer != null) return;
+  refillRotation(team, teamName, generatePitchingRotation, true, starters);
+}
+
+/**
  * 全チームのローテーションとオーダーが揃っているか確かめ、無ければ作る。
  * ⚠ 同じ `Object.keys(TEAMS_DATA).forEach(...)` が3箇所に書かれていた
  *    （`ManagementScreen` の1箇所と `GameFlowScreens` の newgame_camp / sandbox_setup の
@@ -661,10 +732,22 @@ export function ensureAllTeamsReady({
   Object.keys(TEAMS_DATA).forEach(teamName => {
     const teamData = TEAMS_DATA[teamName];
     if (!teamData?.players?.length) return;
+    const human = humanTeams.has(teamName);
+    // 大学のベンチ登録: 卒業で空いた分だけ足す（新入生は登録なしで入る）。監督が移った先の大学は登録がまだ無い
+    // （全員が登録の扱い）ので、ここで選ぶ
+    if (human && teamData.universityData) {
+      const active = teamData.players.filter(p => p.isActive !== false);
+      const keep = active.length > ACTIVE_LIMIT ? active.filter(p => p.battingOrder > 0) : active;
+      if (teamData.players.length > active.length || active.length > ACTIVE_LIMIT) autoSelectActive(teamData.players, { keep: keep.map(p => p.id) });
+    }
+    const lost = forgetDeparted(teamData);
+    if (human && teamData.pitchingRotation?.starters?.length) refillRotation(teamData, teamName, genRotation, lost);
+    else if (lost) genRotation(teamName);
+    if (human && teamData.pitchingRotation) teamData.pitchingRotation.seenPitchers = teamData.players.filter(isPitcherPlayer).map(p => p.id);
     if (!teamData.pitchingRotation || !teamData.pitchingRotation.starters?.length) {
       genRotation(teamName);
     }
-    if (humanTeams.has(teamName)) {
+    if (human) {
       const alreadySet = teamData.lineupSettings?.battingOrder?.length > 0;
       if (!preserveUserLineup || !alreadySet) setUserLineup(teamData, teamName);
     } else {

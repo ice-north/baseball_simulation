@@ -29,8 +29,9 @@ export const selectStarterFromRotation = (teamData, teamName, { isCupGame, useDH
     if (teamsRot) delete teamsRot._userSelectedStarter;
     if (starter) {
       // generateAILineupで既にindex進行済みの場合があるので、重複進行を防止
-      // カップ戦はローテ進行しない（リーグ戦のインデックスを維持）
-      if (teamsRot && !isCupGame) {
+      // ⚠ 大会の試合でも進める（采配の試合と同じ）。以前は進めず、リーグ戦の無い社会人では
+      //    自分の球団だけ、疲労が上限でも毎試合ローテの1番手が投げていた（総合監査 2026-12-22）
+      if (teamsRot) {
         teamsRot.currentStarterIndex = (index + 1) % rotation.starters.length;
       }
       teamData.players.forEach(p => {

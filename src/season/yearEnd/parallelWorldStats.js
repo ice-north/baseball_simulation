@@ -1,12 +1,14 @@
 // 試合をしない並行世界の球団に、作ったシーズン成績を入れる。入口は `src/season/yearProgressionSystem.js`。
 import { humanTeamNames } from '../../game/teamControl.js';
+import { markMade } from '../shownStats.js';
 
 // ============================================================
 // CPU並行世界チームのシーズン成績を自動生成
 // resetSeasonStats 後に呼び出すことで通算成績に積み上がりつつ、
 // 引退判定・成長計算でも利用できる状態にする
 // ============================================================
-export function simulateParallelWorldStats(allTeams, playedTeamNames = []) {
+// mark: 作った量を選手に残す（一人用の画面が日付に合わせて割り引く。`shownStats.js`）。オンラインは出さないので付けない
+export function simulateParallelWorldStats(allTeams, playedTeamNames = [], { mark = false } = {}) {
   const humanTeams = new Set([...humanTeamNames(allTeams), ...playedTeamNames]);
 
   for (const [teamName, team] of Object.entries(allTeams)) {
@@ -131,5 +133,9 @@ export function simulateParallelWorldStats(allTeams, playedTeamNames = []) {
         };
       }
     });
+    if (mark) {
+      const kind = team.universityData ? 'u' : team.independentLeagueId ? 'i' : 'c';
+      team.players.forEach(p => markMade(p, kind));
+    }
   }
 }

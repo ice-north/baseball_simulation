@@ -29,6 +29,7 @@ export {
 export {
   processUniversityYear,
   enrollInUniversity,
+  enrollReservedFreshmen,
   applyUniversityYear,
   absorbUniversityPoolIntoRosters,
   seedInitialUniversityClasses,

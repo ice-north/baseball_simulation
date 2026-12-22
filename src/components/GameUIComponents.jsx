@@ -1,11 +1,14 @@
+import { Roll } from './motion/Roll.jsx';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import React from 'react';
+import { moundPitcherOf } from '../game/managed/onField.js';
 import { FORM_SHORT, getPitchTypeName, POSITION_NAMES, sortBenchByPosition, formatAtBatResult, atBatResultColor } from '../utils/constants.js';
 import { formatInnings, getAbilityTextColor } from '../utils/physics.js';
 import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../game/condition.js';
 import { calculateDefensiveFitness } from '../simulation-logic.js';
 import { canModifyRegulations } from '../season/regulationSettings.js';
 import { formatEra } from '../utils/pitchingRates.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // ============================================================
 // 画面の外枠と見出し（全画面で共通）
@@ -657,7 +660,7 @@ export const TeamPitcherPanel = ({ team, gameStarted }) => (
       <>
         <div className="text-sm font-bold text-gray-300 mb-1">⚾ 予告先発</div>
         {(() => {
-          const pitcher = team.players.find(p => p.isStarter && p.position === 'pitcher');
+          const pitcher = moundPitcherOf(team);
           if (!pitcher) return null;
           const formNames = FORM_SHORT;
           const velocityScore = Math.min(100, (pitcher.pitching.velocity - 100) * 2);
@@ -734,7 +737,7 @@ export const TeamPitcherPanel = ({ team, gameStarted }) => (
  *    同じファイルの中で同じことをもう一度やっていたことになる。
  *    ⚠ 外側の枠（高さ・余白）だけ2箇所で違うので、**枠は呼び出し側に残して中身だけ共有する**。
  */
-const BenchList = ({ team, side, selectedSubstitute, handleSubstituteClick, getPositionColor }) => (
+const BenchList = ({ team, side, selectedSubstitute, handleSubstituteClick, getPositionColor, locked = false }) => (
   <>
     {/* 控えは 捕→一→二→三→遊→左→中→右→投 の順に並べる（constants.js）。
         ロスター順のままだと投手と野手が混ざって交代要員を探せない */}
@@ -749,12 +752,12 @@ const BenchList = ({ team, side, selectedSubstitute, handleSubstituteClick, getP
         return (
           <div
             key={player.id}
-            onClick={() => !isSubbedOut && handleSubstituteClick(side, player.id)}
+            onClick={() => !isSubbedOut && !locked && handleSubstituteClick(side, player.id)}
             className={`p-1.5 rounded transition ${
               isSubbedOut
                 ? 'bg-surface-1 opacity-50 cursor-not-allowed'
                 : isSubSelected
-                  ? 'seg-on ring-2 cursor-pointer' : 'seg cursor-pointer'
+                  ? 'seg-on ring-2 cursor-pointer' : locked ? 'bg-surface-2' : 'seg cursor-pointer'
             }`}
           >
             <div className="flex items-center gap-1">
@@ -780,6 +783,7 @@ export const TeamMemberPanel = ({
   selectedBatter, selectedPosition, selectedSubstitute, showBench, setShowBench,
   handleBatterClick, handlePositionClick, handleSubstituteClick,
   getPositionColor, getPositionColorHighlighted,
+  locked = false,   // 試合中の相手の球団（選手交代は相手のベンチが決めるので押せない）
 }) => (
   <div className="bg-surface-1 rounded-lg p-2 text-white min-w-0 overflow-hidden">
     {/* 長いチーム名で2行にならないよう truncate。チーム色分けは使わない
@@ -788,11 +792,11 @@ export const TeamMemberPanel = ({
       {side === 'away' ? (
         <>
           <h3 className="font-bold text-gray-100 truncate min-w-0" title={team.name}>✈️ {team.name}</h3>
-          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 ml-2">{score || 0}</span>
+          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 ml-2"><Roll value={score || 0} /></span>
         </>
       ) : (
         <>
-          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 mr-2">{score || 0}</span>
+          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 mr-2"><Roll value={score || 0} /></span>
           <h3 className="font-bold text-gray-100 truncate min-w-0 text-right" title={team.name}>🏠 {team.name}</h3>
         </>
       )}
@@ -885,7 +889,7 @@ export const TeamMemberPanel = ({
           <div className="text-xs text-gray-300 mb-1 px-1 font-semibold">ベンチメンバー</div>
           <div className="space-y-0.5 text-xs max-h-[calc(100vh-350px)] overflow-y-auto">
             <BenchList team={team} side={side} selectedSubstitute={selectedSubstitute}
-              handleSubstituteClick={handleSubstituteClick} getPositionColor={getPositionColor} />
+              handleSubstituteClick={handleSubstituteClick} getPositionColor={getPositionColor} locked={locked} />
           </div>
         </div>
       </div>
@@ -929,6 +933,7 @@ export const TeamMemberPanel = ({
             <div
               key={player.id}
               onClick={() => {
+                if (locked) return;
                 if (gameStarted && !isSubbedOut) {
                   handleSubstituteClick(side, player.id);
                 } else if (!gameStarted) {
@@ -937,7 +942,8 @@ export const TeamMemberPanel = ({
               }}
               className={`p-2 rounded transition ${
                 isSubbedOut ? 'opacity-50 cursor-not-allowed' :
-                isCurrentBatter ? 'bg-yellow-500 text-black cursor-pointer' :
+                isCurrentBatter ? `bg-yellow-500 text-black ${locked ? '' : 'cursor-pointer'}` :
+                locked ? 'bg-surface-2' :
                 isSubSelected ? 'bg-orange-600 text-white ring-2 ring-orange-400 cursor-pointer' :
                 isSelected ? 'seg-on cursor-pointer' : 'seg cursor-pointer'
               }`}
@@ -980,7 +986,7 @@ export const TeamMemberPanel = ({
                 <div className="flex items-center gap-2 ml-6 mt-0.5 text-xs">
                   <div className={`flex gap-1 font-bold tabular-nums shrink-0 ${isCurrentBatter ? 'text-yellow-800' : 'text-white'}`}>
                     {(() => {
-                      const ss = player.seasonStats?.batting;
+                      const ss = shownSeason(player)?.batting;
                       if (ss && ss.atBats > 0) {
                         const avg = (ss.hits / ss.atBats).toFixed(3);
                         return <>
@@ -990,7 +996,7 @@ export const TeamMemberPanel = ({
                         </>;
                       }
                       if (isPitcher) {
-                        const ps = player.seasonStats?.pitching;
+                        const ps = shownSeason(player)?.pitching;
                         if (ps && ps.inningsPitched > 0) {
                           const era = formatEra(ps);
                           return <span>防御率 {era}</span>;
@@ -1054,7 +1060,7 @@ export const TeamMemberPanel = ({
         {showBench && (
           <div className="mt-2 space-y-1 text-xs max-h-64 overflow-y-auto">
             <BenchList team={team} side={side} selectedSubstitute={selectedSubstitute}
-              handleSubstituteClick={handleSubstituteClick} getPositionColor={getPositionColor} />
+              handleSubstituteClick={handleSubstituteClick} getPositionColor={getPositionColor} locked={locked} />
           </div>
         )}
       </div>

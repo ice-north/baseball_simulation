@@ -95,7 +95,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
         player._negotiationAttempts = (player._negotiationAttempts || 0) + 1;
         const scoutBonus = getScoutNegotiationBonus(selectedScout);
         const modifiedRate = Math.min(95, (player.recruitRate || 0) + scoutBonus);
-        const result = negotiateWithCompetition(teamData, { ...player, recruitRate: modifiedRate }, teamData);
+        const result = negotiateWithCompetition(teamData, { ...player, recruitRate: modifiedRate }, teamData, seasonData?.year || 1);
         results.push({ player, ...result, scoutName: selectedScout?.name || null });
         if (result.success || result.rivalResult) {
           removedIds.add(id);
@@ -199,7 +199,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
     return (
       <div className="p-4">
         {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
-        <div className="max-w-7xl mx-auto">
+        <div className="fx-screen max-w-7xl mx-auto">
         {/* ⚠ 地色（明るい紙）の上の見出しは text-ink / text-ink-sub */}
         <h1 className="text-xl font-bold text-ink mb-2">交渉結果</h1>
         <p className="text-sm text-ink-sub mb-5">
@@ -302,7 +302,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
     return (
       <div className="p-4">
         {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
-        <div className="max-w-7xl mx-auto">
+        <div className="fx-screen max-w-7xl mx-auto">
         <h1 className="text-xl font-bold text-ink mb-4">スカウト入団完了</h1>
         {totalAcquired > 0 ? (
           <div className="mb-5">
@@ -352,7 +352,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
   return (
     <div className="p-4">
       {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
-      <div className="max-w-7xl mx-auto">
+      <div className="fx-screen max-w-7xl mx-auto">
       <h1 className="text-xl font-bold text-ink mb-2">スカウト交渉 - {seasonData?.year || 1}年目</h1>
       <div className="flex items-center gap-5 text-sm text-ink-sub mb-3">
         <span>注目度: <span className={reputation >= 50 ? 'text-ink-accent font-bold' : 'text-ink'}>{reputation}</span></span>

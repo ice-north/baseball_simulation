@@ -3,19 +3,14 @@
 import { TEAMS_DATA } from '../../teams-data.js';
 import { SoloLeaders } from '../home/SoloHomeBoards.jsx';
 import { Segments } from '../SoloSegments.jsx';
-import { qualifiedPA, qualifiedOuts as qualifiedOutsFor, plateAppearances } from '../../season/seasonManager.js';
+import { leagueTeamsOf, qualifierOf } from '../leagueScope.js';
 import { eraOf } from '../../utils/pitchingRates.js';
+import { shownSeason } from '../../season/shownStats.js';
 
-const PlayerRankings = ({ seasonData, standings, userTeamName, totalGames, isTwoLeague, league1Teams, league2Teams, leagueNamesList, rankingLeague, setRankingLeague }) => {
+const PlayerRankings = ({ seasonData, userTeamName, isTwoLeague, league1Teams, league2Teams, leagueNamesList, rankingLeague, setRankingLeague }) => {
   const allPlayers = [];
   const seenIds = new Set();
-  // standings（= 所属リーグの順位表）からチーム名セットを作成。
-  // settings.teamNames は社会人/大学モードでは自チームのみのため standings を使う。
-  const leagueTeamSet = new Set(standings.map(s => s.team));
-  // spring/fall 両方あるときは springStandings も含める
-  if (seasonData?.springStandings) {
-    seasonData.springStandings.forEach(s => leagueTeamSet.add(s.team));
-  }
+  const leagueTeamSet = leagueTeamsOf(seasonData, userTeamName);
   Object.entries(TEAMS_DATA || {}).forEach(([teamName, team]) => {
     if (!team?.players) return;
     if (leagueTeamSet.size > 0 && !leagueTeamSet.has(teamName)) return;
@@ -28,46 +23,39 @@ const PlayerRankings = ({ seasonData, standings, userTeamName, totalGames, isTwo
     });
   });
 
-  // 規定打席・規定投球回をシーズン進行度に比例して算出。
-  // 式は seasonManager に一本化してある（タイトル判定と同じものを使うこと。
-  // 別々に持っていた頃は「ランキング1位」と「◯◯王」が別人になっていた）
-  const maxGamesPlayed = Math.max(...(standings.map(s => s.gamesPlayed || 0)), 1);
-  const seasonProgress = Math.min(maxGamesPlayed / totalGames, 1);
-  const qualifiedAB = qualifiedPA(totalGames, seasonProgress);
-  const qualifiedOuts = qualifiedOutsFor(totalGames, seasonProgress);
-  const qualifiedInnings = Math.floor(qualifiedOuts / 3);
-
-  const battingQualified = allPlayers.filter(p => plateAppearances(p.seasonStats?.batting) >= qualifiedAB);
-  const pitchingQualified = allPlayers.filter(p => (p.seasonStats?.pitching?.inningsPitched || 0) >= qualifiedOuts);
+  // 規定は選手成績の画面・タイトル判定と同じ式（別々に持つと「ランキング1位」と「◯◯王」が別人になる）
+  const qualifier = qualifierOf(seasonData);
+  const battingQualified = allPlayers.filter(p => qualifier.bat(p, p.teamName));
+  const pitchingQualified = allPlayers.filter(p => qualifier.pit(p, p.teamName));
 
   // ⚠ 打数0（規定打席に届いても全部四死球・犠飛）は打率が NaN になり並びが乱れる（監査 2026-12-02）
   const avgRanking = [...battingQualified]
-    .filter(p => (p.seasonStats.batting.atBats || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.batting.hits / p.seasonStats.batting.atBats }))
+    .filter(p => (shownSeason(p)?.batting.atBats || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.batting.hits / shownSeason(p)?.batting.atBats }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const hrRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.batting?.homeruns || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.batting.homeruns }))
+    .filter(p => (shownSeason(p)?.batting?.homeruns || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.batting.homeruns }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const rbiRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.batting?.rbis || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.batting.rbis }))
+    .filter(p => (shownSeason(p)?.batting?.rbis || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.batting.rbis }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const eraRanking = [...pitchingQualified]
-    .map(p => ({ ...p, value: eraOf(p.seasonStats.pitching) }))
+    .map(p => ({ ...p, value: eraOf(shownSeason(p)?.pitching) }))
     .sort((a, b) => a.value - b.value).slice(0, 5);
 
   const winRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.pitching?.wins || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.pitching.wins }))
+    .filter(p => (shownSeason(p)?.pitching?.wins || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.pitching.wins }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const soRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.pitching?.strikeouts || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.pitching.strikeouts }))
+    .filter(p => (shownSeason(p)?.pitching?.strikeouts || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.pitching.strikeouts }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const battingRankings = [
@@ -90,7 +78,7 @@ const PlayerRankings = ({ seasonData, standings, userTeamName, totalGames, isTwo
     <div className="online online-desktop online-embed mt-3">
       <SoloLeaders
         userTeamName={userTeamName}
-        note={`規定打席${qualifiedAB} / 規定投球${qualifiedInnings}回`}
+        note={qualifier.note}
         empty={!hasAnyData}
         tabs={isTwoLeague ? (
           <Segments

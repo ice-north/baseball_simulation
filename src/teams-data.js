@@ -133,9 +133,9 @@ export const initializeTeamsData = () => {
 /**
  * 全チームの投手ローテーションを初期化
  */
-export const initializeAllPitchingRotations = () => {
+export const initializeAllPitchingRotations = (exceptTeam = null) => {
   Object.keys(TEAMS_DATA).forEach(teamName => {
-    initializePitchingRotation(teamName);
+    if (teamName !== exceptTeam) initializePitchingRotation(teamName);
   });
 };
 

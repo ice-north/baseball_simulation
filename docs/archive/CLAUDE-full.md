@@ -1375,7 +1375,7 @@ CLAUDE.md の各所で潰してきたのと同じ型の誤り:
 - aiManager.js（2026-11-24 に削除）- 采配の試合の監督AI（自動投手交代・代打・守備固め・盗塁判定）。いまは自動の試合と同じ `src/game/cpuTactics.js` を `src/game/managedTactics.js` から呼ぶ
 - `src/game/lineupGenerator.js` (~690行) - AIオーダー編成・投手ローテーション生成・`ensureAllTeamsReady`
 - `src/game/gameControls.js` (~105行) - resetGame・multiPitch・simMode
-- `src/game/gameSetup.js` (~680行) - setupManagedGame・handleManagedGameEnd
+- `src/game/gameSetup.js` (~390行) - setupManagedGame・handleManagedGameEnd
 - `src/game/pitcherDecisions.js` (~155行) - 勝利・敗戦・セーブ・ホールドの判定（両エンジン共有）
 - `src/game/baseState.js` (~125行) - 塁の状態の共通関数（采配モードの走者の識別・`makeRunner`）
 - `src/game/bunting.js` (~69行) - バントの解決モデル（両エンジン共有。フェア率・質・送球アウト・スクイズ）

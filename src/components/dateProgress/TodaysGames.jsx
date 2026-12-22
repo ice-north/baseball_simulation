@@ -4,6 +4,7 @@ import { getTeamAbbreviation } from '../../teams-data.js';
 import { SEASON_PHASES, formatDate } from '../../season/seasonManager.js';
 import { formatEra } from '../../utils/pitchingRates.js';
 import { getStartingPitcher, determinePitcherDecisions } from './gameInfo.js';
+import { shownSeason } from '../../season/shownStats.js';
 
 const TodaysGames = ({ seasonData, userTeamName, todaysGames, todaysTournamentMatches, isTwoLeague, league1Teams, league2Teams, setShowTournamentMatchModal }) => {
   return (
@@ -92,7 +93,7 @@ const TodaysGames = ({ seasonData, userTeamName, todaysGames, todaysTournamentMa
                     <div className={`font-bold text-sm ${game.away === userTeamName ? 'text-yellow-300' : 'text-white'}`}>{getTeamAbbreviation(game.away)}</div>
                     <div className="text-xs text-gray-300 truncate">{awayPitcher ? awayPitcher.name : '先発未定'}</div>
                     {awayPitcher && !hasResult && (() => {
-                      const ps = awayPitcher.seasonStats?.pitching;
+                      const ps = shownSeason(awayPitcher)?.pitching;
                       if (!ps || !ps.games) return null;
                       const era = formatEra(ps);
                       const parts = [`${ps.wins || 0}勝${ps.losses || 0}敗`];
@@ -143,7 +144,7 @@ const TodaysGames = ({ seasonData, userTeamName, todaysGames, todaysTournamentMa
                     <div className={`font-bold text-sm ${game.home === userTeamName ? 'text-yellow-300' : 'text-white'}`}>{getTeamAbbreviation(game.home)}</div>
                     <div className="text-xs text-gray-300 truncate">{homePitcher ? homePitcher.name : '先発未定'}</div>
                     {homePitcher && !hasResult && (() => {
-                      const ps = homePitcher.seasonStats?.pitching;
+                      const ps = shownSeason(homePitcher)?.pitching;
                       if (!ps || !ps.games) return null;
                       const era = formatEra(ps);
                       const parts = [`${ps.wins || 0}勝${ps.losses || 0}敗`];

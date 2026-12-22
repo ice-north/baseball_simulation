@@ -190,7 +190,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
   );
 
   // 選手1行（固定幅・左詰め）
-  const renderPlayerRow = (p) => {
+  const renderPlayerRow = (p, i) => {
     const val = nums[p.id];
     const empty = val == null;
     const orig = originalNums[p.id];
@@ -225,12 +225,14 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
           </span>
         ) : (
           <span
+            key={val}
+            style={{ '--i': i }}
             draggable
             onDragStart={(e) => onChipDragStart(e, val, p.id)}
             onDragEnd={onChipDragEnd}
             onClick={() => unassign(p.id)}
             title="ドラッグで移動 / クリックで解放"
-            className={`w-11 h-7 flex-shrink-0 flex items-center justify-center rounded text-sm font-bold tabular-nums cursor-grab active:cursor-grabbing ${
+            className={`jersey-chip w-11 h-7 flex-shrink-0 flex items-center justify-center rounded text-sm font-bold tabular-nums cursor-grab active:cursor-grabbing ${
               changed
                 ? 'bg-cyan-800/80 border border-cyan-400 text-white hover:bg-cyan-700/80'
                 : 'bg-cyan-900/60 border border-cyan-600 text-cyan-100 hover:bg-cyan-800/70'}`}

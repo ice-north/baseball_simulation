@@ -16,6 +16,7 @@ import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, delete
 import { createSeasonData, formatDate, initializeStandings } from './season/seasonManager.js';
 import { generateFullSeasonSchedule } from './season/scheduleGenerator.js';
 import { repairLeagueConfig } from './season/nextSeasonRegulations.js';
+import { setShownDate } from './season/shownStats.js';
 import { ensureUserIndependentLeagueTagged, recoverMissingParallelTeams } from './corporate/corporateInit.js';
 import { WORLD_DATA } from './corporate/worldData.js';
 
@@ -79,6 +80,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
 
       // === 新システム: シーズンデータ統合管理 ===
       const [seasonData, setSeasonDataState] = useState(null);
+      setShownDate(seasonData?.currentDate);   // 画面の今季成績を日付に合わせる（子が描く前に。`shownStats.js`）
       // ⚠ **最新の seasonData を同期的に持つ印**。オートセーブは `TEAMS_DATA`（選手成績）と
       //    一緒に保存するので、日付も「いまの世界」と揃っていないといけない。
       //    画面の再描画を待つ `seasonData` だと、月替わりの描画のあとに子の自動進行が
@@ -437,7 +439,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
               ⚠ 右**上**に出す。下は取り消せない操作の確認の帯（`ConfirmBar`、下端の中央）の
                  置き場で、狭い幅では帯のボタンの上に重なっていた */}
           {autoSaveFlash && (
-            <div className="fixed top-3 right-3 z-[60] bg-gray-900/95 border border-cyan-600/50 text-cyan-200 text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
+            <div className="toast-in fixed top-3 right-3 z-[60] bg-gray-900/95 border border-cyan-600/50 text-cyan-200 text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
               💾 オートセーブしました
             </div>
           )}

@@ -58,8 +58,10 @@ export default function StatsTab({ battingCategories, currentCategory, getPositi
                     {rankings.map((player, idx) => {
                       const val = currentCategory.getValue(player.careerStats);
                       const isP = player.position === 'pitcher';
+                      // 能力の記録が無い引退選手は開かない（全部0の詳細が出ていた）
+                      const known = !!(player.source?.batting || player.source?.draftStats?.batting);
                       return (
-                        <tr key={idx} className="border-b border-gray-700/50 hover:bg-gray-700/30 cursor-pointer" onClick={() => openModal(player)}>
+                        <tr key={idx} className={`border-b border-gray-700/50 hover:bg-gray-700/30 ${known ? 'cursor-pointer' : ''}`} title={known ? undefined : '能力の記録がありません'} onClick={known ? () => openModal(player.source) : undefined}>
                           <td className="py-1.5 px-2 text-center">
                             <span className={`font-bold ${idx === 0 ? 'text-yellow-400' : idx === 1 ? 'text-gray-300' : idx === 2 ? 'text-orange-400' : 'text-gray-400'}`}>
                               {idx + 1}

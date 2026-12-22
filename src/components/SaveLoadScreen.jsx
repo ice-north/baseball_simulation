@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import { PHASE_INFO } from '../season/seasonManager.js';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getBackupInfo, restoreBackup, getAutosaveInfo, exportSaveSlotToFile, importSaveFileToSlot } from '../game/saveSystem.js';
 
@@ -149,17 +150,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
     return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
   };
 
-  const getPhaseLabel = (phase) => {
-    const labels = {
-      spring_camp: '春季キャンプ',
-      regular_season: 'レギュラーシーズン',
-      playoffs: 'プレーオフ',
-      draft: 'ドラフト',
-      tryout: 'トライアウト',
-      offseason: 'オフシーズン'
-    };
-    return labels[phase] || phase;
-  };
+  const getPhaseLabel = (phase) => PHASE_INFO[phase]?.name || phase;
 
   const slotNames = ['セーブスロット 1', 'セーブスロット 2', 'セーブスロット 3'];
 
@@ -169,7 +160,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
 
       {/* ステータスメッセージ */}
       {saveStatus && (
-        <div className={`mb-6 p-4 rounded-lg font-bold text-center ${
+        <div key={saveStatus.type} className={`fx-wipe mb-6 p-4 rounded-lg font-bold text-center ${
           saveStatus.type === 'saving' ? 'bg-gray-700 text-white' :
           saveStatus.type === 'loading' ? 'bg-gray-600 text-white animate-pulse' :
           saveStatus.type === 'saved' ? 'bg-green-600 text-white' :
@@ -325,9 +316,8 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
           <p className="font-bold text-gray-200">セーブデータの置き場所について</p>
           <p>※ セーブデータは<b className="text-gray-100">ブラウザの中</b>（このアドレス専用の領域）に保存されます。ゲームのフォルダには入りません。</p>
           <p>※ <b className="text-amber-300">アドレスが変わると別のセーブ置き場になります。</b>
-            {' '}このゲームは必ず <span className="tabular-nums">http://localhost:3000</span> で開いてください
-            （現在: <span className="tabular-nums text-gray-100">{typeof location !== 'undefined' ? location.origin : ''}</span>）。
-            ポート番号が違うと、前のセーブは消えたわけではなく<b className="text-gray-100">見えなくなっている</b>だけです。</p>
+            {' '}いつも同じアドレス（いまは <span className="tabular-nums text-gray-100">{typeof location !== 'undefined' ? location.origin : ''}</span>）で開いてください。
+            アドレスが違うと、前のセーブは消えたわけではなく<b className="text-gray-100">見えなくなっている</b>だけです。</p>
           <p>※ ブラウザのデータを消去すると削除されます。<b className="text-gray-100">大事な進行は「ファイルに書き出す」で控えを取ってください。</b></p>
         </div>
       </div>
