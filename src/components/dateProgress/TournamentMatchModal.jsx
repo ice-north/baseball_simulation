@@ -1,5 +1,6 @@
 // 大会の自分の試合の前の窓（都市対抗・日本選手権・クラブ選手権・地域トーナメント・大学の大会）。
 // 采配するか、おまかせ（結果だけ決めて1日進める）かを選ぶ。DateProgressScreen.jsx から切り出した。
+import { TEAMS_DATA } from '../../teams-data.js';
 import PreGameModal from './PreGameModal.jsx';
 import { formatDate } from '../../season/seasonManager.js';
 import { getRoundName, simulateQuickMatch, recordResult as recordTournamentResult } from '../../corporate/toshitaikou.js';
@@ -72,18 +73,26 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
   // 結果の動き（MatchReel）に渡す。決着は `match` に書き込まれるので、出すときに読む
   const best = ['university_championship', 'meiji_jingu', 'regional_tournament', 'nihon_senshuken', 'club_senshuken', 'main_tournament']
     .some((t) => t === tm.bracketType || t === tm.type);
+  const qualifierOf = (isCsType ? cs : isNsType ? ns : td)?.qualifiers?.[tm.regionId];
+  const isQualifier = !best && !isRtType && !!qualifierOf;
   const notice = {
     gameId: `${modalTitle}-${tm.regionId || ''}-${tm.bracketType || tm.type}-${tm.roundIdx}-${tm.matchIdx}`,
     tournament: {
       match: tm.match, title: modalTitle, roundName: bracket ? getRoundName(bracket, tm.roundIdx) : '',
       best: best && tm.roundIdx === (bracket?.rounds?.length || 0) - 1,
+      // 負けて大会が終わったときのまとめ（`tournamentExit`）に渡す。決着は同じオブジェクトに書き込まれる
+      source: isQualifier ? qualifierOf : { mainBracket: bracket },
+      qualifier: isQualifier, lastForSeniors: isMjType,
     },
   };
 
   const handleTournamentChoice = (choice, opts = {}) => {
     setShowTournamentMatchModal(null);
     if (choice === 'manage') {
+      // ⚠ `type` を落とさないこと。大学の大会は bracketType が無く type だけで見分けるので、
+      //    以前は結果が都市対抗のほうへ書かれ、同じ試合がもう一度出ていた
       startTournamentMatch(oppName, oppDef, {
+        type: tm.type,
         regionId: tm.regionId || null,
         roundIdx: tm.roundIdx,
         matchIdx: tm.matchIdx,
@@ -179,6 +188,8 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
       title: modalTitle,
       subtitle: modalSubtitle,
       titleColor,
+      // ほかのリーグの大学は名簿を持たない（格だけ）ので、采配の試合を始められない
+      canManage: !!TEAMS_DATA[oppDef?.displayName || oppDef?.name || oppName]?.players?.length,
     }}
   />;
 };

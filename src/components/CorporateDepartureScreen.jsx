@@ -10,6 +10,8 @@ import { budgetBreakdown, generateSponsorOffers, acceptSponsor, SPONSOR_TIERS } 
 import { STAFF_GRADES } from '../corporate/staffData.js';
 import { hashSeed, withSeededRandom } from '../game/rng.js';
 import ConfirmBar from './ConfirmBar.jsx';
+import { SendOff } from './motion/SendOff.jsx';
+import { departureSendOff } from '../season/sendOffs.js';
 
 // 判断の札。⚠ 画面の部品の中で定義しない（描き直すたびに作り直され、押すたびに全部の札が動く）
 const DecisionBadge = ({ decision }) => {
@@ -26,6 +28,9 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
   const [confirmed, setConfirmed] = useState(false);
   // 確定で名簿から外れた選手の、その年の成績の写し（次へ進むときに seasonData へ渡す）
   const departedRef = useRef([]);
+  // 確定でチームを去る自チームの選手（確定すると名簿から消えるので、その前に写す）と、その送り出し
+  const [leavers, setLeavers] = useState({ released: [], retired: [] });
+  const [sendOff, setSendOff] = useState([]);
   const [sortKey, setSortKey] = useState('salary');
   const [sortAsc, setSortAsc] = useState(false);
   const [sponsorOffers, setSponsorOffers] = useState(() => withSeededRandom(
@@ -188,6 +193,12 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
 
     // ⚠ 名簿から外す前後で比べて、外れた選手のその年の成績を写しておく
     //    （選手成績の画面が年度末まで出す。`departedStats.js`）
+    const leaving = {
+      released: activePlayers.filter(p => playerDecisions[p.id] === 'release'),
+      retired: [...players.filter(p => userRetiredIds.has(p.id)), ...activePlayers.filter(p => playerDecisions[p.id] === 'retire')],
+    };
+    setLeavers(leaving);
+    setSendOff(departureSendOff({ ...leaving, staff: new Set(players.filter(p => staffConversions[p.id]).map(p => p.id)) }));
     const rosterBefore = rosterIndex(TEAMS_DATA);
     executeDepartures(TEAMS_DATA, allRetiredIds, allReleases, currentYear);
     departedRef.current = departedSince(rosterBefore, TEAMS_DATA);
@@ -298,15 +309,19 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
   };
 
   if (confirmed) {
+    // ⚠ 確定した後は名簿から外れているので、自チームの人数は確定の前の写し（`leavers`）から数える。
+    //    以前は名簿から数えていて、自分で引退・解雇にした選手がいつも0名と出ていた
+    const advised = leavers.retired.filter(p => !userRetiredIds.has(p.id));
     return (
       <div className="p-4">
+        {sendOff.length > 0 && <SendOff title="チームを去る選手" people={sendOff} onDone={() => setSendOff([])} />}
         {/* 背景は全幅のまま、本文だけ 7xl で止める（他の画面と本文の位置を揃える） */}
         <div className="fx-screen max-w-7xl mx-auto">
         <h1 className="fx-stamp is-big text-xl font-bold text-ink mb-3">契約更改完了</h1>
-        {totalRetirements + retireCount > 0 && (
+        {totalRetirements + advised.length > 0 && (
           <div className="mb-4">
             <h2 className="text-sm font-bold text-ink mb-2">
-              引退選手 ({totalRetirements + retireCount}名)
+              引退選手 ({totalRetirements + advised.length}名)
             </h2>
             <div className="fx-list grid grid-cols-2 gap-1">
               {retirements.map(r => (
@@ -316,7 +331,7 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
                   <span className="text-gray-400 ml-1">{r.reason}</span>
                 </div>
               ))}
-              {activePlayers.filter(p => playerDecisions[p.id] === 'retire').map(p => (
+              {advised.map(p => (
                 <div key={p.id} className="text-xs text-gray-300 bg-surface-2 p-1 rounded">
                   <span className="text-yellow-300">{POSITION_NAMES[p.position]}</span> {p.name}
                   <span className="text-gray-400 ml-1">({p.age}歳・自チーム)</span>
@@ -326,11 +341,11 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
             </div>
           </div>
         )}
-        {(releaseCount > 0 || totalAiReleases > 0) && (
+        {(leavers.released.length > 0 || totalAiReleases > 0) && (
           <div className="mb-4">
-            <h2 className="text-sm font-bold text-ink-warn mb-2">解雇 ({releaseCount + totalAiReleases}名)</h2>
+            <h2 className="text-sm font-bold text-ink-warn mb-2">解雇 ({leavers.released.length + totalAiReleases}名)</h2>
             <p className="text-xs text-ink-sub mb-1">
-              自チーム: {releaseCount}名 / 他チーム: {totalAiReleases}名
+              自チーム: {leavers.released.length}名 / 他チーム: {totalAiReleases}名
             </p>
           </div>
         )}

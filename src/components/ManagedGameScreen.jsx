@@ -23,7 +23,7 @@ import { formatDate } from '../season/seasonManager.js';
 import { TeamMemberPanel } from '../components/GameUIComponents.jsx';
 import { useKeyAction, KEY_HINT_CLASS } from '../components/useKeyAction.js';
 import { appendGameLog } from '../game/managed/gameLog.js';
-import { playFlash } from '../game/managed/playFlash.js';
+import { isWalkOff, lastOutOf, playFlash } from '../game/managed/playFlash.js';
 import { FlashBand } from '../components/motion/FlashBand.jsx';
 import { takeOverFieldSpot } from '../game/managed/substitution.js';
 
@@ -135,6 +135,10 @@ export default function ManagedGameScreen(props) {
     }
     return false;
   }, gameStarted && !gameOver && !showSubModal);
+  const userSide = homeTeam.name === userTeamName ? 'home' : 'away';
+  // 負けたら終わりの大会で、9回から後にあと1人（リーグ戦では出さない）
+  const lastOut = isAutoSimulating || !gameStarted ? null
+    : lastOutOf({ mustWin: managedGameInfo?.isTournament, inning, isTopInning, gameOver, outs, score, userSide });
   // 得点・本塁打・三振などの一瞬の帯。まとめて進めている間（1msごとに投球）は出さず、点の控えだけ進める
   const [flash, setFlash] = React.useState(null);
   const flashScoreRef = React.useRef(score);
@@ -143,7 +147,8 @@ export default function ManagedGameScreen(props) {
     const before = flashScoreRef.current;
     flashScoreRef.current = score;
     if (!gameStarted || isAutoSimulating || gameLog.length === 0) { setFlash(null); return; }
-    const next = playFlash({ entry: lastPitch, before, after: score, userSide: homeTeam.name === userTeamName ? 'home' : 'away' });
+    const next = playFlash({ entry: lastPitch, before, after: score, userSide,
+      walkOff: isWalkOff({ inning, isTopInning, gameOver, before, after: score }) });
     if (next) setFlash((prev) => ({ ...next, key: (prev?.key ?? 0) + 1 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameLog, score]);
@@ -282,6 +287,8 @@ export default function ManagedGameScreen(props) {
 
       {/* 電光掲示板風スコアボード */}
       {gameStarted && (
+      <div className={`last-out${lastOut ? ` is-${lastOut}` : ''}`}>
+      {lastOut && <p role="status" data-testid="last-out">あと1人</p>}
       <div className="bg-black rounded-lg p-0.5 font-mono border-2 border-gray-800 shadow-2xl overflow-hidden">
         {/* 上段: イニングスコア（電光掲示板風） */}
         <div className="bg-black rounded-t overflow-x-auto p-0.5">
@@ -470,6 +477,7 @@ export default function ManagedGameScreen(props) {
           </div>
         </div>
         <PlateTicker homeTeam={homeTeam} awayTeam={awayTeam} quiet={isAutoSimulating} />
+      </div>
       </div>
       )}
 

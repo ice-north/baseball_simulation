@@ -21,6 +21,9 @@ import { useDayAdvance, useResetStaleIndependentSchedules } from './dateProgress
 import { useAutoAdvance } from './dateProgress/autoAdvance.js';
 import { useDevFastForward, DevAdvancePanel } from './dateProgress/devFastForward.jsx';
 import { MatchReel } from './dateProgress/MatchReel.jsx';
+import { TournamentExit } from './dateProgress/TournamentExit.jsx';
+import { tournamentExit } from '../season/dayStory.js';
+import { finalSeniors } from '../season/sendOffs.js';
 import { SeasonMoments } from './dateProgress/SeasonMoments.jsx';
 import { StandingHeadline } from './dateProgress/StandingHeadline.jsx';
 import { useTournamentPanels, useTournamentAutoCollapse } from './dateProgress/tournamentPanels.js';
@@ -145,6 +148,9 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const reelBlocked = isSimulating || devLeft > 0 || showGameChoiceModal || !!showTournamentMatchModal
     || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
   const reelOpen = skipNotice != null && !reelBlocked;
+  // 負けて大会が終わったときは、結果の帯の代わりに静かな1枚を出す
+  const cupExit = useMemo(() => (skipNotice?.tournament ? tournamentExit(skipNotice.tournament, userTeamName) : null),
+    [skipNotice, userTeamName]);
   useKeyAction((e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return false;
     handleProgressDate(1);
@@ -353,7 +359,16 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
       )}
 
       {/* スキップした試合の結果（8秒で消える。早送りの間と窓が開いている間は出さない） */}
-      {reelOpen && (
+      {reelOpen && cupExit && (
+        <TournamentExit
+          key={skipNotice.gameId}
+          exit={cupExit}
+          seniors={skipNotice.tournament.lastForSeniors
+            ? finalSeniors(TEAMS_DATA[userTeamName], seasonData.universityNpbDrafted, userTeamName) : []}
+          onClose={() => setSkipNotice(null)}
+        />
+      )}
+      {reelOpen && !cupExit && (
         <MatchReel
           key={skipNotice.gameId}
           seasonData={seasonData}

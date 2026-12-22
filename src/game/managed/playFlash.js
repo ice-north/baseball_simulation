@@ -15,9 +15,10 @@ const HITS = { triple: '三塁打', double: '二塁打' };
  * @param before 前の得点 `{ home, away }`
  * @param after 今の得点
  * @param userSide 自分の側 'home' | 'away'
- * @returns `{ text, sub, big, good }` か null（ふつうの1球）
+ * @param walkOff サヨナラで決まった1球か（`isWalkOff`）
+ * @returns `{ text, sub, big, good, finale }` か null（ふつうの1球）
  */
-export function playFlash({ entry, before, after, userSide }) {
+export function playFlash({ entry, before, after, userSide, walkOff = false }) {
   const side = after.home > before.home ? 'home' : after.away > before.away ? 'away' : null;
   const homer = entry?.resultType === 'homerun';
   if (side) {
@@ -26,6 +27,7 @@ export function playFlash({ entry, before, after, userSide }) {
     const words = scoringWords(before[side] - before[other], after[side] - after[other], runs, before.home + before.away === 0);
     const score = `${after.away} - ${after.home}`;
     const good = side === userSide;
+    if (walkOff) return { text: homer ? 'サヨナラ本塁打' : 'サヨナラ', sub: score, big: true, good, finale: true, hold: 3000 };
     if (homer) return { text: runs === 4 ? '満塁本塁打' : '本塁打', sub: `${words}　${score}`, big: true, good };
     return { text: words, sub: score, big: words === '逆転', good };
   }
@@ -34,4 +36,20 @@ export function playFlash({ entry, before, after, userSide }) {
   if (['called_strike', 'swinging_strike'].includes(entry?.resultType) && entry.count?.strikes === 2)
     return { text: '三振', sub: null, big: false, good: batting !== userSide };
   return null;
+}
+
+/** いまの1球でサヨナラが決まったか（9回裏から後に、ホームが勝ち越した瞬間） */
+export const isWalkOff = ({ inning, isTopInning, gameOver, before, after }) =>
+  gameOver && inning >= 9 && !isTopInning && after.home > after.away && before.home <= before.away;
+
+/**
+ * 負けたら終わりの試合（大会）で、9回から後にあと1人で終わる場面か。
+ * @returns 'win'（自分があと1人で勝つ）| 'loss' | null
+ */
+export function lastOutOf({ mustWin, inning, isTopInning, gameOver, outs, score, userSide }) {
+  if (!mustWin || gameOver || inning < 9 || outs !== 2) return null;
+  const ahead = score.home > score.away ? 'home' : score.away > score.home ? 'away' : null;
+  // 終わるのは、守っている側が勝っているときだけ
+  if (ahead !== (isTopInning ? 'home' : 'away')) return null;
+  return ahead === userSide ? 'win' : 'loss';
 }

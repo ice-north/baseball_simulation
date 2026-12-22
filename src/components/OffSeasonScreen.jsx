@@ -1,3 +1,5 @@
+import { SendOff } from './motion/SendOff.jsx';
+import { graduationSendOff } from '../season/sendOffs.js';
 import { SeasonRace } from './motion/SeasonRace.jsx';
 import { seasonRace } from '../season/seasonRace.js';
 import { Roll } from './motion/Roll.jsx';
@@ -23,6 +25,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
   // ⚠ 年度更新が済んだ後の保存から開いたとき（大学の卒業・入部レポートの途中のオートセーブ・
   //    緊急保存）は、年度更新をもう一度走らせない。大学はレポートの続きから出す（`isYearAdvanced`）
   const yearAdvanced = isYearAdvanced(seasonData);
+  // 卒業の送り出し（年度更新の直後に1回だけ。レポートの保存を読み直したときは出さない）
+  const [sendOff, setSendOff] = useState([]);
   const [graduationReport, setGraduationReport] = useState(() => (
     yearAdvanced && gameMode === 'university' && seasonData?.universityGraduationReport
       ? { npbDrafted: [], ...seasonData.universityGraduationReport }
@@ -229,10 +233,9 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       }
       // 大学モード: 卒業レポートを表示してから次へ進む
       if (gameMode === 'university' && result.universityGraduationReport) {
-        setGraduationReport({
-          ...result.universityGraduationReport,
-          npbDrafted: seasonData.universityNpbDrafted || [],
-        });
+        const report = { ...result.universityGraduationReport, npbDrafted: seasonData.universityNpbDrafted || [] };
+        setGraduationReport(report);
+        setSendOff(graduationSendOff(report, myTeamName));
         setProcessing(false);
         return;
       }
@@ -302,6 +305,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       teamGroups[g.team].push(g);
     });
     return (
+      <>
+      {sendOff.length > 0 && <SendOff title="卒業" people={sendOff} onDone={() => setSendOff([])} />}
       <ScreenShell width="form">
           <div className="mb-6">
             <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Graduation Report</p>
@@ -440,6 +445,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
             </button>
           </div>
       </ScreenShell>
+      </>
     );
   }
 

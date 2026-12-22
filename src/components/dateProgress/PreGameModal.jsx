@@ -33,6 +33,8 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   useEscapeToClose(() => setShowGameChoiceModal(false));
 
   const isTournament = !!tournamentInfo;
+  // ⚠ 相手の名簿が無い大会（大学の全国大会）では「試合采配」を出さない。以前は押しても窓が閉じるだけだった
+  const canManage = tournamentInfo?.canManage !== false;
   let opponentName, isHome;
   if (isTournament) {
     opponentName = tournamentInfo.opponentName;
@@ -532,6 +534,8 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
         {/* ⚠ 390幅では3つが1行に収まらず、「試合スキップ」が1字ずつ縦に折れていた。折り返して字は横のまま */}
         <div className="shrink-0 flex flex-wrap gap-2 md:gap-3 justify-center items-center px-4 py-3 border-t border-gray-700">
           {/* おまかせ采配（采配の試合で、代打・継投・守備固めをベンチに任せる）。「試合采配」の隣で選ぶ */}
+          {!canManage && <p className="text-sm text-gray-300">この大会の試合は、結果だけを決めて進みます</p>}
+          {canManage && <>
           <button type="button" onClick={() => setAutoManager(v => !v)} aria-pressed={autoManager}
             title={autoManager
               ? '代打・継投・守備固めを、相手の球団と同じ決まりでベンチが決めます'
@@ -544,8 +548,9 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
           >
             <span className="text-xl group-hover:scale-110 transition-transform">🎮</span>試合采配
           </button>
+          </>}
           <button onClick={() => handleGameChoice('skip')}
-            className="btn-secondary py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
+            className={`${canManage ? 'btn-secondary' : 'btn-primary'} py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap`}
           >
             <span className="text-xl">⏭</span>試合スキップ
           </button>

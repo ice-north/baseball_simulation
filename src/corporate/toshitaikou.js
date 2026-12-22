@@ -239,7 +239,9 @@ export function recordResult(bracket, roundIdx, matchIdx, winnerName, score) {
   const match = bracket.rounds[roundIdx][matchIdx];
   match.winner = winnerName;
   match.loser = match.team1 === winnerName ? match.team2 : match.team1;
-  match.score = score;
+  // 得点は [team1, team2] の順で持つ。⚠ 采配した試合は自チームがいつもホームとして [自分, 相手] で来るので、
+  //    以前は自分が team2 の試合だけ組み合わせ表の得点が逆に出ていた。勝った側の得点が多くなるように向きをそろえる
+  match.score = score && (score[0] > score[1]) !== (match.team1 === winnerName) ? [score[1], score[0]] : score;
 
   if (roundIdx < bracket.rounds.length - 1) {
     const nm = Math.floor(matchIdx / 2);

@@ -1,3 +1,5 @@
+import { SendOff } from './motion/SendOff.jsx';
+import { departureSendOff } from '../season/sendOffs.js';
 import { getAIReleaseCandidates } from '../game/contractRules.js';
 import React, { useState, useMemo, useRef } from 'react';
 import SortHeader from './SortHeader.jsx';
@@ -48,6 +50,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
     return aiReleases;
   });
   const [confirmed, setConfirmed] = useState(false);
+  const [sendOff, setSendOff] = useState([]); // 確定した後の送り出し
   // 確定で名簿から外した選手の、その年の成績の写し（次へ進むときに seasonData へ渡す）
   const departedRef = useRef([]);
   const [sortKey, setSortKey] = useState(null);
@@ -137,6 +140,10 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
   //    画面には「自チーム: 0人」と出ていた）。
   const handleConfirm = (releases = releasedPlayers) => {
     const currentYear = seasonData?.year || 1;
+    const leaving = players.filter(p => (releases[userTeamName] || []).includes(p.id));
+    setSendOff(departureSendOff({
+      released: leaving.filter(p => (p.age || 20) < 33), retired: leaving.filter(p => (p.age || 20) >= 33),
+    }));
     // 全チームの解雇を実行
     Object.entries(releases).forEach(([teamName, playerIds]) => {
       const td = TEAMS_DATA[teamName];
@@ -370,6 +377,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
         </>
       ) : (
         <div className="text-center py-10 bg-surface-2 rounded-xl border border-gray-700/50 max-w-3xl mx-auto">
+          {sendOff.length > 0 && <SendOff title="チームを去る選手" people={sendOff} onDone={() => setSendOff([])} />}
           <p className="fx-stamp is-big text-xl text-green-400 font-bold mb-4">契約更改が完了しました</p>
           {totalReleased > 0 && (
             <p className="text-gray-300 mb-4">{totalReleased}人の選手を解雇しました。（ほかのチーム {aiReleasedCount}人・自チーム {userReleased.length}人）</p>

@@ -209,4 +209,77 @@ const { plateNumbers } = await import('../../src/game/managed/plateNumbers.js');
   assert.deepEqual([walk.batter.result, walk.batter.numbers[0].better, walk.pitcher.numbers[0].better], ['四球', null, null]);
   assert.equal(plateNumbers(teams({ id: 1, name: 'x' }, arm({})), teams({ id: 1, name: 'x', gameStats: { atBats: 1, hits: 0, atBatResults: ['ゴロ'] } }, arm({ outs: 1 }))).batter.numbers[0].from, '.---');
 }
+// --- サヨナラと、あと1人 ---
+const { isWalkOff, lastOutOf } = await import('../../src/game/managed/playFlash.js');
+{
+  const sc = (home, away) => ({ home, away });
+  const end = { inning: 9, isTopInning: false, gameOver: true, before: sc(2, 2), after: sc(3, 2) };
+  assert.equal(isWalkOff(end), true);
+  assert.equal(isWalkOff({ ...end, gameOver: false }), false);
+  assert.equal(isWalkOff({ ...end, before: sc(3, 2), after: sc(3, 2) }), false, '点が動いていない');
+  assert.equal(isWalkOff({ ...end, isTopInning: true }), false);
+  const hr = playFlash({ entry: { resultType: 'homerun', isTop: false }, before: sc(1, 2), after: sc(3, 2), userSide: 'home', walkOff: true });
+  assert.deepEqual([hr.text, hr.finale, hr.good], ['サヨナラ本塁打', true, true]);
+  const last = { mustWin: true, inning: 9, isTopInning: true, gameOver: false, outs: 2, score: sc(3, 2), userSide: 'home' };
+  assert.equal(lastOutOf(last), 'win');
+  assert.equal(lastOutOf({ ...last, userSide: 'away' }), 'loss');
+  assert.equal(lastOutOf({ ...last, isTopInning: false }), null, '9回裏にホームが勝っていることはない');
+  assert.equal(lastOutOf({ ...last, isTopInning: false, score: sc(1, 2) }), 'loss');
+  for (const no of [{ mustWin: false }, { inning: 8 }, { outs: 1 }, { gameOver: true }, { score: sc(2, 2) }]) assert.equal(lastOutOf({ ...last, ...no }), null, JSON.stringify(no));
+}
+
+// --- 大会の終わり: 敗者復活がある・出場権を取ったときは出さない。得点の向き ---
+const { tournamentExit } = await import('../../src/season/dayStory.js');
+const { recordResult } = await import('../../src/corporate/toshitaikou.js');
+{
+  const empty = () => ({ team1: null, team2: null, winner: null, loser: null, score: null, isBye: false });
+  const cup = (names) => {
+    const rounds = [];
+    for (let n = names.length / 2; n >= 1; n /= 2) rounds.push(Array.from({ length: n }, empty));
+    rounds[0].forEach((m, i) => { m.team1 = names[i * 2]; m.team2 = names[i * 2 + 1]; });
+    return { rounds, champion: null };
+  };
+  const eight = ['X', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  const b = cup(eight);
+  recordResult(b, 0, 0, 'A', [5, 1]); // 采配の試合は [自分, 相手] で来る
+  assert.deepEqual(b.rounds[0][0].score, [1, 5], '勝った側（下のチーム）の得点の向き');
+  assert.equal(tournamentExit({ source: { mainBracket: b }, title: 'T' }, 'A'), null, '勝ち残っているのに出た');
+  recordResult(b, 0, 1, 'B', [2, 0]);
+  recordResult(b, 1, 0, 'B', [0, 3]);
+  const exit = tournamentExit({ source: { mainBracket: b }, title: 'T' }, 'A');
+  assert.equal(exit.headline, 'ベスト4で終わる');
+  assert.deepEqual(exit.games.map((g) => [g.round, g.opponent, g.own, g.other, g.won]), [['準々決勝', 'X', 5, 1, true], ['準決勝', 'B', 0, 3, false]]);
+  assert.equal(tournamentExit({ source: { mainBracket: b }, title: 'T' }, 'X').headline, '初戦で終わる');
+  const q = (o) => tournamentExit({ source: { mainBracket: b, losersBracket: null, qualifiedTeams: [], phase: 'main', ...o }, qualifier: true, title: 'T' }, 'A');
+  assert.equal(q({ slots: 1 }).headline, '地区予選 準決勝で終わる');
+  assert.equal(q({ slots: 2 }), null, '敗者復活が残っている');
+  assert.equal(q({ slots: 2, phase: 'done' }).headline, '地区予選 準決勝で終わる');
+  assert.equal(q({ slots: 2, phase: 'done', qualifiedTeams: ['A'] }), null, '出場権を取った');
+  const l = cup(['A', 'X', 'C', 'D']);
+  recordResult(l, 0, 0, 'A', [1, 0]); recordResult(l, 0, 1, 'C', [1, 0]); recordResult(l, 1, 0, 'C', [0, 1]);
+  assert.equal(q({ slots: 2, losersBracket: l, phase: 'losers' }).headline, '地区予選 敗者復活 決勝で終わる');
+  assert.equal(q({ slots: 3, losersBracket: l, phase: 'losers' }), null, '敗者復活の2位までが出場する');
+}
+
+// --- 送り出し ---
+const { graduationSendOff, departureSendOff, finalSeniors } = await import('../../src/season/sendOffs.js');
+{
+  const report = {
+    graduated: [
+      { name: '社', team: 'A', position: 'pitcher', path: 'corporate', nextYearTeam: 'JR四国', careerStats: { batting: {}, pitching: { wins: 8 } } },
+      { name: '引', team: 'A', position: 'catcher', path: 'retired', careerStats: { batting: { hits: 45, homeruns: 0 }, pitching: {} } },
+      { name: '他', team: 'B', position: 'catcher', path: 'retired' },
+    ],
+    npbDrafted: [{ name: '指', team: 'A', position: 'short', npbTeam: '読売', draftRound: '3位' }, { name: '外', team: 'B', npbTeam: '阪神' }],
+  };
+  assert.deepEqual(graduationSendOff(report, 'A').map((p) => [p.name, p.to, p.note, !!p.lead]),
+    [['引', '野球を引退', '通算45安打', false], ['社', 'JR四国', '通算8勝', false], ['指', '読売', '3位', true]]);
+  // 守備位置の名前（POSITION_NAMES の鍵と同じもの）が全部そろっている
+  const { POSITION_NAMES } = await import('../../src/utils/constants.js');
+  for (const position of Object.keys(POSITION_NAMES)) assert.ok(departureSendOff({ released: [{ id: 1, name: 'x', position }] })[0].role, `${position} の名前が無い`);
+  assert.deepEqual(finalSeniors({ players: [{ name: '四', universityYear: 4 }, { name: '三', universityYear: 3 }] }, report.npbDrafted, 'A'), ['指', '四'], '指名されて名簿から消えた4年生');
+  assert.deepEqual(graduationSendOff({}, 'A'), []);
+  const p = (id, age) => ({ id, name: `p${id}`, age, position: 'pitcher' });
+  assert.deepEqual(departureSendOff({ released: [p(1, 25)], retired: [p(2, 36), p(3, 38)], staff: new Set([3]) }).map((x) => x.to), ['退団', '現役を引退', '引退し、コーチへ']);
+}
 console.log('solo-motion-check PASS');

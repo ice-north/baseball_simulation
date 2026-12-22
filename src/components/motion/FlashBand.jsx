@@ -2,10 +2,12 @@
 import './motion.css';
 
 export const FlashBand = ({ flash }) => flash && (
-  <div key={flash.key} role="status" data-testid="flash-band"
+  <div key={flash.key} className={flash.finale ? 'flash-finale' : undefined} style={{ '--hold': `${flash.hold ?? (flash.big ? 1500 : 850)}ms` }}>
+  <div role="status" data-testid="flash-band"
     className={`flash-band${flash.big ? ' is-big' : ''}${flash.good === false ? ' is-bad' : ''}`}
-    style={{ '--hold': `${flash.hold ?? (flash.big ? 1500 : 850)}ms` }}>
+  >
     <strong>{flash.text}</strong>
     {flash.sub && <span>{flash.sub}</span>}
+  </div>
   </div>
 );

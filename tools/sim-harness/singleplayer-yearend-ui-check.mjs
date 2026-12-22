@@ -144,6 +144,15 @@ function tools(page, context, log) {
     await page.getByText(/年目 シーズン終了/).first().waitFor({ timeout: 30000 });
     await go(/^2年目へ進む/, next, what, 60000);
   };
+  // 送り出し（チームを去る選手を1人ずつ見せる）が出て、「まとめて見る」で終わり、下の画面を押せること
+  const passSendOff = async (what) => {
+    const sendOff = page.getByTestId('send-off');
+    await sendOff.waitFor({ timeout: 10000 }).catch(() => { throw new Error(`${what}の送り出しが出ない`); });
+    assert.ok((await sendOff.locator('h2').innerText()).trim() && (await sendOff.locator('strong').innerText()).trim(), `${what}の送り出しに名前か行き先が無い`);
+    if (process.env.SEND_OFF_SHOT) { await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env.SEND_OFF_SHOT}-${what}.png` }); }
+    await sendOff.getByRole('button').click();
+    await sendOff.waitFor({ state: 'detached', timeout: 5000 });
+  };
   // 翌年のレギュレーションを確定する（2f9ee22 で直した止まり方）
   // （ボタンの名前は行き先で変わる: 「確定 → キャンプへ進む」／箱庭は「確定 → チーム設定へ進む」）
   // 球団の顔ぶれが変わる（改名・解散・新規参入）ときは取り消せないので、確認の帯で決める（`changes`）。
@@ -178,7 +187,7 @@ function tools(page, context, log) {
     }
   };
   return { ui, go, confirm, step, button, shown, proceedTo, finishDraft, campToOpening, jerseyToOpening,
-    offseasonToNextYear, confirmNextRegulations, checkSecondYear };
+    offseasonToNextYear, confirmNextRegulations, checkSecondYear, passSendOff };
 }
 
 const fmt = (d) => (d ? `${d.year}年目 ${d.y}/${d.month}/${d.day}` : '(日付なし)');
@@ -305,6 +314,7 @@ async function runIndependent(page, t) {
     await page.setViewportSize({ width: 1400, height: 900 });
   };
   await t.confirm(/^契約更改を確定する$/, /^(解雇して確定する|確定する)$/, 'トライアウトへ進む', '契約更改の完了', 30000, narrowBar);
+  await t.passSendOff('契約更改');
   await go('トライアウトへ進む', /指名終了|ドラフト完了/, 'トライアウト', 60000);
 
   await step('トライアウト: 捕手と足りない守備位置を指名して指名を終える');
@@ -511,9 +521,18 @@ async function runCorporate(page, t) {
   await t.finishDraft();
 
   await t.proceedTo(/退団/);
-  await step('退団処理: そのまま確定 → スカウト入団は獲得なし');
+  await step('退団処理: 1人を引退にして確定 → 送り出し → スカウト入団は獲得なし');
+  {
+    const row = page.locator('tbody tr', { has: page.getByText('契約', { exact: true }) }).first();
+    await row.click();
+    await page.locator('tbody tr', { has: page.getByText('解雇', { exact: true }) }).first().click();
+    await page.locator('tbody tr', { has: page.getByText('引退', { exact: true }) }).first().waitFor({ timeout: 5000 });
+  }
   // 年俸が予算を超えていると「赤字のまま確定」になる（その年の成績しだい）
   await t.confirm(/^(契約更改を確定|赤字のまま確定)$/, /^(解雇して確定する|確定する)$/, 'スカウト入団へ進む', '退団処理の完了');
+  await t.passSendOff('退団');
+  // 自分で引退にした選手が、確定した後の一覧に出る（以前は名簿から消えた後に数えて0名だった）
+  assert.ok(await page.getByText('引退勧告').count() >= 1, '自分で引退にした選手が、契約更改完了の一覧に出ない');
   await go('スカウト入団へ進む', /獲得なしで進む|交渉開始/, 'スカウト交渉');
   // 「獲得なしで進む」の帯を出したまま候補と交渉し、結果から「追加交渉する」で戻っても、
   // 押していない「獲得なしで終えますか？」の帯は戻らない（以前は戻った）
@@ -614,6 +633,7 @@ async function runUniversity(page, t) {
   const flash = page.getByText('オートセーブしました');
   await flash.waitFor({ state: 'hidden', timeout: 30000 });
   await t.offseasonToNextYear(page.getByText('卒業・入部レポート'), '卒業・入部レポート');
+  await t.passSendOff('卒業');
   await flash.waitFor({ timeout: 30000 }).catch(() => { throw new Error('年度更新のあとオートセーブが走らない'); });
   // ⚠ 重いとき、いま出た「オートセーブしました」が12月に入った時の保存（空き時間まで遅れて
   //    年度更新の直前に走り出したもの）のことがある。そのまま読み直しへ移ると、走っている
