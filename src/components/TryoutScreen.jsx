@@ -965,6 +965,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
                     return (
                       <tr
                         key={`${player.id}-${idx}`}
+                        data-flip={player.id}
                         className={`border-b border-gray-700 ${isUserTurn ? 'cursor-pointer hover:bg-gray-700' : 'opacity-60'} transition ${
                           pendingPick?.id === player.id ? 'bg-cyan-900/70 outline outline-2 -outline-offset-2 outline-cyan-400'
                             : player.isReleasedCandidate ? 'bg-amber-950/30' : ''}`}

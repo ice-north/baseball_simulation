@@ -311,6 +311,7 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
                   return (
                     <tr
                       key={`${index}:${entry.playerId}`}
+                      data-flip={entry.playerId ?? undefined}
                       className={rowClass(index)}
                       draggable
                       onDragStart={startDrag({ kind: 'row', index })}
@@ -344,6 +345,7 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
                             className={`online-lineup-pos ${posTone(entry.position)} ${selectedPos === index ? 'is-selected' : ''}`}
                             aria-pressed={selectedPos === index}
                             aria-label={`${index + 1}番の守備位置（${POS_SHORT[entry.position]}）を入れ替える`}
+                            data-flip={`pos-${entry.position}`}
                             draggable
                             onDragStart={startDrag({ kind: 'pos', index })}
                             onDragEnd={endDrag}
@@ -433,6 +435,7 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
                       return (
                         <tr
                           key={player.id}
+                          data-flip={player.id}
                           className={[
                             'online-lineup-row',
                             selected ? 'is-selected' : '',

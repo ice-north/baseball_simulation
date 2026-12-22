@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
 import { installClickFeedback } from './components/motion/clickFeedback.js';
+import { installRowFlip } from './components/motion/rowFlip.js';
 import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 
 // 一人用の入口。オンラインは別の配布HTML（`online.html` → `src/onlineMain.jsx`）で、
@@ -15,6 +16,7 @@ if (window.location.pathname.replace(/\/$/, '') === '/online') {
   // 一人用だけに当てる見た目の印（`index.css` の狭い画面の表）。オンラインの配布HTMLには付かない
   document.documentElement.dataset.app = 'solo';
   installClickFeedback();
+  installRowFlip();
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <AppErrorBoundary>

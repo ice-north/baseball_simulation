@@ -420,7 +420,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
               const typeInfo = TYPE_LABEL[p.teamType] || TYPE_LABEL.user;
               const bestBrk = getBestBreaking(p);
               return (
-                <tr key={`${p.id}-${i}`} className={`border-b border-gray-700/30 hover:bg-gray-700/30 ${
+                <tr key={`${p.id}-${i}`} data-flip={p.id} className={`border-b border-gray-700/30 hover:bg-gray-700/30 ${
                   p.teamName === userTeamName ? 'bg-[var(--accent-soft)]' : i < 3 ? 'bg-gray-700/20' : ''
                 }`}>
                   <td className="px-1.5 py-1.5 text-gray-400 text-xs">{i + 1}</td>

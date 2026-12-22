@@ -40,7 +40,8 @@ export function scheduleTone(ctx, kind, at) {
 export function toneKindOf({ className = '', text = '', label = '', inNav = false, disabled = false }) {
   if (disabled || /cursor-not-allowed/.test(className)) return null;
   if (/^[✕×]|^←|閉じる|キャンセル|やめる|戻る/.test(text.trim()) || /閉じる/.test(label)) return 'back';
-  if (/\bbtn-(primary|warn|danger)\b/.test(className)) return 'decide';
+  // ドラフト会議の「発表」「次のラウンドへ」は .btn-primary ではなく直に色を塗っている
+  if (/\bbtn-(primary|warn|danger)\b|\bbg-(red|blue)-600\b.*\bfont-bold\b/.test(className)) return 'decide';
   if (inNav || /\bseg(-on)?\b/.test(className)) return 'move';
   return 'tap';
 }

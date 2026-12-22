@@ -66,7 +66,7 @@ export default function AbilityHistoryChart({ player, isPitcher }) {
   return (
     <div>
       <div className="w-full overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full" style={{ minWidth: W, maxHeight: 234 }}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="fx-sweep w-full" style={{ minWidth: W, maxHeight: 234 }}>
           {/* grid */}
           {[20, 40, 60, 80].map(v => (
             <g key={v}>

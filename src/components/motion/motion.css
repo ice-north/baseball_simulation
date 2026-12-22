@@ -132,6 +132,41 @@ nav [aria-current='page'] { animation: fx-from-left 0.2s ease-out backwards; }
 .day-veil > :last-child, .day-veil > :first-child .solo-home-card, .day-veil .cal-grid, .day-veil .cal-record { animation: day-veil 2.6s ease-in backwards; }
 @keyframes day-veil { from, 85% { filter: blur(7px); } }
 
+/* 表: 開いたとき・絞り込みで入った行が、上から順に入る（並べ替えと入れ替えは rowFlip.js が滑らせる）。
+   ⚠ data-flip の行は除く（並びの番号が key に入っていて、並べ替えのたびに作り直されるので、毎回点滅する） */
+tbody tr:not([data-flip], .solo-home-card *, .no-row-fx *) { animation: fx-rise 0.26s ease-out backwards; }
+tbody tr:nth-child(2) { animation-delay: 0.02s; }
+tbody tr:nth-child(3) { animation-delay: 0.04s; }
+tbody tr:nth-child(4) { animation-delay: 0.06s; }
+tbody tr:nth-child(5) { animation-delay: 0.08s; }
+tbody tr:nth-child(6) { animation-delay: 0.1s; }
+tbody tr:nth-child(7) { animation-delay: 0.12s; }
+tbody tr:nth-child(8) { animation-delay: 0.14s; }
+tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
+
+/* グラフ: 左から描かれる。オンラインの部品を借りている順位の推移・チーム能力の図も同じ */
+.fx-sweep, .online-trend-chart { animation: fx-sweep 0.7s cubic-bezier(0.3, 0.6, 0.2, 1) backwards; }
+@keyframes fx-sweep { from { clip-path: inset(0 100% 0 0); } }
+.online-embed .online-radar-team, .online-embed .online-radar-dot { transform-box: view-box; transform-origin: 50% 50%; animation: fx-bloom 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+
+/* 投球の図: 最新の1球が弾む */
+.pitch-pop { transform-box: fill-box; transform-origin: center; animation: fx-lamp 0.25s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+
+/* キャンプの結果: 伸びた能力の札が上の行から順に弾んで付く。覚醒は大きく */
+.camp-gain { display: inline-block; animation: fx-pop 0.26s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: calc(0.25s + var(--row) * 0.035s); }
+.camp-gain.is-awake { animation-name: fx-slam; animation-duration: 0.4s; animation-delay: calc(0.6s + var(--row) * 0.035s); }
+
+/* ドラフト会議: 巡目の札・競合の抽選（札が順に光り、1.2秒で決まる。上の球団の札はそれまでぼかす） */
+.draft-round { animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+.lot-entry { animation: fx-from-far-left 0.3s ease-out backwards; animation-delay: calc(var(--row) * 0.1s); }
+.lot-chip { opacity: 0.35; animation: lot-chip 0.4s linear 3 backwards; animation-delay: calc(var(--i) * 0.4s / var(--n) - 0.4s); }
+.lot-chip.is-hit { opacity: 1; }
+@keyframes lot-chip { 0%, 30% { opacity: 1; transform: scale(1.12); } 31%, 100% { opacity: 0.35; transform: none; } }
+.lot-winner { animation: fx-slam 0.32s cubic-bezier(0.2, 1.3, 0.4, 1) 1.2s backwards; }
+.lot-lost { animation: fx-fade 0.3s 1.4s backwards; }
+.lot-suspense { animation: lot-suspense 1.25s ease-in backwards; }
+@keyframes lot-suspense { from, 92% { filter: blur(9px) grayscale(1); } }
+
 @media (max-width: 640px) {
   .flash-band strong { font-size: 26px; }
   .flash-band.is-big strong { font-size: 48px; }
@@ -139,6 +174,7 @@ nav [aria-current='page'] { animation: fx-from-left 0.2s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) {
   .click-ring { display: none; }
   .fx-modal, .fx-modal > *, nav [aria-current='page'], .seg-on, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
+  tbody tr:not(.no-row-fx *), .fx-sweep, .online-trend-chart, .online-radar-team, .online-radar-dot, .pitch-pop, .camp-gain, .draft-round, .lot-entry, .lot-chip, .lot-winner, .lot-lost, .lot-suspense,
   .radar-shape, .stat-grow, .lamp-on, .title-enter *, .day-veil *, .day-veil > :last-child { animation: none !important; }
   .fx-screen, .solo-home-card tr, .solo-home-card li, .fx-count *, .growth-spotlight *, .growth-spotlight *::after, .draft-pick { animation: none !important; }
   .growth-spotlight li.is-awake::after { display: none; }

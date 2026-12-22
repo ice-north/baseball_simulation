@@ -239,7 +239,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
     const delta = last - prev;
     return (
       <div className="flex items-center gap-1.5">
-        <svg width={width} height={height} className="shrink-0">
+        <svg width={width} height={height} className="fx-sweep shrink-0">
           <polyline points={pts} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
           {vals.map((v, i) => (
             <circle key={i} cx={(i / (vals.length - 1)) * width} cy={height - ((v - min) / range) * height}

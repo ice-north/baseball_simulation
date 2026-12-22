@@ -73,7 +73,7 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
 
     return (
       <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '700px' }}>
-        <svg width={svgW} height={svgH} xmlns="http://www.w3.org/2000/svg"
+        <svg className="fx-sweep" width={svgW} height={svgH} xmlns="http://www.w3.org/2000/svg"
           style={{ display: 'block', fontFamily: "'Hiragino Sans','Yu Gothic','Meiryo',system-ui,sans-serif" }}>
 
           {/* Team names */}

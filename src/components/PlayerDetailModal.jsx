@@ -392,7 +392,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                           <div key={i} className="flex items-center gap-2 mb-0.5">
                             <span className="text-xs text-white w-20">{BALL_EFFECTS[pitch.type]?.name || pitch.type}</span>
                             <div className="flex-1 bg-gray-600 rounded h-2">
-                              <div className={`h-2 rounded ${pitch.level >= 80 ? 'bg-red-500' : pitch.level >= 60 ? 'bg-yellow-500' : pitch.level >= 40 ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${pitch.level}%` }} />
+                              <div className={`stat-grow h-2 rounded ${pitch.level >= 80 ? 'bg-red-500' : pitch.level >= 60 ? 'bg-yellow-500' : pitch.level >= 40 ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${pitch.level}%` }} />
                             </div>
                             <span className={`text-xs font-bold ${getAbilityColor(pitch.level)}`}>{pitch.level}</span>
                           </div>
@@ -413,7 +413,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                   <div key={pos} className="flex items-center gap-1">
                     <span className="text-xs text-gray-300 w-8">{POSITION_NAMES[pos]?.slice(0, 2) || pos}</span>
                     <div className="flex-1 bg-gray-600 rounded h-2">
-                      <div className={`h-2 rounded ${(positionFit[pos] || 0) >= 80 ? 'bg-red-500' : (positionFit[pos] || 0) >= 50 ? 'bg-yellow-500' : 'bg-gray-500'}`}
+                      <div className={`stat-grow h-2 rounded ${(positionFit[pos] || 0) >= 80 ? 'bg-red-500' : (positionFit[pos] || 0) >= 50 ? 'bg-yellow-500' : 'bg-gray-500'}`}
                         style={{ width: `${positionFit[pos] || 0}%` }} />
                     </div>
                     <span className={`text-xs w-6 text-right ${getAbilityColor(positionFit[pos] || 0)}`}>{positionFit[pos] || 0}</span>

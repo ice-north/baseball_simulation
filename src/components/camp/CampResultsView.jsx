@@ -40,7 +40,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                   }).map((result, idx) => {
                     const coachComment = getCampCoachComment(result.player, currentRound);
                     return (
-                    <tr key={idx} className="border-b border-gray-700/50">
+                    <tr key={idx} style={{ '--row': Math.min(idx, 20) }} className="border-b border-gray-700/50">
                       {/* ⚠ 氏名も折り返さない。最後の列に w-full を付けると他の列が
                           最小幅まで押し込まれ、`w-20` では名前が1文字ずつ縦に割れる */}
                       <td className="py-1 px-2 align-top whitespace-nowrap">
@@ -59,7 +59,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                           {result.growthReport.map((growth, gIdx) => (
                             <span
                               key={gIdx}
-                              className={`px-1.5 py-0 rounded text-xs leading-relaxed ${
+                              className={`${growth.growth > 0 ? 'camp-gain ' : ''}${growth.isAwakening ? 'is-awake ' : ''}px-1.5 py-0 rounded text-xs leading-relaxed ${
                                 growth.isPenalty
                                   ? 'bg-red-700/80 text-red-100'
                                   : growth.isAwakening
@@ -90,7 +90,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                           {(result.subGrowthReport || []).map((growth, gIdx) => (
                             <span
                               key={gIdx}
-                              className={`px-1.5 py-0 rounded text-xs leading-relaxed ${
+                              className={`${growth.growth > 0 ? 'camp-gain ' : ''}${growth.isAwakening ? 'is-awake ' : ''}px-1.5 py-0 rounded text-xs leading-relaxed ${
                                 growth.isAwakening
                                   ? 'bg-yellow-500 text-black font-bold'
                                   : growth.growth > 0

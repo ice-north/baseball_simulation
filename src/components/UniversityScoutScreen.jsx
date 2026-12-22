@@ -655,7 +655,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                           ) : p._approaching ? (
                             <div className="flex items-center gap-1">
                               <div className="w-14 h-2.5 bg-gray-700 rounded-full overflow-hidden">
-                                <div className={`h-full rounded-full transition-all ${gauge >= 80 ? 'bg-green-500' : gauge >= 50 ? 'bg-yellow-500' : 'bg-cyan-500'}`}
+                                <div className={`stat-grow h-full rounded-full transition-all ${gauge >= 80 ? 'bg-green-500' : gauge >= 50 ? 'bg-yellow-500' : 'bg-cyan-500'}`}
                                   style={{ width: `${gauge}%` }} />
                               </div>
                               <span className="text-white text-xs font-bold">{Math.floor(gauge)}%</span>
@@ -686,7 +686,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                                     {r.name.length > 4 ? r.name.slice(0, 4) + '..' : r.name}
                                   </span>
                                   <div className="w-8 h-1.5 bg-gray-700 rounded-full overflow-hidden">
-                                    <div className={`h-full rounded-full ${r.gauge >= 70 ? 'bg-red-500' : r.gauge >= 40 ? 'bg-orange-500' : 'bg-gray-500'}`}
+                                    <div className={`stat-grow h-full rounded-full ${r.gauge >= 70 ? 'bg-red-500' : r.gauge >= 40 ? 'bg-orange-500' : 'bg-gray-500'}`}
                                       style={{ width: `${r.gauge}%` }} />
                                   </div>
                                   <span className="text-gray-300 text-xs">{r.gauge}%</span>

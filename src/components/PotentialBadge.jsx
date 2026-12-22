@@ -58,7 +58,7 @@ export default function PotentialBadge({ player, compact = false, scoutAccuracy 
         <div className="mt-1.5 flex items-center gap-2">
           <div className="flex-1 h-1.5 bg-gray-700/70 rounded-full overflow-hidden">
             {/* 現在→予測ピークのゲージ（0-99スケール） */}
-            <div className="h-full bg-gray-500 rounded-full relative" style={{ width: `${p.current}%` }} />
+            <div className="stat-grow h-full bg-gray-500 rounded-full relative" style={{ width: `${p.current}%` }} />
           </div>
           <span className="text-xs text-gray-300 tabular-nums">現{fogged ? `${currentR.lo}〜${currentR.hi}` : p.current}</span>
           {!fogged && <span className="text-xs text-green-400 font-bold tabular-nums">伸び+{p.upside}</span>}

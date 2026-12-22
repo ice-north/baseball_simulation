@@ -41,7 +41,7 @@ const Crest = ({ text, accent }) => (
 /** 0〜max の横棒。予算・戦力などの「量」を1本で見せる */
 const Meter = ({ value, max = 100, accent }) => (
   <div className="h-1.5 rounded-full bg-black/40 overflow-hidden">
-    <div className="h-full rounded-full"
+    <div className="stat-grow h-full rounded-full"
          style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%`, backgroundColor: accent, opacity: 0.85 }} />
   </div>
 );

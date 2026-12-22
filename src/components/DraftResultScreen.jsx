@@ -431,7 +431,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
               {rank && <span className="text-gray-500 text-xs shrink-0">{rank}</span>}
             </div>
           </div>
-          <div className={`${cardBg} ${borderClass} ${revealed && phasePick.teamName === userTeamName ? 'draft-own' : ''} flex-1 flex flex-col justify-center p-2 min-h-0`}>
+          <div className={`${cardBg} ${borderClass} ${revealed && phasePick.teamName === userTeamName ? 'draft-own' : ''} ${phaseState === 'lotteryShown' && (isLoser || isWinner) ? 'lot-suspense' : ''} flex-1 flex flex-col justify-center p-2 min-h-0`}>
             {phaseState === 'lotteryShown' && isLoser ? (
               <div className="text-center">
                 <div className="text-red-400 text-xs font-bold">抽選外れ</div>
@@ -604,7 +604,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
             <h3 className="text-gray-900 font-black text-base mb-3 text-center">競合指名</h3>
             <div className="space-y-2">
               {currentPhase.lotteryResults.map((lr, idx) => (
-                <div key={idx} className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
+                <div key={idx} style={{ '--row': idx }} className="lot-entry bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
                   <span className="text-gray-900 font-black text-sm">{lr.playerName}</span>
                   <span className="text-gray-500 text-xs">←</span>
                   {lr.competitors.map(t => {
@@ -631,11 +631,21 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
                   <div key={idx} className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
                     <span className="text-gray-900 font-black text-sm">{lr.playerName}</span>
                     <span className="text-gray-500 text-xs">→</span>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded inline-flex items-center gap-1" style={{ backgroundColor: winnerInfo.color, color: winnerInfo.textColor }}>
+                    {/* 競合した球団の札が順に光り、当たった球団だけが残る（motion.css の .lot-*） */}
+                    <span className="inline-flex items-center gap-1" aria-hidden="true" style={{ '--n': lr.competitors.length }}>
+                      {lr.competitors.map((t, i) => {
+                        const ti = getTeamInfo(t);
+                        return (
+                          <span key={t} className={`lot-chip${t === lr.winner ? ' is-hit' : ''} text-xs font-bold px-2 py-0.5 rounded`}
+                            style={{ '--i': i, backgroundColor: ti.color, color: ti.textColor }}>{ti.short}</span>
+                        );
+                      })}
+                    </span>
+                    <span className="lot-winner text-xs font-bold px-2 py-0.5 rounded inline-flex items-center gap-1" style={{ backgroundColor: winnerInfo.color, color: winnerInfo.textColor }}>
                       <TeamFlag teamName={lr.winner} size={14} />
                       {winnerInfo.short} 当選
                     </span>
-                    <span className="text-gray-500 text-xs ml-2">
+                    <span className="lot-lost text-gray-500 text-xs ml-2">
                       ({lr.competitors.filter(t => t !== lr.winner).map(t => getTeamInfo(t).short).join('・')} 外れ)
                     </span>
                   </div>
@@ -674,7 +684,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
         <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">プロ野球ドラフト会議</h1>
         <div className="flex items-center justify-center gap-4 mt-2">
           <div className="h-px w-16 bg-gradient-to-r from-transparent to-red-500/60" />
-          <span className={`text-sm font-black px-4 py-1.5 rounded-lg ${
+          <span key={`${currentRoundIdx}-${phaseIdx}`} className={`draft-round text-sm font-black px-4 py-1.5 rounded-lg ${
             currentRound === 'ドラフト1位' ? 'bg-red-600 text-white shadow-lg shadow-red-500/30' :
             isIkuRound ? 'bg-gray-600 text-white' :
             'bg-amber-500 text-white shadow-lg shadow-amber-500/20'
@@ -736,7 +746,7 @@ const StatBar = ({ label, value, suffix, maxVal }) => {
     <div className="flex items-center gap-2">
       <span className="text-gray-500 text-xs w-16 shrink-0 text-right">{label}</span>
       <div className="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
-        <div className="h-full rounded-full transition-all" style={{
+        <div className="stat-grow h-full rounded-full transition-all" style={{
           width: `${pct}%`,
           backgroundColor: value >= 80 ? '#ef4444' : value >= 60 ? '#f59e0b' : value >= 40 ? '#3b82f6' : '#9ca3af'
         }} />

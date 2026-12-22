@@ -67,7 +67,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
       <span className="text-gray-300 text-xs w-28 shrink-0 whitespace-nowrap">{label}</span>
       <div className="flex-1 bg-gray-700 rounded h-2.5">
         <div
-          className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
+          className={`stat-grow h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
           style={{ width: `${Math.min(100, value)}%` }}
         />
       </div>
@@ -1181,7 +1181,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                 </div>
                 <div className="w-full bg-gray-700 rounded-full h-3">
                   <div
-                    className={`h-3 rounded-full transition-all ${
+                    className={`stat-grow h-3 rounded-full transition-all ${
                       reputation >= 80 ? 'bg-red-500' : reputation >= 60 ? 'bg-yellow-500' : reputation >= 40 ? 'bg-green-500' : reputation >= 20 ? 'bg-blue-500' : 'bg-gray-500'
                     }`}
                     style={{ width: `${reputation}%` }}

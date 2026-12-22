@@ -168,7 +168,7 @@ export default function ManagedGameScreen(props) {
          （縦に読み進める管理画面には付けないこと）
          ⚠ 試合終了のあとは外す。結果の欄が下に足されて縦が伸び、倍率が下限の0.7まで
          下がってスコアも表も小さくなっていた。外して等倍に戻し、結果の欄まで送る */
-      <div className="p-1" data-fit-height={gameOver ? undefined : true}>
+      <div className="no-row-fx p-1" data-fit-height={gameOver ? undefined : true}>
       <FlashBand flash={flash} />
   {/* 管理画面へボタン（采配モード中は非表示） */}
   <div className="max-w-[1800px] mx-auto flex justify-between items-center">

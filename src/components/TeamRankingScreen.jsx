@@ -541,7 +541,7 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
                   <td className="text-center py-1.5">
                     <div className="flex items-center justify-center gap-1">
                       <div className="w-10 h-1.5 bg-gray-700 rounded-full overflow-hidden">
-                        <div className="h-full bg-cyan-500 rounded-full" style={{ width: `${entry.reputation}%` }} />
+                        <div className="stat-grow h-full bg-cyan-500 rounded-full" style={{ width: `${entry.reputation}%` }} />
                       </div>
                       <span className="text-gray-300 text-xs w-6 text-right">{entry.reputation}</span>
                     </div>

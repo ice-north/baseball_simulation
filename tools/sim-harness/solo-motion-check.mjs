@@ -61,6 +61,7 @@ const picks = growthPicks([
 ]);
 assert.deepEqual(picks.map((p) => [p.name, p.stat]), [['b', 'meet'], ['a', 'power'], ['e', 'speed']]);
 assert.equal(growthPicks([{ player: { id: 1, name: 'a' }, growths: [g('bodyStamina', 40, 45), g('meet', 40, 43)] }])[0].stat, 'meet', '体力ばかりが目玉になる');
+assert.equal(growthPicks([{ player: { id: 1, name: 'a' }, growths: [{ statName: '体力', before: 40, after: 44, growth: 4 }, g('meet', 40, 41)] }])[0].stat, 'meet', 'サブ練習の体力（stat が無い）が目玉になる');
 assert.deepEqual(growthPicks([]), []);
 
 // --- 采配の試合の帯 ---
@@ -105,4 +106,18 @@ assert.equal(tone('cursor-not-allowed', '編成', { inNav: true }), null, '押�
 for (const notes of Object.values(UI_TONES)) for (const [, from, to, delay, length, volume] of notes) {
   assert.ok(from > 0 && to > 0 && delay + length <= 0.2 && volume <= 0.2, '長すぎる・大きすぎる音');
 }
+
+// --- 動いた行だけを滑らせる ---
+const { movedRows } = await import('../../src/components/motion/rowFlipPlan.js');
+const at = (key, y, more = {}) => ({ key, el: key, y, screenY: y, isRow: true, ...more });
+const slid = (b, a) => movedRows(b, a, 800).map((m) => [m.key, m.dy]);
+assert.deepEqual(slid([at('a', 0), at('b', 30), at('c', 60)], [at('c', 0), at('b', 30), at('a', 60)]), [['c', 60], ['a', -60]]);
+assert.deepEqual(slid([at('a', 0)], [at('a', 0), at('b', 30)]), [], '新しく入った行は滑らせない');
+assert.deepEqual(slid([at('a', 0), at('a', 30)], [at('a', 60)]), [], '同じ印が2つあるのに滑った');
+assert.deepEqual(slid([at('a', 2000)], [at('a', 3000)]), [], '画面の外どうしで滑った');
+assert.equal(slid([at('a', 5000)], [at('a', 0)])[0][1], 420, '遠くから来る行が画面を横切る');
+const badge = (key, y, row) => at(key, y, { row, isRow: false });
+assert.deepEqual(slid([at('a', 0), badge('x', 0, 'a'), at('b', 30), badge('y', 30, 'b')], [at('b', 0), badge('y', 0, 'b'), at('a', 30), badge('x', 30, 'a')]),
+  [['b', 30], ['a', -30]], '行に乗って動く札が、二重に動いた');
+assert.equal(tone('bg-red-600 text-white px-6 rounded-lg font-bold', '抽選を行う'), 'decide');
 console.log('solo-motion-check PASS');
