@@ -18,6 +18,7 @@ import {
   defaultPhasePlan,
   resolvePhaseNow,
   openTrade,
+  respondTrade,
   releaseMember,
   updateStaffModes,
 } from '../../server/leagueEngine.mjs';
@@ -66,6 +67,29 @@ assert.throws(
     openTrade(league, a.userId, { to: cpus[0], offer: [TEAMS_DATA[a.teamName].players[0].id], want: [cpuTeam.players[0].id] }, now),
   /ストーブリーグの間はトレードできません/,
 );
+// 開く前から残っている提案は、受けられないが断れる（取り下げも兼ねる）。
+// ⚠ 監査27: 断るの名前は `reject`。前は `decline` と比べていて、断るのも止められていた
+{
+  const pending = {
+    id: 'stove-pending',
+    from: a.userId,
+    to: b.userId,
+    fromTeam: a.teamName,
+    toTeam: b.teamName,
+    offer: [TEAMS_DATA[a.teamName].players[0].id],
+    want: [TEAMS_DATA[b.teamName].players[0].id],
+    turn: 'to',
+    createdAt: now,
+  };
+  league.trades = [...(league.trades || []), pending];
+  assert.throws(
+    () => respondTrade(league, b.userId, { tradeId: pending.id, action: 'accept' }, now),
+    /ストーブリーグの間はトレードできません/,
+    'ストーブリーグの間に提案を受けられた',
+  );
+  assert.equal(respondTrade(league, b.userId, { tradeId: pending.id, action: 'reject' }, now).status, 'rejected');
+  assert.ok(!league.trades.some((t) => t.id === pending.id), '断った提案が残った');
+}
 
 // 契約更改を確定する前にトライアウトへ出せない
 assert.throws(

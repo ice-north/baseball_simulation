@@ -271,7 +271,8 @@ export function openTrade(league, userId, { to, offer, want, note }, now) {
  * ⚠ 断るのは**どちらの側からでも**できる（取り下げも兼ねる）。
  */
 export function respondTrade(league, userId, { tradeId, action, offer, want, note }, now) {
-  if (action !== 'decline') assertNotStove(league);
+  // 断る（取り下げも兼ねる）だけはストーブリーグの間も通す。返事の名前は `reject`
+  if (action !== 'reject') assertNotStove(league);
   league.trades = league.trades || [];
   const trade = league.trades.find((t) => t.id === tradeId);
   requireOnline(trade, 'そのトレードはもうありません', 409);

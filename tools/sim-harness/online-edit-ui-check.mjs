@@ -1084,9 +1084,11 @@ try {
   assert.equal(mobile.payloads[0].round, 1, '何クール目かを送る');
   assert.equal(mobile.payloads[0].policy.direction, 'sharpen');
   assert.equal(mobile.payloads[0].policy.mode, 'team');
-  // ⚠ 携帯でも**選手ごとの割り当てを送る**（方針から決まる既定）。送らないと
-  //    サーバー側の既定と食い違う
-  assert.deepEqual(Object.keys(mobile.payloads[0].main), ['1']);
+  // ⚠ メイン練習は**選んだ選手のぶんだけ**送る（`picked`）。方針に従う選手はサーバーがクールごとに
+  //    そのときの能力で方針から引く（全員ぶんを送ると、伸びて方針の練習が変わったクールでやる気が下がった。監査27）。
+  //    サブ練習は今までどおり全員ぶん
+  assert.equal(mobile.payloads[0].picked, true, '選んだ練習だけの印が無い');
+  assert.deepEqual(Object.keys(mobile.payloads[0].main), [], '方針に従う選手のメイン練習まで送った');
   assert.deepEqual(Object.keys(mobile.payloads[0].sub), ['1']);
   await mobile.context.close();
 

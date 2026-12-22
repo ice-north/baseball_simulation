@@ -42,6 +42,8 @@ object Commands {
         putJsonObject("players") {
             players.forEach { (id, w) -> putJsonObject(id.toString()) { put("direction", w.direction); put("phase", w.phase) } }
         }
+        // ⚠ main は**本人が選んだ練習だけ**（ほかはサーバーがクールごとに方針から引く。Web と同じ `picked`。監査27）
+        put("picked", true)
         putJsonObject("main") { main.forEach { (id, key) -> put(id.toString(), key) } }
         putJsonObject("sub") { sub.forEach { (id, key) -> put(id.toString(), key) } }
         putJsonObject("subTarget") { subTarget.forEach { (id, key) -> put(id.toString(), key) } }

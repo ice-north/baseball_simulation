@@ -138,6 +138,8 @@ export function TradeCard({ view, trade, busy, run, command, onResult, mobile = 
   // 「断る」の確認を開いているか（スマホだけ。下の注）
   const [rejecting, setRejecting] = useState(false);
   const partner = trade.mine ? trade.toTeam : trade.fromTeam;
+  // ⚠ ストーブリーグの間は受ける・逆提案をサーバーが断る（`assertNotStove`）。断るのは通る
+  const stove = !!view.phase?.stove;
   // ⚠ **自分から見た向きに直すこと**。`trade.offer` はいつも「提案した側
   //    （`fromTeam`）が出す選手」なので、提案を受けた側から見ると相手の選手
   const giveEntries = trade.mine ? trade.offer : trade.want;
@@ -253,7 +255,7 @@ export function TradeCard({ view, trade, busy, run, command, onResult, mobile = 
         <div className="online-actions">
           <button
             className="online-primary"
-            disabled={busy || stale || problems.length > 0}
+            disabled={busy || stove || stale || problems.length > 0}
             onClick={() => setAccepting(true)}
           >
             この内容で成立させる
@@ -261,7 +263,7 @@ export function TradeCard({ view, trade, busy, run, command, onResult, mobile = 
           {/* ⚠ 逆提案は1回だけ。2回目の返事では出さない。
               スマホWebは受ける・断るだけ（逆提案の表は幅に入らない。PCかアプリで） */}
           {trade.canCounter && !mobile && (
-            <button disabled={busy} onClick={() => setCountering(true)}>
+            <button disabled={busy || stove} onClick={() => setCountering(true)}>
               逆提案する
             </button>
           )}
@@ -271,6 +273,7 @@ export function TradeCard({ view, trade, busy, run, command, onResult, mobile = 
           >
             断る
           </button>
+          {stove && <p className="online-muted">ストーブリーグの間は受けられません（断るのはできます）。</p>}
         </div>
       )}
       {trade.myTurn && countering && (

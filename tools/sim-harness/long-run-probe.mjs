@@ -33,8 +33,18 @@ import { stealSuccessRate } from '../../src/game/stealing.js';
 const YEARS = Number(process.argv[2] || 10);
 const SEED = Number(process.argv[3] || 20261028);
 const OUT = process.argv[4] || null;
+// ⚠ 年数が数でないと終わらずに打ち切り（120分）まで回っていた（手で回すときの入力。監査27）
+if (!Number.isInteger(YEARS) || YEARS < 1 || YEARS > 40) {
+  console.error(`年数が不正です: ${process.argv[2]}（1〜40）`);
+  process.exit(2);
+}
 const issues = new Map(); // 文 → 回数
-const note = (kind, msg) => { const k = `${kind}: ${String(msg).slice(0, 300)}`; issues.set(k, (issues.get(k) || 0) + 1); };
+// ⚠ 例外は終了コードにも出す（監査27）。0 のままだと種が「通った」扱いになり、週1の後片付けが sim/ のブランチを消していた
+const note = (kind, msg) => {
+  const k = `${kind}: ${String(msg).slice(0, 300)}`;
+  issues.set(k, (issues.get(k) || 0) + 1);
+  if (kind === 'exception') process.exitCode = 1;
+};
 const origLog = console.log;
 console.error = (...a) => note('console.error', a.map(String).join(' '));
 console.warn = (...a) => note('console.warn', a.map(String).join(' '));

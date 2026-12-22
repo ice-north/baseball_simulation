@@ -172,6 +172,42 @@ assert.ok(
   step.apply({ phase: { kind: 'camp' }, game: {} });
 }
 
+// --- 31→32（人が解任して空けた席に「埋めない」印を付ける。監査27） ----------
+// ⚠ 印 `coaches.keepEmpty` を足した直し（#215）で版を上げておらず、前に解任した席が任せた席として埋まっていた
+{
+  const seats = (manager, pitching, batting) => ({ manager, pitching, batting });
+  const at31 = {
+    schema: 31,
+    engineVersion: ONLINE_ENGINE_VERSION,
+    members: [{ userId: 'u', teamName: 'A' }],
+    coaches: {
+      people: {},
+      teams: { A: seats(null, null, null), B: seats(null, 'c4', 'c5') },
+      events: [
+        // 新しい順。監督は解任で空いた／投手コーチは勇退（解任ではない）で空いた
+        { year: 2, kind: 'release', team: 'A', role: 'manager', coachId: 'c1' },
+        // 打撃コーチは勇退で空いた席に呼んですぐ外した（取り消し。印は付かない）
+        { year: 2, kind: 'release', team: 'A', role: 'batting', coachId: 'c8' },
+        { year: 2, kind: 'hire', team: 'A', role: 'batting', coachId: 'c8' },
+        { year: 2, kind: 'retire', team: 'A', role: 'batting', coachId: 'c3' },
+        { year: 2, kind: 'retire', team: 'A', role: 'pitching', coachId: 'c2' },
+        { year: 1, kind: 'release', team: 'A', role: 'pitching', coachId: 'c0' },
+        // CPU の球団は見ない
+        { year: 2, kind: 'release', team: 'B', role: 'manager', coachId: 'c6' },
+      ],
+    },
+  };
+  migrateLeague(at31);
+  assert.equal(at31.schema, ONLINE_SCHEMA);
+  assert.deepEqual(at31.coaches.keepEmpty, { A: ['manager'] }, '解任で空いた席だけに印が付いていない');
+  const step = MIGRATIONS.find((m) => m.from === 31 && m.to === 32);
+  const before = JSON.stringify(at31);
+  step.apply(at31);
+  assert.equal(JSON.stringify(at31), before, '2度目に当てたら変わった');
+  step.apply({});
+  step.apply({ coaches: { teams: {} } });
+}
+
 // --- 選手に項目を足す段の道具（`eachSavedPlayer`）が、選手の居る場所を全部回るか（監査26 の整理） ----------
 // ⚠ 版25〜27の段は場所を手で並べていて2回漏らした。場所ごとに1人ずつ置いて、1回ずつ渡ることを見る
 {

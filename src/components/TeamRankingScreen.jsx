@@ -15,7 +15,7 @@ import { eraValue } from '../utils/pitchingRates.js';
 const RANK_COLOR = { S: 'text-yellow-400', A: 'text-orange-400', B: 'text-green-400', C: 'text-blue-400', D: 'text-gray-300' };
 const RANK_BG = { S: 'bg-yellow-900/40 border-yellow-700/60', A: 'bg-orange-900/30 border-orange-700/50', B: 'bg-green-900/30 border-green-700/50', C: 'bg-blue-900/20 border-blue-700/40', D: 'bg-gray-900/20 border-gray-700/30' };
 const TYPE_LABEL = { corporate: '社会人', worldUniversity: '大学', university: '大学', independent: '独立' };
-// ⚠ 帯の定義は `corporateInit.RANK_BAND_*` が唯一の権威。ここに数字を書かないこと
+// ⚠ 帯の定義は `corporateYearEnd.RANK_BAND_*` が唯一の権威（`corporateInit` からも読める）。ここに数字を書かないこと
 //    （以前はこのファイルが独自の帯を持っており、画面だけ旧い値を出していた）。
 const RANK_BAND_PCT = RANK_BAND_LABEL;
 

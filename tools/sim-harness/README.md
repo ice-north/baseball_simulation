@@ -16,13 +16,13 @@
 
 ```bash
 npm run check:quick        # 普段の作業向け: lint＋軽い検査（約30秒）
-npm run check              # コミット前・CI: 全部（111本。4コアで約15〜20分。いちばん長い online-coach-check が約4分半）
+npm run check              # コミット前・CI: 全部（116本。4コアで約15〜20分。いちばん長い online-coach-check が約4分半）
 npm run check:full         # check ＋ progression・年度更新をまたぐビューの約束（check に数分足す）
 npm run check:online       # オンライン版の検査だけ
 npm run check:online:season  # オンラインの通年検査（約2分。CIでは別ジョブ）
 npm run check:ui           # 一人用の通し検査（ビルド→ブラウザで開幕からドラフト会議まで。約2分）
 npm run check:ui:yearend   # 一人用の年度更新（独立・箱庭・企業・クラブで1年目のオフから2年目の開幕まで。4コアで約2分半）
-npm run check:online:dist-ui  # オンラインの画面検査16本（run-checks.mjs の DIST_UI。ビルド→dist を開く。サーバー不要。1本ずつで約5分）
+npm run check:online:dist-ui  # オンラインの画面検査17本（run-checks.mjs の DIST_UI。ビルド→dist を開く。サーバー不要。1本ずつで約5分）
 npm run check:online:ui    # オンラインの PC/スマホの通し（先に開発サーバー2つ: ONLINE_DISABLE_TIMER=1 npm run dev:online と npm run dev。立て方は .github/workflows/check.yml の ui ジョブと同じ）
 npm run check:season       # 個別（ほかの check:* も同じ）
 node tools/sim-harness/run-checks.mjs season-check online-parity-check  # 名前で選ぶ
@@ -219,19 +219,26 @@ node tools/sim-harness/tactic-strength-probe.mjs 10 400 打撃慎重  # 名前�
 （`src/online/tactics.js` の `STRATEGY_MODS`）を変えたら回し、「何も変えない（対照）」と
 比べて ± の幅に収まるかを見る（いしだの方針「型で強さを変えない」）。
 
-### long-run-probe.mjs — 試合込みで何年も進めたときのバランスと不整合（プローブ / 合否なし）
+### long-run-probe.mjs — 試合込みで何年も進めたときのバランスと不整合（プローブ。週1の見張りで合否）
 
 ```bash
 node tools/sim-harness/long-run-probe.mjs 10 11 /tmp/s11.json   # 年数・種・結果のJSON（10年で約35分）
 DUMP=/tmp/y10.json node tools/sim-harness/long-run-probe.mjs 10 33   # 最後の年のリーグを書き出す（調べ物用、約370MB）
 ```
 
-人2人（標準案）＋CPUのオンラインのリーグを試合込みで進め、毎年の契約更改が開いた時点で
+人2人（標準案）＋CPUのオンラインのリーグを試合込みで進め、毎年ストーブリーグが開いた時点で
+（打撃・投球の成績だけはレギュラーシーズンの最後の試合の直後に取る。`captureSeasonStats`）
 リーグの成績（打率・出塁率・長打率・本塁打・防御率・BB/9・盗塁）・勝率の散らばり・能力の平均と上位・
 部ごとの戦力・年齢の層・名簿・保存の大きさ・人の球団と最下位の球団の中身（投手と捕手の数・ローテ・疲労）を出す。
 範囲外の能力・数でない成績・28人超え・捕手なし・疲労200超えと、`console.error`/例外も数える。
 ⚠ 種で結果が大きく変わるので4つ以上を並べる（4コアなら同時に4本）。1年あたりの時間は年を追うごとに延びる
 （1年目約130秒 → 10年目約300秒。世界の全選手の `statsHistory` が増えて、毎日の世界の写しが重くなる）。
+年数は1〜40（それ以外は終了コード2）。手続きが進まない・例外があると終了コード1。
+環境変数で形を変えられる: `HUMAN_STAFF=delegate`（人の球団がどの分野も指導者に任せる）・`HUMAN_TRADE=delegate`
+（トレードだけ任せる）・`HUMAN_LEAVE=1`（最初のキャンプで人が抜けて CPU が動かす対照）・`HUMAN_CAMP=push`・`DUMP`。
+週1の見張り（`long-sim.yml`）は種4本の結果を `long-run-report.mjs` でまとめ（年ごとの平均と幅の表・折れ線の絵）、
+`long-run-budget.json` の決まりで年をまたいだずれを合否にする。手元では `npm run check:long`
+（`long-run-local.mjs`。種2本×5年）。
 
 ## 構成
 

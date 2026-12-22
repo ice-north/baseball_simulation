@@ -1,5 +1,6 @@
 package jp.icenorth.baseball.shared
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -22,6 +23,35 @@ class CalcWebTest {
         CalcWebTest::class.java.getResource("/view-running.json")!!.readText(),
     )
     private val roster = view.at("roster").list().mapNotNull { it.obj() }
+
+    /**
+     * 期待値の節がそろっているか（監査27）。この検査の多くは `for (x in expected.at("…").list())` で、
+     * 節が無いと空の一覧になって**何も比べずに通る**。Web 側（`expect-calc*.mjs`）で節の名前を変えたり
+     * 消したりしたら、ここで落とす。節を足したら [SECTIONS] にも足す
+     */
+    @Test
+    fun everyExpectedSectionIsFilled() {
+        assertEquals(SECTIONS.sorted(), expected.keys.sorted(), "期待値の節が、この検査の読む節と合わない")
+        fun filled(e: JsonElement?, path: String, depth: Int) {
+            when (e) {
+                is JsonObject -> {
+                    assertTrue(e.isNotEmpty(), "期待値の $path が空")
+                    if (depth < 2) e.forEach { (k, v) -> filled(v, "$path.$k", depth + 1) }
+                }
+                is JsonArray -> assertTrue(e.isNotEmpty(), "期待値の $path が空")
+                else -> Unit
+            }
+        }
+        for (key in SECTIONS) filled(expected[key], key, 1)
+    }
+
+    private companion object {
+        val SECTIONS = listOf(
+            "campGains", "notices", "settles", "doneTexts", "playerYears", "boards", "ageGrid", "turns", "abilities",
+            "rates", "fixed", "labels", "labelTexts", "careers", "defense", "history", "summaryTimes", "chronicleTexts",
+            "lineupEdit", "pitchingEdit", "campTargets", "campMenus", "viewParts", "contract", "tryout", "tradeSearch",
+        )
+    }
 
     private fun near(want: Double?, got: Double?, what: String) {
         assertEquals(want == null, got == null, "$what: 値の有無 want=$want got=$got")

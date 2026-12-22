@@ -273,6 +273,11 @@ assert.equal(inCamp.phase?.kind, 'camp', 'キャンプに入らない');
   const fired = clone(settled);
   staffCommand(fired, member.userId, { action: 'release', role: 'manager' });
   assert.deepEqual(fired.coaches.keepEmpty, { [humanTeam]: ['manager'] });
+  // CPU に戻した球団の印は外す（次に入った人に残さない。監査27）
+  const firedCpu = clone(fired);
+  firedCpu.members = firedCpu.members.filter((m) => m.teamName !== humanTeam);
+  fillVacancies(firedCpu);
+  assert.equal(firedCpu.coaches.keepEmpty, undefined, 'CPU に戻した球団に解任の印が残った');
   fillVacancies(fired);
   assert.equal(fired.coaches.teams[humanTeam].manager, null, '本人が解任した席を埋めた');
   // おるすばん中は解任の印を見ない（来ない人の席を空けたままにしない）
