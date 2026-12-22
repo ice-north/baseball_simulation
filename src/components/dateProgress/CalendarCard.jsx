@@ -68,7 +68,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
             ⚠ 月送り（見る月を変える）と日送り（世界を進める）は別の仕事なので、
             区切り線で分けて、▶ の字も日送り側には持たせない
             （同じ行に ▶ が2つ並ぶと、どちらが日を進めるのか読めなかった）。 */}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <button onClick={() => setSelectedMonth(m => m > 1 ? m - 1 : 12)} title="前の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">◀</button>
           <button onClick={() => setSelectedMonth(m => m < 12 ? m + 1 : 1)} title="次の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">▶</button>
           <div className="w-px h-6 bg-gray-600/50 mx-1.5" aria-hidden="true" />

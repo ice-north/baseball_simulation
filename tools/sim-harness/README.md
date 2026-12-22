@@ -16,7 +16,7 @@
 
 ```bash
 npm run check:quick        # 普段の作業向け: lint＋軽い検査（約30秒）
-npm run check              # コミット前・CI: 全部（116本。4コアで約15〜20分。いちばん長い online-coach-check が約4分半）
+npm run check              # コミット前・CI: 全部（120本。4コアで約15〜20分。いちばん長い online-coach-check が約4分半）
 npm run check:full         # check ＋ progression・年度更新をまたぐビューの約束（check に数分足す）
 npm run check:online       # オンライン版の検査だけ
 npm run check:online:season  # オンラインの通年検査（約2分。CIでは別ジョブ）

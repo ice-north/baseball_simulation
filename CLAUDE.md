@@ -12,7 +12,7 @@
 - `npm run build`: 配布用のHTMLを2枚作る。一人用 `dist/index.html`（`src/main.jsx`）とオンライン `dist/online.html`（`online.html` → `src/onlineMain.jsx`。本番は `vercel.json` の rewrites で `/online` をここへ、開発サーバーと `vite preview` は `vite.config.js` の `onlinePath` が同じ振り分け）。オンラインの画面検査は `dist/online.html` を開く（`lib/browser.mjs` の `distHtml`）。オンラインの画面から一人用の大きなもの（選手名の表・一人用の画面）を import しない（`online-dist-split-check` が選手名の表と日程画面の印・大きさの上限で見る）。
 - `npm run lint -- --quiet`: React Hooks の呼出順と、定義の無い名前（`no-undef` と、JSX の部品の名前を見る `eslint.config.js` の `local/jsx-no-undef`。`src`・`server`・`api`・`tools`）と、使っていない変数・import（`no-unused-vars`。引数は見ない。残すなら名前の頭に `_`）と、乱数を返す比較関数での並べ替え（混ぜるときは `src/game/rng.js` の `shuffleInPlace`。ブラウザで並びが揺れる。`tools` は対象外）を検査する。
 - `npm run check:quick`（約30秒）: 普段の作業で回す。lint と軽い検査。
-- `npm run check`（4コアで約15〜20分。116本。ほかの作業と並べて回した 2026-12-13 の実測で約17分、いちばん長い online-coach-check が約4分半）: コミット前に回す。全検査を CPU の数だけ並列に走らせる。`check:full` は複数年進行も足す。
+- `npm run check`（4コアで約15〜20分。120本。ほかの作業と並べて回した 2026-12-13 の実測で約17分、いちばん長い online-coach-check が約4分半）: コミット前に回す。全検査を CPU の数だけ並列に走らせる。`check:full` は複数年進行も足す。
 - `npm run check:ui`（約2分）: 一人用の通し検査。ビルドしてブラウザで開幕からドラフト会議まで進める。
 - 一人用の画面確認は、日程画面の開発用の早送り（`npm run dev`、またはビルドに `?dev=1`）と、`npm run scenes` で作る場面（`npm run scene -- <名前>`）を使う。詳細は `tools/sim-harness/README.md`。
 
@@ -27,9 +27,9 @@
 | 触った場所 | 回す検査 |
 |---|---|
 | `src/game/autoSimulation.js`（場面ごとの中身は `src/game/autoSim/`）・`src/simulation-logic.js`・投球判断 | `check:season`・`check:replay -- --strict`（動きを変えないつもりの整理のとき） |
-| ドラフト・成長・年次進行（`src/season/`） | `check:draft`・`check:progression`・`check:ui:yearend` |
-| 日程画面・大会・フェーズ（`DateProgressScreen.jsx` と中身の `src/components/dateProgress/`・`dateProgression.js`） | `check:bracket`・`check:ui` |
-| 采配の試合（`src/game/useManagedGame.jsx` と中身の `src/game/managed/`・`managedTactics.js`） | `check:quick`・`check:ui:managed`（`check:replay` は采配の試合を回さない） |
+| ドラフト・成長・年次進行（`src/season/`） | `check:draft`・`check:progression`・`solo-yearend-rules-check`・`check:ui:yearend` |
+| 日程画面・大会・フェーズ（`DateProgressScreen.jsx` と中身の `src/components/dateProgress/`・`dateProgression.js`） | `check:bracket`・`solo-cup-rules-check`・`check:ui` |
+| 采配の試合（`src/game/useManagedGame.jsx` と中身の `src/game/managed/`・`managedTactics.js`） | `check:quick`（決まりは `managed-rules-check`）・`check:ui:managed`（`check:replay` は采配の試合を回さない） |
 | セーブ（`src/game/saveSystem.js`・`saveMigration.js`） | `check:quick`・`check:ui` |
 | オンライン（`server/`・`src/online/`） | `check:online`・`check:online:season` |
 | オンラインの保存する項目・ビューの項目を足した | `check:online:size`（約3分。上限は `tools/sim-harness/size-budget.json`） |
@@ -38,7 +38,7 @@
 
 ## 実装の入口
 
-- `src/App.jsx`: 画面の切り替え・セーブ・管理画面の接続。采配の試合（手動試合）の state と処理は `src/game/useManagedGame.jsx`（App が同じ位置で呼ぶフック。1球・バント・選手交代の中身は場面ごとに `src/game/managed/` へ分け、入口は `src/game/managed/throwPitch.js`）、画面は `src/components/ManagedGameScreen.jsx`。1球の計算は自動の試合と同じ `src/game/pitchEngine.js`、CPU の采配は `src/game/managedTactics.js` から `src/game/cpuTactics.js` を呼ぶ。`[SECTION:]` マーカー（App.jsx と useManagedGame.jsx）で対象箇所を探す。
+- `src/App.jsx`: 画面の切り替え・セーブ・管理画面の接続。采配の試合（手動試合）の state と処理は `src/game/useManagedGame.jsx`（App が同じ位置で呼ぶフック。1球・バント・選手交代の中身は場面ごとに `src/game/managed/` へ分け、入口は `src/game/managed/throwPitch.js`）、画面は `src/components/ManagedGameScreen.jsx`。1球の計算は自動の試合と同じ `src/game/pitchEngine.js`、いまの投手は `src/game/managed/onField.js` の `moundPitcherOf`（DH に入った投手登録の選手がいるので、`position` だけで探さない）、大会の結果の書き込みは `src/game/managedTournament.js`（続きの試合は日の進行が消化する）、CPU の采配は `src/game/managedTactics.js` から `src/game/cpuTactics.js` を呼ぶ。`[SECTION:]` マーカー（App.jsx と useManagedGame.jsx）で対象箇所を探す。
 - `server/leagueEngine.mjs`: オンラインのリーグエンジンの入口（ほかのファイル・検査はここから読む）。中身は受け持ちごとに `server/engine/`（キャンプ・トレード・手続き・1日の進行など）。参加者の命令は `server/leagueCommands.mjs` の表（命令ごとに、世界を読むか・版を見るか・索引の作り直しを省けるか）で、`leagueService.mjs` の `command` が表を引いて回す。命令を足したら済んだときの文（`COMMAND_MESSAGES`）と処理の時間の名前（`SAVE_WHAT`）も足す。検査でリーグを日ごとに進めるときは `tools/sim-harness/lib/leagueDays.mjs` の `runLeagueDays`。
 - `src/game/autoSimulation.js`: 自動試合。共通の物理演算は `src/simulation-logic.js`、投球判断は `src/game/pitchCalling.js`。
 - `src/components/DateProgressScreen.jsx`: 日付進行とイベント（中身は場面ごとに `src/components/dateProgress/`。日を進める処理は `src/components/dateProgress/useDayAdvance.js`）。フェーズの定義は `src/season/seasonManager.js` と `src/season/dateProgression.js`。
@@ -51,6 +51,7 @@
 
 - 大学の在学生はチーム名簿を正本とし、プールとの二重登録を避ける。
 - 年度末の戦力外は所属リーグと企業チームの担当範囲を分け、大学の在学生を解雇しない。
+- 年度末の選手の出入りは写しでなく本人を動かす（スカウトの候補は調べた日の写し。`scoutingSystem.js` の `takeFromWorld`）。監督が移籍した年の年度更新は、終わった年の設定（`seasonData._playedSettings`）で見る。画面を持つ年度末の手続きの印 `pendingPhaseEvent` は、開いたときでなく終えたときに消す。
 - 保存する前に生きた状態を変更しない。IndexedDB の書き込みはトランザクション完了を確認する。
 - 日付を飛ばす操作でも強制イベントを一度だけ処理する。試合日程を変更したらプレーオフと全国大会の順序も確認する。
 - 日をまとめて進める導線は1日進行の繰り返しで作る。日付を差し替える実装は間の日の試合・イベント判定・疲労回復とコンディション更新を落とし、取りこぼしは戻らない。止まる条件は `handleProgressDate` の戻り値を唯一の正本とし、呼ぶ側に書き写さない。
