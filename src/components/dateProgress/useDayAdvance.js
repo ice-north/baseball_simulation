@@ -19,6 +19,10 @@ import { processUniversityScoutDay } from '../../university/universityScout.js';
 import { getUserUniversityTournamentMatchOnDate } from '../../university/universityTournament.js';
 import { PHASE_EVENT_INFO, checkAndTriggerEvents } from './dayEvents.js';
 
+// 采配に入った試合と、その直前の順位の並び。戻ってきたときに結果の動きを出す（試合の間は日程画面が外れるので、
+// 画面の state には持てない。読み直すと消えるが、動きが出ないだけ）
+let managedReel = null;
+
 // 毎回の描画で呼ぶ（返す関数はその描画の seasonData・state を読む。以前の画面の中の関数と同じ）
 export function useDayAdvance({
   seasonData, setSeasonData, onForceEvent, onSetupManagedGame,
@@ -42,6 +46,7 @@ export function useDayAdvance({
   //    写しを置くと片方だけ増えて取りこぼす（大会が6種類あるので特に危ない）。
   const handleProgressDate = (days) => {
     if (isSimulating) return false;
+    setSkipNotice(null); // 次へ進むなら、前の試合の結果の動きは畳む
     // 未処理のフェーズ移行イベントがあれば、日付を進めずにダイアログを出し直す
     if (seasonData.pendingPhaseEvent) {
       const t = seasonData.pendingPhaseEvent;
@@ -236,6 +241,8 @@ export function useDayAdvance({
     const key = `${d?.year}-${d?.month}-${d?.day}`;
     if (resumedDayRef.current === key) return;
     resumedDayRef.current = key;
+    if (managedReel?.day === key) setSkipNotice(managedReel.notice);
+    managedReel = null;
     executeSkipDay(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seasonData?._resumeDayAfterManagedGame]);
@@ -244,10 +251,12 @@ export function useDayAdvance({
   const handleGameChoice = (choice, opts = {}) => {
     if (isSimulating) return;
     setShowGameChoiceModal(false);
+    // 結果の動き（MatchReel）に渡す: どの試合か・進める直前に画面に出ていた順位の並び
+    const noticeOf = (game) => (game ? { gameId: game.id, orderBefore: (seasonData.standings || []).map((r) => r.team) } : null);
     if (choice === 'skip') {
       const userGame = getScheduleByDate(seasonData.schedule, seasonData.currentDate)
         .find(g => !g.result && (g.home === userTeamName || g.away === userTeamName));
-      setSkipNotice(userGame ? { gameId: userGame.id, orderBefore: (seasonData.standings || []).map((r) => r.team) } : null);
+      setSkipNotice(opts.quiet ? null : noticeOf(userGame));
       executeSkipDay(1);
     } else if (choice === 'manage') {
       // 采配モードへ移行
@@ -256,6 +265,8 @@ export function useDayAdvance({
       const otherGames = todayGames.filter(g => !g.result && g.home !== userTeamName && g.away !== userTeamName);
 
       if (userGame && onSetupManagedGame) {
+        const d = seasonData.currentDate;
+        managedReel = { day: `${d?.year}-${d?.month}-${d?.day}`, notice: noticeOf(userGame) };
         onSetupManagedGame({
           gameId: userGame.id,
           home: userGame.home,

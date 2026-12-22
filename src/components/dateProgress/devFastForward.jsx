@@ -30,7 +30,7 @@ export function useDevFastForward({
     if (koshienNotice) { setKoshienNotice(null); return; }
     if (showGameChoiceModal) {
       // 自分の試合は「おまかせ」で消化する（1日進む）
-      handleGameChoice('skip');
+      handleGameChoice('skip', { quiet: true });
       setDevLeft(n => n - 1);
       return;
     }

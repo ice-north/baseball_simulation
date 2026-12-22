@@ -1,8 +1,9 @@
-// 順位表の上の一言（試作）。表を読まなくても、今どこにいて、すぐ上と何差かが分かるように出す。
+// 順位表の上の一言。表を読まなくても、今どこにいて、すぐ上と何差かが分かるように出す。
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { compareStandings } from '../../season/seasonManager.js';
 import { gamesBetween, outcomesOf } from '../../season/dayStory.js';
-import './matchReel.css';
+import '../motion/motion.css';
+import '../motion/matchReel.css';
 
 const MARK = { win: '勝', loss: '敗', draw: '分' };
 

@@ -1,4 +1,6 @@
-// 日程画面の、試合の結果の動き（MatchReel）と順位の一言の材料（src/season/dayStory.js）の答え合わせ。
+// 一人用の動き（モーショングラフィックス）の材料の答え合わせ:
+//   試合の結果と順位の一言（src/season/dayStory.js）・伸びた選手の目玉（src/season/growthPicks.js）・
+//   采配の試合の一瞬の帯（src/game/managed/playFlash.js）
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
 const { matchStory, gamesBetween } = await import('../../src/season/dayStory.js');
@@ -46,4 +48,38 @@ assert.equal(matchStory([...all, game(9, 'A', 'B', 1, 0, { phase: 'playoffs' })]
 assert.equal(matchStory([game(9, 'A', 'B', 0, 0, { result: { cancelled: true } })], after, id, 'A', before), null);
 assert.equal(matchStory(all, after, 999, 'A', before), null);
 assert.equal(gamesBetween({ wins: 5, losses: 3 }, { wins: 4, losses: 3 }), 0.5);
-console.log('day-story-check PASS');
+
+// --- 伸びた選手の目玉: 1人1つ・覚醒が先・下がった能力と球種の習得は入れない ---
+const { growthPicks } = await import('../../src/season/growthPicks.js');
+const g = (stat, before, after, isAwakening = false) => ({ stat, statName: stat, before, after, growth: after - before, isAwakening });
+const picks = growthPicks([
+  { player: { id: 1, name: 'a' }, growths: [g('meet', 40, 43), g('power', 40, 47)] },
+  { player: { id: 2, name: 'b' }, growths: [g('meet', 40, 44, true), g('power', 40, 45)] },
+  { player: { id: 3, name: 'c' }, growths: [g('newpitch', 0, 30), g('eye', 50, 48)] },
+  { player: { id: 4, name: 'd' }, growths: [g('speed', 50, 51)] },
+  { player: { id: 5, name: 'e' }, growths: [g('speed', 50, 52)] },
+]);
+assert.deepEqual(picks.map((p) => [p.name, p.stat]), [['b', 'meet'], ['a', 'power'], ['e', 'speed']]);
+assert.equal(growthPicks([{ player: { id: 1, name: 'a' }, growths: [g('bodyStamina', 40, 45), g('meet', 40, 43)] }])[0].stat, 'meet', '体力ばかりが目玉になる');
+assert.deepEqual(growthPicks([]), []);
+
+// --- 采配の試合の帯 ---
+const { playFlash } = await import('../../src/game/managed/playFlash.js');
+const flash = (resultType, before, after, extra = {}) => playFlash({
+  entry: { resultType, isTop: true, count: { balls: 0, strikes: 0 }, ...extra }, userSide: 'away',
+  before: { away: before[0], home: before[1] }, after: { away: after[0], home: after[1] },
+});
+assert.equal(flash('ball', [0, 0], [0, 0]), null);
+assert.equal(flash('single', [0, 0], [1, 0]).text, '先制');
+assert.equal(flash('single', [1, 1], [2, 1]).text, '勝ち越し');
+assert.equal(flash('single', [1, 2], [3, 2]).text, '逆転');
+assert.equal(flash('single', [1, 2], [2, 2]).text, '同点');
+assert.equal(flash('single', [0, 3], [1, 3]).text, '1点を返す');
+assert.equal(flash('single', [3, 1], [5, 1]).text, '2点を追加');
+assert.deepEqual(flash('homerun', [0, 3], [4, 3]), { text: '満塁本塁打', sub: '逆転　4 - 3', big: true, good: true });
+assert.equal(flash('homerun', [0, 0], [0, 1], { isTop: false }).good, false, '相手の本塁打');
+const k = { count: { balls: 1, strikes: 2 } };
+assert.equal(flash('swinging_strike', [0, 0], [0, 0], k).good, false, '自分の打者の三振');
+assert.equal(flash('swinging_strike', [0, 0], [0, 0], { ...k, isTop: false }).good, true, '相手の三振');
+assert.equal(flash('called_strike', [0, 0], [0, 0]), null, '1ストライクで三振が出た');
+console.log('solo-motion-check PASS');

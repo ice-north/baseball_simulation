@@ -1,12 +1,17 @@
 // キャンプ画面（一人用）: クールの結果（伸びた能力の表）。入口は `src/components/CampScreen.jsx`。
 import { POSITION_ORDER } from '../../utils/constants.js';
 import { getCampCoachComment } from './campScreenData.js';
+import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
+import { growthPicks } from '../../season/growthPicks.js';
 import { TRAINING_MENUS, SUB_TRAINING_MENUS } from '../../season/yearProgressionSystem.js';
 
 export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleNextRound, isPitcher, roundResults, setShowCampReview }) {
   return (
     <>
-            {/* 練習結果 */}
+            {/* 練習結果。先に目玉の3人を動きで見せ、全員分は下の表 */}
+            <GrowthSpotlight key={currentRound} picks={growthPicks((roundResults || []).map((r) => ({
+              player: r.player, growths: [...r.growthReport, ...(r.subGrowthReport || [])],
+            })))} />
             <div className="bg-surface-2 rounded-lg overflow-hidden mb-3">
               <div className="px-3 py-2 bg-gray-700/80 border-b border-gray-600">
                 <h2 className="text-sm font-bold text-white">第{currentRound}クール 練習結果</h2>

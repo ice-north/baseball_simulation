@@ -30,7 +30,7 @@ const SHELL_WIDTH = {
 };
 
 export const ScreenShell = ({ width = 'wide', className = '', children }) => (
-  <div className={`mx-auto p-4 ${SHELL_WIDTH[width] || SHELL_WIDTH.wide} ${className}`}>
+  <div className={`fx-screen mx-auto p-4 ${SHELL_WIDTH[width] || SHELL_WIDTH.wide} ${className}`}>
     {children}
   </div>
 );

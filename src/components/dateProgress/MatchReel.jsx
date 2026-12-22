@@ -1,12 +1,13 @@
-// スキップした自分の試合の結果を、動きで見せる帯（試作）。
+// 自分の試合の結果を、動きで見せる帯（スキップした試合と、采配した試合から戻ったとき）。
 // 帯が走る → 得点が1回ずつ入る → 勝敗 → 順位が入れ替わる、の順。約3秒で、押すか Space/Enter ですぐ閉じる。
-// ⚠ 動きは CSS だけで付ける（`matchReel.css`）。どの要素も「動きを外した形＝終わりの形」なので、
+// ⚠ 動きは CSS だけで付ける（`motion/matchReel.css`。決まりは `motion/motion.css` の頭）。どの要素も「動きを外した形＝終わりの形」なので、
 //    動きを減らす設定の人には、終わりの形がそのまま出る。
 import { useEffect, useMemo } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { matchStory } from '../../season/dayStory.js';
 import { useKeyAction } from '../useKeyAction.js';
-import './matchReel.css';
+import '../motion/motion.css';
+import '../motion/matchReel.css';
 
 const SHOW_MS = 8000;
 const VERDICT = { win: '勝利', loss: '敗戦', draw: '引き分け' };

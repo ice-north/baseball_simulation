@@ -21,6 +21,8 @@ import { formatDate } from '../season/seasonManager.js';
 import { TeamMemberPanel } from '../components/GameUIComponents.jsx';
 import { useKeyAction, KEY_HINT_CLASS } from '../components/useKeyAction.js';
 import { appendGameLog } from '../game/managed/gameLog.js';
+import { playFlash } from '../game/managed/playFlash.js';
+import { FlashBand } from '../components/motion/FlashBand.jsx';
 import { takeOverFieldSpot } from '../game/managed/substitution.js';
 
 const getPositionColor = (pos) => POSITION_COLORS[pos] || 'bg-gray-700';
@@ -131,6 +133,18 @@ export default function ManagedGameScreen(props) {
     }
     return false;
   }, gameStarted && !gameOver && !showSubModal);
+  // 得点・本塁打・三振などの一瞬の帯。まとめて進めている間（1msごとに投球）は出さず、点の控えだけ進める
+  const [flash, setFlash] = React.useState(null);
+  const flashScoreRef = React.useRef(score);
+  const lastPitch = gameLog.at(-1)?.isSpecial ? null : gameLog.at(-1);
+  React.useEffect(() => {
+    const before = flashScoreRef.current;
+    flashScoreRef.current = score;
+    if (!gameStarted || isAutoSimulating || gameLog.length === 0) { setFlash(null); return; }
+    const next = playFlash({ entry: lastPitch, before, after: score, userSide: homeTeam.name === userTeamName ? 'home' : 'away' });
+    if (next) setFlash((prev) => ({ ...next, key: (prev?.key ?? 0) + 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameLog, score]);
   // 試合が終わったあとの次の一手。進行の列（1球などの場所）に出す
   const endGameButton = managedGameInfo ? (
     <button onClick={handleManagedGameEnd} className="btn-warn px-6 py-1.5 rounded font-bold">
@@ -155,6 +169,7 @@ export default function ManagedGameScreen(props) {
          ⚠ 試合終了のあとは外す。結果の欄が下に足されて縦が伸び、倍率が下限の0.7まで
          下がってスコアも表も小さくなっていた。外して等倍に戻し、結果の欄まで送る */
       <div className="p-1" data-fit-height={gameOver ? undefined : true}>
+      <FlashBand flash={flash} />
   {/* 管理画面へボタン（采配モード中は非表示） */}
   <div className="max-w-[1800px] mx-auto flex justify-between items-center">
     {/* ⚠ この行は地色（明るい灰色）の上に直に載る見出し。文字色は index.css の「文字色の決まり」の
