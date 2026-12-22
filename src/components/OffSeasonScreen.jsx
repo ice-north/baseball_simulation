@@ -583,7 +583,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                 </div>
                 <div className="w-32">
                   <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all" style={{width: `${cd.reputation}%`}} />
+                    <div className="stat-grow h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all" style={{width: `${cd.reputation}%`}} />
                   </div>
                 </div>
               </div>

@@ -203,7 +203,7 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
                 <div className="flex items-center gap-2">
                   <div className="text-xl font-bold text-white leading-tight tabular-nums">{Math.round(cd.reputation)}</div>
                   <div className="w-16 bg-gray-700 rounded-full h-2">
-                    <div className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full" style={{ width: `${cd.reputation}%` }} />
+                    <div className="stat-grow h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full" style={{ width: `${cd.reputation}%` }} />
                   </div>
                 </div>
               </div>

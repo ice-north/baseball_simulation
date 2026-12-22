@@ -12,7 +12,7 @@ import { KoshienNoticeModal, PhaseTransitionModal } from './dateProgress/Modals.
 import { useKeyAction } from './useKeyAction.js';
 // 日程画面の中身は場面ごとに dateProgress/ に分けてある。
 //   日を進める処理: useDayAdvance.js（イベント判定は dayEvents.js）
-//   次の試合まで: autoAdvance.js / 開発用の早送り: devFastForward.jsx / スキップした試合の結果: skipNotice.jsx
+//   次の試合まで: autoAdvance.js / 開発用の早送り: devFastForward.jsx / スキップした試合の結果: MatchReel.jsx（まとめは season/dayStory.js）
 //   左列: CalendarCard.jsx（中身は calendarMonth.js）・TodaysGames.jsx・PlayerRankings.jsx
 //   右列: UniversityTournaments.jsx・CorporateTournamentTabs.jsx・LeagueStandings.jsx・NewsPanels.jsx（中身は newsFeed.js）・OtherWorlds.jsx
 //   窓: TournamentMatchModal.jsx・PreGameModal.jsx・Newspaper.jsx・Modals.jsx
@@ -20,7 +20,8 @@ import { getStartingPitcher } from './dateProgress/gameInfo.js';
 import { useDayAdvance, useResetStaleIndependentSchedules } from './dateProgress/useDayAdvance.js';
 import { useAutoAdvance } from './dateProgress/autoAdvance.js';
 import { useDevFastForward, DevAdvancePanel } from './dateProgress/devFastForward.jsx';
-import { useSkipNotice, SkipResultNotice } from './dateProgress/skipNotice.jsx';
+import { MatchReel } from './dateProgress/MatchReel.jsx';
+import { StandingHeadline } from './dateProgress/StandingHeadline.jsx';
 import { useTournamentPanels, useTournamentAutoCollapse } from './dateProgress/tournamentPanels.js';
 import { useCalendarMonth, DAY_NAMES } from './dateProgress/calendarMonth.js';
 import { findTodaysTournamentMatches } from './dateProgress/todaysTournamentMatches.js';
@@ -46,7 +47,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const panels = useTournamentPanels(seasonData);
   const [isGeneratingTournament, setIsGeneratingTournament] = useState(false); // 作っている大会の名前（文字）か false
   const [koshienNotice, setKoshienNotice] = useState(null);   // 夏の甲子園の結果ダイアログ
-  const [skipNoticeGameId, setSkipNoticeGameId] = useSkipNotice();
+  const [skipNotice, setSkipNotice] = useState(null); // 結果を動きで見せる試合（スキップした自分の試合）
   const [watchTick, setWatchTick] = useState(0);              // 注目リスト更新の再描画トリガー
   const [showTournamentMatchModal, setShowTournamentMatchModal] = useState(null);
   const [scoutReportNotifications, setScoutReportNotifications] = useState([]);
@@ -67,7 +68,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     isSimulating, setIsSimulating, setShowGameChoiceModal, setShowTournamentMatchModal,
     setPendingPhaseEvent, setKoshienNotice, setIsGeneratingTournament,
     setSelectedRegionTab: panels.setSelectedRegionTab,
-    setScoutReportNotifications, setSkipNoticeGameId,
+    setScoutReportNotifications, setSkipNotice,
   });
 
   const { nextUserGame, daysToNextGame, autoAdvanceLeft, startAutoAdvance } = useAutoAdvance({
@@ -125,6 +126,10 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const league1Teams = isTwoLeague ? teamNamesList.slice(0, halfTeams) : [];
   const league2Teams = isTwoLeague ? teamNamesList.slice(halfTeams) : [];
 
+  // 自分のリーグの順位表（2リーグ制は自分の側だけ）
+  const ownLeagueRows = !isTwoLeague ? standings
+    : standings.filter((r) => (league1Teams.includes(userTeamName) ? league1Teams : league2Teams).includes(r.team));
+
   const { newsFeed, attentionNotes } = useNewsFeed({
     seasonData, userTeamName, scoutReportNotifications, nextUserGame, isUniversity,
   });
@@ -134,11 +139,15 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   // 進めている途中（次の試合まで・開発用の早送り）は効かない
   const keyBlocked = isSimulating || autoAdvanceLeft > 0 || devLeft > 0 || isGeneratingTournament
     || showGameChoiceModal || !!showTournamentMatchModal || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
+  // 結果の帯（MatchReel）が出ている間も、最初の1回は帯を閉じるのに使う
+  const reelBlocked = isSimulating || devLeft > 0 || showGameChoiceModal || !!showTournamentMatchModal
+    || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
+  const reelOpen = skipNotice != null && !reelBlocked;
   useKeyAction((e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return false;
     handleProgressDate(1);
     return true;
-  }, !keyBlocked);
+  }, !keyBlocked && !reelOpen);
 
   // スポーツ新聞モーダル用のデータ生成
   // 紙面のデータ作りと描画は dateProgress/Newspaper.jsx へ抽出した（合計409行）
@@ -197,7 +206,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
       {/* 2カラムレイアウト: 左にカレンダー+本日の試合、右に順位表 */}
       {/* ⚠ md（768px）未満は縦に積む。以前は左800px・右420pxの横並びのままで、390幅では暦の
           水曜から先と順位表がずっと右の外にあり、横に送らないと今日の日付も読めなかった */}
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className={`flex flex-col md:flex-row gap-3${reelOpen ? ' day-veil' : ''}`}>
         {/* 左カラム: カレンダー＋本日の試合 */}
         <div className="w-full md:w-[800px] md:shrink-0 min-w-0">
           <CalendarCard
@@ -249,6 +258,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
 
         {/* 右カラム: 順位表 or トーナメント */}
         <div className="min-w-0 md:flex-1 md:min-w-[420px]">
+          {!isCorporate && <StandingHeadline seasonData={seasonData} rows={ownLeagueRows} userTeamName={userTeamName} />}
           {/* 大学モード: トーナメント表示（順位表は共通のものを使用） */}
           {seasonData.settings?.universityMode && (
             <UniversityTournaments
@@ -332,6 +342,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           setSeasonData={setSeasonData}
           userTeamName={userTeamName}
           startTournamentMatch={startTournamentMatch}
+          setSkipNotice={setSkipNotice}
           executeSkipDay={executeSkipDay}
         />
       )}
@@ -341,13 +352,19 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         <NewspaperModal data={newspaperData} teamData={newspaperTeamData} seasonData={seasonData} onClose={() => setShowNewspaper(false)} />
       )}
 
-      {/* スキップした試合の結果（8秒で消える） */}
-      <SkipResultNotice
-        seasonData={seasonData}
-        userTeamName={userTeamName}
-        skipNoticeGameId={skipNoticeGameId}
-        setSkipNoticeGameId={setSkipNoticeGameId}
-      />
+      {/* スキップした試合の結果（8秒で消える。早送りの間と窓が開いている間は出さない） */}
+      {reelOpen && (
+        <MatchReel
+          key={skipNotice.gameId}
+          seasonData={seasonData}
+          rows={ownLeagueRows}
+          userTeamName={userTeamName}
+          gameId={skipNotice.gameId}
+          orderBefore={skipNotice.orderBefore}
+          tournament={skipNotice.tournament}
+          onClose={() => setSkipNotice(null)}
+        />
+      )}
 
       {/* 試合選択モーダル */}
       {showGameChoiceModal && <PreGameModal

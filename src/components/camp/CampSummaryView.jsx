@@ -1,5 +1,7 @@
 // キャンプ画面（一人用）: キャンプのまとめ（全クールの伸び）。入口は `src/components/CampScreen.jsx`。
 import { POSITION_ORDER, POSITION_NAMES } from '../../utils/constants.js';
+import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
+import { growthPicks } from '../../season/growthPicks.js';
 import { getPitchTypeName } from '../../season/yearProgressionSystem.js';
 
 export default function CampSummaryView({ campTitle, completeLabel, isPitcher, onComplete, preCampStats, seasonData, userTeam, userTeamName }) {
@@ -10,20 +12,20 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
     return (b.age || 20) - (a.age || 20);
   });
   const STAT_DEFS = [
-    { key: 'batting.meet', stat: 'meet', name: 'ミ', get: (s) => s.batting?.meet || 0 },
-    { key: 'batting.power', stat: 'power', name: 'パ', get: (s) => s.batting?.power || 0 },
-    { key: 'batting.eye', stat: 'eye', name: '眼', get: (s) => s.batting?.eye || 0 },
-    { key: 'physical.speed', stat: 'speed', name: '走', get: (s) => s.physical?.speed || 0 },
-    { key: 'physical.arm', stat: 'arm', name: '肩', get: (s) => s.physical?.arm || 0 },
-    { key: 'fielding.defense', stat: 'defense', name: '守', get: (s) => s.fielding?.defense || 0 },
-    { key: 'catching.lead', stat: 'lead', name: 'Cリ', get: (s) => s.catching?.lead || 0 },
-    { key: 'pitching.velocity', stat: 'velocity', name: '速', get: (s) => s.pitching?.velocity || 0, isVelocity: true },
-    { key: 'pitching.control', stat: 'control', name: '制', get: (s) => s.pitching?.control || 0 },
-    { key: 'pitching.spinRate', stat: 'spinRate', name: '伸', get: (s) => s.pitching?.spinRate || 0 },
-    { key: 'pitching.stamina', stat: 'stamina', name: 'ス', get: (s) => s.pitching?.stamina || 0, isStamina: true },
-    { key: 'physical.bodyStamina', stat: 'bodyStamina', name: '体', get: (s) => s.physical?.bodyStamina || 50 },
-    { key: 'physical.recovery', stat: 'recovery', name: '回', get: (s) => s.physical?.recovery || 50 },
-    { key: 'physical.muscle', stat: 'muscle', name: '幹', get: (s) => s.physical?.muscle ?? 50 },
+    { key: 'batting.meet', stat: 'meet', name: 'ミ', full: 'ミート', get: (s) => s.batting?.meet || 0 },
+    { key: 'batting.power', stat: 'power', name: 'パ', full: 'パワー', get: (s) => s.batting?.power || 0 },
+    { key: 'batting.eye', stat: 'eye', name: '眼', full: '選球眼', get: (s) => s.batting?.eye || 0 },
+    { key: 'physical.speed', stat: 'speed', name: '走', full: '走力', get: (s) => s.physical?.speed || 0 },
+    { key: 'physical.arm', stat: 'arm', name: '肩', full: '肩力', get: (s) => s.physical?.arm || 0 },
+    { key: 'fielding.defense', stat: 'defense', name: '守', full: '守備', get: (s) => s.fielding?.defense || 0 },
+    { key: 'catching.lead', stat: 'lead', name: 'Cリ', full: 'リード', get: (s) => s.catching?.lead || 0 },
+    { key: 'pitching.velocity', stat: 'velocity', name: '速', full: '球速', get: (s) => s.pitching?.velocity || 0, isVelocity: true },
+    { key: 'pitching.control', stat: 'control', name: '制', full: '制球', get: (s) => s.pitching?.control || 0 },
+    { key: 'pitching.spinRate', stat: 'spinRate', name: '伸', full: '伸び', get: (s) => s.pitching?.spinRate || 0 },
+    { key: 'pitching.stamina', stat: 'stamina', name: 'ス', full: 'スタミナ', get: (s) => s.pitching?.stamina || 0, isStamina: true },
+    { key: 'physical.bodyStamina', stat: 'bodyStamina', name: '体', full: '体力', get: (s) => s.physical?.bodyStamina || 50 },
+    { key: 'physical.recovery', stat: 'recovery', name: '回', full: '回復', get: (s) => s.physical?.recovery || 50 },
+    { key: 'physical.muscle', stat: 'muscle', name: '幹', full: '体幹', get: (s) => s.physical?.muscle ?? 50 },
   ];
   const ageReports = seasonData?.ageReports || [];
   const ageReportMap = {};
@@ -32,11 +34,20 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
     r.changes.forEach(c => { changeMap[c.stat] = c.change; });
     ageReportMap[r.name] = changeMap;
   });
+  // 目玉は全クールを通した伸び（スタミナは値の幅がほかと違うので、伸びの大きさ比べに入れない）
+  const picks = growthPicks(currentPlayers.filter((p) => preCampStats[p.id]).map((p) => ({
+    player: p,
+    growths: STAT_DEFS.filter((sd) => !sd.isStamina).map((sd) => {
+      const before = sd.get(preCampStats[p.id]), after = sd.get(p);
+      return { stat: sd.stat, statName: sd.full, before, after, growth: after - before };
+    }),
+  })));
   return (
     <>
       <div className="flex items-center justify-between mb-2">
         <h1 className="text-xl font-bold text-ink">{campTitle}成長レポート - {userTeamName}</h1>
       </div>
+      <GrowthSpotlight picks={picks} />
       {/* ⚠ 凡例はカードの中に置く。意味色（green/cyan/red-400）は暗いカード用で、
           地色（明るい紙）の上に直に置くと 1.3〜1.6:1 で読めなかった */}
       <div className="bg-surface-2 rounded-lg overflow-hidden overflow-x-auto mb-3">

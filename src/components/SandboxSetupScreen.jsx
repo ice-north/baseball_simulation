@@ -343,7 +343,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
 
       {/* 選手編集モーダル */}
       {editingPlayer && editFormData && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+        <div className="fx-modal fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
           <div className="bg-surface-2 rounded-lg p-5 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-white">選手編集</h2>
@@ -568,7 +568,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
       {showObPicker && (() => {
         const obs = getObRegistry();
         return (
-          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowObPicker(false)}>
+          <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowObPicker(false)}>
             <div className="bg-surface-2 rounded-xl border border-gray-700 w-full max-w-3xl flex flex-col" style={{ maxHeight: '85vh' }} onClick={e => e.stopPropagation()}>
               <div className="px-4 py-3 border-b border-gray-700 flex items-center gap-2 flex-shrink-0">
                 <h3 className="text-white font-bold">🎓 OB名鑑</h3>

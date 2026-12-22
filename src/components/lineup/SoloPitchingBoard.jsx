@@ -299,6 +299,7 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
   const pitcherRow = (player, kind, extra = []) => (
     <tr
       key={player.id}
+      data-flip={player.id}
       className={rowClass(player.id, extra)}
       draggable
       onDragStart={startDrag(player.id)}
@@ -351,6 +352,7 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
                 return (
                   <tr
                     key={id}
+                    data-flip={id}
                     className={rowClass(id)}
                     draggable
                     onDragStart={startDrag(id)}

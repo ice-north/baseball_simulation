@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveSystem.js';
 import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '../game/tutorial.js';
+import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import { getUiScale, cycleUiScale, UI_SCALE_LABEL } from '../game/uiSettings.js';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
@@ -188,6 +189,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
   const [autosaveInfo, setAutosaveInfo] = useState(null);
   const [tutorialOn, setTutorialOn] = useState(isTutorialEnabled());
   const [autosaveOn, setAutosaveOn] = useState(isAutosaveEnabled());
+  const [soundOn, setSoundOn] = useState(isUiSoundOn());
   const [uiScale, setUiScaleState] = useState(getUiScale());
 
   // 前回クラッシュ時の緊急バックアップ／オートセーブの有無をチェック
@@ -300,7 +302,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
          style={{ backgroundColor: FIELD.sky }}>
       <FieldBackdrop />
 
-      <div className="relative w-full max-w-xl px-6 flex flex-col items-center">
+      <div className="title-enter relative w-full max-w-xl px-6 flex flex-col items-center">
         {/* タイトル。白線と同じチョーク色を基調に、上を明るく下を沈めて厚みを出す。
             ⚠ `background-clip: text` を使うので、影は `text-shadow` ではなく
             `drop-shadow` で掛けること（文字色が transparent になるため）。
@@ -320,7 +322,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
         {/* ⚠ 罫線で挟んだ大文字サブタイトルは定番手なのでやめた。
             代わりに**カウントのランプ**（緑=ボール / 黄=ストライク / 赤=アウト）を置く。
             本編の意味色そのままなので、この作品の語彙で「野球」と言える。 */}
-        <div className="mt-5 mb-8 flex items-center gap-3">
+        <div className="title-lamps mt-5 mb-8 flex items-center gap-3">
           {[FIELD.ball, FIELD.ball, FIELD.strike, FIELD.strike, FIELD.out].map((c, i) => (
             <span key={i} className="w-3.5 h-3.5 rounded-full"
                   style={{ backgroundColor: c, boxShadow: `0 0 8px ${c}` }} />
@@ -417,6 +419,9 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
                 { label: 'オートセーブ', value: autosaveOn ? 'ON' : 'OFF', on: autosaveOn,
                   onClick: () => { const n = !autosaveOn; setAutosaveEnabled(n); setAutosaveOn(n); },
                   title: '月替わり・年替わりの節目で自動保存します' },
+                { label: '効果音', value: soundOn ? 'ON' : 'OFF', on: soundOn,
+                  onClick: () => { const n = !soundOn; setUiSoundOn(n); setSoundOn(n); if (n) playUiTone('tap'); },
+                  title: 'ボタンを押したときの音です' },
                 { label: '画面スケール', value: UI_SCALE_LABEL[uiScale] || uiScale, on: true,
                   onClick: () => setUiScaleState(cycleUiScale()),
                   title: '画面が横にはみ出す場合は「自動」または縮小を選ぶと1画面に収まります' },

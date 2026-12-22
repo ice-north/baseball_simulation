@@ -1316,7 +1316,7 @@ const LineupSettingContent = ({
                             </div>
                             <div className="flex items-center gap-1.5">
                               <div className="w-14 h-2.5 bg-gray-600 rounded-full overflow-hidden">
-                                <div className="h-full rounded-full" style={{ width: `${fitness}%`, backgroundColor: getFitnessColor(fitness) }} />
+                                <div className="stat-grow h-full rounded-full" style={{ width: `${fitness}%`, backgroundColor: getFitnessColor(fitness) }} />
                               </div>
                               <span className={`text-sm font-bold ${fitColor}`}>{fitness}%</span>
                             </div>

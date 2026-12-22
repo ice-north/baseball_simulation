@@ -1,0 +1,182 @@
+/* 一人用の動き（モーショングラフィックス）の共通の部品。使い方の決まり:
+   - 絵は使わず、字・色・形の動きで見せる
+   - 普段の場面は短く軽く（0.2〜0.5秒）、節目（勝敗・覚醒・本塁打・自分の選手の指名）だけ強く
+   - @keyframes は from だけを書く。動きを外した形＝終わりの形になり、動きを減らす設定の人にも同じ中身が出る
+   - 操作は止めない（帯は pointer-events: none か、押せばすぐ閉じる） */
+@keyframes fx-open { from { clip-path: inset(50% 0); } }
+@keyframes fx-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes fx-fade { from { opacity: 0; } }
+@keyframes fx-slam { from { transform: scale(2.6) skewX(-8deg); opacity: 0; } }
+@keyframes fx-drop { from { transform: translateY(-40px) skewX(-8deg); opacity: 0; } }
+@keyframes fx-rise { from { transform: translateY(8px); opacity: 0; } }
+@keyframes fx-grow { from { width: var(--fx-from, 0%); } }
+@keyframes fx-count { from { transform: translateY(0); } }
+@keyframes fx-shine { from { transform: translateX(-120%) skewX(-18deg); } }
+
+/* 画面を開いたとき（ScreenShell） */
+.fx-screen { animation: fx-rise 0.22s ease-out backwards; }
+
+/* ホームの表: 行が順に入り、棒が伸びる（開いたときの1回だけ） */
+.solo-home-card tbody tr, .solo-home-card .online-leader-box li { animation: fx-rise 0.28s ease-out backwards; }
+.solo-home-card tbody tr:nth-child(2), .solo-home-card .online-leader-box li:nth-child(2) { animation-delay: 0.04s; }
+.solo-home-card tbody tr:nth-child(3), .solo-home-card .online-leader-box li:nth-child(3) { animation-delay: 0.08s; }
+.solo-home-card tbody tr:nth-child(4), .solo-home-card .online-leader-box li:nth-child(4) { animation-delay: 0.12s; }
+.solo-home-card tbody tr:nth-child(5), .solo-home-card .online-leader-box li:nth-child(5) { animation-delay: 0.16s; }
+.solo-home-card tbody tr:nth-child(n + 6), .solo-home-card .online-leader-box li:nth-child(n + 6) { animation-delay: 0.2s; }
+
+/* 数が前の値から後の値まで駆け上がる */
+.fx-count { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+.fx-count > span { display: block; transform: translateY(calc(var(--fx-steps) * -1em)); animation: fx-count 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.fx-count i { display: block; height: 1em; font-style: normal; text-align: right; }
+
+/* 伸びた選手の目玉（キャンプ） */
+.growth-spotlight { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.growth-spotlight li {
+  position: relative; overflow: hidden; padding: 12px 16px; border-radius: 10px; color: #fff;
+  background: #1b2a40; border-left: 5px solid #22d3ee;
+  animation: fx-pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; animation-delay: var(--at);
+}
+.growth-spotlight li.is-awake { border-color: #facc15; background: #2b2a26; }
+.growth-spotlight li.is-awake::after {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.5), transparent);
+  transform: translateX(330%) skewX(-18deg); animation: fx-shine 0.9s ease-out backwards; animation-delay: calc(var(--at) + 0.5s);
+}
+.growth-spotlight header { display: flex; align-items: baseline; gap: 10px; font-size: 14px; color: #cbd5e1; }
+.growth-spotlight header b { font-size: 17px; color: #fff; }
+.growth-spotlight header em { margin-left: auto; padding: 1px 8px; border-radius: 4px; font-style: normal; font-weight: 800; font-size: 13px; background: #facc15; color: #1b2a40; }
+.growth-spotlight p { display: flex; align-items: flex-end; gap: 10px; margin: 6px 0 8px; font-size: 34px; font-weight: 900; line-height: 1; }
+.growth-spotlight p small { font-size: 14px; font-weight: 700; color: #cbd5e1; }
+.growth-spotlight p strong { margin-left: auto; font-size: 24px; color: #22d3ee; animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: calc(var(--at) + 0.9s); }
+.growth-spotlight .is-awake p strong { color: #facc15; }
+.growth-bar { height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
+.growth-bar i { display: block; height: 100%; width: var(--fx-to); background: linear-gradient(90deg, #64748b var(--fx-split), #22d3ee var(--fx-split)); animation: fx-grow 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--at) + 0.25s); }
+.is-awake .growth-bar i { background: linear-gradient(90deg, #64748b var(--fx-split), #facc15 var(--fx-split)); }
+
+/* 一瞬の帯（采配の試合の場面・自分の選手の指名）。操作は下へ通す */
+.flash-band {
+  --tone: #facc15;
+  position: fixed; inset: 34% 0 auto 0; z-index: 45; pointer-events: none; text-align: center; overflow: hidden;
+  padding: 14px 16px; color: #fff; background: linear-gradient(90deg, transparent, #101a2b 22%, #101a2b 78%, transparent);
+  animation: fx-open 0.16s ease-out backwards, flash-out 0.22s ease-in var(--hold) forwards;
+}
+.flash-band.is-bad { --tone: #cbd5e1; }
+.flash-band::before { content: ''; position: absolute; inset: 0 20%; border-block: 3px solid var(--tone); animation: fx-grow-x 0.35s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+.flash-band strong { display: block; font-size: 34px; line-height: 1.15; font-weight: 900; color: var(--tone); transform: skewX(-8deg); animation: fx-slam 0.24s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+.flash-band.is-big strong { font-size: 72px; }
+.flash-band span { display: block; font-size: 17px; font-weight: 700; animation: fx-rise 0.25s ease-out 0.15s backwards; }
+@keyframes fx-grow-x { from { transform: scaleX(0); } }
+@keyframes flash-out { to { opacity: 0; visibility: hidden; } }
+
+/* ドラフト会議: 指名の札 */
+.draft-pick { animation: fx-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.draft-own { outline: 4px solid #facc15; outline-offset: -4px; }
+
+/* 押した手ごたえ（一人用のすべてのボタン。clickFeedback.js）: 沈む・輪が広がる */
+:root[data-app='solo'] button:not(:disabled) { transition-property: color, background-color, border-color, opacity, transform, scale; transition-duration: 0.12s; }
+:root[data-app='solo'] button:not(:disabled):active { scale: 0.96; }
+.click-ring {
+  position: fixed; z-index: 100; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; pointer-events: none;
+  border: 3px solid #22d3ee; opacity: 0; animation: click-ring 0.38s cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+.click-ring.is-decide { width: 96px; height: 96px; margin: -48px 0 0 -48px; border-color: #facc15; }
+.click-ring.is-back { border-color: #94a3b8; }
+@keyframes click-ring { from { transform: scale(0.15); opacity: 0.9; } }
+
+/* 重ねて出す窓: 地が暗くなり、窓が手前に起きる */
+.fx-modal { animation: fx-fade 0.14s ease-out backwards; }
+.fx-modal > :last-child { animation: fx-lift 0.24s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+@keyframes fx-lift { from { transform: translateY(18px) scale(0.95); opacity: 0; } }
+
+/* 選んでいる項目: 左メニューは横から、タブは軽く弾む */
+nav [aria-current='page'] { animation: fx-from-left 0.2s ease-out backwards; }
+.seg-on { animation: fx-press 0.18s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+@keyframes fx-from-left { from { transform: translateX(-12px); } }
+@keyframes fx-from-right { from { transform: translateX(60px); opacity: 0; } }
+@keyframes fx-from-far-left { from { transform: translateX(-60px); opacity: 0; } }
+@keyframes fx-press { from { transform: scale(0.92); } }
+
+/* カレンダー: 月が替わると並びが入り、今日の枠が次の日へ跳ぶ。勝敗の印は弾んで付く */
+.cal-grid { animation: fx-rise 0.24s ease-out backwards; }
+.cal-today { animation: fx-today 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes fx-today { from { transform: scale(0.8); box-shadow: 0 0 0 8px var(--accent-soft); } }
+.cal-date { display: inline-block; animation: fx-flip 0.22s ease-out backwards; }
+@keyframes fx-flip { from { transform: translateY(-70%); opacity: 0; } }
+.cal-mark { animation: fx-slam 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+
+/* 試合の前の窓: 両チームが左右からぶつかる */
+.vs-left { animation: fx-from-far-left 0.32s cubic-bezier(0.2, 0.9, 0.2, 1) 0.1s backwards; }
+.vs-right { animation: fx-from-right 0.32s cubic-bezier(0.2, 0.9, 0.2, 1) 0.1s backwards; }
+.vs-mark { display: inline-block; animation: fx-slam 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) 0.34s backwards; }
+
+/* 能力: 図形が中心から開き、棒が伸びる */
+.radar-shape { transform-box: view-box; transform-origin: 50% 50%; animation: fx-bloom 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+@keyframes fx-bloom { from { transform: scale(0); } }
+.stat-grow { animation: fx-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* 采配の試合: 点いたランプが弾む */
+.lamp-on { animation: fx-lamp 0.28s cubic-bezier(0.3, 1.8, 0.5, 1) backwards; }
+@keyframes fx-lamp { from { transform: scale(2); } }
+
+/* タイトル: 題字・ランプ・メニューの順に入る */
+.title-enter > * { animation: fx-rise 0.4s ease-out 0.3s backwards; }
+.title-enter > h1 { animation: fx-title 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+@keyframes fx-title { from { transform: scale(1.25); opacity: 0; } }
+.title-lamps > span { animation: fx-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s backwards; }
+.title-lamps > span:nth-child(2) { animation-delay: 0.38s; }
+.title-lamps > span:nth-child(3) { animation-delay: 0.46s; }
+.title-lamps > span:nth-child(4) { animation-delay: 0.54s; }
+.title-lamps > span:nth-child(5) { animation-delay: 0.62s; }
+
+/* 試合の結果が流れている間は、後ろのカレンダーと右の列（順位・トーナメント表）をぼかす（帯より先に結果が見えてしまうので） */
+.day-veil > :last-child, .day-veil > :first-child .solo-home-card, .day-veil .cal-grid, .day-veil .cal-record { animation: day-veil 2.6s ease-in backwards; }
+@keyframes day-veil { from, 85% { filter: blur(7px); } }
+
+/* 表: 開いたとき・絞り込みで入った行が、上から順に入る（並べ替えと入れ替えは rowFlip.js が滑らせる）。
+   ⚠ data-flip の行は除く（並びの番号が key に入っていて、並べ替えのたびに作り直されるので、毎回点滅する） */
+tbody tr:not([data-flip], .solo-home-card *, .no-row-fx *) { animation: fx-rise 0.26s ease-out backwards; }
+tbody tr:nth-child(2) { animation-delay: 0.02s; }
+tbody tr:nth-child(3) { animation-delay: 0.04s; }
+tbody tr:nth-child(4) { animation-delay: 0.06s; }
+tbody tr:nth-child(5) { animation-delay: 0.08s; }
+tbody tr:nth-child(6) { animation-delay: 0.1s; }
+tbody tr:nth-child(7) { animation-delay: 0.12s; }
+tbody tr:nth-child(8) { animation-delay: 0.14s; }
+tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
+
+/* グラフ: 左から描かれる。オンラインの部品を借りている順位の推移・チーム能力の図も同じ */
+.fx-sweep, .online-trend-chart { animation: fx-sweep 0.7s cubic-bezier(0.3, 0.6, 0.2, 1) backwards; }
+@keyframes fx-sweep { from { clip-path: inset(0 100% 0 0); } }
+.online-embed .online-radar-team, .online-embed .online-radar-dot { transform-box: view-box; transform-origin: 50% 50%; animation: fx-bloom 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+
+/* 投球の図: 最新の1球が弾む */
+.pitch-pop { transform-box: fill-box; transform-origin: center; animation: fx-lamp 0.25s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+
+/* キャンプの結果: 伸びた能力の札が上の行から順に弾んで付く。覚醒は大きく */
+.camp-gain { display: inline-block; animation: fx-pop 0.26s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: calc(0.25s + var(--row) * 0.035s); }
+.camp-gain.is-awake { animation-name: fx-slam; animation-duration: 0.4s; animation-delay: calc(0.6s + var(--row) * 0.035s); }
+
+/* ドラフト会議: 巡目の札・競合の抽選（札が順に光り、1.2秒で決まる。上の球団の札はそれまでぼかす） */
+.draft-round { animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+.lot-entry { animation: fx-from-far-left 0.3s ease-out backwards; animation-delay: calc(var(--row) * 0.1s); }
+.lot-chip { opacity: 0.35; animation: lot-chip 0.4s linear 3 backwards; animation-delay: calc(var(--i) * 0.4s / var(--n) - 0.4s); }
+.lot-chip.is-hit { opacity: 1; }
+@keyframes lot-chip { 0%, 30% { opacity: 1; transform: scale(1.12); } 31%, 100% { opacity: 0.35; transform: none; } }
+.lot-winner { animation: fx-slam 0.32s cubic-bezier(0.2, 1.3, 0.4, 1) 1.2s backwards; }
+.lot-lost { animation: fx-fade 0.3s 1.4s backwards; }
+.lot-suspense { animation: lot-suspense 1.25s ease-in backwards; }
+@keyframes lot-suspense { from, 92% { filter: blur(9px) grayscale(1); } }
+
+@media (max-width: 640px) {
+  .flash-band strong { font-size: 26px; }
+  .flash-band.is-big strong { font-size: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .click-ring { display: none; }
+  .fx-modal, .fx-modal > *, nav [aria-current='page'], .seg-on, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
+  tbody tr:not(.no-row-fx *), .fx-sweep, .online-trend-chart, .online-radar-team, .online-radar-dot, .pitch-pop, .camp-gain, .draft-round, .lot-entry, .lot-chip, .lot-winner, .lot-lost, .lot-suspense,
+  .radar-shape, .stat-grow, .lamp-on, .title-enter *, .day-veil *, .day-veil > :last-child { animation: none !important; }
+  .fx-screen, .solo-home-card tr, .solo-home-card li, .fx-count *, .growth-spotlight *, .growth-spotlight *::after, .draft-pick { animation: none !important; }
+  .growth-spotlight li.is-awake::after { display: none; }
+  .flash-band, .flash-band::before, .flash-band * { animation-duration: 0.01s; }
+}

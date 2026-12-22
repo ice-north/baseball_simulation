@@ -5,7 +5,7 @@ import { formatDate } from '../../season/seasonManager.js';
 import { getRoundName, simulateQuickMatch, recordResult as recordTournamentResult } from '../../corporate/toshitaikou.js';
 import { getStartingPitcher } from './gameInfo.js';
 
-const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatchModal, seasonData, setSeasonData, userTeamName, startTournamentMatch, executeSkipDay }) => {
+const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatchModal, seasonData, setSeasonData, userTeamName, startTournamentMatch, executeSkipDay, setSkipNotice }) => {
   const tm = showTournamentMatchModal;
   const oppName = tm.match.team1 === userTeamName ? tm.match.team2 : tm.match.team1;
   const isNsType = tm.bracketType === 'nihon_senshuken' || tm.bracketType === 'nihon_senshuken_qualifier' || tm.bracketType === 'nihon_senshuken_qualifier_losers';
@@ -69,6 +69,17 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
 
   const titleColor = (isUcType || isMjType) ? 'text-blue-400' : isRtType ? 'text-green-400' : isCsType ? 'text-purple-400' : isNsType ? 'text-red-400' : 'text-yellow-400';
 
+  // 結果の動き（MatchReel）に渡す。決着は `match` に書き込まれるので、出すときに読む
+  const best = ['university_championship', 'meiji_jingu', 'regional_tournament', 'nihon_senshuken', 'club_senshuken', 'main_tournament']
+    .some((t) => t === tm.bracketType || t === tm.type);
+  const notice = {
+    gameId: `${modalTitle}-${tm.regionId || ''}-${tm.bracketType || tm.type}-${tm.roundIdx}-${tm.matchIdx}`,
+    tournament: {
+      match: tm.match, title: modalTitle, roundName: bracket ? getRoundName(bracket, tm.roundIdx) : '',
+      best: best && tm.roundIdx === (bracket?.rounds?.length || 0) - 1,
+    },
+  };
+
   const handleTournamentChoice = (choice, opts = {}) => {
     setShowTournamentMatchModal(null);
     if (choice === 'manage') {
@@ -77,7 +88,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
         roundIdx: tm.roundIdx,
         matchIdx: tm.matchIdx,
         bracketType: tm.bracketType,
-      }, opts);
+      }, { ...opts, notice });
     } else {
       if (isUcType || isMjType) {
         const dataKey = isUcType ? 'universityChampionship' : 'meijiJingu';
@@ -151,6 +162,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
         }
         setSeasonData(prev => ({ ...prev, toshitaikou: td }));
       }
+      setSkipNotice(notice);
       executeSkipDay(1);
     }
   };

@@ -67,7 +67,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
       <span className="text-gray-300 text-xs w-28 shrink-0 whitespace-nowrap">{label}</span>
       <div className="flex-1 bg-gray-700 rounded h-2.5">
         <div
-          className={`h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
+          className={`stat-grow h-2.5 rounded ${value >= 80 ? 'bg-red-500' : value >= 60 ? 'bg-yellow-500' : value >= 40 ? 'bg-green-500' : 'bg-blue-500'}`}
           style={{ width: `${Math.min(100, value)}%` }}
         />
       </div>
@@ -1181,7 +1181,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                 </div>
                 <div className="w-full bg-gray-700 rounded-full h-3">
                   <div
-                    className={`h-3 rounded-full transition-all ${
+                    className={`stat-grow h-3 rounded-full transition-all ${
                       reputation >= 80 ? 'bg-red-500' : reputation >= 60 ? 'bg-yellow-500' : reputation >= 40 ? 'bg-green-500' : reputation >= 20 ? 'bg-blue-500' : 'bg-gray-500'
                     }`}
                     style={{ width: `${reputation}%` }}
@@ -1253,7 +1253,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
         const target = allPlayers.find(p => p.id === favoriteSelectId);
         if (!target) return null;
         return (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFavoriteSelectId(null)}>
+          <div className="fx-modal fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFavoriteSelectId(null)}>
             <div className="bg-surface-2 rounded-lg p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
               <h3 className="text-lg font-bold text-white mb-1">担当スカウトを選択</h3>
               <p className="text-sm text-gray-300 mb-1">

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { playUiTone } from '../game/uiSound.js';
 import { hasOpenModal } from './useEscapeToClose.js';
 
 // 画面のキー操作（UI点検 S4）。日程画面の Space/Enter＝「1日進める」、采配の試合の Space/Enter＝「1球」、
@@ -27,7 +28,9 @@ export const useKeyAction = (onKey, active = true) => {
       const t = e.target;
       if (isTyping(t)) return;
       if ((e.key === ' ' || e.key === 'Enter') && isControl(t) && !t.closest?.('nav [aria-current]')) return;
-      if (ref.current(e)) e.preventDefault();
+      if (!ref.current(e)) return;
+      e.preventDefault();
+      playUiTone(e.key === ' ' || e.key === 'Enter' ? 'decide' : e.key === 'Escape' ? 'back' : 'tap');
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);

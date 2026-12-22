@@ -1,12 +1,17 @@
 // キャンプ画面（一人用）: クールの結果（伸びた能力の表）。入口は `src/components/CampScreen.jsx`。
 import { POSITION_ORDER } from '../../utils/constants.js';
 import { getCampCoachComment } from './campScreenData.js';
+import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
+import { growthPicks } from '../../season/growthPicks.js';
 import { TRAINING_MENUS, SUB_TRAINING_MENUS } from '../../season/yearProgressionSystem.js';
 
 export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleNextRound, isPitcher, roundResults, setShowCampReview }) {
   return (
     <>
-            {/* 練習結果 */}
+            {/* 練習結果。先に目玉の3人を動きで見せ、全員分は下の表 */}
+            <GrowthSpotlight key={currentRound} picks={growthPicks((roundResults || []).map((r) => ({
+              player: r.player, growths: [...r.growthReport, ...(r.subGrowthReport || [])],
+            })))} />
             <div className="bg-surface-2 rounded-lg overflow-hidden mb-3">
               <div className="px-3 py-2 bg-gray-700/80 border-b border-gray-600">
                 <h2 className="text-sm font-bold text-white">第{currentRound}クール 練習結果</h2>
@@ -35,7 +40,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                   }).map((result, idx) => {
                     const coachComment = getCampCoachComment(result.player, currentRound);
                     return (
-                    <tr key={idx} className="border-b border-gray-700/50">
+                    <tr key={idx} style={{ '--row': Math.min(idx, 20) }} className="border-b border-gray-700/50">
                       {/* ⚠ 氏名も折り返さない。最後の列に w-full を付けると他の列が
                           最小幅まで押し込まれ、`w-20` では名前が1文字ずつ縦に割れる */}
                       <td className="py-1 px-2 align-top whitespace-nowrap">
@@ -54,7 +59,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                           {result.growthReport.map((growth, gIdx) => (
                             <span
                               key={gIdx}
-                              className={`px-1.5 py-0 rounded text-xs leading-relaxed ${
+                              className={`${growth.growth > 0 ? 'camp-gain ' : ''}${growth.isAwakening ? 'is-awake ' : ''}px-1.5 py-0 rounded text-xs leading-relaxed ${
                                 growth.isPenalty
                                   ? 'bg-red-700/80 text-red-100'
                                   : growth.isAwakening
@@ -85,7 +90,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                           {(result.subGrowthReport || []).map((growth, gIdx) => (
                             <span
                               key={gIdx}
-                              className={`px-1.5 py-0 rounded text-xs leading-relaxed ${
+                              className={`${growth.growth > 0 ? 'camp-gain ' : ''}${growth.isAwakening ? 'is-awake ' : ''}px-1.5 py-0 rounded text-xs leading-relaxed ${
                                 growth.isAwakening
                                   ? 'bg-yellow-500 text-black font-bold'
                                   : growth.growth > 0

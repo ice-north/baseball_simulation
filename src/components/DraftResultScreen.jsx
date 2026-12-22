@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { FlashBand } from './motion/FlashBand.jsx';
+import './motion/motion.css';
 import { POSITION_NAMES, getAbilityColor, getPitchTypeName, FORM_SHORT } from '../utils/constants.js';
 
 const NPB_TEAMS_INFO = [
@@ -131,7 +133,7 @@ const PlayerCardContent = ({ name, position, teamName }) => (
   </div>
 );
 
-const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, onComplete }) => {
+const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, userTeamName, onComplete }) => {
   const [currentRoundIdx, setCurrentRoundIdx] = useState(0);
   const [gridOrder] = useState(() => buildGridOrder(npbStandings));
   const timerRef = useRef(null);
@@ -361,6 +363,24 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, o
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
+  // 自分の選手の指名が開いたら、帯で知らせる（一斉発表で何人も開いたら1本にまとめる）
+  const [flash, setFlash] = useState(null);
+  const shownRef = useRef(new Set());
+  useEffect(() => {
+    const open = isFirstRound
+      ? (currentPhase?.picks || []).filter(p => phaseRevealed.has(p.npbTeam))
+      : [...waiverRevealed].flatMap(t => currentTeamMap?.[t] || []);
+    const fresh = open.filter(p => p.teamName === userTeamName
+      && !shownRef.current.has(`${currentRound}:${phaseIdx}:${p.npbTeam}:${p.name}`));
+    if (fresh.length === 0) return;
+    fresh.forEach(p => shownRef.current.add(`${currentRound}:${phaseIdx}:${p.npbTeam}:${p.name}`));
+    setFlash(prev => ({
+      key: (prev?.key ?? 0) + 1, big: true, hold: 2200,
+      text: [...new Set(fresh.map(p => p.name))].join('・'),
+      sub: `${[...new Set(fresh.map(p => getTeamInfo(p.npbTeam).short))].join('・')}が${currentRound.replace('ドラフト', '')}指名！`,
+    }));
+  }, [phaseRevealed, waiverRevealed, currentPhase, currentTeamMap, currentRound, phaseIdx, isFirstRound, userTeamName]);
+
   if (!currentRound || !currentTeamMap) { onComplete(); return null; }
 
   const renderFirstRoundCard = (team) => {
@@ -411,14 +431,14 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, o
               {rank && <span className="text-gray-500 text-xs shrink-0">{rank}</span>}
             </div>
           </div>
-          <div className={`${cardBg} ${borderClass} flex-1 flex flex-col justify-center p-2 min-h-0`}>
+          <div className={`${cardBg} ${borderClass} ${revealed && phasePick.teamName === userTeamName ? 'draft-own' : ''} ${phaseState === 'lotteryShown' && (isLoser || isWinner) ? 'lot-suspense' : ''} flex-1 flex flex-col justify-center p-2 min-h-0`}>
             {phaseState === 'lotteryShown' && isLoser ? (
               <div className="text-center">
                 <div className="text-red-400 text-xs font-bold">抽選外れ</div>
                 <div className="text-gray-500 text-xs mt-1">再指名待ち...</div>
               </div>
             ) : (
-              <div className="w-full space-y-1">
+              <div className={`w-full space-y-1${revealed ? ' draft-pick' : ''}`}>
                 <PlayerCardContent name={phasePick.name} position={phasePick.position} teamName={phasePick.teamName} />
                 {(phaseState === 'revealing' || phaseState === 'allRevealed') && hasCollision && cStyle && (
                   <div className={`text-center text-xs font-bold mt-1 ${cStyle.label}`}>※ 競合</div>
@@ -471,11 +491,11 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, o
             {rank && <span className="text-gray-500 text-xs shrink-0">{rank}</span>}
           </div>
         </div>
-        <div className="bg-white flex-1 flex flex-col justify-center p-2 min-h-0">
+        <div className={`bg-white ${revealed && picks.some(p => p.teamName === userTeamName) ? 'draft-own' : ''} flex-1 flex flex-col justify-center p-2 min-h-0`}>
           {!hasPick ? (
             <div className="text-gray-900 text-base text-center font-bold">選択終了</div>
           ) : (
-            <div className="w-full space-y-1">
+            <div className={`w-full space-y-1${revealed ? ' draft-pick' : ''}`}>
               {picks.map((entry, pi) => (
                 <PlayerCardContent key={pi} name={entry.name} position={entry.position} teamName={entry.teamName} />
               ))}
@@ -584,7 +604,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, o
             <h3 className="text-gray-900 font-black text-base mb-3 text-center">競合指名</h3>
             <div className="space-y-2">
               {currentPhase.lotteryResults.map((lr, idx) => (
-                <div key={idx} className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
+                <div key={idx} style={{ '--row': idx }} className="lot-entry bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
                   <span className="text-gray-900 font-black text-sm">{lr.playerName}</span>
                   <span className="text-gray-500 text-xs">←</span>
                   {lr.competitors.map(t => {
@@ -611,11 +631,21 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, o
                   <div key={idx} className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
                     <span className="text-gray-900 font-black text-sm">{lr.playerName}</span>
                     <span className="text-gray-500 text-xs">→</span>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded inline-flex items-center gap-1" style={{ backgroundColor: winnerInfo.color, color: winnerInfo.textColor }}>
+                    {/* 競合した球団の札が順に光り、当たった球団だけが残る（motion.css の .lot-*） */}
+                    <span className="inline-flex items-center gap-1" aria-hidden="true" style={{ '--n': lr.competitors.length }}>
+                      {lr.competitors.map((t, i) => {
+                        const ti = getTeamInfo(t);
+                        return (
+                          <span key={t} className={`lot-chip${t === lr.winner ? ' is-hit' : ''} text-xs font-bold px-2 py-0.5 rounded`}
+                            style={{ '--i': i, backgroundColor: ti.color, color: ti.textColor }}>{ti.short}</span>
+                        );
+                      })}
+                    </span>
+                    <span className="lot-winner text-xs font-bold px-2 py-0.5 rounded inline-flex items-center gap-1" style={{ backgroundColor: winnerInfo.color, color: winnerInfo.textColor }}>
                       <TeamFlag teamName={lr.winner} size={14} />
                       {winnerInfo.short} 当選
                     </span>
-                    <span className="text-gray-500 text-xs ml-2">
+                    <span className="lot-lost text-gray-500 text-xs ml-2">
                       ({lr.competitors.filter(t => t !== lr.winner).map(t => getTeamInfo(t).short).join('・')} 外れ)
                     </span>
                   </div>
@@ -648,12 +678,13 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, o
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-800 via-green-900 to-green-950 p-3 sm:p-6">
+      <FlashBand flash={flash} />
       <div className="text-center mb-5">
         <div className="text-green-300/60 text-xs tracking-[0.3em] uppercase mb-0.5">NPB Draft Conference</div>
         <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">プロ野球ドラフト会議</h1>
         <div className="flex items-center justify-center gap-4 mt-2">
           <div className="h-px w-16 bg-gradient-to-r from-transparent to-red-500/60" />
-          <span className={`text-sm font-black px-4 py-1.5 rounded-lg ${
+          <span key={`${currentRoundIdx}-${phaseIdx}`} className={`draft-round text-sm font-black px-4 py-1.5 rounded-lg ${
             currentRound === 'ドラフト1位' ? 'bg-red-600 text-white shadow-lg shadow-red-500/30' :
             isIkuRound ? 'bg-gray-600 text-white' :
             'bg-amber-500 text-white shadow-lg shadow-amber-500/20'
@@ -715,7 +746,7 @@ const StatBar = ({ label, value, suffix, maxVal }) => {
     <div className="flex items-center gap-2">
       <span className="text-gray-500 text-xs w-16 shrink-0 text-right">{label}</span>
       <div className="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
-        <div className="h-full rounded-full transition-all" style={{
+        <div className="stat-grow h-full rounded-full transition-all" style={{
           width: `${pct}%`,
           backgroundColor: value >= 80 ? '#ef4444' : value >= 60 ? '#f59e0b' : value >= 40 ? '#3b82f6' : '#9ca3af'
         }} />
@@ -823,7 +854,7 @@ const DraftPlayerDetail = ({ player }) => {
 const DraftPlayerModal = ({ entry, onClose }) => {
   if (!entry) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fx-modal fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/60" />
       <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="sticky top-0 bg-white rounded-t-2xl px-5 py-3.5 border-b border-gray-200 flex items-center justify-between z-10">
@@ -1141,7 +1172,7 @@ const DraftResultScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftByS
   return (
     <>
       {conferenceVisible && (
-        <DraftConferenceScreen draftedPlayers={draftedPlayers} firstRoundData={firstRoundData} npbStandings={npbStandings} onComplete={() => setPhase('teamSummary')} />
+        <DraftConferenceScreen draftedPlayers={draftedPlayers} firstRoundData={firstRoundData} npbStandings={npbStandings} userTeamName={userTeamName} onComplete={() => setPhase('teamSummary')} />
       )}
       {phase === 'teamSummary' && hasDrafted && (
         <DraftTeamSummaryScreen draftedPlayers={draftedPlayers} firstRoundData={firstRoundData} npbStandings={npbStandings} userTeamName={userTeamName} onContinue={() => setPhase('summary')} />

@@ -301,7 +301,7 @@ export default function PitchZonePlot({
         const rs = resultStyle(p.resultType);
         const r = 7.2 * mk;
         return (
-          <g key={i}>
+          <g key={i} className={latest ? 'pitch-pop' : undefined}>
             {/* 最新の1球は白いリングで囲う。赤は「アウト」に使うので色では示せない */}
             {latest && (
               <circle cx={x} cy={y} r={r + 3.2 * mk} fill="none"
