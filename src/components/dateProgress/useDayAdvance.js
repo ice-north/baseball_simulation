@@ -25,7 +25,7 @@ export function useDayAdvance({
   userTeamName, isUniversity, currentPhase, selectedMonth, setSelectedMonth,
   isSimulating, setIsSimulating, setShowGameChoiceModal, setShowTournamentMatchModal,
   setPendingPhaseEvent, setKoshienNotice, setIsGeneratingTournament, setSelectedRegionTab,
-  setScoutReportNotifications, setSkipNoticeGameId,
+  setScoutReportNotifications, setSkipNotice,
 }) {
   const eventCtx = {
     seasonData, setSeasonData, userTeamName, isUniversity, onForceEvent,
@@ -247,7 +247,7 @@ export function useDayAdvance({
     if (choice === 'skip') {
       const userGame = getScheduleByDate(seasonData.schedule, seasonData.currentDate)
         .find(g => !g.result && (g.home === userTeamName || g.away === userTeamName));
-      setSkipNoticeGameId(userGame?.id ?? null);
+      setSkipNotice(userGame ? { gameId: userGame.id, orderBefore: (seasonData.standings || []).map((r) => r.team) } : null);
       executeSkipDay(1);
     } else if (choice === 'manage') {
       // 采配モードへ移行

@@ -35,6 +35,7 @@ const CHECKS = [
   { name: 'oneplayer-fix-check', group: 'quick', slow: 20 },
   // 采配の試合が自動の試合の正本（1球・CPU の采配）で動く
   { name: 'managed-game-check', group: 'quick', slow: 2 },
+  { name: 'day-story-check', group: 'quick', slow: 1 },   // 一人用の日程画面の、試合の結果の動きと順位の一言の材料
   // 一人用の新聞1面の材料（連勝の数え方）
   { name: 'solo-newspaper-check', group: 'quick', slow: 1 },
   // オンラインの新聞の4面「スカウト面」（長所・課題・評価の重さの表、面の作り方）

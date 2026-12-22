@@ -1,0 +1,112 @@
+/* 試合結果の帯と、順位の一言（一人用の日程画面）。
+   ⚠ どの @keyframes も from だけを書く（動きを外した形＝終わりの形にする）。 */
+.match-reel {
+  --tone: #22d3ee;
+  position: fixed; inset: 50% 0 auto 0; z-index: 40;
+  transform: translateY(-50%);
+  color: #fff; cursor: pointer; overflow: hidden;
+  background: #101a2b;
+  border-block: 4px solid var(--tone);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: reel-open 0.32s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.match-reel.is-win { --tone: #facc15; }
+.match-reel.is-loss { --tone: #64748b; }
+.match-reel.is-draw { --tone: #94a3b8; }
+.match-reel > button { position: absolute; top: 8px; right: 14px; padding: 6px; color: #cbd5e1; }
+
+.reel-stripes i {
+  position: absolute; inset: 0 -20%; background: var(--tone); opacity: 0.1;
+  clip-path: polygon(58% 0, 74% 0, 62% 100%, 46% 100%);
+  animation: reel-stripe 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.reel-stripes i:nth-child(2) { left: 2%; opacity: 0.16; animation-delay: 0.08s; }
+.reel-stripes i:nth-child(3) { left: 24%; opacity: 0.07; animation-delay: 0.16s; }
+
+.reel-body {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  gap: clamp(20px, 4vw, 64px); padding: 26px 48px; min-height: 240px;
+}
+.reel-side { display: flex; align-items: center; gap: 14px; color: #cbd5e1; }
+.reel-side + .reel-side { margin-top: 8px; }
+.reel-side.is-own { color: #fff; }
+.reel-side b { width: 5.5em; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reel-side.is-own b { box-shadow: inset 4px 0 0 var(--tone); padding-left: 12px; margin-left: -12px; box-sizing: content-box; }
+.reel-side ol { display: flex; gap: 3px; }
+.reel-side li {
+  width: 26px; height: 30px; display: grid; place-items: center; border-radius: 4px;
+  font-size: 15px; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.07); color: #94a3b8;
+  animation: reel-pop 0.26s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.reel-side li.is-run { background: #fff; color: #101a2b; font-weight: 800; }
+.reel-side.is-own li.is-run { background: var(--tone); }
+.reel-score p {
+  display: flex; gap: 14px; margin-top: 12px; font-size: 13px; color: #cbd5e1;
+  animation: reel-fade 0.3s backwards;
+}
+.reel-roll { display: block; height: 1em; min-width: 1.2em; overflow: hidden; font-size: 46px; line-height: 1; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.reel-roll > span { display: block; transform: translateY(calc(var(--n) * -1em)); animation: reel-roll 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.reel-roll i { display: block; height: 1em; font-style: normal; }
+
+.reel-verdict { text-align: center; min-width: 190px; }
+.reel-verdict strong {
+  display: block; font-size: 72px; line-height: 1.05; font-weight: 900; letter-spacing: 0.04em;
+  color: var(--tone); transform: skewX(-8deg); white-space: nowrap;
+  animation: reel-slam 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.is-loss .reel-verdict strong { color: #cbd5e1; }
+.is-loss .reel-verdict strong { animation-name: reel-drop; }
+.is-draw .reel-verdict strong { font-size: 46px; }
+.reel-verdict em {
+  display: inline-block; margin-top: 8px; padding: 3px 14px; border-radius: 4px; transform: skewX(-8deg);
+  font-style: normal; font-weight: 800; font-size: 18px; background: var(--tone); color: #101a2b;
+  animation: reel-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+.is-loss .reel-verdict em { background: #cbd5e1; }
+
+.reel-ranks { width: 230px; animation: reel-fade 0.3s backwards; }
+.reel-ranks h3 { margin-bottom: 8px; font-size: 22px; font-weight: 900; animation: reel-fade 0.3s backwards; }
+.reel-ranks ol { position: relative; height: calc(var(--rows) * 27px); }
+.reel-ranks li {
+  position: absolute; inset: 0 0 auto 0; height: 25px; padding: 0 10px; border-radius: 4px;
+  display: flex; align-items: center; gap: 10px; font-size: 14px; background: #1f2d43; color: #cbd5e1;
+  transform: translateY(calc(var(--to) * 27px));
+  animation: reel-rank 0.6s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+.reel-ranks li span { width: 1em; font-weight: 800; }
+.reel-ranks li b { flex: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reel-ranks li small { font-variant-numeric: tabular-nums; }
+.reel-ranks li.is-own { z-index: 1; background: var(--tone); color: #101a2b; }
+.is-loss .reel-ranks li.is-own { background: #cbd5e1; }
+
+/* 順位の一言（右列の先頭） */
+.standing-headline { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; padding: 12px 16px; border-radius: 16px; overflow: hidden; }
+.standing-headline > strong { font-size: 46px; line-height: 1; font-weight: 900; color: #fff; white-space: nowrap; animation: reel-slam 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+.standing-headline > strong small { font-size: 18px; margin-left: 2px; }
+.standing-headline p { font-size: 17px; font-weight: 800; color: #fff; }
+.standing-headline ul { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 12px; }
+.standing-headline li { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font-weight: 800; background: #64748b; color: #fff; animation: reel-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.standing-headline li.is-win { background: #facc15; color: #101a2b; }
+.standing-headline li.is-loss { background: #1f2d43; color: #cbd5e1; }
+
+@keyframes reel-open { from { clip-path: inset(50% 0); } }
+@keyframes reel-stripe { from { transform: translateX(-110%); } }
+@keyframes reel-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes reel-fade { from { opacity: 0; } }
+@keyframes reel-roll { from { transform: translateY(0); } }
+@keyframes reel-slam { from { transform: scale(2.6) skewX(-8deg); opacity: 0; } }
+@keyframes reel-drop { from { transform: translateY(-40px) skewX(-8deg); opacity: 0; } }
+@keyframes reel-rank { from { transform: translateY(calc(var(--from) * 27px)); } }
+
+@media (max-width: 900px) {
+  .reel-body { flex-direction: column; gap: 14px; padding: 24px 12px 18px; }
+  .reel-side { gap: 8px; }
+  .reel-side b { width: 4.2em; font-size: 15px; }
+  .reel-side li { width: 20px; height: 26px; font-size: 13px; }
+  .reel-roll { font-size: 34px; }
+  .reel-verdict strong { font-size: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-reel, .match-reel *, .standing-headline * { animation: none !important; }
+}
