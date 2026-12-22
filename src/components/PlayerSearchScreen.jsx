@@ -1,3 +1,4 @@
+import NumberInput from './NumberInput.jsx';
 import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
@@ -150,7 +151,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
       if (!f?.enabled) continue;
       list = list.filter(p => {
         const val = def.get(p);
-        return val >= f.min && val <= f.max;
+        return val >= (f.min ?? -Infinity) && val <= (f.max ?? Infinity);   // 空欄は条件なし
       });
     }
 
@@ -271,12 +272,12 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
                   </label>
                   {f.enabled && (
                     <div className="flex items-center gap-1 text-xs">
-                      <input type="number" value={f.min} min={fMin} max={fMax} step={step}
-                        onChange={e => updateFilter(def.key, 'min', def.decimal ? parseFloat(e.target.value) : parseInt(e.target.value))}
+                      <NumberInput value={f.min} min={fMin} max={fMax} step={step} decimal={!!def.decimal} allowEmpty
+                        onChange={v => updateFilter(def.key, 'min', v)}
                         className="w-14 bg-gray-600 rounded px-1 py-0.5 text-white text-center" />
                       <span className="text-gray-400">〜</span>
-                      <input type="number" value={f.max} min={fMin} max={fMax} step={step}
-                        onChange={e => updateFilter(def.key, 'max', def.decimal ? parseFloat(e.target.value) : parseInt(e.target.value))}
+                      <NumberInput value={f.max} min={fMin} max={fMax} step={step} decimal={!!def.decimal} allowEmpty
+                        onChange={v => updateFilter(def.key, 'max', v)}
                         className="w-14 bg-gray-600 rounded px-1 py-0.5 text-white text-center" />
                     </div>
                   )}

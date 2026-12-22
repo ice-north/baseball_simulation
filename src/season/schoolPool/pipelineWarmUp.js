@@ -220,7 +220,7 @@ function distributeToCorporateTeams(gameYear) {
   if (releasedPlayersPool.length === 0) return;
 
   const corpTeams = Object.entries(TEAMS_DATA)
-    .filter(([, t]) => t.corporateData && t.corporateData.type === 'enterprise')
+    .filter(([, t]) => t.corporateData && t.corporateData.type === 'corporate')
     .map(([name, team]) => ({ name, team, count: team.players?.length || 0 }));
   const clubTeams = Object.entries(TEAMS_DATA)
     .filter(([, t]) => t.corporateData && t.corporateData.type === 'club')

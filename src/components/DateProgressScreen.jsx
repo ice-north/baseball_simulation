@@ -252,9 +252,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           {/* 個人成績ランキング */}
           <PlayerRankings
             seasonData={seasonData}
-            standings={standings}
             userTeamName={userTeamName}
-            totalGames={totalGames}
             isTwoLeague={isTwoLeague}
             league1Teams={league1Teams}
             league2Teams={league2Teams}

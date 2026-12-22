@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import { PHASE_INFO } from '../season/seasonManager.js';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getBackupInfo, restoreBackup, getAutosaveInfo, exportSaveSlotToFile, importSaveFileToSlot } from '../game/saveSystem.js';
 
@@ -149,17 +150,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
     return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
   };
 
-  const getPhaseLabel = (phase) => {
-    const labels = {
-      spring_camp: '春季キャンプ',
-      regular_season: 'レギュラーシーズン',
-      playoffs: 'プレーオフ',
-      draft: 'ドラフト',
-      tryout: 'トライアウト',
-      offseason: 'オフシーズン'
-    };
-    return labels[phase] || phase;
-  };
+  const getPhaseLabel = (phase) => PHASE_INFO[phase]?.name || phase;
 
   const slotNames = ['セーブスロット 1', 'セーブスロット 2', 'セーブスロット 3'];
 

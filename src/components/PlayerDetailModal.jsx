@@ -13,6 +13,7 @@ import { getZoneProfile, zoneHeatmap, describeZoneProfile, describeBatterShape, 
 import { getDeception, describeDeception } from '../game/deception.js';
 import { getBatterType, BATTER_TYPE_LABEL, BATTER_TYPE_NOTE } from '../game/batterType.js';
 import { naturalGrowthOf, naturalGrowthText, naturalGrowthColor, naturalGrowthTitle } from '../utils/naturalGrowth.js';
+import { plateAppearances } from '../season/seasonManager.js';
 import { formatEra } from '../utils/pitchingRates.js';
 import { slotLinesOf, SLOT_NOTE } from '../online/playerInfo.js';
 import { sumSlots } from '../game/gameSlots.js';
@@ -615,7 +616,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                           <td className="px-2 py-1 text-white font-bold">{h.year}年目</td>
                           <td className="px-2 py-1 text-center">{b.games || 0}</td>
                           <td className="px-2 py-1 text-center text-yellow-400">{avg}</td>
-                          <td className="px-2 py-1 text-center">{b.atBats || 0}</td>
+                          <td className="px-2 py-1 text-center">{plateAppearances(b)}</td>
                           <td className="px-2 py-1 text-center">{b.hits || 0}</td>
                           <td className="px-2 py-1 text-center">{b.doubles || 0}</td>
                           <td className="px-2 py-1 text-center">{b.triples || 0}</td>
@@ -632,7 +633,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                         <td className="px-2 py-1 text-cyan-400 font-bold">今季</td>
                         <td className="px-2 py-1 text-center">{batting.games || 0}</td>
                         <td className="px-2 py-1 text-center text-yellow-400">{batting.atBats > 0 ? (batting.hits / batting.atBats).toFixed(3) : '.000'}</td>
-                        <td className="px-2 py-1 text-center">{batting.atBats || 0}</td>
+                        <td className="px-2 py-1 text-center">{plateAppearances(batting)}</td>
                         <td className="px-2 py-1 text-center">{batting.hits || 0}</td>
                         <td className="px-2 py-1 text-center">{batting.doubles || 0}</td>
                         <td className="px-2 py-1 text-center">{batting.triples || 0}</td>
@@ -648,7 +649,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                         <td className="px-2 py-1">通算</td>
                         <td className="px-2 py-1 text-center">{career.games || 0}</td>
                         <td className="px-2 py-1 text-center text-yellow-400">{career.atBats > 0 ? (career.hits / career.atBats).toFixed(3) : '.000'}</td>
-                        <td className="px-2 py-1 text-center">{career.atBats || 0}</td>
+                        <td className="px-2 py-1 text-center">{plateAppearances(career)}</td>
                         <td className="px-2 py-1 text-center">{career.hits || 0}</td>
                         <td className="px-2 py-1 text-center">{career.doubles || 0}</td>
                         <td className="px-2 py-1 text-center">{career.triples || 0}</td>

@@ -548,6 +548,13 @@ export function cancelScoutTask(teamData, staffId) {
   }
 }
 
+/** 辞めるスタッフの派遣とお気に入りの担当を外す（残すと、その派遣先に誰も出せなくなる） */
+export function releaseScout(teamData, staffId) {
+  cancelScoutTask(teamData, staffId);
+  for (const f of Object.values(teamData?.corporateData?.favoritePlayerIds || {})) {
+    if (f.staffId === staffId) Object.assign(f, { staffId: null, staffName: null, staffNegotiation: 0 });
+  }
+}
 
 /**
  * スカウト派遣を開始（スタッフ指定）

@@ -6,6 +6,8 @@ import { POSITION_NAMES, FORM_OPTIONS } from '../utils/constants.js';
 import { generateRandomPlayerName } from '../data/playerNames.js';
 import { importDraftedPlayers, convertDraftedPlayerToSandboxPlayer } from '../game/saveSystem.js';
 import { getObRegistry, convertObToPlayer } from '../game/obRegistry.js';
+import NumberInput from './NumberInput.jsx';
+import ArsenalFields from './ArsenalFields.jsx';
 import { reservePlayerIds } from '../state/playerIds.js';
 
 /**
@@ -48,7 +50,7 @@ function createDefaultPlayer(id, position = 'pitcher') {
       stamina: isPitcher ? 100 : 50,
       form: 'overhand',
       arsenal: isPitcher
-        ? [{ id: 1, type: 'slider', level: 40 }, { id: 2, type: 'curve', level: 30 }]
+        ? [{ id: 1, type: 'straight', level: 100 }, { id: 2, type: 'slider', level: 40 }, { id: 3, type: 'curve', level: 30 }]
         : [{ id: 1, type: 'slider', level: 10 }]
     },
     traits: [],
@@ -369,8 +371,8 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
               </div>
               <div>
                 <label className="block text-xs text-gray-300 mb-1">年齢</label>
-                <input type="number" min="16" max="50" value={editFormData.age || 22}
-                  onChange={(e) => setEditFormData(prev => ({ ...prev, age: Math.max(16, Math.min(50, parseInt(e.target.value) || 22)) }))}
+                <NumberInput min={16} max={50} value={editFormData.age || 22}
+                  onChange={(age) => setEditFormData(prev => ({ ...prev, age }))}
                   className="w-full bg-gray-700 text-white px-2 py-1.5 rounded text-sm" />
               </div>
               <div>
@@ -416,8 +418,8 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                 ].map(({ key, label }) => (
                   <div key={key} className="flex items-center gap-2 mb-1.5">
                     <label className="text-xs text-gray-300 w-14">{label}</label>
-                    <input type="number" min="0" max="100" value={editFormData.batting?.[key] || 0}
-                      onChange={(e) => updateAbility('batting', key, e.target.value)}
+                    <NumberInput min={0} max={100} value={editFormData.batting?.[key] || 0}
+                      onChange={(v) => updateAbility('batting', key, v)}
                       className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
                   </div>
                 ))}
@@ -434,8 +436,8 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                 ].map(({ key, label }) => (
                   <div key={key} className="flex items-center gap-2 mb-1.5">
                     <label className="text-xs text-gray-300 w-14">{label}</label>
-                    <input type="number" min="0" max="100" value={editFormData.physical?.[key] || 0}
-                      onChange={(e) => updateAbility('physical', key, e.target.value)}
+                    <NumberInput min={0} max={100} value={editFormData.physical?.[key] || 0}
+                      onChange={(v) => updateAbility('physical', key, v)}
                       className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
                   </div>
                 ))}
@@ -446,14 +448,14 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                 <h3 className="text-sm font-bold text-white mb-2">守備</h3>
                 <div className="flex items-center gap-2 mb-1.5">
                   <label className="text-xs text-gray-300 w-14">守備力</label>
-                  <input type="number" min="0" max="100" value={editFormData.fielding?.defense || 0}
-                    onChange={(e) => updateAbility('fielding', 'defense', e.target.value)}
+                  <NumberInput min={0} max={100} value={editFormData.fielding?.defense || 0}
+                    onChange={(v) => updateAbility('fielding', 'defense', v)}
                     className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
                 </div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <label className="text-xs text-gray-300 w-14">Cリード</label>
-                  <input type="number" min="0" max="100" value={editFormData.catching?.lead || 0}
-                    onChange={(e) => updateAbility('catching', 'lead', e.target.value)}
+                  <NumberInput min={0} max={100} value={editFormData.catching?.lead || 0}
+                    onChange={(v) => updateAbility('catching', 'lead', v)}
                     className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
                 </div>
               </div>
@@ -465,26 +467,20 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-300 w-10">球速</label>
-                  <input type="number" min="80" max="170" value={editFormData.pitching?.velocity || 120}
-                    onChange={(e) => {
-                      const v = Math.max(80, Math.min(170, parseInt(e.target.value) || 120));
-                      setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, velocity: v } }));
-                    }}
+                  <NumberInput min={80} max={170} value={editFormData.pitching?.velocity || 120}
+                    onChange={(velocity) => setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, velocity } }))}
                     className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-300 w-10">制球</label>
-                  <input type="number" min="0" max="100" value={editFormData.pitching?.control || 0}
-                    onChange={(e) => updateAbility('pitching', 'control', e.target.value)}
+                  <NumberInput min={0} max={100} value={editFormData.pitching?.control || 0}
+                    onChange={(v) => updateAbility('pitching', 'control', v)}
                     className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-300 w-14">スタミナ</label>
-                  <input type="number" min="0" max="200" value={editFormData.pitching?.stamina || 0}
-                    onChange={(e) => {
-                      const v = Math.max(0, Math.min(200, parseInt(e.target.value) || 0));
-                      setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, stamina: v } }));
-                    }}
+                  <NumberInput min={0} max={200} value={editFormData.pitching?.stamina || 0}
+                    onChange={(stamina) => setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, stamina } }))}
                     className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
                 </div>
                 <div className="flex items-center gap-2">
@@ -498,40 +494,8 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
               </div>
 
               {/* 変化球 */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                {[1, 2, 3].map(num => {
-                  const ballKey = `breaking${num}`;
-                  const ballData = editFormData.pitching?.[ballKey] || { type: 'slider', level: 0 };
-                  return (
-                    <div key={num} className="flex gap-2 items-center bg-gray-600 p-2 rounded">
-                      <select value={ballData.type || 'slider'}
-                        onChange={(e) => setEditFormData(prev => ({
-                          ...prev, pitching: { ...prev.pitching, [ballKey]: { ...ballData, type: e.target.value } }
-                        }))}
-                        className="flex-1 bg-gray-700 text-white px-1 py-1 rounded text-xs">
-                        <option value="slider">スライダー</option>
-                        <option value="curve">カーブ</option>
-                        <option value="fork">フォーク</option>
-                        <option value="sinker">シンカー</option>
-                        <option value="cutter">カッター</option>
-                        <option value="changeup">チェンジアップ</option>
-                        <option value="shoot">シュート</option>
-                        <option value="slurve">スラーブ</option>
-                        <option value="screwball">スクリューボール</option>
-                        <option value="sweeper">スイーパー</option>
-                      </select>
-                      <input type="number" min="0" max="100" value={ballData.level || 0}
-                        onChange={(e) => {
-                          const v = Math.max(0, Math.min(100, parseInt(e.target.value) || 0));
-                          setEditFormData(prev => ({
-                            ...prev, pitching: { ...prev.pitching, [ballKey]: { ...ballData, level: v } }
-                          }));
-                        }}
-                        className="w-14 bg-gray-700 text-white px-1 py-1 rounded text-xs text-center" />
-                    </div>
-                  );
-                })}
-              </div>
+              <ArsenalFields arsenal={editFormData.pitching?.arsenal}
+                onChange={(arsenal) => setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, arsenal } }))} />
             </div>
 
             {/* 守備位置適正 */}
@@ -541,14 +505,9 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                 {POSITIONS.map(pos => (
                   <div key={pos} className="flex items-center gap-1">
                     <label className="text-xs text-gray-300 w-8">{POSITION_NAMES[pos].slice(0, 2)}</label>
-                    <input type="number" min="0" max="100"
+                    <NumberInput min={0} max={100}
                       value={editFormData.positionFitness?.[pos] || 0}
-                      onChange={(e) => {
-                        const v = Math.max(0, Math.min(100, parseInt(e.target.value) || 0));
-                        setEditFormData(prev => ({
-                          ...prev, positionFitness: { ...prev.positionFitness, [pos]: v }
-                        }));
-                      }}
+                      onChange={(v) => setEditFormData(prev => ({ ...prev, positionFitness: { ...prev.positionFitness, [pos]: v } }))}
                       className="flex-1 bg-gray-600 text-white px-1 py-1 rounded text-xs text-center" />
                   </div>
                 ))}

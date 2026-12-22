@@ -6,6 +6,7 @@ import { POSITION_NAMES, getOverallColor } from '../utils/constants.js';
 import { universityPool, highSchoolPool } from '../state/schoolPools.js';
 import { checkNPBDraftEligibility } from '../season/yearProgressionSystem.js';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
+import { leagueTeamsOf, leagueScopeLabel } from './leagueScope.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 
 // ⚠ **チームランキングのタブはここから撤去した**（サイドバーの `TeamRankingScreen` と
@@ -196,7 +197,7 @@ const ScoutBadges = ({ npbScouts, amScouts }) => {
   );
 };
 
-const SCOPES = [['team', '自チーム'], ['league', '自リーグ'], ['all', '全体']];
+const scopesOf = (seasonData) => [['team', '自チーム'], ['league', leagueScopeLabel(seasonData)], ['all', '全体']];
 
 const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
   const [mode, setMode] = useState('player');
@@ -205,6 +206,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
   //    開いた直後は社会人の選手が上位を埋めていた。選手成績（`PlayerStatsScreen.jsx`）も同じ理由で
   //    「自リーグ」始まりに直してある。世界全体（ドラフト候補の見渡し）は「全体」を押せば出る。
   //    ⚠ 自チームは既定にしない（ランキングの意味が無くなる）
+  const SCOPES = scopesOf(seasonData);
   const [scope, setScope] = useState('league');
   const [sortKey, setSortKey] = useState('overall');
   const [limit, setLimit] = useState(50);
@@ -272,13 +274,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
     return { allPlayers: players, hsPlayers: hs };
   }, [Object.keys(TEAMS_DATA).length]);
 
-  // 自リーグ＝順位表に載っているチーム（`settings.teamNames` は社会人／大学モードでは
-  // 自チームしか持たないので使えない。選手成績・日程進行の個人成績と同じ作り方）
-  const leagueTeamSet = useMemo(() => {
-    const t = new Set((seasonData?.standings || []).map(x => x.team));
-    (seasonData?.springStandings || []).forEach(x => t.add(x.team));
-    return t;
-  }, [seasonData?.standings, seasonData?.springStandings]);
+  const leagueTeamSet = useMemo(() => leagueTeamsOf(seasonData, userTeamName), [seasonData, userTeamName]);
 
   // ⚠ `teamName` は `TEAMS_DATA` のキー（順位表の `team` と `userTeamName` も同じ）。
   //    高校生プールはチームを持たないので、自チーム・自リーグでは自然に外れる

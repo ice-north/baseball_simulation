@@ -287,7 +287,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   const renderPitcherRow = (pitcher, { showRole = false, teamRotation = null } = {}) => {
     const role = teamRotation?.pitcherRoles?.[pitcher.id];
     // ⚠ 欄は w-12（48px）なので略称だけ。「クローザー」（5字）ははみ出した。略称はオンラインの札（ROLE_SHORT）と同じ「抑え」
-    const roleLabel = { closer: '抑え', setup: 'セット', ace_relief: '中エース', long: 'ロング', onepoint: 'ワンポ', behind: 'ビハ', mopup: '敗処' };
+    const roleLabel = { ace: '先発', complete: '先発', quality: '先発', short: '先発', opener: '先発', auto_s: '先発', auto_r: '中継', closer: '抑え', setup: 'セット', ace_relief: '中エース', long: 'ロング', onepoint: 'ワンポ', behind: 'ビハ', mopup: '敗処' };
     const ps = pitcher.seasonStats?.pitching;
     const era = formatEra(ps, null);
     return (

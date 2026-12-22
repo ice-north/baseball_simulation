@@ -116,7 +116,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
           name: p.name, position: p.position,
           teamName: p.teamName || p.team, careerStats: p.careerStats,
           status: p.departureType === 'npb_drafted' ? 'NPB' : '引退',
-          age: p.age, yearsPlayed: p.yearsPlayed
+          age: p.age, yearsPlayed: p.yearsPlayed, source: p
         });
       }
     });
@@ -142,7 +142,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
           players.push({
             name: p.name, position: p.position, teamName,
             careerStats: { batting: combinedBatting, pitching: combinedPitching }, status: '現役',
-            age: p.age, yearsPlayed: p.yearsPlayed
+            age: p.age, yearsPlayed: p.yearsPlayed, source: p
           });
         }
       });

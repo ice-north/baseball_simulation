@@ -10,6 +10,7 @@ import { universityPool } from '../state/schoolPools.js';
 import { calcPlayerOverall } from '../season/dispatchSystem.js';
 import { POSITION_NAMES, getOverallColor } from '../utils/constants.js';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
+import { buildStandingsMap } from './teamRecords.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 import { eraValue } from '../utils/pitchingRates.js';
 
@@ -19,45 +20,6 @@ const TYPE_LABEL = { corporate: '社会人', worldUniversity: '大学', universi
 // ⚠ 帯の定義は `corporateYearEnd.RANK_BAND_*` が唯一の権威（`corporateInit` からも読める）。ここに数字を書かないこと
 //    （以前はこのファイルが独自の帯を持っており、画面だけ旧い値を出していた）。
 const RANK_BAND_PCT = RANK_BAND_LABEL;
-
-// 全ての「順位表」ソースを走査し、チーム名→通算成績のマップを作る。
-// 同じチームが複数箇所（レギュラーシーズン＋春秋リーグ等）にあれば全て合算。
-// TEAMS_DATA上の team.wins 直接カウントもあれば拾う（トーナメント勝ち星等）。
-const buildStandingsMap = (seasonData) => {
-  const map = {};
-  const add = (s) => {
-    if (!s?.team) return;
-    const w = s.wins || 0, l = s.losses || 0, d = s.draws || 0, gp = s.gamesPlayed || (w + l + d);
-    if (w + l + d + gp === 0) return;
-    if (!map[s.team]) map[s.team] = { wins: 0, losses: 0, draws: 0, gamesPlayed: 0 };
-    map[s.team].wins += w;
-    map[s.team].losses += l;
-    map[s.team].draws += d;
-    map[s.team].gamesPlayed += gp;
-  };
-  (seasonData?.standings || []).forEach(add);
-  const seenLeagueIds = new Set();
-  Object.entries(WORLD_DATA.independentLeagues || {}).forEach(([id, ld]) => {
-    // seasonData と同じユーザーリーグを二重に足さないため、ゲーム数が seasonData と一致するものはスキップ
-    // シンプルに: seasonData に含まれるチーム集合と全一致する独立リーグは重複としてスキップ
-    const seasonTeams = new Set((seasonData?.standings || []).map(s => s.team));
-    const leagueTeams = new Set((ld?.standings || []).map(s => s.team));
-    const isSameAsUser = seasonTeams.size > 0 && seasonTeams.size === leagueTeams.size &&
-      [...leagueTeams].every(t => seasonTeams.has(t));
-    if (isSameAsUser) { seenLeagueIds.add(id); return; }
-    (ld?.standings || []).forEach(add);
-  });
-  Object.values(WORLD_DATA.universityLeagues || {}).forEach(ld => {
-    ['spring', 'fall'].forEach(season => {
-      const sd = ld?.[season];
-      if (!sd) return;
-      (sd.standings || []).forEach(add);
-      (sd.standingsA || []).forEach(add);
-      (sd.standingsB || []).forEach(add);
-    });
-  });
-  return map;
-};
 
 // team.players[].seasonStats から通算打率・防御率を計算。
 const computeTeamStats = (team) => {
@@ -309,15 +271,15 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
         case 'wins': return e.record?.wins ?? -1;
         case 'winRate': return e.winRate ?? -1;
         case 'avg': return e.stats?.avg ?? -1;
-        case 'era': return e.stats?.era ?? 999; // ERAは小さい方が良いので"未算出"は最下位に
+        case 'era': return e.stats?.era ?? null;
         default: return e.position ?? 9999;
       }
     };
     const sorted = [...list].sort((a, b) => {
       const va = getVal(a), vb = getVal(b);
-      // ERA: 小さい方が「良い」順。sortAsc=true(昇順)がデフォルト良い順、falseで逆転。
-      const eraFlip = sortKey === 'era' ? -1 : 1;
-      return sortAsc ? (va - vb) * eraFlip : (vb - va) * eraFlip;
+      // 防御率の無いチームは、どちらの並びでも最後
+      if (va === null || vb === null) return (va === null) - (vb === null);
+      return sortAsc ? va - vb : vb - va;
     });
     return sorted;
   }, [enriched, filterType, filterRank, searchText, sortKey, sortAsc]);

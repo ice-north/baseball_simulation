@@ -665,6 +665,7 @@ function refillRotation(team, teamName, genRotation, lost) {
   const auto = { ...team, pitchingRotation: {} };
   genRotation(teamName, auto);
   const fresh = auto.pitchingRotation;
+  if (!fresh.starters) return;   // 投手が居ない（割り当てが作れない）
   const r = team.pitchingRotation;
   r.pitcherRoles = r.pitcherRoles || {};
   r.starters = r.starters || [];

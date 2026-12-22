@@ -177,7 +177,7 @@ export function buildNewspaperData(seasonData, userTeamName, fameDateRef) {
   const indAll = [];
   Object.entries(TEAMS_DATA).forEach(([teamName, team]) => {
     if (!team?.players) return;
-    const isCorp = team.corporateData?.type === 'enterprise' || team.corporateData?.type === 'club';
+    const isCorp = team.corporateData?.type === 'corporate' || team.corporateData?.type === 'club';
     const isInd = !isCorp && !!team.independentLeagueId && teamName !== userTeamName;
     if (!isCorp && !isInd) return;
     team.players.forEach(p => {

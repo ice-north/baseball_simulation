@@ -6,7 +6,7 @@ import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import { STAFF_ABILITIES, STAFF_ROLE_PROFILES, STAFF_GRADES, getStaffSalary, getPlayerSalary, generateStaffMarket, getTeamStaffBonus, STAFF_GRADE_CAP, canHireGrade, MAX_STAFF } from '../corporate/staffData.js';
 import { getReputationScoutBonus, getReputationRecruitBonus, budgetBreakdown, SPONSOR_TIERS, BUDGET_BY_RANK } from '../corporate/corporateInit.js';
 import { getAbilityColor, POSITION_NAMES, getPositionSortIndex } from '../utils/constants.js';
-import { SCOUT_TARGETS, startInvestigation, setAutoInvestigationFilter, getAutoInvestigationFilter, toggleFavoritePlayer, getFavoriteBonus, getAllScoutedPlayers, calculateRecruitSuccessRate, getScoutRecommendation, estimateRivalCount, assignScoutTask, cancelScoutTask, MAX_FAVORITES_PER_SCOUT } from '../corporate/scoutingSystem.js';
+import { SCOUT_TARGETS, startInvestigation, setAutoInvestigationFilter, getAutoInvestigationFilter, toggleFavoritePlayer, getFavoriteBonus, getAllScoutedPlayers, calculateRecruitSuccessRate, getScoutRecommendation, estimateRivalCount, assignScoutTask, cancelScoutTask, releaseScout, MAX_FAVORITES_PER_SCOUT } from '../corporate/scoutingSystem.js';
 import { getUniversityPipes } from '../university/universityPipeSystem.js';
 import { SPECIALTY_LABELS, SPECIALTY_ICONS } from '../university/universityTeamsData.js';
 import ConfirmBar, { keepAboveConfirmBar } from './ConfirmBar.jsx';
@@ -118,6 +118,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   };
 
   const handleFire = (staffId) => {
+    releaseScout(teamData, staffId);
     const idx = cd.staff.findIndex(s => s.id === staffId);
     if (idx >= 0) cd.staff.splice(idx, 1);
     setConfirmFire(null);
