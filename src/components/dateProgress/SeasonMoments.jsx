@@ -1,0 +1,81 @@
+// シーズンの節目を動きで見せる: 開幕の日の帯と、自分のリーグの優勝が決まったときの帯（自分の球団なら紙吹雪）。
+// 何を見せるかは `season/dayStory.js` の `openingOf`・`leagueCrown`、動きは `motion/motion.css`。
+import { useEffect, useMemo, useState } from 'react';
+import { getTeamAbbreviation } from '../../teams-data.js';
+import { leagueCrown, openingOf } from '../../season/dayStory.js';
+import { FlashBand } from '../motion/FlashBand.jsx';
+import { useKeyAction } from '../useKeyAction.js';
+
+const CROWN_MS = 9000;
+const OPENING_MS = 2200;
+const COLORS = ['#facc15', '#22d3ee', '#f87171', '#ffffff', '#4ade80'];
+// 紙吹雪の置き方（乱数は引かない。試合の計算の乱数と混ざらないように、番号から決める）
+const BITS = Array.from({ length: 40 }, (_, i) => ({
+  '--x': (i * 37) % 100, '--d': ((i * 53) % 100) / 80, '--r': `${360 + ((i * 97) % 720)}deg`, '--c': COLORS[i % COLORS.length],
+}));
+
+// 見せ終えた節目。画面を離れて戻っても（采配の試合など）、同じものを2度見せない
+const seen = new Set();
+const daysFrom = (a, b) => (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86400000;
+
+/** `hidden`: 窓や試合の結果が出ている間は待つ。`skip`: 開発用の早送りの間は見せずに済ませる */
+export function SeasonMoments({ seasonData, rows, userTeamName, hidden, skip, onCrownOpen }) {
+  const [crown, setCrown] = useState(null);
+  const [opening, setOpening] = useState(null);
+  const { schedule, currentDate } = seasonData;
+  const crownNow = useMemo(() => leagueCrown(seasonData, rows, userTeamName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [schedule, seasonData.standings, userTeamName]);
+  const openingNow = useMemo(() => openingOf(seasonData),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [schedule, currentDate]);
+
+  useEffect(() => {
+    if (!crownNow || seen.has(crownNow.key)) return;
+    seen.add(crownNow.key);
+    // 優勝の決まった日の翌日まで。後の日のセーブを開いたときは出さない
+    if (!skip && daysFrom(crownNow.date, currentDate) <= 1) setCrown(crownNow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crownNow?.key]);
+  useEffect(() => {
+    if (!openingNow || seen.has(openingNow.key)) return;
+    seen.add(openingNow.key);
+    if (!skip) setOpening(openingNow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openingNow?.key]);
+
+  const crownOpen = !!crown && !hidden;
+  const openingOn = !!opening && !hidden && !crownOpen;
+  // 出ている間は、Space の「1日進める」を止めてもらう（最初の1回は帯を閉じるのに使う）
+  useEffect(() => {
+    onCrownOpen(crownOpen);
+    if (!crownOpen) return undefined;
+    const t = setTimeout(() => setCrown(null), CROWN_MS);
+    return () => clearTimeout(t);
+  }, [crownOpen, onCrownOpen]);
+  useEffect(() => {
+    if (!openingOn) return undefined;
+    const t = setTimeout(() => setOpening(null), OPENING_MS);
+    return () => { clearTimeout(t); setOpening(null); };
+  }, [openingOn]);
+  useKeyAction((e) => {
+    if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'Escape') return false;
+    setCrown(null);
+    return true;
+  }, crownOpen);
+
+  if (openingOn) return <FlashBand flash={{ ...opening, big: true }} />;
+  if (!crownOpen) return null;
+  const record = `${crown.wins}勝${crown.losses}敗${crown.draws ? `${crown.draws}分` : ''}`;
+  return (
+    <div className={`crown-band${crown.own ? ' is-own' : ''}`} role="status" data-testid="crown-band" onClick={() => setCrown(null)}>
+      {crown.own && <div className="crown-bits" aria-hidden="true">{BITS.map((style, i) => <i key={i} style={style} />)}</div>}
+      <p>{crown.title}</p>
+      <h2 aria-label={crown.team}>
+        {[...(crown.own ? crown.team : getTeamAbbreviation(crown.team))].map((c, i) => <span key={i} style={{ '--i': i }} aria-hidden="true">{c}</span>)}
+      </h2>
+      <small>{record}{!crown.own && crown.ownRank && `　（${getTeamAbbreviation(userTeamName)}は${crown.ownRank}位）`}</small>
+      <button type="button" onClick={() => setCrown(null)} aria-label="閉じる">✕</button>
+    </div>
+  );
+}

@@ -120,4 +120,43 @@ const badge = (key, y, row) => at(key, y, { row, isRow: false });
 assert.deepEqual(slid([at('a', 0), badge('x', 0, 'a'), at('b', 30), badge('y', 30, 'b')], [at('b', 0), badge('y', 0, 'b'), at('a', 30), badge('x', 30, 'a')]),
   [['b', 30], ['a', -30]], '行に乗って動く札が、二重に動いた');
 assert.equal(tone('bg-red-600 text-white px-6 rounded-lg font-bold', '抽選を行う'), 'decide');
+
+// --- シーズンの節目: 開幕・リーグの優勝・プレーオフのシリーズ ---
+const { leagueCrown, openingOf } = await import('../../src/season/dayStory.js');
+const { SEASON_PHASES: PH } = await import('../../src/season/seasonManager.js');
+const on = (month, day) => ({ year: 2024, month, day });
+const gm = (date, home, away, score, more = {}) => ({ id: `${date.month}/${date.day}`, date, home, away, phase: PH.REGULAR_SEASON,
+  result: score ? { homeScore: score[0], awayScore: score[1] } : null, ...more });
+const table = [{ team: 'B', wins: 1, losses: 2, winRate: 1 / 3 }, { team: 'A', wins: 2, losses: 1, winRate: 2 / 3 }];
+const crownOf = (schedule, settings, rows = table, me = 'B') => leagueCrown({ schedule, settings, standings: rows, currentDate: on(5, 1) }, rows, me);
+const uniMode = { universityMode: true };
+const spring = [gm(on(4, 6), 'A', 'B', [2, 1], { season: 'spring' })];
+const fallGame = (score) => gm(on(9, 7), 'A', 'B', score, { season: 'fall' });
+assert.equal(crownOf([...spring, gm(on(4, 7), 'A', 'B', null)], uniMode), null, '試合が残っているのに優勝が出た');
+{
+  const c = crownOf([...spring, fallGame(null)], uniMode);
+  assert.deepEqual([c.team, c.title, c.own, c.ownRank, c.date.day], ['A', '春季リーグ優勝', false, 2, 6]);
+}
+assert.equal(crownOf([...spring, fallGame([1, 0])], uniMode, table, 'A').title, '秋季リーグ優勝');
+assert.equal(crownOf([...spring, fallGame(null)], uniMode, table.map((r) => ({ ...r, wins: 0, losses: 0, winRate: 0 }))), null, '秋季の順位表に替わった後に春季の優勝が出た');
+assert.equal(crownOf(spring, {}).title, 'レギュラーシーズン1位');
+assert.equal(crownOf([], { corporateMode: true }), null, '日程の無い社会人');
+const po = (day, home, away, score) => gm(on(10, day), home, away, score, { phase: PH.PLAYOFFS, playoffRound: 'final', seriesId: 'final', id: day });
+const finals = (...scores) => [...spring, po(10, 'A', 'B', scores[0]), po(11, 'B', 'A', scores[1]), po(12, 'A', 'B', scores[2])];
+assert.equal(crownOf(finals([0, 1], null, null), {}), null, '決着の前に優勝が出た');
+{
+  const c = crownOf(finals([0, 1], [3, 2], null), {});
+  assert.deepEqual([c.team, c.title, c.own, c.date.day], ['B', 'プレーオフ優勝', true, 11], '1位でない球団がプレーオフを勝った');
+}
+const poStory = (scores, id, me = 'B') => matchStory(finals(...scores), table, id, me, []);
+assert.deepEqual([poStory([[0, 1], null, null], 10).headline, poStory([[0, 1], null, null], 10).title], ['1勝0敗', 'プレーオフ 決勝']);
+assert.equal(poStory([[0, 1], [3, 2], null], 11).headline, '優勝！');
+assert.equal(poStory([[0, 1], [3, 2], null], 11, 'A').headline, '決勝で敗れる');
+const opens = (date, schedule, settings = uniMode) => openingOf({ schedule, settings, year: 2, currentDate: date });
+const both = [gm(on(4, 6), 'A', 'B', null), fallGame(null)];
+assert.deepEqual([opens(on(4, 6), both).text, opens(on(4, 6), both).sub], ['春季リーグ開幕', '2年目のシーズンが始まります']);
+assert.equal(opens(on(4, 5), both), null);
+assert.equal(opens(on(4, 6), [...spring, fallGame(null)]), null, '開幕戦の後にまた出た');
+assert.equal(opens(on(9, 7), [...spring, fallGame(null)]).text, '秋季リーグ開幕');
+assert.equal(opens(on(4, 6), [gm(on(4, 6), 'A', 'B', null)], {}).text, '開幕');
 console.log('solo-motion-check PASS');

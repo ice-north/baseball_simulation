@@ -646,7 +646,7 @@ export default function NewspaperModal({ data, teamData, seasonData, onClose }) 
 
     const hasContent = d.hsTop || d.uniTop || d.corpTop || d.indTop;
     return (
-      <div className="fx-modal fixed inset-0 z-50 flex items-center justify-center p-3" onClick={() => onClose()}>
+      <div className="fx-modal is-paper fixed inset-0 z-50 flex items-center justify-center p-3" onClick={() => onClose()}>
         <div className="absolute inset-0 bg-black/80" />
         {/* ⚠ **角を丸めないこと**。紙面なので直角。丸めると本編のカードに見える */}
         <div className="relative w-full max-w-7xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()} style={{ background: PAPER, maxHeight: '95vh', border: `3px solid ${INK}` }}>
@@ -684,6 +684,8 @@ export default function NewspaperModal({ data, teamData, seasonData, onClose }) 
             </div>
           </div>
 
+          {/* 面を替えると、紙をめくるように入る（key で入れ替わる） */}
+          <div key={page} className="paper-page flex flex-col flex-1 min-h-0">
           {page === 'team' ? <TeamPage t={teamData} /> : hasContent ? (
             <div className="overflow-y-auto flex-1 min-h-0 p-4" style={{ background: PAPER }}>
               {/* 速報ティッカー */}
@@ -729,6 +731,7 @@ export default function NewspaperModal({ data, teamData, seasonData, onClose }) 
           ) : (
             <div className="p-8 text-center text-sm font-bold" style={{ color: MUTED, background: PAPER }}>まだ注目選手の情報がありません</div>
           )}
+          </div>
         </div>
       </div>
     );

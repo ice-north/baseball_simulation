@@ -19,7 +19,7 @@ export default function SoloHonors({ awards, userTeamName = null, compact = fals
     </>
   );
   return (
-    <div className="bg-surface-2 rounded-xl border border-gray-700/50 p-3 space-y-2 text-sm">
+    <div className="honor-card bg-surface-2 rounded-xl border border-gray-700/50 p-3 space-y-2 text-sm">
       {h && (
         <>
           <div className="flex flex-wrap gap-x-5 gap-y-1">
@@ -29,7 +29,7 @@ export default function SoloHonors({ awards, userTeamName = null, compact = fals
           {h.bestNine?.length > 0 && (
             <div>
               <div className="text-sky-400 text-xs font-bold mb-1">ベストナイン</div>
-              <div className={`grid ${compact ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-3'} gap-x-4 gap-y-0.5`}>
+              <div className={`fx-list grid ${compact ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-3'} gap-x-4 gap-y-0.5`}>
                 {h.bestNine.map((x, i) => (
                   <div key={`${x.label}-${x.name}-${i}`} className="whitespace-nowrap truncate">
                     <span className="text-gray-300 text-xs inline-block w-12">{x.label}</span>
@@ -44,7 +44,7 @@ export default function SoloHonors({ awards, userTeamName = null, compact = fals
       {milestones.length > 0 && (
         <div>
           <div className="text-pink-400 text-xs font-bold mb-1">節目の記録</div>
-          <div className="flex flex-wrap gap-x-4 gap-y-0.5">
+          <div className="fx-list flex flex-wrap gap-x-4 gap-y-0.5">
             {milestones.map((m, i) => (
               <span key={`${m.label}-${m.name}-${i}`} className="whitespace-nowrap">
                 <span className={`font-bold ${mine(m.team)}`}>{m.name}</span>

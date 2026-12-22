@@ -5,6 +5,9 @@
 //   key に並びの番号が入っていて要素が作り直される表は、行に `data-flip`（選手の id など）を付ける。
 //   `data-flip` は行のほか、行の中で動くもの（守備位置の札）にも付けられる
 // - 場所は表の左上から測る（上に帯が出て表ごと下がっただけのときに、全部の行が動いて見えないように）
+//
+// 守備図（SVG）は別に見る: 選手の名前と守備範囲の円（`data-field`・`data-x`・`data-y`。図の中の座標）が、守備位置を入れ替えると
+// 前の位置から飛んでくる
 import { movedRows } from './rowFlipPlan.js';
 
 const TARGET = 'tbody tr, [data-flip]';
@@ -47,14 +50,34 @@ function play(before) {
   }
 }
 
+// 守備図の中の選手の場所（図の座標）
+function fieldSpots() {
+  const spots = new Map();
+  for (const el of document.querySelectorAll('[data-field]')) spots.set(el.dataset.field, [Number(el.dataset.x), Number(el.dataset.y)]);
+  return spots;
+}
+function playField(before) {
+  for (const el of document.querySelectorAll('[data-field]')) {
+    const from = before.get(el.dataset.field);
+    if (!from) continue;
+    const dx = from[0] - Number(el.dataset.x);
+    const dy = from[1] - Number(el.dataset.y);
+    if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.3, 0.9, 0.2, 1)' });
+  }
+}
+
 export function installRowFlip() {
   if (!document.body.animate) return;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const arm = (e) => {
     if (!e.isTrusted || still.matches) return;
     const before = snapshot();
+    const spots = fieldSpots();
     // React は押した操作の描き直しを、次の描画の前に済ませる
-    if (before?.length) requestAnimationFrame(() => play(before));
+    if (before?.length || spots.size) requestAnimationFrame(() => {
+      if (before?.length) play(before);
+      if (spots.size) playField(spots);
+    });
   };
   for (const type of ['click', 'drop', 'change']) document.addEventListener(type, arm, true);
 }

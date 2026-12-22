@@ -259,7 +259,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
                     >
                       <td className="py-1 px-1">
                         {isReleased
-                          ? <span className="text-red-400 font-bold text-xs">解雇</span>
+                          ? <span className="fx-stamp text-red-400 font-bold text-xs">解雇</span>
                           : <span className="text-green-400 text-xs">契約</span>
                         }
                       </td>
@@ -370,7 +370,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
         </>
       ) : (
         <div className="text-center py-10 bg-surface-2 rounded-xl border border-gray-700/50 max-w-3xl mx-auto">
-          <p className="text-xl text-green-400 font-bold mb-4">契約更改が完了しました</p>
+          <p className="fx-stamp is-big text-xl text-green-400 font-bold mb-4">契約更改が完了しました</p>
           {totalReleased > 0 && (
             <p className="text-gray-300 mb-4">{totalReleased}人の選手を解雇しました。（ほかのチーム {aiReleasedCount}人・自チーム {userReleased.length}人）</p>
           )}
