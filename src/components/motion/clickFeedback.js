@@ -26,7 +26,7 @@ export function installClickFeedback() {
       inNav: !!el.closest('nav'), disabled: el.matches(':disabled, [aria-disabled="true"]'),
     });
     if (!kind) return;
-    playUiTone(kind);
+    if (!el.closest('[data-quiet]')) playUiTone(kind); // data-quiet: 何度も続けて押すボタン（1日進める）は鳴らさない
     if (e.detail > 0) ring(e.clientX, e.clientY, kind); // キーで押したときは場所が無い
   }, true);
 }

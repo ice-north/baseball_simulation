@@ -4,6 +4,7 @@ import { hasOpenModal } from './useEscapeToClose.js';
 
 // 画面のキー操作（UI点検 S4）。日程画面の Space/Enter＝「1日進める」、采配の試合の Space/Enter＝「1球」、
 // 数字キー＝配球の狙い、など。`onKey(e)` が true を返したら、そのキーの既定の動き（Space の縦送りなど）を止める。
+// 'quiet' を返すと、止めたうえで音も鳴らさない（何度も続けて押す「1日進める」）。
 //
 // 効かないとき:
 // - `active` が false（呼ぶ側の窓が開いている・処理中など）
@@ -28,8 +29,10 @@ export const useKeyAction = (onKey, active = true) => {
       const t = e.target;
       if (isTyping(t)) return;
       if ((e.key === ' ' || e.key === 'Enter') && isControl(t) && !t.closest?.('nav [aria-current]')) return;
-      if (!ref.current(e)) return;
+      const done = ref.current(e);
+      if (!done) return;
       e.preventDefault();
+      if (done === 'quiet') return;
       playUiTone(e.key === ' ' || e.key === 'Enter' ? 'decide' : e.key === 'Escape' ? 'back' : 'tap');
     };
     window.addEventListener('keydown', handler);

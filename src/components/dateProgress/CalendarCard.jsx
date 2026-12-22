@@ -84,6 +84,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
           </button>
           <button
             onClick={() => handleProgressDate(1)}
+            data-quiet
             disabled={isSimulating || autoAdvanceLeft > 0}
             title="1日進める（Space か Enter キーでも進みます）"
             className="btn-primary h-10 px-4 rounded-xl text-sm whitespace-nowrap transition-all active:scale-95"

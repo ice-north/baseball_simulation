@@ -156,7 +156,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   useKeyAction((e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return false;
     handleProgressDate(1);
-    return true;
+    return 'quiet';   // 音は鳴らさない（ボタンの data-quiet と同じ）
   }, !keyBlocked && !reelOpen && !crownOpen);
 
   // スポーツ新聞モーダル用のデータ生成

@@ -431,6 +431,11 @@ export function getSpecialtyLabel(key) {
   return SPECIALTY_LABELS[key] || key;
 }
 
+// 「〇〇大学」の形でない大学は、下の決まりでは「大九州大」「工学部大」になるので決めておく
+const FIXED_ABBREVIATIONS = {
+  '東海大九州': '東海九州', '東海大学札幌': '東海札幌', '近畿大学工学部': '近大工学', '近畿大学産業理工学部': '近大産理',
+};
+
 /**
  * 同一リーグ内で一意な大学略称を生成する（A案: 共通の地名を落とし、識別部分＋「大」）。
  *   例）札幌大学=札幌大 / 札幌国際大学=国際大 / 北海道大学=北海道大 / 北海道文教大学=文教大
@@ -459,7 +464,10 @@ export function generateLeagueAbbreviations(names) {
     // 語幹が他校の接頭辞に完全包含される基幹校（例: 北海道大）→ 地名をそのまま残す
     if (shared >= s.length) return s;
     // 識別部分（地名を落とした残り）
-    let tail = s.slice(shared);
+    // ⚠ 偶然同じ1文字は地名ではない（中京と中部・名城と名古屋で「京大」「城大」「部大」になっていた）。
+    //    残りが1文字になるときも、語の途中で切れている（東京工科と東京工芸で「科大」「芸大」）
+    if (s.length - shared < 2) shared = s.length - 2;
+    let tail = shared >= 2 ? s.slice(shared) : s;
     // 語幹中に現れる「大」以降を落として二重「大」を防ぐ（例: 教育大岩見沢→教育。先頭の大＝大谷等は残す）
     const daIdx = tail.indexOf('大', 1);
     if (daIdx > 0) tail = tail.slice(0, daIdx);
@@ -468,7 +476,7 @@ export function generateLeagueAbbreviations(names) {
   };
 
   const result = {};
-  names.forEach(n => { result[n] = coreOf(n) + '大'; });
+  names.forEach(n => { result[n] = FIXED_ABBREVIATIONS[n] || coreOf(n) + '大'; });
 
   // 一意化: 衝突したら語幹を多めに使ってフォールバック、最後は元名先頭4文字
   const collisions = () => {
