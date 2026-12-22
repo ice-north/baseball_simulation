@@ -87,11 +87,11 @@ export function AbilityRadar({ axes = [], size = 200, showValues = true, accent 
         return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--chart-axis)" strokeWidth="1" />;
       })}
       {/* データ多角形 */}
-      <polygon points={dataPoly} fill={accent} fillOpacity="0.18" stroke={accent} strokeWidth="2" strokeLinejoin="round" />
+      <polygon className="radar-shape" points={dataPoly} fill={accent} fillOpacity="0.18" stroke={accent} strokeWidth="2" strokeLinejoin="round" />
       {/* 頂点ドット */}
       {axes.map((a, i) => {
         const [x, y] = pt(i, (clamp(a.value) / 100) * maxR);
-        return <circle key={i} cx={x} cy={y} r="2.6" fill={accent} />;
+        return <circle key={i} className="radar-shape" cx={x} cy={y} r="2.6" fill={accent} />;
       })}
       {/* ラベル＋数値 */}
       {axes.map((a, i) => {

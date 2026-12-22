@@ -82,4 +82,27 @@ const k = { count: { balls: 1, strikes: 2 } };
 assert.equal(flash('swinging_strike', [0, 0], [0, 0], k).good, false, '自分の打者の三振');
 assert.equal(flash('swinging_strike', [0, 0], [0, 0], { ...k, isTop: false }).good, true, '相手の三振');
 assert.equal(flash('called_strike', [0, 0], [0, 0]), null, '1ストライクで三振が出た');
+
+// --- 大会の試合: 日程表に無いので組み合わせ表から作る ---
+const { tournamentStory } = await import('../../src/season/dayStory.js');
+const cup = (match, best = false) => tournamentStory({ match: { team1: 'A', team2: 'B', ...match }, title: 't', roundName: '決勝', best }, 'A');
+assert.equal(cup({}), null, '決着の前に出た');
+assert.equal(cup({ winner: 'A', score: [3, 1] }, true).headline, '優勝！');
+assert.equal(cup({ winner: 'A', score: [3, 1] }).headline, '決勝を突破！', '地区予選の決勝で優勝と出た');
+assert.deepEqual([cup({ winner: 'B', score: [0, 1] }, true).outcome, cup({ winner: 'B', score: [0, 1] }).game.result.homeScore], ['loss', 1]);
+
+// --- 押したときの音の種類 ---
+const { toneKindOf, UI_TONES } = await import('../../src/game/uiSound.js');
+const tone = (className, text, more = {}) => toneKindOf({ className, text, ...more });
+assert.equal(tone('btn-primary h-10', '1日進める'), 'decide');
+assert.equal(tone('btn-secondary', 'キャンセル'), 'back');
+assert.equal(tone('', '✕'), 'back');
+assert.equal(tone('seg-on', '投手'), 'move');
+assert.equal(tone('w-full', '編成', { inNav: true }), 'move');
+assert.equal(tone('btn-secondary', '次の試合まで'), 'tap');
+assert.equal(tone('btn-primary', '1日進める', { disabled: true }), null);
+assert.equal(tone('cursor-not-allowed', '編成', { inNav: true }), null, '押しても動かない項目で鳴った');
+for (const notes of Object.values(UI_TONES)) for (const [, from, to, delay, length, volume] of notes) {
+  assert.ok(from > 0 && to > 0 && delay + length <= 0.2 && volume <= 0.2, '長すぎる・大きすぎる音');
+}
 console.log('solo-motion-check PASS');

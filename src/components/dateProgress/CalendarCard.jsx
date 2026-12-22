@@ -34,7 +34,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
           {selectedMonth === seasonData.currentDate.month ? (
             <span className="tabular-nums whitespace-nowrap">
               <span className="text-gray-300 font-normal text-sm mr-1">{seasonData.currentDate.year}年</span>
-              <span className="text-white">{seasonData.currentDate.month}月{seasonData.currentDate.day}日</span>
+              <span key={seasonData.currentDate.day} className="cal-date text-white">{seasonData.currentDate.month}月{seasonData.currentDate.day}日</span>
               <span className={`ml-0.5 text-sm ${todayDow === 0 ? 'text-red-400' : todayDow === 6 ? 'text-blue-400' : 'text-gray-300'}`}>
                 ({dayNames[todayDow]})
               </span>
@@ -48,7 +48,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
           {/* ⚠ 見ている月の戦績。今月を見ている間は見出しが日付になるので、頭に「今月」を付ける
               （以前は無く、通算の成績に読めた）。他の月は見出しの「N月」がそのまま印になる */}
           {monthlyStats && (
-            <span className="text-sm font-bold ml-1 whitespace-nowrap">
+            <span className="cal-record text-sm font-bold ml-1 whitespace-nowrap">
               {selectedMonth === seasonData.currentDate.month && <span className="text-gray-300 font-normal text-xs mr-1">今月</span>}
               <span className="text-green-400">{monthlyStats.wins}勝</span>
               <span className="text-red-400 ml-1">{monthlyStats.losses}敗</span>
@@ -102,7 +102,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-0.5">
+      <div key={selectedMonth} className="cal-grid grid grid-cols-7 gap-0.5">
         {calendarCells.map((cell, i) => {
           const showAsScheduled = cell.isToday;
           const colIdx = i % 7;
@@ -120,7 +120,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
               //    ⚠ 見出し行の「1日進める」は `.btn-primary`（塗り）でアクセントを持つが、
               //    これは別の役目（＝次に押すもの）で、この枠は輪郭だけの現在地なので
               //    競合しない。実機で並べて確認済み。増やすならここまで
-              cell.isToday ? 'bg-[var(--accent-soft)] border border-[var(--accent)]' :
+              cell.isToday ? 'cal-today bg-[var(--accent-soft)] border border-[var(--accent)]' :
               hasUserTournament ? 'bg-yellow-900/30 border border-yellow-500/30 hover:border-yellow-400/40' :
               hasUserGame && !cell.games.some(g => g.result) ? 'bg-blue-900/30 border border-blue-500/20 hover:border-blue-400/40' :
               hasUserGame && cell.games.some(g => g.result) ? 'bg-gray-700/60 border border-gray-600/20' :
@@ -218,7 +218,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
                               <span className={homeWin ? 'text-green-400 font-bold' : 'text-gray-300'}>{homeShort}</span>
                             </div>
                             {isUserInGame && userWon !== null && (
-                              <div className={`text-xs font-bold ${userWon ? 'text-green-400' : 'text-red-400'}`}>{userWon ? '○' : '●'}</div>
+                              <div className={`cal-mark text-xs font-bold ${userWon ? 'text-green-400' : 'text-red-400'}`}>{userWon ? '○' : '●'}</div>
                             )}
                             {seriesInfo && <div className="text-xs text-yellow-400 font-mono">{seriesInfo}</div>}
                           </div>

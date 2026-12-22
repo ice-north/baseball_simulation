@@ -378,14 +378,14 @@ export default function ManagedGameScreen(props) {
             <div className="flex items-center gap-1">
               <span className="w-4 text-xs text-green-500 font-bold">B</span>
               {[0,1,2].map(i => (
-                <div key={i} className={`w-4 h-4 rounded-full border ${i < (count?.balls || 0) ? 'bg-green-500 border-green-400' : 'bg-surface-1 border-gray-700'}`} 
+                <div key={i} className={`w-4 h-4 rounded-full border ${i < (count?.balls || 0) ? 'lamp-on bg-green-500 border-green-400' : 'bg-surface-1 border-gray-700'}`} 
                      style={{boxShadow: i < (count?.balls || 0) ? '0 0 6px #22c55e' : 'none'}} />
               ))}
             </div>
             <div className="flex items-center gap-1">
               <span className="w-4 text-xs text-yellow-400 font-bold">S</span>
               {[0,1].map(i => (
-                <div key={i} className={`w-4 h-4 rounded-full border ${i < (count?.strikes || 0) ? 'bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
+                <div key={i} className={`w-4 h-4 rounded-full border ${i < (count?.strikes || 0) ? 'lamp-on bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
                      style={{boxShadow: i < (count?.strikes || 0) ? '0 0 6px #facc15' : 'none'}} />
               ))}
               <div className="w-4 h-4" />
@@ -393,7 +393,7 @@ export default function ManagedGameScreen(props) {
             <div className="flex items-center gap-1">
               <span className="w-4 text-xs text-red-500 font-bold">O</span>
               {[0,1].map(i => (
-                <div key={i} className={`w-4 h-4 rounded-full border ${i < outs ? 'bg-red-500 border-red-400' : 'bg-surface-1 border-gray-700'}`}
+                <div key={i} className={`w-4 h-4 rounded-full border ${i < outs ? 'lamp-on bg-red-500 border-red-400' : 'bg-surface-1 border-gray-700'}`}
                      style={{boxShadow: i < outs ? '0 0 6px #ef4444' : 'none'}} />
               ))}
               <div className="w-4 h-4" />
@@ -406,13 +406,13 @@ export default function ManagedGameScreen(props) {
           {/* 塁状況（固定幅） */}
           <div className="relative w-16 h-14 flex items-center justify-center flex-shrink-0">
             {/* 二塁 */}
-            <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-5 h-5 rotate-45 border ${bases[1] ? 'bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
+            <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-5 h-5 rotate-45 border ${bases[1] ? 'lamp-on bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
                  style={{boxShadow: bases[1] ? '0 0 8px #facc15' : 'none'}} />
             {/* 三塁 */}
-            <div className={`absolute top-1/2 left-1 -translate-y-1/2 w-5 h-5 rotate-45 border ${bases[2] ? 'bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
+            <div className={`absolute top-1/2 left-1 -translate-y-1/2 w-5 h-5 rotate-45 border ${bases[2] ? 'lamp-on bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
                  style={{boxShadow: bases[2] ? '0 0 8px #facc15' : 'none'}} />
             {/* 一塁 */}
-            <div className={`absolute top-1/2 right-1 -translate-y-1/2 w-5 h-5 rotate-45 border ${bases[0] ? 'bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
+            <div className={`absolute top-1/2 right-1 -translate-y-1/2 w-5 h-5 rotate-45 border ${bases[0] ? 'lamp-on bg-yellow-400 border-yellow-300' : 'bg-surface-1 border-gray-700'}`}
                  style={{boxShadow: bases[0] ? '0 0 8px #facc15' : 'none'}} />
           </div>
           
@@ -954,7 +954,7 @@ export default function ManagedGameScreen(props) {
         // ⚠ 親が `space-y-2` なので、そのままだと幕にも上の余白（8px）が付き、画面の上端に
         //   暗くならない帯が残っていた。`!mt-0` で打ち消す（`.space-y-2 > * ~ *` は詳細度が高い）
         return (
-          <div className="fixed inset-0 !mt-0 bg-black/70 flex items-center justify-center z-50" onClick={() => { setShowSubModal(false); setSubModalSelected(null); }}>
+          <div className="fx-modal fixed inset-0 !mt-0 bg-black/70 flex items-center justify-center z-50" onClick={() => { setShowSubModal(false); setSubModalSelected(null); }}>
             <div className="bg-surface-1 rounded-xl p-4 max-w-lg w-full mx-4 border border-gray-600 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-white font-bold text-lg">選手交代</h3>

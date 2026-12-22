@@ -646,7 +646,7 @@ export default function NewspaperModal({ data, teamData, seasonData, onClose }) 
 
     const hasContent = d.hsTop || d.uniTop || d.corpTop || d.indTop;
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3" onClick={() => onClose()}>
+      <div className="fx-modal fixed inset-0 z-50 flex items-center justify-center p-3" onClick={() => onClose()}>
         <div className="absolute inset-0 bg-black/80" />
         {/* ⚠ **角を丸めないこと**。紙面なので直角。丸めると本編のカードに見える */}
         <div className="relative w-full max-w-7xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()} style={{ background: PAPER, maxHeight: '95vh', border: `3px solid ${INK}` }}>

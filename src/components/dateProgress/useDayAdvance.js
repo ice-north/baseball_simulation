@@ -247,6 +247,14 @@ export function useDayAdvance({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seasonData?._resumeDayAfterManagedGame]);
 
+  // 大会の試合の采配は、日を進めずにこの画面へ戻ってくる（上の印は付かない）。決着していれば結果の動きを出す
+  useEffect(() => {
+    if (!managedReel?.notice?.tournament?.match.winner) return;
+    setSkipNotice(managedReel.notice);
+    managedReel = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // `opts.autoManager`: 試合前の窓で選んだ「おまかせ采配」の入／切
   const handleGameChoice = (choice, opts = {}) => {
     if (isSimulating) return;
@@ -283,6 +291,8 @@ export function useDayAdvance({
   // トーナメント: ユーザーの試合を開始（都市対抗 / 日本選手権 / 地域トーナメント 共用）
   const startTournamentMatch = (opponentName, opponentDef, matchInfo, opts = {}) => {
     if (!onSetupManagedGame) return;
+    const d = seasonData.currentDate;
+    managedReel = { day: `${d?.year}-${d?.month}-${d?.day}`, notice: opts.notice };
     const oppName = opponentDef?.displayName || opponentDef?.name || opponentName;
     const isNS = matchInfo.bracketType === 'nihon_senshuken' || matchInfo.bracketType === 'nihon_senshuken_qualifier' || matchInfo.bracketType === 'nihon_senshuken_qualifier_losers';
     const isCS = matchInfo.bracketType === 'club_senshuken' || matchInfo.bracketType === 'club_senshuken_qualifier' || matchInfo.bracketType === 'club_senshuken_qualifier_losers';

@@ -4,7 +4,7 @@
 //    動きを減らす設定の人には、終わりの形がそのまま出る。
 import { useEffect, useMemo } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
-import { matchStory } from '../../season/dayStory.js';
+import { matchStory, tournamentStory } from '../../season/dayStory.js';
 import { useKeyAction } from '../useKeyAction.js';
 import '../motion/motion.css';
 import '../motion/matchReel.css';
@@ -24,9 +24,9 @@ const Roll = ({ value, delay }) => (
   </span>
 );
 
-export function MatchReel({ seasonData, rows, userTeamName, gameId, orderBefore, onClose }) {
+export function MatchReel({ seasonData, rows, userTeamName, gameId, orderBefore, tournament, onClose }) {
   // ⚠ 出した時の順位で固定する（出ている間に日が進んでも、この試合の結果のまま見せる）
-  const story = useMemo(() => matchStory(seasonData.schedule, rows, gameId, userTeamName, orderBefore),
+  const story = useMemo(() => tournament ? tournamentStory(tournament, userTeamName) : matchStory(seasonData.schedule, rows, gameId, userTeamName, orderBefore),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [gameId]);
   useEffect(() => {
@@ -85,6 +85,12 @@ export function MatchReel({ seasonData, rows, userTeamName, gameId, orderBefore,
             <em style={{ animationDelay: `${verdictAt + 250}ms` }}>{streak.count}{STREAK[streak.kind]}</em>
           )}
         </div>
+        {!ranks && headline && (
+          <div className="reel-ranks" style={{ animationDelay: `${ranksAt - 300}ms` }}>
+            <p>{story.title}</p>
+            <h3 className={outcome === 'win' ? 'is-hit' : undefined} style={{ animationDelay: `${ranksAt}ms` }}>{headline}</h3>
+          </div>
+        )}
         {ranks && (
           <div className="reel-ranks" style={{ animationDelay: `${ranksAt - 300}ms` }}>
             <h3 style={{ animationDelay: `${ranksAt + 550}ms` }}>{headline}</h3>

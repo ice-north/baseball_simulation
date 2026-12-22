@@ -72,11 +72,74 @@
 .draft-pick { animation: fx-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
 .draft-own { outline: 4px solid #facc15; outline-offset: -4px; }
 
+/* 押した手ごたえ（一人用のすべてのボタン。clickFeedback.js）: 沈む・輪が広がる */
+:root[data-app='solo'] button:not(:disabled) { transition-property: color, background-color, border-color, opacity, transform, scale; transition-duration: 0.12s; }
+:root[data-app='solo'] button:not(:disabled):active { scale: 0.96; }
+.click-ring {
+  position: fixed; z-index: 100; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; pointer-events: none;
+  border: 3px solid #22d3ee; opacity: 0; animation: click-ring 0.38s cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+.click-ring.is-decide { width: 96px; height: 96px; margin: -48px 0 0 -48px; border-color: #facc15; }
+.click-ring.is-back { border-color: #94a3b8; }
+@keyframes click-ring { from { transform: scale(0.15); opacity: 0.9; } }
+
+/* 重ねて出す窓: 地が暗くなり、窓が手前に起きる */
+.fx-modal { animation: fx-fade 0.14s ease-out backwards; }
+.fx-modal > :last-child { animation: fx-lift 0.24s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+@keyframes fx-lift { from { transform: translateY(18px) scale(0.95); opacity: 0; } }
+
+/* 選んでいる項目: 左メニューは横から、タブは軽く弾む */
+nav [aria-current='page'] { animation: fx-from-left 0.2s ease-out backwards; }
+.seg-on { animation: fx-press 0.18s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+@keyframes fx-from-left { from { transform: translateX(-12px); } }
+@keyframes fx-from-right { from { transform: translateX(60px); opacity: 0; } }
+@keyframes fx-from-far-left { from { transform: translateX(-60px); opacity: 0; } }
+@keyframes fx-press { from { transform: scale(0.92); } }
+
+/* カレンダー: 月が替わると並びが入り、今日の枠が次の日へ跳ぶ。勝敗の印は弾んで付く */
+.cal-grid { animation: fx-rise 0.24s ease-out backwards; }
+.cal-today { animation: fx-today 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes fx-today { from { transform: scale(0.8); box-shadow: 0 0 0 8px var(--accent-soft); } }
+.cal-date { display: inline-block; animation: fx-flip 0.22s ease-out backwards; }
+@keyframes fx-flip { from { transform: translateY(-70%); opacity: 0; } }
+.cal-mark { animation: fx-slam 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+
+/* 試合の前の窓: 両チームが左右からぶつかる */
+.vs-left { animation: fx-from-far-left 0.32s cubic-bezier(0.2, 0.9, 0.2, 1) 0.1s backwards; }
+.vs-right { animation: fx-from-right 0.32s cubic-bezier(0.2, 0.9, 0.2, 1) 0.1s backwards; }
+.vs-mark { display: inline-block; animation: fx-slam 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) 0.34s backwards; }
+
+/* 能力: 図形が中心から開き、棒が伸びる */
+.radar-shape { transform-box: view-box; transform-origin: 50% 50%; animation: fx-bloom 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+@keyframes fx-bloom { from { transform: scale(0); } }
+.stat-grow { animation: fx-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* 采配の試合: 点いたランプが弾む */
+.lamp-on { animation: fx-lamp 0.28s cubic-bezier(0.3, 1.8, 0.5, 1) backwards; }
+@keyframes fx-lamp { from { transform: scale(2); } }
+
+/* タイトル: 題字・ランプ・メニューの順に入る */
+.title-enter > * { animation: fx-rise 0.4s ease-out 0.3s backwards; }
+.title-enter > h1 { animation: fx-title 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+@keyframes fx-title { from { transform: scale(1.25); opacity: 0; } }
+.title-lamps > span { animation: fx-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s backwards; }
+.title-lamps > span:nth-child(2) { animation-delay: 0.38s; }
+.title-lamps > span:nth-child(3) { animation-delay: 0.46s; }
+.title-lamps > span:nth-child(4) { animation-delay: 0.54s; }
+.title-lamps > span:nth-child(5) { animation-delay: 0.62s; }
+
+/* 試合の結果が流れている間は、後ろのカレンダーと右の列（順位・トーナメント表）をぼかす（帯より先に結果が見えてしまうので） */
+.day-veil > :last-child, .day-veil > :first-child .solo-home-card, .day-veil .cal-grid, .day-veil .cal-record { animation: day-veil 2.6s ease-in backwards; }
+@keyframes day-veil { from, 85% { filter: blur(7px); } }
+
 @media (max-width: 640px) {
   .flash-band strong { font-size: 26px; }
   .flash-band.is-big strong { font-size: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .click-ring { display: none; }
+  .fx-modal, .fx-modal > *, nav [aria-current='page'], .seg-on, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
+  .radar-shape, .stat-grow, .lamp-on, .title-enter *, .day-veil *, .day-veil > :last-child { animation: none !important; }
   .fx-screen, .solo-home-card tr, .solo-home-card li, .fx-count *, .growth-spotlight *, .growth-spotlight *::after, .draft-pick { animation: none !important; }
   .growth-spotlight li.is-awake::after { display: none; }
   .flash-band, .flash-band::before, .flash-band * { animation-duration: 0.01s; }

@@ -1253,7 +1253,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
         const target = allPlayers.find(p => p.id === favoriteSelectId);
         if (!target) return null;
         return (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFavoriteSelectId(null)}>
+          <div className="fx-modal fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFavoriteSelectId(null)}>
             <div className="bg-surface-2 rounded-lg p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
               <h3 className="text-lg font-bold text-white mb-1">担当スカウトを選択</h3>
               <p className="text-sm text-gray-300 mb-1">

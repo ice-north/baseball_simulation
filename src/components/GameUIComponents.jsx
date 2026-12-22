@@ -1,3 +1,4 @@
+import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import React from 'react';
 import { FORM_SHORT, getPitchTypeName, POSITION_NAMES, sortBenchByPosition, formatAtBatResult, atBatResultColor } from '../utils/constants.js';
 import { formatInnings, getAbilityTextColor } from '../utils/physics.js';
@@ -485,6 +486,17 @@ const SidebarGroup = ({ label, children }) => (
 // --- Sidebar コンポーネント ---
 // ⚠ 幅が md（768px）未満では畳んで、左上の「メニュー」で開く。以前は幅224pxのまま固定で、
 //   390px のスマホでは本文が166pxしか残らなかった。本文側の余白も md 以上だけ（App.jsx の md:ml-56）
+const SoundToggle = () => {
+  const [on, setOn] = React.useState(isUiSoundOn());
+  return (
+    <button type="button" aria-pressed={on} title="ボタンを押したときの音です"
+      onClick={() => { setUiSoundOn(!on); setOn(!on); if (!on) playUiTone('tap'); }}
+      className="mx-3 mb-3 px-3 py-1.5 rounded-[7px] text-left text-[12px] text-gray-300 border-t border-[#536b85] hover:text-white hover:bg-white/5">
+      効果音 {on ? 'ON' : 'OFF'}
+    </button>
+  );
+};
+
 export const Sidebar = ({
   gameMode,
   userTeamName,
@@ -556,6 +568,7 @@ export const Sidebar = ({
           dim={!regulationsEditable} title={regulationsEditable ? undefined : 'オフシーズンだけ変えられます（いまは見るだけ）'} />
       </SidebarGroup>
     </nav>
+    <SoundToggle />
     <button type="button" onClick={() => setOpen(false)} className="md:hidden m-2 btn-secondary px-3 py-2 rounded-lg text-sm">✕ 閉じる</button>
   </div>
   </>

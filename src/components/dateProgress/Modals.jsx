@@ -18,7 +18,7 @@ import { highSchoolPool } from '../../state/schoolPools.js';
 export const KoshienNoticeModal = ({ notice, year, gameYear, watchTick, onClose, onWatchChange }) => {
   if (!notice) return null;
   return (
-  <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => onClose()}>
+  <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => onClose()}>
     <div className="bg-surface-2 rounded-xl shadow-2xl border border-gray-700 max-w-3xl w-full flex flex-col"
          style={{ maxHeight: '85vh' }} onClick={e => e.stopPropagation()}>
       <div className="px-5 py-3 border-b border-gray-700 shrink-0">
@@ -94,7 +94,7 @@ export const KoshienNoticeModal = ({ notice, year, gameYear, watchTick, onClose,
 export const PhaseTransitionModal = ({ event, onClose, onProceed }) => {
   if (!event) return null;
   return (
-  <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+  <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
     <div className="bg-surface-2 rounded-xl shadow-2xl border border-gray-700 max-w-sm w-full">
       <div className="px-5 py-4 border-b border-gray-700">
         <h3 className="text-white font-bold text-lg">{event.label}</h3>

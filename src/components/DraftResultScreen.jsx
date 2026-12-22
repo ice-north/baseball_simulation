@@ -844,7 +844,7 @@ const DraftPlayerDetail = ({ player }) => {
 const DraftPlayerModal = ({ entry, onClose }) => {
   if (!entry) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fx-modal fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/60" />
       <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="sticky top-0 bg-white rounded-t-2xl px-5 py-3.5 border-b border-gray-200 flex items-center justify-between z-10">

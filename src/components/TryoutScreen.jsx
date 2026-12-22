@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { FlashBand } from './motion/FlashBand.jsx';
 import TutorialHint from './TutorialHint.jsx';
 import ConfirmBar, { keepAboveConfirmBar } from './ConfirmBar.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -18,6 +19,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
   const [resumed] = useState(() => unpackTryoutDraft(seasonData?.tryoutDraft, { year: tryoutYear, initial: isInitialTryout }));
   const [tryoutCandidates, setTryoutCandidates] = useState(() => resumed?.candidates || []);
   const [draftOrder, setDraftOrder] = useState(() => resumed?.draftOrder || []);
+  const [flash, setFlash] = useState(null); // 自分の指名を知らせる帯
   const [currentPick, setCurrentPick] = useState(() => resumed?.currentPick || 0);
   const [userRoster, setUserRoster] = useState(() => resumed?.userRoster || []);
   const [teamRosters, setTeamRosters] = useState(() => resumed?.teamRosters || {});
@@ -122,6 +124,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
       const actualTeamName = teamsArray[0];
       setUndoSnap({ player, currentPick, tryoutCandidates, userRoster, teamRosters, draftHistory });
       setPendingPick(null);
+      setFlash({ key: `${currentPick}-${player.id}`, text: player.name, sub: `${draftOrder[currentPick].round}位で指名！` });
       setDraftHistory(prev => [...prev, {
         pick: currentPick + 1,
         round: draftOrder[currentPick].round,
@@ -147,6 +150,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
     setDraftHistory(undoSnap.draftHistory);
     setCurrentPick(undoSnap.currentPick);
     setPendingPick(undoSnap.player);
+    setFlash(null);
     setUndoSnap(null);
     // ⚠ 「指名を終えますか？」の帯も落とす。残すと、取り消しで出る指名の帯を「やめる」で閉じたときに
     //    押していない終える帯が戻り、取り消しで足りなくなった編成のまま指名を終えられた
@@ -439,6 +443,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
 
   return (
     <div className="p-4">
+      <FlashBand flash={flash} />
       <div className="max-w-7xl mx-auto">
         {/* ⚠ 地色（明るい紙）の上の見出しは text-ink。カード（rounded-xl）は不透明な bg-surface-2 */}
         <h1 className="text-xl font-bold text-ink mb-1">トライアウト</h1>
@@ -1120,7 +1125,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
         const gpColor = gp >= 1.3 ? 'text-pink-400' : gp >= 1.2 ? 'text-red-400' : gp >= 1.1 ? 'text-orange-400' : gp >= 1.0 ? 'text-yellow-400' : gp >= 0.9 ? 'text-green-400' : 'text-blue-400';
         const career = p.careerHistory || [];
         return (
-          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setDetailCandidate(null)}>
+          <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setDetailCandidate(null)}>
             <div className="bg-surface-2 rounded-xl border border-gray-600 max-w-2xl w-full max-h-[85vh] overflow-y-auto p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
               <div className="flex items-center gap-2 flex-wrap mb-3">
                 <span className="text-white font-bold text-lg">{p.name}</span>

@@ -206,7 +206,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
       {/* 2カラムレイアウト: 左にカレンダー+本日の試合、右に順位表 */}
       {/* ⚠ md（768px）未満は縦に積む。以前は左800px・右420pxの横並びのままで、390幅では暦の
           水曜から先と順位表がずっと右の外にあり、横に送らないと今日の日付も読めなかった */}
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className={`flex flex-col md:flex-row gap-3${reelOpen ? ' day-veil' : ''}`}>
         {/* 左カラム: カレンダー＋本日の試合 */}
         <div className="w-full md:w-[800px] md:shrink-0 min-w-0">
           <CalendarCard
@@ -342,6 +342,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           setSeasonData={setSeasonData}
           userTeamName={userTeamName}
           startTournamentMatch={startTournamentMatch}
+          setSkipNotice={setSkipNotice}
           executeSkipDay={executeSkipDay}
         />
       )}
@@ -360,6 +361,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           userTeamName={userTeamName}
           gameId={skipNotice.gameId}
           orderBefore={skipNotice.orderBefore}
+          tournament={skipNotice.tournament}
           onClose={() => setSkipNotice(null)}
         />
       )}

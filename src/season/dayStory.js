@@ -58,3 +58,17 @@ export function matchStory(schedule, rows, gameId, team, orderBefore) {
     : own.to < own.from ? (own.to === 0 ? '首位に浮上！' : `${own.to + 1}位に浮上！`) : `${own.to + 1}位に後退`;
   return story;
 }
+
+/**
+ * 大会の自分の試合のまとめ（日程表には無いので、組み合わせ表の `match` から作る）。まだ決着していなければ null。
+ * `best`: 勝てばその大会の優勝になる試合か（地区予選の決勝は違う）
+ */
+export function tournamentStory({ match, title, roundName, best }, team) {
+  if (!match?.winner || !match.score) return null;
+  const won = match.winner === team;
+  return {
+    game: { away: match.team1, home: match.team2, result: { awayScore: match.score[0], homeScore: match.score[1] } },
+    outcome: won ? 'win' : 'loss', ranks: null, streak: { kind: null, count: 0 }, title,
+    headline: won ? (best ? '優勝！' : `${roundName}を突破！`) : `${roundName}で敗れる`,
+  };
+}

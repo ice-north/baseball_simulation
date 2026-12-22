@@ -312,7 +312,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   //    ⚠ この画面には自動フィットの zoom が掛からない（`data-fit-height` を持たない）ので、
   //      高さは自前で閉じること。
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div className="fx-modal fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
       {/* ⚠ `tabular-nums` はカードの根に1つだけ置く。継承するので全ての数字が揃い、
           行を足すたびに付け忘れる事故が起きない（CLAUDE.md の「表自身に付ける」と同じ理由）。
           日本語の選手名は数字を含まないので影響しない。 */}
@@ -329,9 +329,9 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
           {/* ⚠ チーム名だけを伸縮させる（`truncate min-w-0`）。長い名前に押されて
               VS が折り返すと、ヘッダーが2段になって本文の高さを食う。 */}
           <div className="flex items-center gap-3 min-w-0 flex-1 justify-center order-last basis-full md:order-none md:basis-auto">
-            <span className={`font-bold truncate min-w-0 text-right ${isHome ? 'text-blue-400' : 'text-red-400'}`}>{isHome ? '🏠' : '✈️'} {userTeamName}</span>
-            <span className="text-xl text-gray-400 font-bold shrink-0">VS</span>
-            <span className={`font-bold truncate min-w-0 ${!isHome ? 'text-blue-400' : 'text-red-400'}`}>{!isHome ? '🏠' : '✈️'} {opponentName}</span>
+            <span className={`vs-left font-bold truncate min-w-0 text-right ${isHome ? 'text-blue-400' : 'text-red-400'}`}>{isHome ? '🏠' : '✈️'} {userTeamName}</span>
+            <span className="vs-mark text-xl text-gray-400 font-bold shrink-0">VS</span>
+            <span className={`vs-right font-bold truncate min-w-0 ${!isHome ? 'text-blue-400' : 'text-red-400'}`}>{!isHome ? '🏠' : '✈️'} {opponentName}</span>
           </div>
           <button onClick={() => setShowGameChoiceModal(false)} className="text-gray-400 hover:text-white text-lg px-2 shrink-0">✕</button>
         </div>

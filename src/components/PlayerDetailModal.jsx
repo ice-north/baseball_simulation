@@ -179,7 +179,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
             <div className={`absolute top-0 h-2.5 ${barColor} opacity-40`}
               style={{ left: `${normOf(lo)}%`, width: `${Math.max(3, normOf(hi) - normOf(lo))}%` }} />
           ) : (
-            <div className={`h-2.5 rounded ${barColor}`} style={{ width: `${norm}%` }} />
+            <div className={`stat-grow h-2.5 rounded ${barColor}`} style={{ width: `${norm}%` }} />
           )}
         </div>
         {fogged ? (
@@ -192,7 +192,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fx-modal fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-surface-2 rounded-lg p-6 max-w-5xl w-full mx-4 h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4 flex-shrink-0">
           <h2 className="text-2xl font-bold text-white">
