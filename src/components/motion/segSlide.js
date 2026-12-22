@@ -26,7 +26,7 @@ export function installSegSlide() {
       if (!from.width || !to.width) return;
       const ghost = document.createElement('div');
       ghost.className = 'seg-ghost';
-      ghost.style.borderRadius = getComputedStyle(after).borderRadius;
+      ghost.style.borderRadius = window.getComputedStyle(after).borderRadius;
       document.body.append(ghost);
       const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
       ghost.animate([{ ...box(from), opacity: 1 }, { ...box(to), opacity: 1, offset: 0.75 }, { ...box(to), opacity: 0 }],
