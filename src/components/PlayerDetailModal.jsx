@@ -469,8 +469,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                 ) : (
                   <div className="relative pl-6">
                     {/* 縦のレール */}
-                    <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-gray-600" />
-                    <div className="space-y-2">
+                    <div className="story-rail absolute left-[7px] top-2 bottom-2 w-0.5 bg-gray-600" />
+                    <div className="fx-list space-y-2">
                       {events.map((ev, i) => (
                         <div key={i} className="relative">
                           {/* ドット */}

@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import React from 'react';
 import { TEAMS_DATA } from '../teams-data.js';
 import { getPlayerSalary, getStaffSalary } from '../corporate/staffData.js';
@@ -38,7 +39,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
 
   return (
     <div className="p-4">
-      <div className="max-w-lg mx-auto">
+      <div className="fx-screen max-w-lg mx-auto">
         {/* ⚠ 見出しと説明は地色（明るい紙）の上、表はカード（bg-surface-2）の上。
             文字色は index.css の「文字色の決まり」の表から、どちらに載るかで選ぶ */}
         <h1 className="text-xl font-bold text-ink mb-3 flex items-center gap-2">
@@ -51,7 +52,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
         {/* 収入の部 */}
         <div className="bg-surface-2 rounded-xl p-3 mb-3 border border-gray-700/50">
           <h2 className="text-sm font-bold text-green-400 mb-2">収入の部</h2>
-          <div className="space-y-1 text-xs">
+          <div className="ledger space-y-1 text-xs">
             <div className="flex justify-between">
               <span className="text-gray-300">基本予算</span>
               <span className="text-white">{baseBudget.toLocaleString()}万円</span>
@@ -82,7 +83,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
             )}
             <div className="flex justify-between border-t border-gray-600 pt-1 mt-1">
               <span className="text-white font-bold">収入合計</span>
-              <span className="text-green-400 font-bold">{totalBudget.toLocaleString()}万円</span>
+              <span className="text-green-400 font-bold"><Roll value={totalBudget.toLocaleString()} />万円</span>
             </div>
           </div>
         </div>
@@ -90,7 +91,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
         {/* 支出の部 */}
         <div className="bg-surface-2 rounded-xl p-3 mb-3 border border-gray-700/50">
           <h2 className="text-sm font-bold text-red-400 mb-2">支出の部</h2>
-          <div className="space-y-1 text-xs">
+          <div className="ledger space-y-1 text-xs">
             <div className="flex justify-between">
               <span className="text-gray-300">選手年俸（{players.length}名）</span>
               <span className="text-white">{playerSalary.toLocaleString()}万円</span>
@@ -101,7 +102,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
             </div>
             <div className="flex justify-between border-t border-gray-600 pt-1 mt-1">
               <span className="text-white font-bold">支出合計</span>
-              <span className="text-red-400 font-bold">{totalExpense.toLocaleString()}万円</span>
+              <span className="text-red-400 font-bold"><Roll value={totalExpense.toLocaleString()} />万円</span>
             </div>
           </div>
         </div>
@@ -111,7 +112,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
           <div className="flex justify-between items-center">
             <span className="text-sm font-bold text-white">収支</span>
             <span className={`text-lg font-bold ${isDeficit ? 'text-red-400' : 'text-green-400'}`}>
-              {balance >= 0 ? '+' : ''}{balance.toLocaleString()}万円
+              <Roll value={`${balance >= 0 ? '+' : ''}${balance.toLocaleString()}`} />万円
             </span>
           </div>
           {isDeficit && (

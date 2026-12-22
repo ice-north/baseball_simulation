@@ -305,7 +305,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
     );
     return (
       <div className="p-4">
-        <div className="max-w-[1800px] mx-auto">
+        <div className="fx-screen max-w-[1800px] mx-auto">
           <div className="flex items-center justify-between mb-3">
             <div>
               <h1 className="text-xl font-bold text-ink">セレクション (一般入部試験)</h1>
@@ -466,7 +466,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
 
   return (
     <div className="p-4">
-      <div className="max-w-[1800px] mx-auto">
+      <div className="fx-screen max-w-[1800px] mx-auto">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             {onBack && (

@@ -486,7 +486,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
 
   return (
     <div className="p-4">
-      <div className="max-w-full mx-auto">
+      <div className="fx-screen max-w-full mx-auto">
         {/* 社会人の大学派遣: 派遣先の大学を選ぶ窓（派遣そのものは下の帯で決める） */}
         {pickingUniversity && <DispatchUniversityPicker dispatchConfirm={dispatchConfirm} setDispatchConfirm={setDispatchConfirm} userTeam={userTeam} />}
 

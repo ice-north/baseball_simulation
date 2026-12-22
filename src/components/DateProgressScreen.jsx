@@ -173,9 +173,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
               画面検査（lib/singleplayer.mjs の devIdle）は data-testid でこの画面を待つ */}
           <div className="text-ink text-xl font-bold mb-2">{typeof isGeneratingTournament === 'string' ? isGeneratingTournament : '大会'}を準備中...</div>
           <div className="text-ink-sub text-sm">トーナメントの組み合わせを作っています</div>
-          <div className="mt-4 w-48 h-1 bg-gray-700 rounded-full mx-auto overflow-hidden">
-            <div className="h-full bg-blue-500 rounded-full animate-pulse" style={{width: '70%'}}></div>
-          </div>
+          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
         </div>
       </div>
     );

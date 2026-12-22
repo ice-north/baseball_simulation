@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import React from 'react';
 import { FORM_SHORT, getPitchTypeName, POSITION_NAMES, sortBenchByPosition, formatAtBatResult, atBatResultColor } from '../utils/constants.js';
@@ -788,11 +789,11 @@ export const TeamMemberPanel = ({
       {side === 'away' ? (
         <>
           <h3 className="font-bold text-gray-100 truncate min-w-0" title={team.name}>✈️ {team.name}</h3>
-          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 ml-2">{score || 0}</span>
+          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 ml-2"><Roll value={score || 0} /></span>
         </>
       ) : (
         <>
-          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 mr-2">{score || 0}</span>
+          <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 mr-2"><Roll value={score || 0} /></span>
           <h3 className="font-bold text-gray-100 truncate min-w-0 text-right" title={team.name}>🏠 {team.name}</h3>
         </>
       )}

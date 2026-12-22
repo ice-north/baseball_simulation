@@ -521,7 +521,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
   };
 
   return (
-    <div className="mx-auto p-4 max-w-7xl">
+    <div className="fx-screen mx-auto p-4 max-w-7xl">
       <div className="flex items-center justify-between mb-4">
         {/* ⚠ 見出しは地色（明るい紙）の上なので text-ink。文字を載せる枠は不透明（bg-surface-2）にする。
             半透明（gray-800/60〜80）だと紙が透けて、中の文字が読めなかった（index.css の「文字色の決まり」） */}

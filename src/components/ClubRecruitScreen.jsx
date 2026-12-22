@@ -68,7 +68,7 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
     return (
       <div className="p-4">
         {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
-        <div className="max-w-7xl mx-auto">
+        <div className="fx-screen max-w-7xl mx-auto">
         <h1 className="text-xl font-bold text-ink mb-3">入部受付完了</h1>
         <div className="mb-4 bg-surface-2 rounded p-3">
           <div className="text-xs text-gray-300">
@@ -106,7 +106,7 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
   return (
     <div className="p-4">
       {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
-      <div className="max-w-7xl mx-auto">
+      <div className="fx-screen max-w-7xl mx-auto">
       {/* ⚠ 見出し・説明・人数の行は地色（明るい紙）の上。index.css の「文字色の決まり」の地色の列 */}
       <h1 className="text-xl font-bold text-ink mb-1">入部希望者</h1>
       <p className="text-ink-sub text-xs mb-4">

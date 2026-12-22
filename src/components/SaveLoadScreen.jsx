@@ -169,7 +169,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
 
       {/* ステータスメッセージ */}
       {saveStatus && (
-        <div className={`mb-6 p-4 rounded-lg font-bold text-center ${
+        <div key={saveStatus.type} className={`fx-wipe mb-6 p-4 rounded-lg font-bold text-center ${
           saveStatus.type === 'saving' ? 'bg-gray-700 text-white' :
           saveStatus.type === 'loading' ? 'bg-gray-600 text-white animate-pulse' :
           saveStatus.type === 'saved' ? 'bg-green-600 text-white' :

@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import React, { useState, useMemo } from 'react';
 import TutorialHint from './TutorialHint.jsx';
 import { assignRankByPercentile, RANK_BAND_LABEL } from '../corporate/corporateInit.js';
@@ -382,7 +383,7 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
             )}
             <div className="ml-auto text-sm">
               <span className="text-gray-300">{isProvisional ? '戦力スコア ' : 'Eloスコア '}</span>
-              <span className="text-white font-mono font-bold">{userEntry.score}</span>
+              <span className="text-white font-mono font-bold"><Roll value={userEntry.score} /></span>
             </div>
             <div className="text-sm text-gray-300">注目度 {userEntry.reputation}</div>
           </div>

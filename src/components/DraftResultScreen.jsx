@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { FlashBand } from './motion/FlashBand.jsx';
 import './motion/motion.css';
@@ -998,12 +999,12 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
           {[['highschool', '高校'], ['university', '大学'], ['corporate', '社会人'], ['independent', '独立'], ['club', 'クラブ']].map(([key, label]) => (
             <div key={key} className="bg-surface-2 rounded-xl px-4 py-2 border border-gray-700/50 text-center min-w-[80px]">
               <div className="text-xs text-gray-300">{label}</div>
-              <div className={`text-lg font-black ${SOURCE_LABELS[key]?.color?.split(' ')[0] || 'text-white'}`}>{draftBySource[key] || 0}名</div>
+              <div className={`text-lg font-black ${SOURCE_LABELS[key]?.color?.split(' ')[0] || 'text-white'}`}><Roll value={draftBySource[key] || 0} />名</div>
             </div>
           ))}
           <div className="bg-surface-2 rounded-xl px-4 py-2 border border-yellow-600/60 text-center min-w-[80px]">
             <div className="text-xs text-yellow-400">全体</div>
-            <div className="text-lg font-black text-yellow-300">{draftBySource.total || 0}名</div>
+            <div className="text-lg font-black text-yellow-300"><Roll value={draftBySource.total || 0} />名</div>
           </div>
         </div>
       )}

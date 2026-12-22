@@ -4,6 +4,7 @@
 // 2026-11-24 に App.jsx から切り出した（中身は動かさず、そのまま移した）。
 // state と処理は src/game/useManagedGame.jsx が持ち、ここは受け取って描くだけ。
 // ============================================================
+import { Roll } from './motion/Roll.jsx';
 import React from 'react';
 import { decidePitchers } from '../game/pitcherDecisions.js';
 import { POSITION_NAMES, POSITION_COLORS, sortBenchByPosition } from '../utils/constants.js';
@@ -333,7 +334,7 @@ export default function ManagedGameScreen(props) {
                     </td>
                   ))
                 )}
-                <td className="py-0.5 px-1 font-black text-2xl leading-none tabular-nums text-orange-300 border-l border-gray-700" style={{textShadow: '0 0 10px #fb923c'}}>{score?.away || 0}</td>
+                <td className="py-0.5 px-1 font-black text-2xl leading-none tabular-nums text-orange-300 border-l border-gray-700" style={{textShadow: '0 0 10px #fb923c'}}><Roll value={score?.away || 0} /></td>
                 <td className="py-0.5 px-1 text-orange-400">{teamHits?.away || 0}</td>
                 <td className="py-0.5 px-1 text-orange-400">{teamErrors?.away || 0}</td>
               </tr>
@@ -363,7 +364,7 @@ export default function ManagedGameScreen(props) {
                     );
                   })
                 )}
-                <td className="py-0.5 px-1 font-black text-2xl leading-none tabular-nums text-orange-300 border-l border-gray-700" style={{textShadow: '0 0 10px #fb923c'}}>{score?.home || 0}</td>
+                <td className="py-0.5 px-1 font-black text-2xl leading-none tabular-nums text-orange-300 border-l border-gray-700" style={{textShadow: '0 0 10px #fb923c'}}><Roll value={score?.home || 0} /></td>
                 <td className="py-0.5 px-1 text-orange-400">{teamHits?.home || 0}</td>
                 <td className="py-0.5 px-1 text-orange-400">{teamErrors?.home || 0}</td>
               </tr>
@@ -1137,12 +1138,12 @@ export default function ManagedGameScreen(props) {
           <div className="flex justify-center items-center gap-8 text-xl font-bold mb-4">
             <div className="text-red-400">
               <div>{awayTeam.name}</div>
-              <div className="text-4xl mt-1">{score.away}</div>
+              <div className="text-4xl mt-1"><Roll value={score.away} /></div>
             </div>
             <div className="text-3xl text-gray-400">-</div>
             <div className="text-blue-400">
               <div>{homeTeam.name}</div>
-              <div className="text-4xl mt-1">{score.home}</div>
+              <div className="text-4xl mt-1"><Roll value={score.home} /></div>
             </div>
           </div>
 

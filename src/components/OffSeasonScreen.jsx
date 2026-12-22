@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import React, { useState, useMemo } from 'react';
 import { ScreenShell } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -299,15 +300,15 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
           <div className="grid grid-cols-3 gap-3 mb-5">
             <div className="bg-surface-2 rounded-xl p-3 text-center border border-gray-700/40">
               <div className="text-gray-300 text-xs mb-1">卒業生</div>
-              <div className="text-white font-black text-2xl">{r.graduated.length}</div>
+              <div className="text-white font-black text-2xl"><Roll value={r.graduated.length} /></div>
             </div>
             <div className="bg-surface-2 rounded-xl p-3 text-center border border-red-800/30">
               <div className="text-red-400 text-xs mb-1">NPB指名</div>
-              <div className="text-red-300 font-black text-2xl">{npbDrafted.length}</div>
+              <div className="text-red-300 font-black text-2xl"><Roll value={npbDrafted.length} /></div>
             </div>
             <div className="bg-surface-2 rounded-xl p-3 text-center border border-emerald-800/30">
               <div className="text-emerald-400 text-xs mb-1">新入生</div>
-              <div className="text-emerald-300 font-black text-2xl">{r.recruited.length}</div>
+              <div className="text-emerald-300 font-black text-2xl"><Roll value={r.recruited.length} /></div>
             </div>
           </div>
 
@@ -445,7 +446,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
         .trophy-icon   { animation: trophyBounce 2s ease-in-out infinite; }
       `}</style>
 
-      <div className="max-w-3xl mx-auto">
+      <div className="fx-screen max-w-3xl mx-auto">
         {/* ヘッダー */}
         <div className="mb-6">
           <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Off Season</p>

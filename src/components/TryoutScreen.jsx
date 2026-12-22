@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { FlashBand } from './motion/FlashBand.jsx';
 import TutorialHint from './TutorialHint.jsx';
@@ -444,7 +445,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
   return (
     <div className="p-4">
       <FlashBand flash={flash} />
-      <div className="max-w-7xl mx-auto">
+      <div className="fx-screen max-w-7xl mx-auto">
         {/* ⚠ 地色（明るい紙）の上の見出しは text-ink。カード（rounded-xl）は不透明な bg-surface-2 */}
         <h1 className="text-xl font-bold text-ink mb-1">トライアウト</h1>
         <p className="text-ink-sub text-sm mb-3">ドラフト形式で選手を指名してロスターを編成してください</p>
@@ -460,7 +461,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
           <div className="flex flex-wrap items-start gap-x-10 gap-y-3 text-white">
             <div>
               <div className="text-xs text-gray-300 mb-0.5">現在のピック</div>
-              <div className="text-2xl font-bold">{currentPick + 1} / {draftOrder.length}</div>
+              <div className="text-2xl font-bold"><Roll value={currentPick + 1} /> / {draftOrder.length}</div>
             </div>
             <div className="min-w-0 max-w-[22rem]">
               <div className="text-xs text-gray-300 mb-0.5">指名チーム</div>
@@ -468,7 +469,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
             </div>
             <div>
               <div className="text-xs text-gray-300 mb-0.5">獲得選手数</div>
-              <div className="text-2xl font-bold">{userRoster.length} 人</div>
+              <div className="text-2xl font-bold"><Roll value={userRoster.length} /> 人</div>
             </div>
             {/* 途中で保存。⚠ この画面ではサイドバー（セーブ＆ロード）を出さないので、ここが唯一の入口 */}
             {onSave && !draftComplete && (

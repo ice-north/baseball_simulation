@@ -176,7 +176,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
     .reduce((sum, [, arr]) => sum + arr.length, 0);
 
   return (
-    <div className="p-4">
+    <div className="fx-screen p-4">
       {/* ⚠ 見出しは地色（明るい紙）の上なので text-ink。**表と凡例はカードに載せること**。
           以前は表がそのまま地色の上にあり、白や薄い灰色の文字・ランク色がほとんど読めなかった */}
       <h1 className="text-xl font-bold text-ink mb-1">契約更改 - {seasonData?.year || 1}年目</h1>

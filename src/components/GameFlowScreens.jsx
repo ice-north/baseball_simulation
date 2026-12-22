@@ -288,9 +288,7 @@ const GameFlowScreens = ({
           <div className="text-4xl mb-4">⚾</div>
           <div className="text-white text-xl font-bold mb-2">全チームを初期化中...</div>
           <div className="text-gray-300 text-sm">179チームの選手を生成しています</div>
-          <div className="mt-4 w-48 h-1 bg-gray-700 rounded-full mx-auto overflow-hidden">
-            <div className="h-full bg-blue-500 rounded-full animate-pulse" style={{width: '60%'}}></div>
-          </div>
+          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
         </div>
       </div>
     );
@@ -353,9 +351,7 @@ const GameFlowScreens = ({
           <div className="text-4xl mb-4">🎓</div>
           <div className="text-white text-xl font-bold mb-2">大学野球の世界を構築中...</div>
           <div className="text-gray-300 text-sm">リーグチームと並行世界を生成しています</div>
-          <div className="mt-4 w-48 h-1 bg-gray-700 rounded-full mx-auto overflow-hidden">
-            <div className="h-full bg-amber-500 rounded-full animate-pulse" style={{width: '60%'}}></div>
-          </div>
+          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
         </div>
       </div>
     );
@@ -410,9 +406,7 @@ const GameFlowScreens = ({
           <div className="text-4xl mb-4">⚾</div>
           <div className="text-white text-xl font-bold mb-2">平行世界を初期化中...</div>
           <div className="text-gray-300 text-sm">社会人チーム179チーム＋独立リーグの選手を生成しています</div>
-          <div className="mt-4 w-48 h-1 bg-gray-700 rounded-full mx-auto overflow-hidden">
-            <div className="h-full bg-green-500 rounded-full animate-pulse" style={{width: '60%'}}></div>
-          </div>
+          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
         </div>
       </div>
     );

@@ -1,3 +1,4 @@
+import { Roll } from './motion/Roll.jsx';
 import React, { useState } from 'react';
 import SortHeader from './SortHeader.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -1044,12 +1045,12 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
             <div className="flex items-center justify-between bg-gray-750 rounded p-3">
               <div>
                 <div className="text-xs text-gray-300">総予算</div>
-                <div className="text-xl font-bold text-white">{totalBudget.toLocaleString()}<span className="text-sm text-gray-300">万円</span></div>
+                <div className="text-xl font-bold text-white"><Roll value={totalBudget.toLocaleString()} /><span className="text-sm text-gray-300">万円</span></div>
               </div>
               <div className="text-right">
                 <div className="text-xs text-gray-300">残額</div>
                 <div className={`text-xl font-bold ${budgetBalance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                  {budgetBalance >= 0 ? '+' : ''}{budgetBalance.toLocaleString()}<span className="text-sm text-gray-300">万円</span>
+                  <Roll value={`${budgetBalance >= 0 ? '+' : ''}${budgetBalance.toLocaleString()}`} /><span className="text-sm text-gray-300">万円</span>
                 </div>
               </div>
             </div>
@@ -1106,11 +1107,11 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div className="bg-gray-750 rounded p-3">
                 <div className="text-xs text-gray-300 mb-1">選手 ({players.length}名)</div>
-                <div className="text-lg font-bold text-white">{playerSalaryTotal.toLocaleString()}<span className="text-sm text-gray-300">万円</span></div>
+                <div className="text-lg font-bold text-white"><Roll value={playerSalaryTotal.toLocaleString()} /><span className="text-sm text-gray-300">万円</span></div>
               </div>
               <div className="bg-gray-750 rounded p-3">
                 <div className="text-xs text-gray-300 mb-1">スタッフ ({staff.length}名)</div>
-                <div className="text-lg font-bold text-white">{staffSalaryTotal.toLocaleString()}<span className="text-sm text-gray-300">万円</span></div>
+                <div className="text-lg font-bold text-white"><Roll value={staffSalaryTotal.toLocaleString()} /><span className="text-sm text-gray-300">万円</span></div>
               </div>
             </div>
             {/* スタッフ年俸一覧 */}
@@ -1200,11 +1201,11 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
             <div className="grid grid-cols-3 gap-4">
               <div className="bg-gray-750 rounded p-3 text-center">
                 <div className="text-xs text-gray-300 mb-1">プロ輩出数</div>
-                <div className="text-2xl font-bold text-cyan-400">{cd.proDraftCount || 0}<span className="text-sm text-gray-300">名</span></div>
+                <div className="text-2xl font-bold text-cyan-400"><Roll value={cd.proDraftCount || 0} /><span className="text-sm text-gray-300">名</span></div>
               </div>
               <div className="bg-gray-750 rounded p-3 text-center">
                 <div className="text-xs text-gray-300 mb-1">大会優勝</div>
-                <div className="text-2xl font-bold text-yellow-400">{cd.tournamentWins || 0}<span className="text-sm text-gray-300">回</span></div>
+                <div className="text-2xl font-bold text-yellow-400"><Roll value={cd.tournamentWins || 0} /><span className="text-sm text-gray-300">回</span></div>
               </div>
               <div className="bg-gray-750 rounded p-3 text-center">
                 <div className="text-xs text-gray-300 mb-1">チームランク</div>
