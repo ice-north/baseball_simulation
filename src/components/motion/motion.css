@@ -311,6 +311,54 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
 }
 .final-rank { animation: fx-from-far-left 0.3s ease-out backwards; animation-delay: calc(0.5s + var(--i) * 0.12s); }
 
+/* トーナメント表: 勝った線が、1回戦から順に次の回へ伸びる。自分のチームの道は、そのあと金の1本で引かれる */
+.bracket-win { stroke-dasharray: 1; animation: bracket-win 0.35s cubic-bezier(0.4, 0, 0.3, 1) backwards; animation-delay: calc(0.15s + var(--r) * 0.24s); }
+.bracket-win.is-own { animation-duration: 1.5s; animation-delay: 0.7s; }
+@keyframes bracket-win { from { stroke-dashoffset: 1; } }
+.bracket-score { animation: fx-fade 0.25s ease-out backwards; animation-delay: calc(0.4s + var(--r) * 0.24s); }
+
+/* 順位の1年（シーズン終了の画面）。球団の行は置き場所だけが動く */
+.race { cursor: default; }
+.race.is-playing { cursor: pointer; }
+.race-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; color: #cbd5e1; font-size: 13px; }
+.race-head > b { width: 122px; flex: none; color: #fff; font-size: 22px; font-weight: 900; }
+.race-head > i { flex: 1; height: 2px; background: #22d3ee; transform-origin: 0 50%; }
+.race ol { position: relative; height: calc(var(--n) * 36px); }
+.race li {
+  position: absolute; inset: 0 0 auto; height: 32px; display: grid; grid-template-columns: 26px 1fr auto 52px; align-items: center; gap: 10px;
+  transform: translateY(calc(var(--rank) * 36px)); color: #e5e7eb; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.race li > b { text-align: center; font-weight: 900; }
+.race li > div { position: relative; height: 100%; }
+.race li > div::before { content: ''; position: absolute; inset: 0; border-radius: 4px; background: #475d7c; transform-origin: 0 50%; transform: scaleX(var(--w)); }
+.race li > div > span { position: relative; display: block; overflow: hidden; padding: 0 10px; line-height: 32px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.race li > em { font-style: normal; }
+.race li > small { text-align: right; font-size: 12px; color: #cbd5e1; }
+.race li.is-own { z-index: 1; color: #fde047; }
+.race li.is-own > div::before { background: #8a6a10; box-shadow: inset 0 0 0 1.5px #facc15; }
+.race.is-playing li { transition: transform 0.38s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.race.is-playing li > div::before { transition: transform var(--step) linear; }
+.race.is-playing .roll i::before { transition-duration: 0.18s; }
+.race-moments { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, 0.25); }
+.race-moments p { visibility: hidden; display: grid; color: #cbd5e1; font-size: 12px; }
+.race-moments p.is-on { visibility: visible; animation: fx-lift-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.race-moments small { font-size: 12px; }
+.race-moments strong { color: #fde047; font-size: 20px; font-weight: 900; line-height: 1.3; }
+
+/* 打席の数字（采配の試合の掲示板の下）: 前の値から回り、良くなった数字は緑・悪くなった数字は赤で残る */
+.plate-ticker { height: 28px; padding: 0 8px; overflow: hidden; background: #000; border-top: 1px solid #1f2937; border-radius: 0 0 4px 4px; }
+.plate-ticker > div { display: flex; justify-content: space-between; gap: 16px; animation: fx-lift-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.plate-ticker p { display: flex; align-items: center; gap: 8px; min-width: 0; height: 27px; color: #fdba74; font-size: 12px; white-space: nowrap; }
+.plate-ticker p > i { font-style: normal; color: #f97316; }
+.plate-ticker p > b { overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.plate-ticker p > em { font-style: normal; color: #fde047; font-weight: 700; }
+.plate-ticker s { margin: 0 2px 0 6px; color: #9ca3af; text-decoration: none; }
+.plate-ticker s::after { content: ' →'; }
+.plate-ticker strong { margin-left: 4px; font-size: 16px; font-weight: 900; color: #fff; }
+.plate-ticker .is-up strong { color: #4ade80; }
+.plate-ticker .is-down strong { color: #f87171; }
+.plate-ticker .roll i::before { animation: none; }
+
 @media (max-width: 640px) {
   .flash-band strong { font-size: 26px; }
   .flash-band.is-big strong { font-size: 48px; }
@@ -319,6 +367,8 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
   .click-ring, .crown-bits { display: none; }
   .fx-stamp, .fx-list > *, .trade-swap *, .offer-result, .offer-mark, .paper-page, .crown-band, .crown-band *, .season-crown, .season-crown *, .title-card, .title-card::after, .final-rank { animation: none !important; }
   .seg-ghost { display: none; }
+  .bracket-win, .bracket-score, .race-moments p, .plate-ticker > div { animation: none !important; }
+  .race li, .race li > div::before { transition: none !important; }
   .fx-screen > *, h1, .roll i::before, .select-enter *, .confirm-rise, .toast-in, .fx-wipe, .load-line::after, .jersey-chip, .ledger > *, .story-rail { animation: none !important; transition: none !important; }
   .fx-modal, .fx-modal > *, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
   tbody tr:not(.no-row-fx *), .fx-sweep, .online-trend-chart, .online-radar-team, .online-radar-dot, .pitch-pop, .camp-gain, .draft-round, .lot-entry, .lot-chip, .lot-winner, .lot-lost, .lot-suspense,

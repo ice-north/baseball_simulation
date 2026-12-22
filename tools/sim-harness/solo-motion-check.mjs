@@ -159,4 +159,54 @@ assert.equal(opens(on(4, 5), both), null);
 assert.equal(opens(on(4, 6), [...spring, fallGame(null)]), null, '開幕戦の後にまた出た');
 assert.equal(opens(on(9, 7), [...spring, fallGame(null)]).text, '秋季リーグ開幕');
 assert.equal(opens(on(4, 6), [gm(on(4, 6), 'A', 'B', null)], {}).text, '開幕');
+
+// --- 順位の1年: 日ごとの順位表・見どころ・最終順位の表と合わないときは出さない ---
+const { seasonRace } = await import('../../src/season/seasonRace.js');
+{
+  // B が開幕4連敗の後に6連勝して、A を抜く
+  const results = ['A', 'A', 'A', 'A', 'B', 'B', 'B', 'B', 'B', 'B'];
+  const schedule = results.map((w, i) => gm(on(4, i + 1), 'A', 'B', w === 'A' ? [1, 0] : [0, 1]));
+  const rows = [{ team: 'B', wins: 6, losses: 4, draws: 0 }, { team: 'A', wins: 4, losses: 6, draws: 0 }];
+  const before = structuredClone(schedule);
+  const extra = [gm(on(9, 1), 'A', 'B', [1, 0], { season: 'fall' }), gm(on(10, 1), 'A', 'B', [1, 0], { phase: PH.PLAYOFFS }), gm(on(4, 20), 'A', 'B', null)];
+  const r = seasonRace([...schedule, ...extra].reverse(), rows, 'B');
+  assert.equal(r.frames.length, 10);
+  assert.deepEqual([r.frames[3].rows[0].team, r.frames[3].rows[1].behind, r.frames[9].rows[0].team, r.maxWins], ['A', 4, 'B', 6]);
+  assert.deepEqual(r.moments.map((m) => [m.label, m.value, m.at]), [['ここから巻き返し', '2位 → 1位', 7], ['首位に立った日', '4/9', 8], ['最大の連勝', '6連勝', 9]]);
+  assert.deepEqual(schedule, before, '日程表を書き換えた');
+  assert.deepEqual(seasonRace(schedule, rows, 'A').moments.map((m) => m.label), ['首位に立った日', '最大の連勝']);
+  assert.equal(seasonRace(schedule.slice(1), rows, 'B'), null, '最終順位と合わないのに出た');
+  assert.equal(seasonRace([], rows, 'B'), null, '日程の無い社会人');
+  assert.equal(seasonRace([...schedule, ...extra], [{ ...rows[1], wins: 1, losses: 0 }, { ...rows[0], wins: 0, losses: 1 }], 'B', { fall: true }).frames.length, 1);
+}
+
+// --- トーナメント表の自分の道 ---
+const { championPath } = await import('../../src/components/dateProgress/bracketPath.js');
+{
+  const place = { teamY: (r, m, top) => r * 100 + m * 10 + (top ? 0 : 5), midY: (r, m) => r * 100 + m * 10 + 2, left: 0, step: 10, tail: 3 };
+  const bracket = [
+    [{ team1: 'A', team2: 'B', winner: 'A' }, { team1: 'C', isBye: true, winner: 'C' }],
+    [{ team1: 'A', team2: 'C', winner: 'C' }],
+  ];
+  assert.equal(championPath(bracket, 'A', place), 'M0 0 H5 V2 H10', '負けた回の手前で止まる');
+  assert.equal(championPath(bracket, 'C', place), 'M0 12 H10 H15 V102 H18', '不戦の回から優勝まで1本');
+  assert.equal(championPath(bracket, 'B', place), null);
+  assert.equal(championPath(bracket, 'Z', place), null);
+}
+
+// --- 打席の数字 ---
+const { plateNumbers } = await import('../../src/game/managed/plateNumbers.js');
+{
+  const bat = (gameStats) => ({ id: 1, name: '山田', seasonStats: { batting: { atBats: 100, hits: 28, homeruns: 3 } }, gameStats });
+  const arm = (pitching) => ({ id: 2, name: '佐藤', seasonStats: { pitching: { inningsPitched: 27, earnedRuns: 3 } }, stats: { pitching } });
+  const teams = (b, p) => ({ away: { players: [b] }, home: { players: [p] } });
+  const start = teams(bat({}), arm({ outs: 0 }));
+  const hr = plateNumbers(start, teams(bat({ atBats: 1, hits: 1, homeruns: 1, rbis: 1, atBatResults: ['本塁打'] }), arm({ outs: 0, earnedRuns: 1 })));
+  assert.deepEqual(hr.batter.numbers.map((n) => [n.label, n.from, n.to, n.better]), [['打率', '.280', '.287', true], ['本塁打', '3', '4', true], ['打点', '0', '1', true]]);
+  assert.deepEqual(hr.pitcher.numbers[0], { label: '防御率', from: '3.00', to: '4.00', better: false });
+  assert.equal(plateNumbers(start, teams(bat({}), arm({ outs: 0, pitches: 1 }))), null, '打席の途中で出た');
+  const walk = plateNumbers(start, teams(bat({ atBatResults: ['四球'] }), arm({ outs: 0, walks: 1 })));
+  assert.deepEqual([walk.batter.result, walk.batter.numbers[0].better, walk.pitcher.numbers[0].better], ['四球', null, null]);
+  assert.equal(plateNumbers(teams({ id: 1, name: 'x' }, arm({})), teams({ id: 1, name: 'x', gameStats: { atBats: 1, hits: 0, atBatResults: ['ゴロ'] } }, arm({ outs: 1 }))).batter.numbers[0].from, '.---');
+}
 console.log('solo-motion-check PASS');

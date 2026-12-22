@@ -4,6 +4,7 @@
 // 2026-11-24 に App.jsx から切り出した（中身は動かさず、そのまま移した）。
 // state と処理は src/game/useManagedGame.jsx が持ち、ここは受け取って描くだけ。
 // ============================================================
+import { PlateTicker } from './motion/PlateTicker.jsx';
 import { Roll } from './motion/Roll.jsx';
 import React from 'react';
 import { decidePitchers } from '../game/pitcherDecisions.js';
@@ -425,7 +426,7 @@ export default function ManagedGameScreen(props) {
             <div className="text-orange-500 text-xs">P</div>
             <div className="text-orange-300 text-xs truncate" style={{textShadow: '0 0 6px #f97316'}}>{getCurrentPitcher().name}</div>
             <div className="text-orange-400 text-xl font-bold font-mono leading-tight" style={{textShadow: '0 0 6px #f97316'}}>
-              {String(getCurrentPitcher().stats?.pitching?.pitches || 0).padStart(3, ' ')}
+              <Roll value={getCurrentPitcher().stats?.pitching?.pitches || 0} />
             </div>
             <div className="text-orange-500 text-xs leading-none">球</div>
           </div>
@@ -468,6 +469,7 @@ export default function ManagedGameScreen(props) {
             <div className="text-orange-500 text-xs">km/h</div>
           </div>
         </div>
+        <PlateTicker homeTeam={homeTeam} awayTeam={awayTeam} quiet={isAutoSimulating} />
       </div>
       )}
 

@@ -1,3 +1,5 @@
+import { SeasonRace } from './motion/SeasonRace.jsx';
+import { seasonRace } from '../season/seasonRace.js';
 import { Roll } from './motion/Roll.jsx';
 import React, { useState, useMemo } from 'react';
 import { ScreenShell } from './GameUIComponents.jsx';
@@ -86,6 +88,16 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
 
     return { champion, leagueFirst, byPlayoff, standings: sorted, topBatter, topHR, topPitcher, awards };
   }, [seasonData]);
+
+  // 順位の1年（日程表の結果から作り直す。大学は春季と秋季）
+  const races = useMemo(() => {
+    if (!seasonSummary) return [];
+    const university = gameMode === 'university';
+    const make = (label, rows, fall) => ({ label, race: seasonRace(seasonData.schedule, rows, myTeamName, { fall }) });
+    const spring = university && [...(seasonData.springStandings || [])].sort((a, b) => b.winRate - a.winRate);
+    return [spring && make('春季', spring, false), make(university ? '秋季' : null, seasonSummary.standings, university)].filter((r) => r && r.race);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonSummary, gameMode, myTeamName]);
 
   const handleAdvanceYear = () => {
     // 年度更新は済んでいる（上の `yearAdvanced`）。翌年の手続きへ進むだけにする
@@ -514,6 +526,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
             <SoloHonors awards={seasonSummary.awards} userTeamName={myTeamName} />
           </div>
         )}
+
+        {races.length > 0 && <SeasonRace races={races} userTeamName={myTeamName} />}
 
         {/* 順位表（コンパクト） */}
         {seasonSummary?.standings && seasonSummary.standings.length > 1 && (() => {
