@@ -412,7 +412,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                   新入生
                 </h3>
                 <p className="text-xs text-gray-400 mb-3">
-                  推薦入学 {r.recruited.filter(p => p.type === 'recommended').length}名 / 一般入部 {r.recruited.filter(p => p.type === 'general').length}名
+                  推薦入学 {r.recruited.filter(p => p.type === 'scouted').length}名 / セレクション {r.recruited.filter(p => p.type === 'selection').length}名 / 一般入部 {r.recruited.filter(p => p.type === 'general').length}名
                 </p>
                 {Object.entries(recTeamGroups).map(([team, players]) => (
                   <div key={team} className="mb-2 last:mb-0">
@@ -420,13 +420,13 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                     <div className="flex flex-wrap gap-1.5">
                       {players.map((p, i) => (
                         <span key={i} className={`text-xs rounded px-2 py-1 ${
-                          p.type === 'recommended'
+                          p.type === 'scouted'
                             ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-700/40'
                             : 'bg-gray-800/60 text-gray-300'
                         }`}>
                           {p.name}
                           <span className="text-gray-400 ml-1">{posLabel[p.position] || p.position}</span>
-                          {p.type === 'recommended' && <span className="ml-1 text-emerald-500 font-bold">推</span>}
+                          {p.type === 'scouted' && <span className="ml-1 text-emerald-500 font-bold">推</span>}
                         </span>
                       ))}
                     </div>
@@ -460,7 +460,6 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
           0%, 100% { transform: translateY(0) scale(1); }
           50%       { transform: translateY(-6px) scale(1.08); }
         }
-        .champion-card { animation: championGlow 2.5s ease-in-out infinite; }
         .trophy-icon   { animation: trophyBounce 2s ease-in-out infinite; }
       `}</style>
 
@@ -478,7 +477,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
 
         {/* 優勝チームカード */}
         {seasonSummary?.champion && (
-          <div className="champion-card season-crown bg-gradient-to-r from-yellow-950 via-yellow-900 to-yellow-950 rounded-2xl border border-yellow-500/50 p-5 mb-5 text-center">
+          <div className="season-crown overflow-hidden bg-gradient-to-r from-yellow-950 via-yellow-900 to-yellow-950 rounded-2xl border border-yellow-500/50 p-5 mb-5 text-center">
             <div className="trophy-icon text-5xl mb-2 inline-block">🏆</div>
             <p className="text-yellow-400/80 text-sm font-bold tracking-widest uppercase mb-1">Champion</p>
             <h2 className="text-3xl font-black text-white mb-1">{seasonSummary.champion.team}</h2>

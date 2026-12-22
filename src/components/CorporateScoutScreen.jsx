@@ -95,7 +95,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
         player._negotiationAttempts = (player._negotiationAttempts || 0) + 1;
         const scoutBonus = getScoutNegotiationBonus(selectedScout);
         const modifiedRate = Math.min(95, (player.recruitRate || 0) + scoutBonus);
-        const result = negotiateWithCompetition(teamData, { ...player, recruitRate: modifiedRate }, teamData);
+        const result = negotiateWithCompetition(teamData, { ...player, recruitRate: modifiedRate }, teamData, seasonData?.year || 1);
         results.push({ player, ...result, scoutName: selectedScout?.name || null });
         if (result.success || result.rivalResult) {
           removedIds.add(id);

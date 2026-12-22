@@ -325,6 +325,36 @@ export function carryOverSeasonRecords(seasonData, newSeasonData, { awards, univ
 }
 
 /**
+ * 自分の大学リーグの順位（`seasonData.standings` にだけある）を並行世界の秋の順位表へ写す。
+ * ⚠ 監督が移籍すると「自分のリーグ」が移籍先に替わるので、移籍の前にも呼ぶ（`managerTransfer.js`）。
+ *    呼ばないと、指揮していたリーグの入替戦が全校0勝のまま決まる
+ */
+export function syncUserUniversityStandings(seasonData) {
+  const ul = WORLD_DATA.universityLeague;
+  if (!seasonData?.settings?.universityMode || !ul) return;
+  const regionId = ul.userRegion || seasonData.settings?.universityRegion;
+  const userDiv = ul.userDivision || 1;
+  const uLeague = WORLD_DATA.universityLeagues?.[regionId];
+  if (uLeague?.divisions && uLeague.fall) {
+    const standingsKey = `standings${userDiv}`;
+    if (uLeague.fall[standingsKey] && seasonData.standings?.length) {
+      uLeague.fall[standingsKey].forEach(s => {
+        const found = seasonData.standings.find(st => st.team === s.team);
+        if (found) {
+          s.wins = found.wins || 0;
+          s.losses = found.losses || 0;
+          s.draws = found.draws || 0;
+          s.winRate = found.winRate || 0;
+          s.gamesPlayed = found.gamesPlayed || 0;
+        }
+      });
+      uLeague.fall[standingsKey].sort(compareStandings);
+    }
+    uLeague.fall.done = true;
+  }
+}
+
+/**
  * 並行世界の大学リーグの入替戦と新シーズンの初期化、社会人の大会結果のリセット（年度更新の 6 の後半）。
  * 戻り値は大学リーグの入替の一覧（並行世界が無ければ空）
  */
@@ -334,29 +364,7 @@ export function renewWorldLeagues(seasonData, newSeasonData) {
     // 大学モード2部制: ユーザー部の成績をWORLD_DATAの秋季順位表に同期してから入替戦判定
     // （ユーザー部の試合はseasonData.standingsにのみ記録され、WORLD_DATA側は0のまま。
     //   またleague.fall.doneも立たないためprocessUniversityPromotionRelegationがスキップする）
-    if (seasonData.settings?.universityMode && WORLD_DATA.universityLeague) {
-      const ul = WORLD_DATA.universityLeague;
-      const regionId = ul.userRegion || seasonData.settings?.universityRegion;
-      const userDiv = ul.userDivision || 1;
-      const uLeague = WORLD_DATA.universityLeagues?.[regionId];
-      if (uLeague?.divisions && uLeague.fall) {
-        const standingsKey = `standings${userDiv}`;
-        if (uLeague.fall[standingsKey] && seasonData.standings?.length) {
-          uLeague.fall[standingsKey].forEach(s => {
-            const found = seasonData.standings.find(st => st.team === s.team);
-            if (found) {
-              s.wins = found.wins || 0;
-              s.losses = found.losses || 0;
-              s.draws = found.draws || 0;
-              s.winRate = found.winRate || 0;
-              s.gamesPlayed = found.gamesPlayed || 0;
-            }
-          });
-          uLeague.fall[standingsKey].sort(compareStandings);
-        }
-        uLeague.fall.done = true;
-      }
-    }
+    syncUserUniversityStandings(seasonData);
     universityPromotions = processUniversityPromotionRelegation();
     const nextCalendarYear = newSeasonData.currentDate?.year || 2025;
     initializeUniversityLeagues(nextCalendarYear);

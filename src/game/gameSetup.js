@@ -10,7 +10,7 @@ import { recordGameResult } from '../season/dateProgression.js';
 import { decidePitchers, recordDecisions } from './pitcherDecisions.js';
 import { slotsPlayedBy, pitchersUsedOf } from './gameSlots.js';
 
-import { advanceQualifierWithResult, autoPlayBracket, isBracketComplete, getBracketRankings, recordResult } from '../corporate/toshitaikou.js';
+import { applyManagedTournamentResult } from './managedTournament.js';
 
 /**
  * setupManagedGame - 采配モードの試合セットアップ
@@ -273,7 +273,7 @@ export function executeHandleManagedGameEnd(ctx) {
       const winAdd = loseAdd + 1 + (Math.random() < 0.35 ? 1 : 0);
       if (homeWins) { h += winAdd; a += loseAdd; } else { a += winAdd; h += loseAdd; }
     }
-    return { userWon: h > a, winnerName: h > a ? htn : atn, scoreArr: [h, a] };
+    return { winnerName: h > a ? htn : atn, scoreArr: [h, a] };
   };
 
   const gameResult = {
@@ -362,225 +362,11 @@ export function executeHandleManagedGameEnd(ctx) {
   //    `executeSkipDay`（`simulateScheduledGamesOnDate`）が消化する（下記 `_resumeDayAfterManagedGame`）。
   //    以前はここに**勝敗・セーブ・ホールドの判定をもう1本**持っていた（表の二重化）
 
-  // 大学トーナメントの結果処理（全日本大学野球選手権 / 明治神宮大会）
-  for (const tournamentKey of ['universityChampionship', 'meijiJingu']) {
-    const utPending = updatedSeasonData[tournamentKey]?.pendingMatch;
-    if (utPending && info.isTournament) {
-      const ut = { ...updatedSeasonData[tournamentKey] };
-      const { winnerName, scoreArr } = tournamentOutcome();
-
-      recordResult(ut.bracket, utPending.roundIdx, utPending.matchIdx, winnerName, scoreArr);
-      if (isBracketComplete(ut.bracket)) {
-        ut.champion = ut.bracket.champion;
-        const finalRound = ut.bracket.rounds[ut.bracket.rounds.length - 1];
-        ut.runnerUp = finalRound?.[0]?.loser || null;
-        ut.phase = 'done';
-      }
-
-      ut.pendingMatch = null;
-      updatedSeasonData = { ...updatedSeasonData, [tournamentKey]: ut };
-      setSeasonData(updatedSeasonData);
-      setManagedGameInfo(null);
-      managedGameInfoRef.current = null;
-      setScreenMode('management');
-      setManagementView('dateprogress');
-      return;
-    }
-  }
-
-  // 地域トーナメントの結果処理
-  const rtPending = updatedSeasonData.regionalTournament?.pendingMatch;
-  if (rtPending && info.isTournament) {
-    const rt = { ...updatedSeasonData.regionalTournament };
-    const { winnerName, scoreArr } = tournamentOutcome();
-
-    const region = rt.brackets?.[rtPending.regionId];
-    if (region) {
-      recordResult(region.bracket, rtPending.roundIdx, rtPending.matchIdx, winnerName, scoreArr);
-      if (isBracketComplete(region.bracket)) {
-        region.champion = region.bracket.champion;
-        region.phase = 'done';
-        const allDone = Object.values(rt.brackets).every(r => r.phase === 'done');
-        if (allDone) {
-          rt.champions = Object.values(rt.brackets).map(r => r.champion).filter(Boolean);
-          rt.phase = 'done';
-        }
-      }
-    }
-
-    rt.pendingMatch = null;
-    updatedSeasonData = { ...updatedSeasonData, regionalTournament: rt };
-    setSeasonData(updatedSeasonData);
-    setManagedGameInfo(null);
-    managedGameInfoRef.current = null;
-    setScreenMode('management');
-    setManagementView('dateprogress');
-    return;
-  }
-
-  // 日本選手権の結果処理
-  const nsPending = updatedSeasonData.nihonSenshuken?.pendingMatch;
-  if (nsPending && info.isTournament) {
-    const ns = { ...updatedSeasonData.nihonSenshuken };
-    const { userWon, winnerName, scoreArr } = tournamentOutcome();
-
-    if (nsPending.bracketType === 'nihon_senshuken' && ns.mainTournament) {
-      recordResult(ns.mainTournament.bracket, nsPending.roundIdx, nsPending.matchIdx, winnerName, scoreArr);
-      if (isBracketComplete(ns.mainTournament.bracket)) {
-        const rankings = getBracketRankings(ns.mainTournament.bracket);
-        ns.mainTournament.champion = rankings[0] || null;
-        ns.mainTournament.runnerUp = rankings[1] || null;
-        ns.mainTournament.phase = 'done';
-        ns.champion = ns.mainTournament.champion;
-        ns.runnerUp = ns.mainTournament.runnerUp;
-        ns.phase = 'done';
-      }
-    } else if (nsPending.bracketType === 'nihon_senshuken_qualifier_losers' && nsPending.regionId) {
-      const qualifier = ns.qualifiers[nsPending.regionId];
-      if (qualifier?.losersBracket) {
-        recordResult(qualifier.losersBracket, nsPending.roundIdx, nsPending.matchIdx, winnerName, scoreArr);
-        if (!userWon) {
-          autoPlayBracket(qualifier.losersBracket, qualifier.teamDefsMap);
-        }
-        if (isBracketComplete(qualifier.losersBracket)) {
-          const losersRankings = getBracketRankings(qualifier.losersBracket);
-          qualifier.qualifiedTeams.push(...losersRankings.slice(0, qualifier.slots - 1));
-          qualifier.phase = 'done';
-        }
-        const allDone = Object.values(ns.qualifiers).every(q => q.phase === 'done');
-        if (allDone) {
-          ns.userQualifierDone = true;
-          ns.phase = 'qualifiers_done';
-        }
-      }
-    } else if (nsPending.bracketType === 'nihon_senshuken_qualifier' && nsPending.regionId) {
-      const qualifier = ns.qualifiers[nsPending.regionId];
-      if (qualifier) {
-        advanceQualifierWithResult(qualifier, nsPending.roundIdx, nsPending.matchIdx, winnerName, scoreArr, htn);
-        const allDone = Object.values(ns.qualifiers).every(q => q.phase === 'done');
-        if (allDone) {
-          ns.userQualifierDone = true;
-          ns.phase = 'qualifiers_done';
-        }
-      }
-    }
-
-    ns.pendingMatch = null;
-    updatedSeasonData = { ...updatedSeasonData, nihonSenshuken: ns };
-    setSeasonData(updatedSeasonData);
-    setManagedGameInfo(null);
-    managedGameInfoRef.current = null;
-    setScreenMode('management');
-    setManagementView('dateprogress');
-    return;
-  }
-
-  // クラブ選手権の結果処理
-  const csPending = updatedSeasonData.clubSenshuken?.pendingMatch;
-  if (csPending && info.isTournament) {
-    const cs = { ...updatedSeasonData.clubSenshuken };
-    const { userWon, winnerName, scoreArr } = tournamentOutcome();
-
-    if (csPending.bracketType === 'club_senshuken' && cs.mainTournament) {
-      recordResult(cs.mainTournament.bracket, csPending.roundIdx, csPending.matchIdx, winnerName, scoreArr);
-      if (isBracketComplete(cs.mainTournament.bracket)) {
-        const rankings = getBracketRankings(cs.mainTournament.bracket);
-        cs.mainTournament.champion = rankings[0] || null;
-        cs.mainTournament.runnerUp = rankings[1] || null;
-        cs.mainTournament.phase = 'done';
-        cs.champion = cs.mainTournament.champion;
-        cs.runnerUp = cs.mainTournament.runnerUp;
-        cs.phase = 'done';
-      }
-    } else if (csPending.bracketType === 'club_senshuken_qualifier_losers' && csPending.regionId) {
-      const qualifier = cs.qualifiers[csPending.regionId];
-      if (qualifier?.losersBracket) {
-        recordResult(qualifier.losersBracket, csPending.roundIdx, csPending.matchIdx, winnerName, scoreArr);
-        if (!userWon) {
-          autoPlayBracket(qualifier.losersBracket, qualifier.teamDefsMap);
-        }
-        if (isBracketComplete(qualifier.losersBracket)) {
-          const losersRankings = getBracketRankings(qualifier.losersBracket);
-          qualifier.qualifiedTeams.push(...losersRankings.slice(0, qualifier.slots - 1));
-          qualifier.phase = 'done';
-        }
-        const allDone = Object.values(cs.qualifiers).every(q => q.phase === 'done');
-        if (allDone) {
-          cs.userQualifierDone = true;
-          cs.phase = 'qualifiers_done';
-        }
-      }
-    } else if (csPending.bracketType === 'club_senshuken_qualifier' && csPending.regionId) {
-      const qualifier = cs.qualifiers[csPending.regionId];
-      if (qualifier) {
-        advanceQualifierWithResult(qualifier, csPending.roundIdx, csPending.matchIdx, winnerName, scoreArr, htn);
-        const allDone = Object.values(cs.qualifiers).every(q => q.phase === 'done');
-        if (allDone) {
-          cs.userQualifierDone = true;
-          cs.phase = 'qualifiers_done';
-        }
-      }
-    }
-
-    cs.pendingMatch = null;
-    updatedSeasonData = { ...updatedSeasonData, clubSenshuken: cs };
-    setSeasonData(updatedSeasonData);
-    setManagedGameInfo(null);
-    managedGameInfoRef.current = null;
-    setScreenMode('management');
-    setManagementView('dateprogress');
-    return;
-  }
-
-  // トーナメント試合の結果処理
-  const pendingMatch = updatedSeasonData.toshitaikou?.pendingMatch;
-  if (pendingMatch && info.isTournament) {
-    const td = { ...updatedSeasonData.toshitaikou };
-    const { userWon, winnerName, scoreArr } = tournamentOutcome();
-
-    if (pendingMatch.bracketType === 'main_tournament' && td.mainTournament) {
-      // 本戦の結果記録
-      recordResult(td.mainTournament.bracket, pendingMatch.roundIdx, pendingMatch.matchIdx, winnerName, scoreArr);
-      if (isBracketComplete(td.mainTournament.bracket)) {
-        const rankings = getBracketRankings(td.mainTournament.bracket);
-        td.mainTournament.champion = rankings[0] || null;
-        td.mainTournament.runnerUp = rankings[1] || null;
-        td.mainTournament.phase = 'done';
-        td.champion = td.mainTournament.champion;
-        td.runnerUp = td.mainTournament.runnerUp;
-        td.mainDone = true;
-      }
-    } else if (pendingMatch.bracketType === 'losers' && pendingMatch.regionId) {
-      // 敗者復活の結果記録
-      const qualifier = td.qualifiers[pendingMatch.regionId];
-      if (qualifier?.losersBracket) {
-        recordResult(qualifier.losersBracket, pendingMatch.roundIdx, pendingMatch.matchIdx, winnerName, scoreArr);
-        // ユーザーが負けたら残りの敗者復活を全消化
-        if (!userWon) {
-          autoPlayBracket(qualifier.losersBracket, qualifier.teamDefsMap);
-        }
-        if (isBracketComplete(qualifier.losersBracket)) {
-          const losersRankings = getBracketRankings(qualifier.losersBracket);
-          qualifier.qualifiedTeams.push(...losersRankings.slice(0, qualifier.slots - 1));
-          qualifier.phase = 'done';
-        }
-        const allDone = Object.values(td.qualifiers).every(q => q.phase === 'done');
-        td.qualifiersDone = allDone;
-        td.userQualifierDone = qualifier.phase === 'done';
-      }
-    } else if (pendingMatch.regionId) {
-      // 予選(勝者側)の結果記録
-      const qualifier = td.qualifiers[pendingMatch.regionId];
-      if (qualifier) {
-        advanceQualifierWithResult(qualifier, pendingMatch.roundIdx, pendingMatch.matchIdx, winnerName, scoreArr, htn);
-        const allDone = Object.values(td.qualifiers).every(q => q.phase === 'done');
-        td.qualifiersDone = allDone;
-        td.userQualifierDone = qualifier.phase === 'done';
-      }
-    }
-    td.pendingMatch = null;
-    updatedSeasonData = { ...updatedSeasonData, toshitaikou: td };
-    setSeasonData(updatedSeasonData);
+  // 大会の試合の結果（managedTournament.js）。日付は進めない
+  const afterTournament = info.isTournament
+    ? applyManagedTournamentResult(updatedSeasonData, info.tournamentKey, tournamentOutcome()) : null;
+  if (afterTournament) {
+    setSeasonData(afterTournament);
     setManagedGameInfo(null);
     managedGameInfoRef.current = null;
     setScreenMode('management');

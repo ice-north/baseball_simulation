@@ -24,6 +24,7 @@ import { UNIVERSITY_REGIONS } from '../university/universityTeamsData.js';
 import { generateFullSeasonSchedule } from '../season/scheduleGenerator.js';
 import { initializeStandings, calendarYearOf } from '../season/seasonManager.js';
 import { RANK_ORDER } from '../utils/constants.js';
+import { syncUserUniversityStandings } from '../season/yearEnd/offseasonRoutes.js';
 
 /** チームがどのカテゴリに属するかを判定する */
 export const getTeamCategory = (teamName) => {
@@ -111,6 +112,41 @@ const buildIndependentSetup = (teamName, calendarYear) => {
     },
     worldMode: 'independent',
     userLeagueId: leagueId,
+  };
+};
+
+// 同じ独立リーグの中での移籍か
+const inSameLeague = (seasonData, teamName) => {
+  const s = seasonData?.settings;
+  return !!s && !s.corporateMode && !s.universityMode && (s.teamNames || []).includes(teamName);
+};
+
+/**
+ * 同じ独立リーグの中での移籍は、規定も球団の顔ぶれもそのままにして、自チームだけを先頭へ出す。
+ * ⚠ 以前はプリセットの定義から作り直していて、改名・増やした球団・試合数・DH が元に戻った（監査 2026-12-22）。
+ * ⚠ 2リーグ制は並びの前半・後半で分けるので、後半の球団へ移るときは前半と後半（とリーグの名前）を入れ替える
+ */
+const buildSameLeagueSetup = (teamName, settings) => {
+  const names = settings.teamNames;
+  const half = names.length / 2;
+  const swap = settings.leagueFormat === 'two' && names.length >= 4 && names.indexOf(teamName) >= half;
+  const base = swap ? [...names.slice(half), ...names.slice(0, half)] : names;
+  const teamNames = [teamName, ...base.filter(n => n !== teamName)];
+  const abbreviationOf = new Map(names.map((n, i) => [n, settings.teamAbbreviations?.[i] || n.slice(0, 3)]));
+  const leagueNames = swap && settings.leagueNames?.length === 2 ? [settings.leagueNames[1], settings.leagueNames[0]] : settings.leagueNames;
+  const two = settings.leagueFormat === 'two' && names.length >= 4;
+  return {
+    gameMode: 'normal',
+    leagueConfig: {
+      format: settings.leagueFormat || 'single',
+      teamsPerLeague: two ? half : teamNames.length,
+      leagues: two
+        ? [teamNames.slice(0, half), teamNames.slice(half)].map((teams, i) => ({ name: leagueNames?.[i] || `リーグ${i + 1}`, teams }))
+        : [{ name: settings.leagueName || '独立リーグ', teams: teamNames }],
+    },
+    settings: { ...settings, teamNames, teamAbbreviations: teamNames.map(n => abbreviationOf.get(n)), leagueNames },
+    worldMode: 'independent',
+    userLeagueId: WORLD_DATA.userLeagueId,
   };
 };
 
@@ -219,9 +255,13 @@ export const transferManagerTo = (targetTeamName, ctx) => {
   const nextYear = (seasonData?.year || 1) + 1;
   const calendarYear = calendarYearOf(nextYear);
 
+  // 指揮していた大学リーグの順位を、離れる前に並行世界へ写す（入替戦の判定に使う）
+  syncUserUniversityStandings(seasonData);
+
   let setup;
   try {
-    if (category === 'independent') setup = buildIndependentSetup(targetTeamName, calendarYear);
+    if (inSameLeague(seasonData, targetTeamName)) setup = buildSameLeagueSetup(targetTeamName, seasonData.settings);
+    else if (category === 'independent') setup = buildIndependentSetup(targetTeamName, calendarYear);
     else if (category === 'university') setup = buildUniversitySetup(targetTeamName);
     else setup = buildCorporateSetup(targetTeamName);
   } catch (e) {
@@ -273,6 +313,9 @@ export const transferManagerTo = (targetTeamName, ctx) => {
   // 大会類は新シーズンで作り直す
   WORLD_DATA._universityScout = null;
 
+  // 離れる大学のベンチ登録を外す（CPU の球団は登録を入れ替えないので、残すとベンチ外の選手が卒業まで出られない）
+  TEAMS_DATA[fromTeamName]?.players?.forEach(p => { delete p.isActive; });
+
   // --- 監督キャリア履歴を記録 ---
   if (!Array.isArray(WORLD_DATA.managerCareer)) WORLD_DATA.managerCareer = [];
   WORLD_DATA.managerCareer.push({
@@ -311,6 +354,8 @@ export const transferManagerTo = (targetTeamName, ctx) => {
   setSeasonData?.(prev => ({
     ...prev,
     settings: setup.settings,
+    // 終わった年に指揮していた側の設定（年度更新が、退団の済んだ球団・表彰の対象を知るのに使う）
+    _playedSettings: prev?._playedSettings || prev?.settings,
     _managerTransferredFrom: fromTeamName,
   }));
   setSelectedMonth?.(4);

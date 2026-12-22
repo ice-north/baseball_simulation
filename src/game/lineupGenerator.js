@@ -3,6 +3,8 @@ import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
 import { autoStarterRole, isPitcherPlayer } from '../utils/constants.js';
 import { lineupConditionMod, batterFatiguePenalty } from './condition.js';
 import { applyBattingOrderEntries } from './lineup.js';
+import { ACTIVE_LIMIT, autoSelectActive } from '../university/activeRoster.js';
+import { cleanupPlayerReferences } from '../season/yearEnd/playerSeason.js';
 
 // ポジション別の攻守バランス重み
 const POSITION_WEIGHTS = {
@@ -640,6 +642,56 @@ export const generatePitchingRotation = (teamName, given = null) => {
 };
 
 /**
+ * 名簿に居ない選手（卒業・退団・戦力外）を打順と投手の役割から外す。投手の役割から外れた人が居れば true。
+ * ⚠ 名簿から外す所は年度末に何か所もあり、消し忘れると先発の番が空いたまま新しい年が始まる。開幕の前にここで一度に見る
+ */
+function forgetDeparted(team) {
+  const ids = new Set(team.players.map(p => p.id));
+  const order = team.lineupSettings?.battingOrder || [];
+  order.filter(e => e.playerId != null && !ids.has(e.playerId)).forEach(e => cleanupPlayerReferences(team, e.playerId));
+  const r = team.pitchingRotation;
+  if (!r) return false;
+  const gone = [...new Set([...(r.starters || []), r.closer, ...(r.setupMen || []), ...(r.middleRelievers || [])])]
+    .filter(id => id != null && !ids.has(id));
+  gone.forEach(id => cleanupPlayerReferences(team, id));
+  return gone.length > 0;
+}
+
+/** 抜けた投手の役割を埋める。自分の球団は残った投手の役割を変えず、空いた所だけを自動の割り当てから取る */
+function refillRotation(team, teamName, genRotation, human) {
+  if (!human) { genRotation(teamName); return; }
+  const auto = { ...team, pitchingRotation: {} };
+  genRotation(teamName, auto);
+  const fresh = auto.pitchingRotation;
+  const r = team.pitchingRotation;
+  r.pitcherRoles = r.pitcherRoles || {};
+  r.starters = r.starters || [];
+  const kept = new Set([...r.starters, r.closer, ...(r.setupMen || [])]);
+  const give = (id) => {
+    kept.add(id);
+    r.middleRelievers = (r.middleRelievers || []).filter(x => x !== id);
+    r.pitcherRoles[id] = fresh.pitcherRoles[id];
+    return id;
+  };
+  // 先発の空きは自動の先発から、足りなければ中継ぎから
+  for (const id of [...fresh.starters, ...fresh.middleRelievers]) {
+    if (r.starters.length >= fresh.starters.length) break;
+    if (kept.has(id)) continue;
+    r.starters.push(give(id));
+    if (!fresh.starters.includes(id)) r.pitcherRoles[id] = autoStarterRole(1);
+  }
+  if (r.closer == null) {
+    const next = [fresh.closer, ...fresh.setupMen, ...fresh.middleRelievers].find(id => id != null && !kept.has(id));
+    if (next != null) { r.closer = give(next); r.pitcherRoles[next] = 'closer'; }
+  }
+  // 新しく入った投手にも役割を付ける
+  const known = new Set([...kept, ...(r.middleRelievers || [])]);
+  const newcomers = [...fresh.starters, fresh.closer, ...fresh.setupMen, ...fresh.middleRelievers].filter(id => id != null && !known.has(id));
+  r.middleRelievers = [...(r.middleRelievers || []), ...newcomers];
+  newcomers.forEach(id => { r.pitcherRoles[id] = fresh.pitcherRoles[id]; });
+}
+
+/**
  * 全チームのローテーションとオーダーが揃っているか確かめ、無ければ作る。
  * ⚠ 同じ `Object.keys(TEAMS_DATA).forEach(...)` が3箇所に書かれていた
  *    （`ManagementScreen` の1箇所と `GameFlowScreens` の newgame_camp / sandbox_setup の
@@ -661,10 +713,19 @@ export function ensureAllTeamsReady({
   Object.keys(TEAMS_DATA).forEach(teamName => {
     const teamData = TEAMS_DATA[teamName];
     if (!teamData?.players?.length) return;
+    const human = humanTeams.has(teamName);
+    // 大学のベンチ登録: 卒業で空いた分だけ足す（新入生は登録なしで入る）。監督が移った先の大学は登録がまだ無い
+    // （全員が登録の扱い）ので、ここで選ぶ
+    if (human && teamData.universityData) {
+      const active = teamData.players.filter(p => p.isActive !== false);
+      const keep = active.length > ACTIVE_LIMIT ? active.filter(p => p.battingOrder > 0) : active;
+      if (teamData.players.length > active.length || active.length > ACTIVE_LIMIT) autoSelectActive(teamData.players, { keep: keep.map(p => p.id) });
+    }
+    if (forgetDeparted(teamData)) refillRotation(teamData, teamName, genRotation, human);
     if (!teamData.pitchingRotation || !teamData.pitchingRotation.starters?.length) {
       genRotation(teamName);
     }
-    if (humanTeams.has(teamName)) {
+    if (human) {
       const alreadySet = teamData.lineupSettings?.battingOrder?.length > 0;
       if (!preserveUserLineup || !alreadySet) setUserLineup(teamData, teamName);
     } else {

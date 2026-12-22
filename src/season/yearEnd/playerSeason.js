@@ -1,6 +1,7 @@
 // 選手のシーズンの締め（タイトルの記録・成績を通算へ・解雇と参照の掃除・シーズン確定）。入口は `src/season/yearProgressionSystem.js`。
 import { plateAppearances, qualifiedPA, qualifiedOuts } from '../seasonManager.js';
 import { eraOf } from '../../utils/pitchingRates.js';
+import { blankSeasonStats } from '../../utils/constants.js';
 import { sumSlots } from '../../game/gameSlots.js';
 
 /**
@@ -200,6 +201,15 @@ export function finalizePlayerSeason(player, year) {
       pitching: { games: 0, wins: 0, losses: 0, saves: 0, holds: 0, inningsPitched: 0, runsAllowed: 0, earnedRuns: 0, hits: 0, homeruns: 0, walks: 0, strikeouts: 0, pitches: 0, qualityStarts: 0, highQualityStarts: 0 }
     }
   };
+}
+
+/**
+ * 入替戦で上がってきた大学など、これから本物の試合をする球団の「作り物の今季成績」を消す
+ * （`simulateParallelWorldStats` が年度更新で入れたもの）。消さないと、自分のリーグの個人成績に
+ * 開幕前から数百打数が乗る（総合監査 2026-12-22）
+ */
+export function clearSeasonStats(team) {
+  team?.players?.forEach(p => { p.seasonStats = blankSeasonStats(); });
 }
 
 /**

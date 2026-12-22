@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+// 一人用の年度末に、選手と記録が消えない・増えない（総合監査 2026-12-22）。
+//   大学: ① 他大学に推薦で取られた高校生は、その大学に入る  ② 推薦で確保した選手がプロに指名されたら枠が空く
+//         ③ 卒業した選手がローテ・抑え・打順に残らず、先発・抑え・ベンチ登録25人が埋まる
+//         ④ 監督が移籍しても、指揮していたリーグの順位で入替戦が決まる
+//   社会人: ⑤ スカウトした選手は、いまの本人（成績・成長つき）が入団し、元の居場所に残らない
+//           ⑥ 赤字の翌年は巡回の候補が減る  ⑦ 移籍した年に企業の戦力外を2度しない
+//   独立: ⑧ 同じリーグの中の移籍で、球団の顔ぶれと規定が変わらない
+import './lib/bootstrap.mjs';
+import assert from 'node:assert/strict';
+import { quiet } from './lib/quiet.mjs';
+import { withSeededRandom } from '../../src/game/rng.js';
+import { TEAMS_DATA, releasedPlayersPool } from '../../src/teams-data.js';
+import { addToReleasedPool } from '../../src/state/pools.js';
+import { highSchoolPool, universityPool } from '../../src/state/schoolPools.js';
+import { WORLD_DATA } from '../../src/corporate/worldData.js';
+import { createSeasonData } from '../../src/season/seasonManager.js';
+import { openSoloSeason } from '../../src/season/soloSeasonSteps.js';
+import { advanceToNextYear, generateAprilHighSchoolClass } from '../../src/season/yearProgressionSystem.js';
+import { processNPBDraft } from '../../src/season/npbDraft.js';
+import { transferManagerTo } from '../../src/game/managerTransfer.js';
+import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS } from '../../src/university/universityTeamsData.js';
+import { initializeUniversityGame, getUniversityLeagueStandings } from '../../src/university/universityInit.js';
+import { CORPORATE_TEAMS } from '../../src/corporate/corporateTeamsData.js';
+import { initializeCorporateGame } from '../../src/corporate/corporateInit.js';
+import { processCorporateRetirements, executeDepartures } from '../../src/corporate/corporateDepartures.js';
+import * as scouting from '../../src/corporate/scoutingSystem.js';
+
+const nextYear = (sd) => {
+  const adv = advanceToNextYear(sd, TEAMS_DATA);
+  for (const [name, team] of Object.entries(adv.updatedTeams)) TEAMS_DATA[name] = team;
+  return adv;
+};
+const transfer = (sd, to) => {
+  let out = sd;
+  const r = transferManagerTo(to, { seasonData: sd, setSeasonData: (f) => { out = typeof f === 'function' ? f(out) : f; } });
+  assert.ok(r.success, r.error);
+  return out;
+};
+
+// ---- 大学 ----
+quiet(() => withSeededRandom(31, () => {
+  const region = UNIVERSITY_REGIONS.find(r => (r.divisions || 1) >= 2);
+  const started = initializeUniversityGame(UNIVERSITY_TEAMS.find(t => t.region === region.id));
+  const user = started.userTeamName;
+  let sd = createSeasonData(1);
+  sd.settings = { universityMode: true, universityRegion: region.id, teamNames: started.allTeamNames, gamesPerSeason: 30 };
+  sd.standings = getUniversityLeagueStandings(region.id, started.allTeamNames);
+  openSoloSeason({ userTeamName: user, year: 1 });
+  generateAprilHighSchoolClass(1);
+
+  // ② いちばん上の高校生を確保しておくと、ドラフトで指名される
+  const best = [...highSchoolPool.players].sort((a, b) => (b.fame || 0) - (a.fame || 0)).slice(0, 60);
+  const copy = (p) => JSON.parse(JSON.stringify(p));
+  WORLD_DATA._universityScout = { candidates: [], recruited: best.map(copy), initialized: true };
+  const drafted = new Set(processNPBDraft(TEAMS_DATA, 1).draftedPlayers.map(d => d.playerId));
+  const { recruited, candidates } = WORLD_DATA._universityScout;
+  assert.ok(candidates.length > 0, '② 前提: 確保した選手から指名が出る');
+  assert.ok(recruited.every(p => !drafted.has(p.id)) && candidates.every(p => p._npbDrafted), '② 指名された選手は確保から外れる');
+
+  // ① 名簿を持つ大学と、持たない大学（自分のリーグの外）
+  const inLeague = started.allTeamNames.find(n => n !== user);
+  const outside = UNIVERSITY_TEAMS.find(t => !TEAMS_DATA[t.name]).name;
+  const [p1, p2] = highSchoolPool.players;
+  p1._universityReserved = inLeague; p2._universityReserved = outside;
+  // ③ 先発の1人と抑えが4年生で卒業する
+  const own = TEAMS_DATA[user];
+  const leaving = [own.pitchingRotation.starters[0], own.pitchingRotation.closer, own.lineupSettings.battingOrder[0].playerId];
+  own.players.filter(p => leaving.includes(p.id)).forEach(p => { p.universityYear = 4; });
+  sd = nextYear(sd).newSeasonData;
+  assert.ok(TEAMS_DATA[inLeague].players.some(p => p.id === p1.id && p.universityYear === 1), '① 名簿を持つ大学に入る');
+  assert.ok(Object.values(universityPool).flat().some(e => e.player.id === p2.id && e.universityTeamName === outside), '① 名簿を持たない大学に入る');
+  assert.ok(!highSchoolPool.players.some(p => p.id === p1.id || p.id === p2.id), '① 高校のプールに残らない');
+
+  openSoloSeason({ userTeamName: user, year: 2, resetCondition: false, preserveUserLineup: true, snapshotYear: 2 });
+  const team = TEAMS_DATA[user];
+  const ids = new Set(team.players.map(p => p.id));
+  const r = team.pitchingRotation;
+  assert.ok(leaving.every(id => !ids.has(id)), '③ 前提: 卒業している');
+  assert.ok([...r.starters, r.closer, ...r.setupMen, ...r.middleRelievers, ...team.lineupSettings.battingOrder.map(e => e.playerId)].every(id => ids.has(id)), '③ 居ない選手が残らない');
+  assert.ok(r.starters.length >= 3 && new Set(r.starters).size === r.starters.length, '③ 先発が埋まる');
+  assert.equal(team.players.filter(p => p.isActive !== false).length, Math.min(25, team.players.length), '③ ベンチ登録が埋まる');
+
+  // ④ 順位を付けてから移籍する
+  sd.standings.forEach((s, i) => { s.wins = 5 + i * 3; s.losses = 15 - i * 3; s.winRate = s.wins / 20; s.gamesPlayed = 20; });
+  const league = WORLD_DATA.universityLeagues[region.id];
+  league.fall.standings2.forEach((s, i) => { s.wins = 20 - i * 3; s.losses = i * 3; s.winRate = s.wins / 20; s.gamesPlayed = 20; });
+  const last = sd.standings[0].team;
+  const to = league.divTeams[2].find(n => !sd.settings.teamNames.includes(n));
+  const adv = nextYear(transfer(sd, to));
+  assert.equal(adv.universityPromotions.find(c => c.regionId === region.id).relegated.team, last, '④ 最下位の大学が落ちる');
+  openSoloSeason({ userTeamName: to, year: 3, resetCondition: false, preserveUserLineup: true, snapshotYear: 3 });
+  assert.ok(TEAMS_DATA[to].players.filter(p => p.isActive !== false).length <= 25, '④ 移った先のベンチ登録も25人まで');
+  assert.ok(TEAMS_DATA[user].players.every(p => p.isActive !== false), '④ 離れた大学にベンチ外の印が残らない');
+}));
+
+// ---- 社会人 ----
+quiet(() => withSeededRandom(32, () => {
+  const started = initializeCorporateGame(CORPORATE_TEAMS.find(t => t.type !== 'club'));
+  const user = started.userTeamName;
+  const own = TEAMS_DATA[user];
+  let sd = createSeasonData(1);
+  sd.settings = { corporateMode: true, teamNames: [user], allCorporateTeamNames: started.allTeamNames };
+  openSoloSeason({ userTeamName: user, year: 1 });
+  generateAprilHighSchoolClass(1);
+
+  // ⑥ 同じ巡回を、罰のある年とない年で
+  const staff = own.corporateData.staff[0];
+  const found = (penalty, seed) => withSeededRandom(seed, () => {
+    own.corporateData.scoutPenalty = penalty; own.corporateData.scoutMissions = [];
+    assert.ok(scouting.dispatchScout(own, 'corporate', staff.id, { year: 2024, month: 4, day: 5 }).success);
+    scouting.checkScoutMissionCompletion(own, { year: 2024, month: 5, day: 5 }, 1);
+    return scouting.getScoutedCandidates(own);
+  });
+  assert.ok(found(3, 5).length < found(0, 5).length, '⑥ 赤字の翌年は候補が減る');
+
+  // ⑤ 調べた後に本人が成績と成長を積み、戦力外で自由契約になってから入団する
+  const [target] = found(0, 6);
+  const from = Object.values(TEAMS_DATA).find(t => t.players.some(p => p.id === target.id && p.name === target.name));
+  const live = from.players.find(p => p.id === target.id);
+  live.seasonStats.batting.atBats = 321;
+  from.players = from.players.filter(p => p !== live);
+  addToReleasedPool(live);
+  target.recruitRate = 95; target._rivals = [];
+  while (!scouting.negotiateWithCompetition(own, target, own, 1).success);
+  const got = own.players.find(p => p.id === target.id);
+  assert.equal(got.seasonStats.batting.atBats, 321, '⑤ いまの本人が入る');
+  assert.ok(!releasedPlayersPool.some(p => p.id === target.id), '⑤ 自由契約に残らない');
+  assert.equal(got.careerHistory.at(-1).year, 1, '⑤ 経歴に入団の年が付く');
+
+  // ⑦ 戦力外の画面を済ませてから独立へ移る。年度更新の中で企業から抜けるのは引退の人だけ
+  const { retirements, aiReleases } = processCorporateRetirements(TEAMS_DATA, user);
+  executeDepartures(TEAMS_DATA, retirements.map(x => x.id), aiReleases, 1);
+  const firms = Object.entries(TEAMS_DATA).filter(([, t]) => t.corporateData?.type !== 'club' && t.corporateData && !t.independentLeagueId);
+  const before = firms.map(([name, t]) => [name, t.players.map(p => [p.id, p.name])]);
+  sd = transfer(sd, Object.keys(TEAMS_DATA).find(n => TEAMS_DATA[n].independentLeagueId));
+  const adv = nextYear(sd);
+  const retired = new Set(adv.retirements.map(x => x.name));
+  const gone = before.flatMap(([name, list]) => { const now = new Set(TEAMS_DATA[name].players.map(p => p.id)); return list.filter(([id, name]) => !now.has(id) && !retired.has(name)); });
+  assert.ok(gone.length < before.length * 0.2, `⑦ 企業から余分に抜けた選手 ${gone.length}人`);
+
+  // ⑧ 球団を改名・追加した独立リーグの中で移る
+  const names = Object.keys(TEAMS_DATA).filter(n => TEAMS_DATA[n].independentLeagueId).slice(0, 6);
+  const settings = { teamNames: names, teamsCount: 6, teamAbbreviations: ['A', 'B', 'C', 'D', 'E', 'F'], gamesPerSeason: 44, useDH: true, leagueFormat: 'two', leagueNames: ['東', '西'] };
+  const moved = transfer({ ...createSeasonData(2), settings }, names[4]).settings;
+  assert.deepEqual(moved.teamNames, [names[4], names[3], names[5], names[0], names[1], names[2]], '⑧ 顔ぶれと2リーグの分け方はそのまま');
+  assert.deepEqual([moved.gamesPerSeason, moved.useDH, moved.leagueNames, moved.teamAbbreviations.join('')], [44, true, ['西', '東'], 'EDFABC'], '⑧ 規定はそのまま');
+}));
+console.log('OK 一人用の年度末（推薦の行き先・指名された確保・卒業の後の投手・移籍と入替・スカウトの本人・赤字の罰・戦力外は1度・同じリーグの移籍）');

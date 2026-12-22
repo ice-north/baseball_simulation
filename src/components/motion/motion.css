@@ -358,6 +358,7 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
 .plate-ticker .is-up strong { color: #4ade80; }
 .plate-ticker .is-down strong { color: #f87171; }
 .plate-ticker .roll i::before { animation: none; }
+@media (max-width: 767px) { .plate-ticker p + p { display: none; } } /* 携帯の幅では打者だけ */
 
 /* サヨナラ: 画面が一瞬止まって暗くなり（0.5秒）、そのあと大きい帯が走る。操作は下へ通す */
 .flash-finale { position: relative; }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { leagueCrown, openingOf } from '../../season/dayStory.js';
+import { seenMoments } from './seenMoments.js';
 import { FlashBand } from '../motion/FlashBand.jsx';
 import { useKeyAction } from '../useKeyAction.js';
 
@@ -14,8 +15,6 @@ const BITS = Array.from({ length: 40 }, (_, i) => ({
   '--x': (i * 37) % 100, '--d': ((i * 53) % 100) / 80, '--r': `${360 + ((i * 97) % 720)}deg`, '--c': COLORS[i % COLORS.length],
 }));
 
-// 見せ終えた節目。画面を離れて戻っても（采配の試合など）、同じものを2度見せない
-const seen = new Set();
 const daysFrom = (a, b) => (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86400000;
 
 /** `hidden`: 窓や試合の結果が出ている間は待つ。`skip`: 開発用の早送りの間は見せずに済ませる */
@@ -30,16 +29,18 @@ export function SeasonMoments({ seasonData, rows, userTeamName, hidden, skip, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [schedule, currentDate]);
 
+  // 帯が出たまま日が進んだら畳む（「1日進める」にフォーカスがあると、Space はボタンが受け取る）。次の effect より前に置く
+  useEffect(() => { setCrown(null); }, [currentDate]);
   useEffect(() => {
-    if (!crownNow || seen.has(crownNow.key)) return;
-    seen.add(crownNow.key);
+    if (!crownNow || seenMoments.has(crownNow.key)) return;
+    seenMoments.add(crownNow.key);
     // 優勝の決まった日の翌日まで。後の日のセーブを開いたときは出さない
     if (!skip && daysFrom(crownNow.date, currentDate) <= 1) setCrown(crownNow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crownNow?.key]);
   useEffect(() => {
-    if (!openingNow || seen.has(openingNow.key)) return;
-    seen.add(openingNow.key);
+    if (!openingNow || seenMoments.has(openingNow.key)) return;
+    seenMoments.add(openingNow.key);
     if (!skip) setOpening(openingNow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openingNow?.key]);
@@ -51,7 +52,8 @@ export function SeasonMoments({ seasonData, rows, userTeamName, hidden, skip, on
     onCrownOpen(crownOpen);
     if (!crownOpen) return undefined;
     const t = setTimeout(() => setCrown(null), CROWN_MS);
-    return () => clearTimeout(t);
+    // 窓が開いて隠れたら、そこで終わりにする（閉じた後に頭からやり直さない）
+    return () => { clearTimeout(t); setCrown(null); };
   }, [crownOpen, onCrownOpen]);
   useEffect(() => {
     if (!openingOn) return undefined;

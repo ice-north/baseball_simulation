@@ -54,9 +54,13 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
   const userRetiredIds = new Set(retirements.filter(r => r.team === userTeamName).map(r => r.id));
   const activePlayers = players.filter(p => !userRetiredIds.has(p.id));
 
-  // 予算計算
-  const { baseBudget, reputationBonus, managingBonus, tournamentBonus, sponsorIncome: currentSponsorIncome } = budgetBreakdown(cd, staff);
-  const staffSalaryTotal = staff.reduce((sum, s) => sum + getStaffSalary(s), 0);
+  // 予算計算。⚠ スタッフは転向と入替を済ませた後の顔ぶれで数える（入替で去る人の年俸と経営手腕を残すと、
+  //    決算の数字と合わない）
+  const replacedStaffIds = new Set(Object.values(staffReplacements));
+  const stayingStaff = staff.filter(s => !replacedStaffIds.has(s.id));
+  const convertedStaff = Object.keys(staffConversions).filter(id => staffConversions[id]).map(id => staffPreviews[id]).filter(Boolean);
+  const { baseBudget, reputationBonus, managingBonus, tournamentBonus, sponsorIncome: currentSponsorIncome } = budgetBreakdown(cd, [...stayingStaff, ...convertedStaff]);
+  const staffSalaryTotal = stayingStaff.reduce((sum, s) => sum + getStaffSalary(s), 0);
 
   // スタッフ転向する選手の追加人件費
   const conversionSalaryTotal = Object.entries(staffPreviews).reduce((sum, [pid, sp]) => {
@@ -129,6 +133,9 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
       const nextPrev = { ...staffPreviews };
       delete nextPrev[playerId];
       setStaffPreviews(nextPrev);
+      const nextRepl = { ...staffReplacements };
+      delete nextRepl[playerId];
+      setStaffReplacements(nextRepl);
     }
   };
 
@@ -289,7 +296,7 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
       <div className="mt-2 p-2 bg-surface-2 rounded border border-orange-700/50">
         <p className="text-xs text-orange-400 mb-1.5 font-bold">スタッフ枠が上限（{MAX_STAFF}名）です。入替えるスタッフを選んでください：</p>
         <div className="space-y-1">
-          {staff.map(s => (
+          {stayingStaff.map(s => (
             <button key={s.id}
               onClick={() => selectStaffToReplace(playerId, s.id)}
               className="btn-danger w-full flex items-center gap-2 px-2 py-1 rounded text-left text-xs transition">

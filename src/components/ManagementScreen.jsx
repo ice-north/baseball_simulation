@@ -35,6 +35,9 @@ import UniversityScoutScreen from './UniversityScoutScreen.jsx';
 import PlayerSearchScreen from './PlayerSearchScreen.jsx';
 import TeamRankingScreen from './TeamRankingScreen.jsx';
 
+// 画面を持つ年度末の手続き（終えたときに `pendingPhaseEvent` を消す。ドラフトは押したときに済み、オフシーズンは画面ごと戻る）
+const KEEP_UNTIL_DONE = new Set(['contract', 'corporate_departure', 'corporate_scout', 'club_recruit', 'tryout', 'university_scout', 'budget_settlement']);
+
 const ManagementScreen = ({
   managementView,
   setManagementView,
@@ -79,7 +82,7 @@ const ManagementScreen = ({
     saveSlots={saveSlots}
     onComplete={() => {
       // 途中の状態の写し（tryoutDraft）は終えたら外す（`tryoutDraftState.js`）
-      const newData = { ...withoutTryoutDraft(seasonData), currentDate: { ...seasonData.currentDate, month: 11, day: 11 }, phase: 'off_season' };
+      const newData = { ...withoutTryoutDraft(seasonData), currentDate: { ...seasonData.currentDate, month: 11, day: 11 }, phase: 'off_season', pendingPhaseEvent: null };
       setSeasonData(newData);
       setManagementView('dateprogress');
     }}
@@ -90,7 +93,7 @@ const ManagementScreen = ({
     onComplete={(departed) => {
       // ⚠ 戦力外で外した選手のその年の成績を残す（選手成績の画面が年度末まで出す）
       const newData = progressDate(withDeparted(seasonData, departed), 1);
-      setSeasonData({ ...newData, phase: 'tryout' });
+      setSeasonData({ ...newData, phase: 'tryout', pendingPhaseEvent: 'tryout' });
       setManagementView('tryout');
     }}
   />;
@@ -99,8 +102,9 @@ const ManagementScreen = ({
     allTeams={allTeams}
     onComplete={(departed) => {
       const newData = progressDate(withDeparted(seasonData, departed), 1);
-      setSeasonData({ ...newData, phase: 'tryout' });
-      setManagementView(seasonData?.settings?.clubMode ? 'club_recruit' : 'corporate_scout');
+      const next = seasonData?.settings?.clubMode ? 'club_recruit' : 'corporate_scout';
+      setSeasonData({ ...newData, phase: 'tryout', pendingPhaseEvent: next });
+      setManagementView(next);
     }}
   />;
   if (managementView === 'corporate_scout') return <CorporateScoutScreen
@@ -113,7 +117,7 @@ const ManagementScreen = ({
       if (ut?.corporateData?.scoutMissions) {
         ut.corporateData.scoutMissions = [];
       }
-      const newData = { ...seasonData, currentDate: { ...seasonData.currentDate, month: 11, day: 11 }, phase: 'off_season' };
+      const newData = { ...seasonData, currentDate: { ...seasonData.currentDate, month: 11, day: 11 }, phase: 'off_season', pendingPhaseEvent: null };
       setSeasonData(newData);
       setManagementView('dateprogress');
     }}
@@ -121,7 +125,7 @@ const ManagementScreen = ({
   if (managementView === 'club_recruit') return <ClubRecruitScreen
     seasonData={seasonData}
     onComplete={() => {
-      const newData = { ...seasonData, currentDate: { ...seasonData.currentDate, month: 11, day: 11 }, phase: 'off_season' };
+      const newData = { ...seasonData, currentDate: { ...seasonData.currentDate, month: 11, day: 11 }, phase: 'off_season', pendingPhaseEvent: null };
       setSeasonData(newData);
       setManagementView('dateprogress');
     }}
@@ -140,6 +144,7 @@ const ManagementScreen = ({
           ...seasonData,
           currentDate: { ...seasonData.currentDate, month: 11, day: 30 },
           phase: 'off_season',
+          pendingPhaseEvent: null,
           universityRecruits: [
             ...recommended.map(p => ({ id: p.id, name: p.name, position: p.position, source: p._scoutSource, type: 'recommended' })),
             ...selection.map(p => ({ id: p.id, name: p.name, position: p.position, source: p.highSchool?.name || '高校', type: 'selection' })),
@@ -156,7 +161,8 @@ const ManagementScreen = ({
       const newData = {
         ...seasonData,
         phase: 'off_season',
-        ...(penalties && penalties.length > 0 ? { deficitPenalties: penalties } : {}),
+        pendingPhaseEvent: null,
+        deficitPenalties: penalties || [], // 黒字の年は空にする（前の年の知らせが毎年出ていた）
       };
       setSeasonData(newData);
       setManagementView('offseason');
@@ -201,6 +207,11 @@ const ManagementScreen = ({
     onSetupManagedGame={setupManagedGame}
     onOpenRoster={() => setManagementView('roster')}
     onForceEvent={(eventType) => {
+      // 済んでいない年度末の手続きの印。⚠ 画面を持つ手続きは、画面を開いたときでなく終えたとき（各 onComplete）に消す。
+      //    以前は開いたときに消していて、契約更改などの途中で閉じて読み直すと、その年の手続きが飛んだ（監査 2026-12-22）
+      if (gameMode === 'sandbox' || !KEEP_UNTIL_DONE.has(eventType)) {
+        setSeasonData(prev => (prev?.pendingPhaseEvent ? { ...prev, pendingPhaseEvent: null } : prev));
+      }
       if (gameMode === 'sandbox' && (eventType === 'contract' || eventType === 'tryout' || eventType === 'draft' || eventType === 'corporate_departure' || eventType === 'corporate_scout' || eventType === 'club_recruit' || eventType === 'budget_settlement' || eventType === 'university_scout')) {
         const update = soloSeasonEndFreeze(seasonData);
         if (Object.keys(update).length > 0) setSeasonData(prev => ({ ...prev, ...update }));

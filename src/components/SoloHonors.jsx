@@ -19,7 +19,7 @@ export default function SoloHonors({ awards, userTeamName = null, compact = fals
     </>
   );
   return (
-    <div className="honor-card bg-surface-2 rounded-xl border border-gray-700/50 p-3 space-y-2 text-sm">
+    <div className="bg-surface-2 rounded-xl border border-gray-700/50 p-3 space-y-2 text-sm">
       {h && (
         <>
           <div className="flex flex-wrap gap-x-5 gap-y-1">

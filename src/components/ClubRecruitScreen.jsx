@@ -142,7 +142,7 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
                     <span className="text-white font-bold">{player.name}</span>
                     <span className="text-gray-400 text-xs">({player.age}歳)</span>
                     <span className="text-gray-400 text-xs">
-                      {player.throws === 'left' ? '左投' : '右投'}{player.bats === 'left' ? '左打' : player.bats === 'switch' ? '両打' : '右打'}
+                      {player.physical?.throws === 'left' ? '左投' : '右投'}{player.batting?.bats === 'left' ? '左打' : player.batting?.bats === 'switch' ? '両打' : '右打'}
                     </span>
                   </div>
                   <span className={`text-xs font-bold px-2 py-0.5 rounded ${

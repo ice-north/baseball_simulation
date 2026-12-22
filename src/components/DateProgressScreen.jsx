@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import TutorialHint from './TutorialHint.jsx';
 import { ScreenShell } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -148,6 +148,8 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const reelBlocked = isSimulating || devLeft > 0 || showGameChoiceModal || !!showTournamentMatchModal
     || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
   const reelOpen = skipNotice != null && !reelBlocked;
+  // 出ている間に窓が開いたら、そこで終わりにする（窓を閉じた後に頭からやり直さない）
+  useEffect(() => (reelOpen ? () => setSkipNotice(n => (n === skipNotice ? null : n)) : undefined), [reelOpen, skipNotice]);
   // 負けて大会が終わったときは、結果の帯の代わりに静かな1枚を出す
   const cupExit = useMemo(() => (skipNotice?.tournament ? tournamentExit(skipNotice.tournament, userTeamName) : null),
     [skipNotice, userTeamName]);
@@ -409,7 +411,6 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         onClose={() => setPendingPhaseEvent(null)}
         onProceed={(evt) => {
           setPendingPhaseEvent(null);
-          setSeasonData(prev => (prev?.pendingPhaseEvent ? { ...prev, pendingPhaseEvent: null } : prev));
           if (onForceEvent) onForceEvent(evt);
         }} />
       {devToolsEnabled && (

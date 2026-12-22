@@ -183,6 +183,9 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
     .reduce((sum, [, arr]) => sum + arr.length, 0);
 
   return (
+    <>
+    {/* ⚠ `.fx-screen` の外に置く（中だと、画面が入る動きの間だけ全画面の幕が小さなカードの中に出る） */}
+    {sendOff.length > 0 && <SendOff title="チームを去る選手" people={sendOff} onDone={() => setSendOff([])} />}
     <div className="fx-screen p-4">
       {/* ⚠ 見出しは地色（明るい紙）の上なので text-ink。**表と凡例はカードに載せること**。
           以前は表がそのまま地色の上にあり、白や薄い灰色の文字・ランク色がほとんど読めなかった */}
@@ -377,7 +380,6 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
         </>
       ) : (
         <div className="text-center py-10 bg-surface-2 rounded-xl border border-gray-700/50 max-w-3xl mx-auto">
-          {sendOff.length > 0 && <SendOff title="チームを去る選手" people={sendOff} onDone={() => setSendOff([])} />}
           <p className="fx-stamp is-big text-xl text-green-400 font-bold mb-4">契約更改が完了しました</p>
           {totalReleased > 0 && (
             <p className="text-gray-300 mb-4">{totalReleased}人の選手を解雇しました。（ほかのチーム {aiReleasedCount}人・自チーム {userReleased.length}人）</p>
@@ -392,6 +394,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
         </div>
       )}
     </div>
+    </>
   );
 };
 
