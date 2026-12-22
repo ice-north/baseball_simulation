@@ -7,6 +7,7 @@ import { formatInnings } from '../../utils/physics.js';
 import { eraOf } from '../../utils/pitchingRates.js';
 import { ACTIVE_LIMIT } from '../../university/activeRoster.js';
 import { getStartingPitcher } from './gameInfo.js';
+import { shownSeason } from '../../season/shownStats.js';
 
 // `seasonData.results` の1試合の点の置き場は2通りある: 日程の進行で消化した試合は `result` の中
 // （`daySimulation.js`）、采配した試合は直下（`recordGameResult`）。直下の形にそろえて読む。
@@ -56,8 +57,8 @@ export function buildLeagueTopics(seasonData, userTeamName) {
 
   // 個人成績のマイルストーン
   allPlayers.forEach(p => {
-    const bs = p.seasonStats?.batting;
-    const ps = p.seasonStats?.pitching;
+    const bs = shownSeason(p)?.batting;
+    const ps = shownSeason(p)?.pitching;
     const abbr = getTeamAbbreviation(p.teamName);
     if (bs?.atBats >= 30 && bs.hits / bs.atBats >= 0.350) {
       topics.push({ cat: 'bat_avg', icon: '🔥', text: `${abbr} ${p.name}が打率${(bs.hits / bs.atBats).toFixed(3)}と好調`, color: 'text-orange-400' });
@@ -152,8 +153,8 @@ export function buildLeagueTopics(seasonData, userTeamName) {
 
   // 個人成績の追加トピック
   allPlayers.forEach(p => {
-    const bs = p.seasonStats?.batting;
-    const ps = p.seasonStats?.pitching;
+    const bs = shownSeason(p)?.batting;
+    const ps = shownSeason(p)?.pitching;
     const abbr = getTeamAbbreviation(p.teamName);
 
     const rbi = bs?.rbis || 0;
@@ -382,7 +383,7 @@ export function buildTeamReport(seasonData, userTeamName) {
   // --- 好調・不調の野手 ---
   const fieldPlayers = players.filter(p => p.position !== 'pitcher');
   fieldPlayers.forEach(p => {
-    const bs = p.seasonStats?.batting;
+    const bs = shownSeason(p)?.batting;
     if (!bs || bs.atBats < 15) return;
     const recentGameData = results.slice(-8);
     let rh = 0, rab = 0, rhr = 0;
@@ -410,7 +411,7 @@ export function buildTeamReport(seasonData, userTeamName) {
   // --- 投手陣の状況 ---
   const pitchers = players.filter(p => p.position === 'pitcher');
   pitchers.forEach(p => {
-    const ps = p.seasonStats?.pitching;
+    const ps = shownSeason(p)?.pitching;
     if (!ps || (ps.inningsPitched || 0) < 18) return; // 6イニング以上
     const era = eraOf(ps);
     if (era <= 2.00) {
@@ -451,8 +452,8 @@ export function buildTeamReport(seasonData, userTeamName) {
   // --- チーム打撃成績の傾向 ---
   let totalHR = 0, totalSB = 0;
   fieldPlayers.forEach(p => {
-    totalHR += p.seasonStats?.batting?.homeruns || 0;
-    totalSB += p.seasonStats?.batting?.stolenBases || 0;
+    totalHR += shownSeason(p)?.batting?.homeruns || 0;
+    totalSB += shownSeason(p)?.batting?.stolenBases || 0;
   });
   if (teamGames.length >= 10 && totalHR < teamGames.length * 0.3) {
     reports.push({ icon: '💤', text: `チーム本塁打が${totalHR}本と少ない。長打不足が課題だ。`, color: 'text-gray-300' });

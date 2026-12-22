@@ -27,6 +27,7 @@ import { isWalkOff, lastOutOf, playFlash } from '../game/managed/playFlash.js';
 import { FlashBand } from '../components/motion/FlashBand.jsx';
 import { canSubstitute, takeOverFieldSpot } from '../game/managed/substitution.js';
 import { replaceRunner } from '../game/baseState.js';
+import { shownSeason } from '../season/shownStats.js';
 
 const getPositionColor = (pos) => POSITION_COLORS[pos] || 'bg-gray-700';
 const getPositionColorHighlighted = (pos, isCurrentBatter) => {
@@ -453,8 +454,8 @@ export default function ManagedGameScreen(props) {
             <div className="text-orange-400 text-xl font-bold font-mono leading-tight" style={{textShadow: '0 0 6px #f97316'}}>
               {(() => {
                 const b = getCurrentBatter();
-                const ab = (b.seasonStats?.batting?.atBats || 0) + (b.gameStats?.atBats || 0);
-                const h = (b.seasonStats?.batting?.hits || 0) + (b.gameStats?.hits || 0);
+                const ab = (shownSeason(b)?.batting?.atBats || 0) + (b.gameStats?.atBats || 0);
+                const h = (shownSeason(b)?.batting?.hits || 0) + (b.gameStats?.hits || 0);
                 return ab > 0 ? (h / ab).toFixed(3).replace(/^0/, '') : '.---';
               })()}
             </div>
@@ -506,9 +507,9 @@ export default function ManagedGameScreen(props) {
               <span className="mx-1 text-gray-400">|</span>回転{getCurrentPitcher().pitching.spinRate ?? 50}
               <span className="mx-1 text-gray-400">|</span>防{(() => {
                 const p = getCurrentPitcher();
-                const totalOuts = (p.seasonStats?.pitching?.inningsPitched || 0) + (p.stats?.pitching?.outs || 0);
+                const totalOuts = (shownSeason(p)?.pitching?.inningsPitched || 0) + (p.stats?.pitching?.outs || 0);
                 if (totalOuts === 0) return '-.--';
-                const er = (p.seasonStats?.pitching?.earnedRuns || 0)
+                const er = (shownSeason(p)?.pitching?.earnedRuns || 0)
                   + (p.stats?.pitching?.earnedRuns ?? p.stats?.pitching?.runsAllowed ?? 0);
                 return (er * 27 / totalOuts).toFixed(2);
               })()}
@@ -555,10 +556,10 @@ export default function ManagedGameScreen(props) {
                   {getCurrentBatter().batting.bats === 'switch' ? '両打' : getCurrentBatter().batting.bats === 'right' ? '右打' : '左打'}
                   {(() => {
                     const b = getCurrentBatter();
-                    const ab = (b.seasonStats?.batting?.atBats || 0) + (b.gameStats?.atBats || 0);
-                    const h = (b.seasonStats?.batting?.hits || 0) + (b.gameStats?.hits || 0);
-                    const hr = (b.seasonStats?.batting?.homeruns || 0) + (b.gameStats?.homeruns || 0);
-                    const rbi = (b.seasonStats?.batting?.rbis || 0) + (b.gameStats?.rbis || 0);
+                    const ab = (shownSeason(b)?.batting?.atBats || 0) + (b.gameStats?.atBats || 0);
+                    const h = (shownSeason(b)?.batting?.hits || 0) + (b.gameStats?.hits || 0);
+                    const hr = (shownSeason(b)?.batting?.homeruns || 0) + (b.gameStats?.homeruns || 0);
+                    const rbi = (shownSeason(b)?.batting?.rbis || 0) + (b.gameStats?.rbis || 0);
                     return <>
                       <span className="mx-1 text-gray-400">|</span>{ab > 0 ? (h / ab).toFixed(3).replace(/^0/, '') : '.---'}
                       <span className="mx-1 text-gray-400">|</span>{hr}本
@@ -1071,7 +1072,7 @@ export default function ManagedGameScreen(props) {
           const teamName = teamState === winTeam ? (isHomeWin ? homeTeam.name : awayTeam.name) : (isHomeWin ? awayTeam.name : homeTeam.name);
           const teamData = TEAMS_DATA[teamName];
           const playerData = teamData?.players?.find(p => p.id === pitcher.id);
-          const sp = playerData?.seasonStats?.pitching || {};
+          const sp = shownSeason(playerData)?.pitching || {};
           // 今の試合の結果を加算（handleManagedGameEnd前に表示されるため）
           const wins = (sp.wins || 0) + (decisionType === 'win' ? 1 : 0);
           const losses = (sp.losses || 0) + (decisionType === 'lose' ? 1 : 0);
@@ -1106,7 +1107,7 @@ export default function ManagedGameScreen(props) {
 
         // 本塁打ハイライト
         hrHitters.forEach(p => {
-          const seasonHR = (p.seasonStats?.batting?.homeruns || 0) + (p.gameStats?.homeruns || 0);
+          const seasonHR = (shownSeason(p)?.batting?.homeruns || 0) + (p.gameStats?.homeruns || 0);
           const count = p.gameStats?.homeruns || 0;
           for (let i = 0; i < count; i++) {
             scrollParts.push(`⚾${p.name}（${p.team}）${seasonHR - count + i + 1}号`);
@@ -1198,7 +1199,7 @@ export default function ManagedGameScreen(props) {
             <div className="text-center text-sm mb-3">
               <span className="text-gray-300 mr-2">本塁打</span>
               {hrHitters.map((p, i) => {
-                const seasonHR = (p.seasonStats?.batting?.homeruns || 0) + (p.gameStats?.homeruns || 0);
+                const seasonHR = (shownSeason(p)?.batting?.homeruns || 0) + (p.gameStats?.homeruns || 0);
                 const count = p.gameStats?.homeruns || 0;
                 return (
                   <span key={i} className="text-yellow-300 mr-3">

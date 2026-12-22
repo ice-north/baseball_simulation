@@ -16,6 +16,7 @@ import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, delete
 import { createSeasonData, formatDate, initializeStandings } from './season/seasonManager.js';
 import { generateFullSeasonSchedule } from './season/scheduleGenerator.js';
 import { repairLeagueConfig } from './season/nextSeasonRegulations.js';
+import { setShownDate } from './season/shownStats.js';
 import { ensureUserIndependentLeagueTagged, recoverMissingParallelTeams } from './corporate/corporateInit.js';
 import { WORLD_DATA } from './corporate/worldData.js';
 
@@ -79,6 +80,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
 
       // === 新システム: シーズンデータ統合管理 ===
       const [seasonData, setSeasonDataState] = useState(null);
+      setShownDate(seasonData?.currentDate);   // 画面の今季成績を日付に合わせる（子が描く前に。`shownStats.js`）
       // ⚠ **最新の seasonData を同期的に持つ印**。オートセーブは `TEAMS_DATA`（選手成績）と
       //    一緒に保存するので、日付も「いまの世界」と揃っていないといけない。
       //    画面の再描画を待つ `seasonData` だと、月替わりの描画のあとに子の自動進行が

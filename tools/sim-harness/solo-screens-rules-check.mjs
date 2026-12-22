@@ -4,6 +4,7 @@
 //   ② 巡回中のスタッフが辞めたら、その派遣先が空く・お気に入りの担当から外れる
 //   ③ チームランキングの勝敗に、自分のリーグを2度足さない
 //   ④ 箱庭・セーブ編集の変化球は、試合が読む `pitching.arsenal` を直す
+//   ⑤ 作り物の今季成績は、日付の進みに合わせた分だけ出る（本物の試合の分は割り引かない・保存する成績は変えない）
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
 import { quiet } from './lib/quiet.mjs';
@@ -15,6 +16,9 @@ import { initializeCorporateGame } from '../../src/corporate/corporateInit.js';
 import { releaseScout } from '../../src/corporate/scoutingSystem.js';
 import { leagueTeamsOf, qualifierOf } from '../../src/components/leagueScope.js';
 import { buildStandingsMap } from '../../src/components/teamRecords.js';
+import { shownSeason, seasonShare, setShownDate } from '../../src/season/shownStats.js';
+import { simulateParallelWorldStats } from '../../src/season/yearEnd/parallelWorldStats.js';
+import { finalizePlayerSeason } from '../../src/season/yearEnd/playerSeason.js';
 import { breakingSlots, editBreaking } from '../../src/game/arsenalEdit.js';
 
 withSeededRandom(22, () => quiet(() => initializeCorporateGame(CORPORATE_TEAMS[0].id)));
@@ -57,4 +61,28 @@ a = editBreaking(a, 1, { type: 'curve', level: 30 });
 assert.deepEqual(a.map(b => [b.id, b.type, b.level]), [[1, 'straight', 100], [2, 'fork', 70], [3, 'curve', 30]], '④ 替える・足す');
 assert.deepEqual(editBreaking(a, 0, { type: '' }).map(b => b.type), ['straight', 'curve'], '④ 外す');
 
-console.log('OK 一人用の画面の数（社会人の地区と規定・巡回中の解雇・ランキングの勝敗・変化球の欄）');
+// ⑤
+const other = [...area].find(n => n !== user);
+withSeededRandom(23, () => simulateParallelWorldStats({ [other]: TEAMS_DATA[other] }, [], { mark: true }));
+const day = (month, d) => ({ year: 2025, month, day: d });
+for (const p of TEAMS_DATA[other].players) {
+  const type = p.position === 'pitcher' ? 'pitching' : 'batting', vol = type === 'pitching' ? 'inningsPitched' : 'atBats';
+  const full = p.seasonStats[type][vol], raw = JSON.stringify(p.seasonStats);
+  assert.equal(shownSeason(p, day(4, 1))[type][vol], 0, '⑤ 開幕の日は0');
+  const line = shownSeason(p, day(7, 10))[type];
+  assert.ok(line[vol] <= full * 0.55 && (full < 60 || line[vol] > full * 0.4), `⑤ 7月は半分ほど ${line[vol]}/${full}`);
+  assert.ok(Object.values(line).every(v => v >= 0) && (type === 'pitching' || line.hits <= line.atBats), '⑤ 負の数や打数より多い安打が出ない');
+  assert.equal(shownSeason(p, day(11, 1))[type][vol], full, '⑤ シーズンの終わりは全部');
+  assert.equal(shownSeason(p, null), p.seasonStats, '⑤ 日付が無ければそのまま');
+  p.seasonStats[type].games += 2;
+  assert.equal(shownSeason(p, day(4, 1))[type].games, 2, '⑤ 本物の試合の分はそのまま');
+  p.seasonStats[type].games -= 2;
+  assert.equal(JSON.stringify(p.seasonStats), raw, '⑤ 保存する成績は変わらない');
+  assert.equal(finalizePlayerSeason(p, 2).previousSeasonStats.made, undefined, '⑤ 印は翌年に残らない');
+}
+assert.equal(seasonShare('u', day(7, 15)), 0.5, '⑤ 大学は夏で半分');
+setShownDate(day(4, 1));
+assert.equal(shownSeason(regular), regular.seasonStats, '⑤ 本物の成績だけの選手はそのまま');
+setShownDate(null);
+
+console.log('OK 一人用の画面の数（社会人の地区と規定・巡回中の解雇・ランキングの勝敗・変化球の欄・他球団の今季成績）');

@@ -9,6 +9,7 @@ import { FORM_NAME } from '../../utils/constants.js';
 import { checkNPBDraftEligibility } from '../../season/yearProgressionSystem.js';
 import { highSchoolPool, universityPool } from '../../state/schoolPools.js';
 import { formatEra } from '../../utils/pitchingRates.js';
+import { shownSeason } from '../../season/shownStats.js';
 
 // ============================================================
 // スポーツ新聞（`DateProgressScreen` から抽出）。面は2つ:
@@ -330,8 +331,8 @@ export function buildTeamPageData(seasonData, userTeamName, getStartingPitcher) 
       oppRecord: oppRow ? `${oppRow.wins || 0}勝${oppRow.losses || 0}敗${oppRow.draws ? `${oppRow.draws}分` : ''}` : null,
       vsWins: vs.filter(g => g.verdict === 'win').length,
       vsLosses: vs.filter(g => g.verdict === 'loss').length,
-      ourStarter: ourStarter ? { name: ourStarter.name, line: pitchingLine(ourStarter.seasonStats?.pitching) } : null,
-      oppStarter: oppStarter ? { name: oppStarter.name, line: pitchingLine(oppStarter.seasonStats?.pitching) } : null,
+      ourStarter: ourStarter ? { name: ourStarter.name, line: pitchingLine(shownSeason(ourStarter)?.pitching) } : null,
+      oppStarter: oppStarter ? { name: oppStarter.name, line: pitchingLine(shownSeason(oppStarter)?.pitching) } : null,
     };
   }
 
@@ -339,11 +340,11 @@ export function buildTeamPageData(seasonData, userTeamName, getStartingPitcher) 
   const POS_SHORT = { pitcher: '投', catcher: '捕', first: '一', second: '二', third: '三', short: '遊', left: '左', center: '中', right: '右' };
   const players = (team?.players || []).filter(p => p.isActive !== false);
   const playLoad = (p) => p.position === 'pitcher'
-    ? (p.seasonStats?.pitching?.inningsPitched || 0)
-    : (p.seasonStats?.batting?.atBats || 0);
+    ? (shownSeason(p)?.pitching?.inningsPitched || 0)
+    : (shownSeason(p)?.batting?.atBats || 0);
   const lineOf = (p) => p.position === 'pitcher'
-    ? pitchingLine(p.seasonStats?.pitching)
-    : battingLine(p.seasonStats?.batting);
+    ? pitchingLine(shownSeason(p)?.pitching)
+    : battingLine(shownSeason(p)?.batting);
   const hot = players
     .filter(p => (p.condition ?? CONDITION_LEVELS.NORMAL) >= CONDITION_LEVELS.GOOD)
     .sort((a, b) => (b.condition - a.condition) || (playLoad(b) - playLoad(a)))
@@ -355,23 +356,23 @@ export function buildTeamPageData(seasonData, userTeamName, getStartingPitcher) 
     }));
 
   // チームの今季の頭（打率は打席の多い打者の中で。少ない打数の10割を1位にしない）
-  const batters = players.filter(p => p.position !== 'pitcher' && (p.seasonStats?.batting?.atBats || 0) > 0);
-  const maxAB = Math.max(0, ...batters.map(p => p.seasonStats.batting.atBats));
-  const regulars = batters.filter(p => p.seasonStats.batting.atBats >= maxAB * 0.5);
+  const batters = players.filter(p => p.position !== 'pitcher' && (shownSeason(p)?.batting?.atBats || 0) > 0);
+  const maxAB = Math.max(0, ...batters.map(p => shownSeason(p)?.batting.atBats));
+  const regulars = batters.filter(p => shownSeason(p)?.batting.atBats >= maxAB * 0.5);
   const top = (list, val) => list.length ? list.reduce((a, b) => (val(b) > val(a) ? b : a)) : null;
-  const avgOf = (p) => (p.seasonStats.batting.hits || 0) / p.seasonStats.batting.atBats;
+  const avgOf = (p) => (shownSeason(p)?.batting.hits || 0) / shownSeason(p)?.batting.atBats;
   const leaders = [];
   const avgTop = top(regulars, avgOf);
   if (avgTop) leaders.push({ label: '打率', name: avgTop.name, value: avgOf(avgTop).toFixed(3).replace(/^0/, '') });
-  const hrTop = top(batters, p => p.seasonStats.batting.homeruns || 0);
-  if (hrTop && (hrTop.seasonStats.batting.homeruns || 0) > 0) leaders.push({ label: '本塁打', name: hrTop.name, value: `${hrTop.seasonStats.batting.homeruns}本` });
-  const rbiTop = top(batters, p => p.seasonStats.batting.rbis || 0);
-  if (rbiTop && (rbiTop.seasonStats.batting.rbis || 0) > 0) leaders.push({ label: '打点', name: rbiTop.name, value: `${rbiTop.seasonStats.batting.rbis}` });
-  const pitchers = players.filter(p => p.position === 'pitcher' && (p.seasonStats?.pitching?.inningsPitched || 0) > 0);
-  const winTop = top(pitchers, p => p.seasonStats.pitching.wins || 0);
-  if (winTop && (winTop.seasonStats.pitching.wins || 0) > 0) leaders.push({ label: '勝利', name: winTop.name, value: `${winTop.seasonStats.pitching.wins}勝` });
-  const svTop = top(pitchers, p => p.seasonStats.pitching.saves || 0);
-  if (svTop && (svTop.seasonStats.pitching.saves || 0) > 0) leaders.push({ label: 'セーブ', name: svTop.name, value: `${svTop.seasonStats.pitching.saves}` });
+  const hrTop = top(batters, p => shownSeason(p)?.batting.homeruns || 0);
+  if (hrTop && (shownSeason(hrTop)?.batting.homeruns || 0) > 0) leaders.push({ label: '本塁打', name: hrTop.name, value: `${shownSeason(hrTop)?.batting.homeruns}本` });
+  const rbiTop = top(batters, p => shownSeason(p)?.batting.rbis || 0);
+  if (rbiTop && (shownSeason(rbiTop)?.batting.rbis || 0) > 0) leaders.push({ label: '打点', name: rbiTop.name, value: `${shownSeason(rbiTop)?.batting.rbis}` });
+  const pitchers = players.filter(p => p.position === 'pitcher' && (shownSeason(p)?.pitching?.inningsPitched || 0) > 0);
+  const winTop = top(pitchers, p => shownSeason(p)?.pitching.wins || 0);
+  if (winTop && (shownSeason(winTop)?.pitching.wins || 0) > 0) leaders.push({ label: '勝利', name: winTop.name, value: `${shownSeason(winTop)?.pitching.wins}勝` });
+  const svTop = top(pitchers, p => shownSeason(p)?.pitching.saves || 0);
+  if (svTop && (shownSeason(svTop)?.pitching.saves || 0) > 0) leaders.push({ label: 'セーブ', name: svTop.name, value: `${shownSeason(svTop)?.pitching.saves}` });
 
   return { teamName: userTeamName, last, recent, streak, standing, next, hot, leaders };
 }

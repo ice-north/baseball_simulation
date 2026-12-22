@@ -8,6 +8,7 @@ import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../game/con
 import { calculateDefensiveFitness } from '../simulation-logic.js';
 import { canModifyRegulations } from '../season/regulationSettings.js';
 import { formatEra } from '../utils/pitchingRates.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // ============================================================
 // 画面の外枠と見出し（全画面で共通）
@@ -985,7 +986,7 @@ export const TeamMemberPanel = ({
                 <div className="flex items-center gap-2 ml-6 mt-0.5 text-xs">
                   <div className={`flex gap-1 font-bold tabular-nums shrink-0 ${isCurrentBatter ? 'text-yellow-800' : 'text-white'}`}>
                     {(() => {
-                      const ss = player.seasonStats?.batting;
+                      const ss = shownSeason(player)?.batting;
                       if (ss && ss.atBats > 0) {
                         const avg = (ss.hits / ss.atBats).toFixed(3);
                         return <>
@@ -995,7 +996,7 @@ export const TeamMemberPanel = ({
                         </>;
                       }
                       if (isPitcher) {
-                        const ps = player.seasonStats?.pitching;
+                        const ps = shownSeason(player)?.pitching;
                         if (ps && ps.inningsPitched > 0) {
                           const era = formatEra(ps);
                           return <span>防御率 {era}</span>;

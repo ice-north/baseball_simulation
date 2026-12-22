@@ -8,6 +8,7 @@
 //   ⑦ 抹消中の選手は控えに出ず、抹消中・退団済みの番の先発は次の人が投げる
 //   ⑧ ファウルの球で暴投は起きない  ⑨ 代走は塁の走者も代わる  ⑩ 引き継いだ走者の失点は出した投手に
 //   ⑪ バントは投球ログに残る  ⑫ 控えの野手が居なければ「野手↔投手」の入れ替えを断る
+//   ⑬ サヨナラは勝ち越しの点までしか入らない（本塁打は全員。自動の試合も同じ）
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
 import { buildLeague, TEAMS_DATA } from './lib/league.mjs';
@@ -20,6 +21,8 @@ import { applyPitchResult } from '../../src/game/managed/pitchResult.js';
 import { advanceRunners } from '../../src/game/managed/runners.js';
 import { rollWildPitch } from '../../src/game/managed/wildPitchSteal.js';
 import { moundPitcherOf } from '../../src/game/managed/onField.js';
+import { advanceRunners as autoAdvance } from '../../src/game/autoSim/runnerAdvance.js';
+import { walkOffRunLimit } from '../../src/game/walkOffRuns.js';
 import { makeRunner } from '../../src/game/baseState.js';
 import { decidePitchers } from '../../src/game/pitcherDecisions.js';
 
@@ -205,5 +208,32 @@ for (const roll of [0.05, 0.5, 0.75, 0.99]) {
   g.s.homeTeam.players.forEach(p => { if (!p.isStarter && p.position !== 'pitcher') p.hasSubbedOut = true; });
   g.sub('home', fielder.id, moundPitcherOf(g.s.homeTeam).id);
   assert.equal(orderOf(g.s.homeTeam), '123456789', '控えが居ないのに入れ替えて打順に穴が開いた');
+}
+
+// ⑬
+{
+  const full = (g) => [3, 4, 5].map(o => makeRunner(g.s.homeTeam.players.find(p => p.battingOrder === o), 'home'));
+  const at = (type, { inning = 9, home = 2, away = 2, top = false } = {}) => {
+    const g = managedGame(h, a);
+    Object.assign(g.s, { inning, isTopInning: top, score: { home, away } });
+    g.s.bases = full(g);
+    const play = playOf(g);
+    const off = top ? 'awayTeam' : 'homeTeam';
+    const batter = g.s[off].players.find(p => p.battingOrder === g.s[off].currentBatterOrder).id;
+    applyPitchResult(g.ctx(), play, { type, description: type, extraAdvance: type !== 'homerun' }, {});
+    const lost = sum(g.s[top ? 'homeTeam' : 'awayTeam'], p => p.stats?.pitching?.runsAllowed);
+    return [play.score.home - home + play.score.away - away, g.s[off].players.find(p => p.id === batter).gameStats.rbis, lost, play.bases.filter(Boolean).length];
+  };
+  assert.deepEqual(at('double'), [1, 1, 1, 3], '同点の裏は1点だけ');
+  assert.deepEqual(at('single', { away: 3 }), [2, 2, 2, 2], '1点差の裏は2点まで');
+  assert.deepEqual(at('triple', { inning: 12, away: 5 }), [3, 3, 3, 1], '3点差の裏は3点入って同点');
+  assert.deepEqual(at('homerun'), [4, 4, 4, 0], '本塁打は全員が生還');
+  assert.deepEqual(at('double', { inning: 8 }), [3, 3, 3, 1], '8回は全員が生還');
+  assert.deepEqual(at('double', { top: true }), [3, 3, 3, 1], '表は全員が生還');
+  const men = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  for (const type of ['single', 'double', 'triple']) {
+    const r = autoAdvance(type, men, {}, { id: 9 }, true, null, 0, walkOffRunLimit({ inning: 9, isTopInning: false, score: { home: 0, away: 0 } }));
+    assert.deepEqual([r.runsScored, r.scored.map(p => p.id), r.bases.map(p => p.id)], [1, [3], [9, 1, 2]], `自動の試合の${type}`);
+  }
 }
 console.log('managed-rules-check: OK');

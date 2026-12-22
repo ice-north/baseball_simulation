@@ -1,6 +1,7 @@
 // 「自リーグ」に入るチームと、規定打席・規定投球回（選手成績・能力ランキング・日程画面の個人成績で共用）。
 import { TEAMS_DATA } from '../teams-data.js';
 import { qualifiedPA, qualifiedOuts, plateAppearances } from '../season/seasonManager.js';
+import { shownSeason } from '../season/shownStats.js';
 
 /**
  * 自リーグのチーム名の集まり。順位表に載っているチーム（`settings.teamNames` は社会人／大学では自チームしか
@@ -27,12 +28,12 @@ export const leagueScopeLabel = (seasonData) => (seasonData?.settings?.corporate
  * @returns {{ note: string, bat: (p, teamKey) => boolean, pit: (p, teamKey) => boolean }}
  */
 export function qualifierOf(seasonData) {
-  const reachBat = (p, min) => plateAppearances(p.seasonStats?.batting) >= min;
-  const reachPit = (p, min) => (p.seasonStats?.pitching?.inningsPitched || 0) >= min;
+  const reachBat = (p, min) => plateAppearances(shownSeason(p)?.batting) >= min;
+  const reachPit = (p, min) => (shownSeason(p)?.pitching?.inningsPitched || 0) >= min;
   if (seasonData?.settings?.corporateMode && !seasonData?.standings?.length) {
     const games = {};
     const gamesOf = (key) => (games[key] ??= Math.max(1, ...(TEAMS_DATA[key]?.players || [])
-      .map(p => Math.max(p.seasonStats?.batting?.games || 0, p.seasonStats?.pitching?.games || 0))));
+      .map(p => Math.max(shownSeason(p)?.batting?.games || 0, shownSeason(p)?.pitching?.games || 0))));
     return {
       note: '規定はチームの試合数 × 打席3.1・投球1回',
       bat: (p, key) => reachBat(p, qualifiedPA(gamesOf(key))),

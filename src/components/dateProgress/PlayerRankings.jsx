@@ -5,6 +5,7 @@ import { SoloLeaders } from '../home/SoloHomeBoards.jsx';
 import { Segments } from '../SoloSegments.jsx';
 import { leagueTeamsOf, qualifierOf } from '../leagueScope.js';
 import { eraOf } from '../../utils/pitchingRates.js';
+import { shownSeason } from '../../season/shownStats.js';
 
 const PlayerRankings = ({ seasonData, userTeamName, isTwoLeague, league1Teams, league2Teams, leagueNamesList, rankingLeague, setRankingLeague }) => {
   const allPlayers = [];
@@ -29,32 +30,32 @@ const PlayerRankings = ({ seasonData, userTeamName, isTwoLeague, league1Teams, l
 
   // ⚠ 打数0（規定打席に届いても全部四死球・犠飛）は打率が NaN になり並びが乱れる（監査 2026-12-02）
   const avgRanking = [...battingQualified]
-    .filter(p => (p.seasonStats.batting.atBats || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.batting.hits / p.seasonStats.batting.atBats }))
+    .filter(p => (shownSeason(p)?.batting.atBats || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.batting.hits / shownSeason(p)?.batting.atBats }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const hrRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.batting?.homeruns || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.batting.homeruns }))
+    .filter(p => (shownSeason(p)?.batting?.homeruns || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.batting.homeruns }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const rbiRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.batting?.rbis || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.batting.rbis }))
+    .filter(p => (shownSeason(p)?.batting?.rbis || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.batting.rbis }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const eraRanking = [...pitchingQualified]
-    .map(p => ({ ...p, value: eraOf(p.seasonStats.pitching) }))
+    .map(p => ({ ...p, value: eraOf(shownSeason(p)?.pitching) }))
     .sort((a, b) => a.value - b.value).slice(0, 5);
 
   const winRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.pitching?.wins || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.pitching.wins }))
+    .filter(p => (shownSeason(p)?.pitching?.wins || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.pitching.wins }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const soRanking = [...allPlayers]
-    .filter(p => (p.seasonStats?.pitching?.strikeouts || 0) > 0)
-    .map(p => ({ ...p, value: p.seasonStats.pitching.strikeouts }))
+    .filter(p => (shownSeason(p)?.pitching?.strikeouts || 0) > 0)
+    .map(p => ({ ...p, value: shownSeason(p)?.pitching.strikeouts }))
     .sort((a, b) => b.value - a.value).slice(0, 5);
 
   const battingRankings = [

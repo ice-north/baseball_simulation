@@ -219,10 +219,8 @@ export function warmUpPlayerPipeline(gameYear) {
 function distributeToCorporateTeams(gameYear) {
   if (releasedPlayersPool.length === 0) return;
 
-  // ⚠ 種類の名前は `corporate` なので、ここはいつも0件（企業には回らない）。直すとオンラインの新しいリーグの
-  //    自由契約の選手も減るので、判断待ち（docs/audit/2026-12-22.md の D4）
   const corpTeams = Object.entries(TEAMS_DATA)
-    .filter(([, t]) => t.corporateData && t.corporateData.type === 'enterprise')
+    .filter(([, t]) => t.corporateData && t.corporateData.type === 'corporate')
     .map(([name, team]) => ({ name, team, count: team.players?.length || 0 }));
   const clubTeams = Object.entries(TEAMS_DATA)
     .filter(([, t]) => t.corporateData && t.corporateData.type === 'club')

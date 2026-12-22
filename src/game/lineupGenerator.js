@@ -661,7 +661,7 @@ function forgetDeparted(team) {
  * 自分の球団の投手の役割: 残った投手はそのままで、抜けた所と新しく入った投手だけを自動の割り当てから取る。
  * 先発の人数は、抜けた人が居ないとき（`lost` が false）は変えない（4人で回すなどの決めを崩さない）
  */
-function refillRotation(team, teamName, genRotation, lost) {
+function refillRotation(team, teamName, genRotation, lost, starters = null) {
   const auto = { ...team, pitchingRotation: {} };
   genRotation(teamName, auto);
   const fresh = auto.pitchingRotation;
@@ -677,7 +677,7 @@ function refillRotation(team, teamName, genRotation, lost) {
     return id;
   };
   // 先発の空きは自動の先発から、足りなければ中継ぎから
-  const target = lost || r.starters.length < 3 ? fresh.starters.length : r.starters.length;
+  const target = starters ?? (lost || r.starters.length < 3 ? fresh.starters.length : r.starters.length);
   for (const id of [...fresh.starters, ...fresh.middleRelievers]) {
     if (r.starters.length >= target) break;
     if (kept.has(id)) continue;
@@ -695,6 +695,19 @@ function refillRotation(team, teamName, genRotation, lost) {
   r.middleRelievers = [...(r.middleRelievers || []), ...newcomers];
   // 自動の割り当てが先発・抑えでも、その席は埋まっているので中継ぎとして入れる
   newcomers.forEach(id => { r.pitcherRoles[id] = fresh.middleRelievers.includes(id) ? fresh.pitcherRoles[id] : 'long'; });
+}
+
+/**
+ * シーズンの途中に選手が抜ける手続き（10月のプロ指名）の後に、自分の球団の先発・抑えの空きを埋める。
+ * ⚠ 開幕の `ensureAllTeamsReady` まで待つと、11月の大会（日本選手権・明治神宮）を先発が欠けたまま戦う（監査 2026-12-22）
+ * @param {number} starters 抜ける前の先発の人数（4人で回すなどの決めはそのまま）
+ */
+export function refillAfterDraft(teamName, starters) {
+  const team = TEAMS_DATA[teamName];
+  const r = team?.pitchingRotation;
+  if (!r?.starters || !starters) return;
+  if (r.starters.length >= starters && r.closer != null) return;
+  refillRotation(team, teamName, generatePitchingRotation, true, starters);
 }
 
 /**

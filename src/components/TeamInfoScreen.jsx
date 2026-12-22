@@ -16,6 +16,7 @@ import { SegmentBar, Segments } from './SoloSegments.jsx';
 import { performanceFor, comparisonFromPlayers } from '../../server/performanceLabels.mjs';
 import '../online/online.css';
 import { eraValue } from '../utils/pitchingRates.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // ============================================================
 // 一人用のチーム情報（管理 → チーム情報）。
@@ -64,8 +65,8 @@ function lineupOfTeam(team) {
 function teamStatsOf(players) {
   let hits = 0, atBats = 0, earnedRuns = 0, outs = 0, onBase = 0, onBaseDenom = 0, bases = 0;
   for (const p of players) {
-    const b = p.seasonStats?.batting || {};
-    const pi = p.seasonStats?.pitching || {};
+    const b = shownSeason(p)?.batting || {};
+    const pi = shownSeason(p)?.pitching || {};
     hits += b.hits || 0;
     atBats += b.atBats || 0;
     earnedRuns += pi.earnedRuns || 0;

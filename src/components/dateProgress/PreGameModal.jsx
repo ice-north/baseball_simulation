@@ -10,6 +10,7 @@ import { overallRating } from '../AbilityValue.jsx';
 import { useEscapeToClose } from '../useEscapeToClose.js';
 import { getAutoManagerPref } from '../../game/managedGamePrefs.js';
 import { formatEra } from '../../utils/pitchingRates.js';
+import { shownSeason } from '../../season/shownStats.js';
 
 // 行の列幅は1箇所で決める。⚠ **表を二重に作らないこと**——ここを直せば
 // スタメン・控え・先発投手選択・相手控え投手の4種の行が同時に揃う。
@@ -191,7 +192,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   };
 
   const BattingStats = ({ player }) => {
-    const bs = player.seasonStats?.batting;
+    const bs = shownSeason(player)?.batting;
     if (!bs || !bs.atBats) return <span className="text-gray-400 text-xs">-</span>;
     const avg = (bs.hits / bs.atBats).toFixed(3);
     return (
@@ -288,7 +289,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
     const role = teamRotation?.pitcherRoles?.[pitcher.id];
     // ⚠ 欄は w-12（48px）なので略称だけ。「クローザー」（5字）ははみ出した。略称はオンラインの札（ROLE_SHORT）と同じ「抑え」
     const roleLabel = { ace: '先発', complete: '先発', quality: '先発', short: '先発', opener: '先発', auto_s: '先発', auto_r: '中継', closer: '抑え', setup: 'セット', ace_relief: '中エース', long: 'ロング', onepoint: 'ワンポ', behind: 'ビハ', mopup: '敗処' };
-    const ps = pitcher.seasonStats?.pitching;
+    const ps = shownSeason(pitcher)?.pitching;
     const era = formatEra(ps, null);
     return (
       <div key={pitcher.id} className="flex items-center gap-1 rounded px-1.5 py-0.5 bg-gray-800/40 text-xs">
@@ -363,7 +364,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
                   const isSelected = pitcher.id === currentStarter?.id;
                   const f = pitcher.fatigue || 0;
                   const tooTired = f >= 80;
-                  const ps = pitcher.seasonStats?.pitching;
+                  const ps = shownSeason(pitcher)?.pitching;
                   const era = formatEra(ps, null);
                   return (
                     <div key={pitcher.id} onClick={() => !tooTired && handleSelectStarter(pitcher.id)}
@@ -473,7 +474,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             <div className="bg-surface-1 rounded-lg p-2.5 border border-gray-700">
               <h3 className="text-xs font-bold text-gray-300 mb-1.5">相手先発投手</h3>
               {opponentStarter ? (() => {
-                const ps = opponentStarter.seasonStats?.pitching;
+                const ps = shownSeason(opponentStarter)?.pitching;
                 const era = formatEra(ps);
                 return (<>
                   <div className="flex items-center gap-1.5 flex-wrap">

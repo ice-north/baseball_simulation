@@ -8,6 +8,7 @@ import { leagueTeamsOf, leagueScopeLabel, qualifierOf } from './leagueScope.js';
 import { withDepartedPlayers } from '../season/departedStats.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 import { eraOf } from '../utils/pitchingRates.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // 表に出す人数。初めは20人、「続きを表示」で50人ずつ足す（S2。以前は上位20人で止まり、
 // 21位より下を見る手段が無かった）。「全員を表示」は重くならない人数（下の値）までだけ出す
@@ -120,7 +121,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   const getCombinedCareer = (p, type) => {
     const career = p.careerStats?.[type] || {};
-    const season = p.seasonStats?.[type] || {};
+    const season = shownSeason(p)?.[type] || {};
     const combined = {};
     const keys = new Set([...Object.keys(career), ...Object.keys(season)]);
     // 数の項目だけ足す（打順・守備位置 `slots` は形が違う。`gameSlots.js`）
@@ -132,13 +133,13 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   const battingRanked = allPlayers
     .filter(p => {
-      const stats = statsTab === 'season' ? p.seasonStats?.batting : getCombinedCareer(p, 'batting');
+      const stats = statsTab === 'season' ? shownSeason(p)?.batting : getCombinedCareer(p, 'batting');
       if (!stats || !(stats.atBats > 0)) return false;
       if (applyQualified && !qualifier.bat(p, p.teamKey)) return false;
       return true;
     })
     .map(p => {
-      const stats = statsTab === 'season' ? p.seasonStats.batting : getCombinedCareer(p, 'batting');
+      const stats = statsTab === 'season' ? shownSeason(p)?.batting : getCombinedCareer(p, 'batting');
       const avg = stats.atBats > 0 ? (stats.hits / stats.atBats) : 0;
       const pa = plateAppearances(stats);
       const obp = pa > 0 ? ((stats.hits + (stats.walks || 0) + (stats.hitByPitch || 0)) / pa) : 0;
@@ -162,13 +163,13 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   const pitchingRanked = allPlayers
     .filter(p => {
-      const stats = statsTab === 'season' ? p.seasonStats?.pitching : getCombinedCareer(p, 'pitching');
+      const stats = statsTab === 'season' ? shownSeason(p)?.pitching : getCombinedCareer(p, 'pitching');
       if (!stats || !(stats.inningsPitched > 0)) return false;
       if (applyQualified && !qualifier.pit(p, p.teamKey)) return false;
       return true;
     })
     .map(p => {
-      const stats = statsTab === 'season' ? p.seasonStats.pitching : getCombinedCareer(p, 'pitching');
+      const stats = statsTab === 'season' ? shownSeason(p)?.pitching : getCombinedCareer(p, 'pitching');
       const era = eraOf(stats) ?? 0;
       const ip = formatInnings(stats.inningsPitched);
       const innings = stats.inningsPitched / 3;

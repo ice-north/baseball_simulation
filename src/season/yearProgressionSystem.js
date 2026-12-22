@@ -330,7 +330,7 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
       .filter(league => league?.schedule?.length)
       .flatMap(league => league.teams || []),
   ];
-  simulateParallelWorldStats(updatedTeams, playedTeams);
+  simulateParallelWorldStats(updatedTeams, playedTeams, { mark: !online });
 
   // 4. 選手の年齢を更新
   updatedTeams = updateAllPlayerAges(updatedTeams);

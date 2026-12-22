@@ -1,5 +1,6 @@
 // 安打での走者の進め方（自動の試合）。塁と守備だけを見る、試合の状態に触らない関数
 import { tryExtraAdvance } from '../baserunning.js';
+import { baseAfterWalkOff } from '../walkOffRuns.js';
 
 // 走者進塁処理（外野手の肩で進塁を抑制）
 // bases配列にはプレイヤーオブジェクト or false が格納される
@@ -8,8 +9,9 @@ import { tryExtraAdvance } from '../baserunning.js';
 // 生還した非自責走者の数を unearnedRunsScored として返す。
 // extraAdvance: 悪送球・中継ミスで既存の走者が余分に1つ進むケース
 // fieldingPosition: 打球を処理した野手（捕殺の記録先）
+// runLimit: 本塁打以外で入ってよい点の上限（サヨナラ。`walkOffRuns.js`）
 // 戻り値の outsMade / assistBy は呼び出し側でアウト加算・捕殺記録に使う
-export const advanceRunners = (hitType, bases, defense, batter, extraAdvance = false, fieldingPosition = null, currentOuts = 0) => {
+export const advanceRunners = (hitType, bases, defense, batter, extraAdvance = false, fieldingPosition = null, currentOuts = 0, runLimit = Infinity) => {
   const newBases = [false, false, false];
   let runsScored = 0;
   let unearnedRunsScored = 0;
@@ -33,7 +35,9 @@ export const advanceRunners = (hitType, bases, defense, batter, extraAdvance = f
   const avgArm = ofArms.reduce((a, b) => a + b, 0) / 3;
 
   for (let i = 2; i >= 0; i--) {
-    if (bases[i]) {
+    if (bases[i] && runsScored >= runLimit) {   // サヨナラが決まった。後ろの走者は生還しない
+      newBases[baseAfterWalkOff(newBases, i, advancement)] = bases[i];
+    } else if (bases[i]) {
       let newBase = i + advancement;
 
       // 肩による進塁抑制: シングルで1塁走者が3塁を狙う、2塁走者がホームを狙う等
@@ -76,7 +80,7 @@ export const advanceRunners = (hitType, bases, defense, batter, extraAdvance = f
 
   // 打者自身を塁に配置（三塁打は三塁に残る。本塁打は上で先に返している。
   // 以前は `advancement < 3` で分けていたので、三塁打の打者が必ず生還していた）
-  newBases[advancement - 1] = batter || true;
+  newBases[runsScored >= runLimit ? baseAfterWalkOff(newBases, -1, advancement) : advancement - 1] = batter || true;
 
   return { bases: newBases, runsScored, unearnedRunsScored, outsMade, assistBy, scored };
 };

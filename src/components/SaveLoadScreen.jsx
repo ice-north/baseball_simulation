@@ -316,9 +316,8 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
           <p className="font-bold text-gray-200">セーブデータの置き場所について</p>
           <p>※ セーブデータは<b className="text-gray-100">ブラウザの中</b>（このアドレス専用の領域）に保存されます。ゲームのフォルダには入りません。</p>
           <p>※ <b className="text-amber-300">アドレスが変わると別のセーブ置き場になります。</b>
-            {' '}このゲームは必ず <span className="tabular-nums">http://localhost:3000</span> で開いてください
-            （現在: <span className="tabular-nums text-gray-100">{typeof location !== 'undefined' ? location.origin : ''}</span>）。
-            ポート番号が違うと、前のセーブは消えたわけではなく<b className="text-gray-100">見えなくなっている</b>だけです。</p>
+            {' '}いつも同じアドレス（いまは <span className="tabular-nums text-gray-100">{typeof location !== 'undefined' ? location.origin : ''}</span>）で開いてください。
+            アドレスが違うと、前のセーブは消えたわけではなく<b className="text-gray-100">見えなくなっている</b>だけです。</p>
           <p>※ ブラウザのデータを消去すると削除されます。<b className="text-gray-100">大事な進行は「ファイルに書き出す」で控えを取ってください。</b></p>
         </div>
       </div>

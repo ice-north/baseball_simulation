@@ -6,6 +6,7 @@
 // ============================================================
 import { tryExtraAdvance } from '../baserunning.js';
 import { runnerOf } from '../baseState.js';
+import { walkOffRunLimit, baseAfterWalkOff } from '../walkOffRuns.js';
 import { fieldDefenseOf } from '../pitchEngine.js';
 import { isOnMound } from './onField.js';
 
@@ -39,7 +40,7 @@ export function recordFielding(ctx, position, { chance = 0, error = 0, assist = 
 
 // 安打の走者を進める。塁は描画の時点の bases から作り、新しい塁・得点・刺したアウトを返す（state は変えない）
 export function advanceRunners(ctx, hitType, fieldingPosition = null, isError = false, extraAdvance = false) {
-  const { bases, outs, isTopInning, awayTeam, homeTeam, getDefenseTeam, getCurrentPitcher, batterAsRunner } = ctx;
+  const { bases, outs, inning, score, isTopInning, awayTeam, homeTeam, getDefenseTeam, getCurrentPitcher, batterAsRunner } = ctx;
   const newBases = [false, false, false];
   let runsScored = 0;
   const scored = [];   // 生還した走者（失点は塁に出した投手に、自責点は失策で出たかで分ける）
@@ -63,9 +64,12 @@ export function advanceRunners(ctx, hitType, fieldingPosition = null, isError = 
   const avgSpeed = starters.length
     ? starters.reduce((sum, p) => sum + (p.physical?.speed ?? 55), 0) / starters.length : 55;
   let outsFromThrow = 0;
+  const runLimit = walkOffRunLimit({ inning, isTopInning, score });
 
   for (let i = 2; i >= 0; i--) {
-    if (bases[i]) {
+    if (bases[i] && runsScored >= runLimit) {   // サヨナラが決まった。後ろの走者は生還しない
+      newBases[baseAfterWalkOff(newBases, i, advancement)] = bases[i];
+    } else if (bases[i]) {
       let newBase = i + advancement;
       // 積極進塁（単打で 2塁→本塁 / 1塁→3塁、二塁打で 1塁→本塁）。
       // 自動シミュレーションと同じ判定を共有する（baserunning.js）。
@@ -101,7 +105,7 @@ export function advanceRunners(ctx, hitType, fieldingPosition = null, isError = 
 
   // 打者自身を塁に置く（三塁打は三塁に残る。本塁打は別の道で処理する。
   // 以前は `advancement < 3` で分けていたので、三塁打の打者が必ず生還していた）
-  newBases[advancement - 1] = batterAsRunner(isError);
+  newBases[runsScored >= runLimit ? baseAfterWalkOff(newBases, -1, advancement) : advancement - 1] = batterAsRunner(isError);
 
   // setBases(newBases); ← 削除
   return { bases: newBases, runsScored, scored, outsMade: outsFromThrow };

@@ -13,6 +13,7 @@ import PlayerDetailModal from './PlayerDetailModal.jsx';
 import { buildStandingsMap } from './teamRecords.js';
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 import { eraValue } from '../utils/pitchingRates.js';
+import { shownSeason } from '../season/shownStats.js';
 
 const RANK_COLOR = { S: 'text-yellow-400', A: 'text-orange-400', B: 'text-green-400', C: 'text-blue-400', D: 'text-gray-300' };
 const RANK_BG = { S: 'bg-yellow-900/40 border-yellow-700/60', A: 'bg-orange-900/30 border-orange-700/50', B: 'bg-green-900/30 border-green-700/50', C: 'bg-blue-900/20 border-blue-700/40', D: 'bg-gray-900/20 border-gray-700/30' };
@@ -26,9 +27,9 @@ const computeTeamStats = (team) => {
   if (!team?.players) return { avg: null, era: null, hits: 0, atBats: 0, homeruns: 0, earnedRuns: 0, inningsPitched: 0, strikeouts: 0 };
   let hits = 0, atBats = 0, homeruns = 0, er = 0, outs = 0, k = 0;
   team.players.forEach(p => {
-    const b = p.seasonStats?.batting;
+    const b = shownSeason(p)?.batting;
     if (b) { hits += b.hits || 0; atBats += b.atBats || 0; homeruns += b.homeruns || 0; }
-    const pi = p.seasonStats?.pitching;
+    const pi = shownSeason(p)?.pitching;
     if (pi) { er += pi.earnedRuns || 0; outs += pi.inningsPitched || 0; k += pi.strikeouts || 0; }
   });
   const ip = outs / 3;

@@ -185,13 +185,14 @@ export function finalizePlayerSeason(player, year) {
       age: player.age || 0
     }
   };
+  const { made: _made, ...lastSeason } = player.seasonStats || {};   // 作った量の印は翌年に残さない（`shownStats.js`）
   const existingHistory = player.statsHistory || [];
   return {
     ...player,
     seasonFinalizedYear: year || '?',
     fatigue: 0,
     statsHistory: [...existingHistory, statsHistoryEntry],
-    previousSeasonStats: JSON.parse(JSON.stringify(player.seasonStats || {})),
+    previousSeasonStats: JSON.parse(JSON.stringify(lastSeason)),
     careerStats: {
       batting: updatedCareerBatting,
       pitching: updatedCareerPitching

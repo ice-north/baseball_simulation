@@ -6,6 +6,7 @@
 //   社会人: ⑤ スカウトした選手は、いまの本人（成績・成長つき）が入団し、元の居場所に残らない
 //           ⑥ 赤字の翌年は巡回の候補が減る  ⑦ 移籍した年に企業の戦力外を2度しない
 //   独立: ⑧ 同じリーグの中の移籍で、球団の顔ぶれと規定が変わらない
+//           ⑨ 始まりの補充が企業にも回る  ⑩ プロ指名で抜けた先発・抑えの空きは、その日のうちに埋まる
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
 import { quiet } from './lib/quiet.mjs';
@@ -17,6 +18,8 @@ import { WORLD_DATA } from '../../src/corporate/worldData.js';
 import { createSeasonData } from '../../src/season/seasonManager.js';
 import { openSoloSeason } from '../../src/season/soloSeasonSteps.js';
 import { advanceToNextYear, generateAprilHighSchoolClass } from '../../src/season/yearProgressionSystem.js';
+import { cleanupPlayerReferences } from '../../src/season/yearEnd/playerSeason.js';
+import { refillAfterDraft } from '../../src/game/lineupGenerator.js';
 import { processNPBDraft } from '../../src/season/npbDraft.js';
 import { transferManagerTo } from '../../src/game/managerTransfer.js';
 import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS } from '../../src/university/universityTeamsData.js';
@@ -103,6 +106,22 @@ quiet(() => withSeededRandom(32, () => {
   sd.settings = { corporateMode: true, teamNames: [user], allCorporateTeamNames: started.allTeamNames };
   openSoloSeason({ userTeamName: user, year: 1 });
   generateAprilHighSchoolClass(1);
+
+  // ⑨
+  const joined = Object.values(TEAMS_DATA).filter(t => t.corporateData?.type === 'corporate' && t.players?.some(p => p.careerHistory?.some(c => c.type === 'corporate_join')));
+  assert.ok(joined.length > 20, `⑨ 企業に補充が回る ${joined.length}`);
+  // ⑩ 先発1人と抑えが指名で抜ける。人数はそのまま、残った先発の並びも変わらない
+  {
+    const keep = JSON.stringify([own.players.length, own.pitchingRotation]);
+    const r = own.pitchingRotation, n = r.starters.length, gone = [r.starters[1], r.closer], rest = r.starters.filter(id => !gone.includes(id));
+    const all = own.players;
+    gone.forEach(id => { cleanupPlayerReferences(own, id); own.players = own.players.filter(p => p.id !== id); });
+    refillAfterDraft(user, n);
+    const ids = new Set(own.players.map(p => p.id));
+    assert.deepEqual(r.starters.slice(0, rest.length), rest, '⑩ 残った先発はそのまま');
+    assert.ok(r.starters.length === n && new Set(r.starters).size === n && r.starters.every(id => ids.has(id)) && ids.has(r.closer), '⑩ 先発と抑えが埋まる');
+    own.players = all; own.pitchingRotation = JSON.parse(keep)[1];
+  }
 
   // ③ 誰も抜けていなければ、自分で組んだ役割は変わらず、新しい投手だけが中継ぎに入る
   const plan = own.pitchingRotation;

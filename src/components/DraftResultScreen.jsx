@@ -231,6 +231,12 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     return result;
   }, [roundData, activeRounds]);
 
+  // ウェーバー（下位から）の巡か。本指名は2位から1巡ごとに逆になり、育成は1巡目がウェーバー（育成の中で数え直す）
+  const isWaiverRound = useMemo(() => {
+    const n = parseInt(currentRound?.match(/\d+/)?.[0] || '1');
+    return isIkuRound ? n % 2 === 1 : n >= 2 && n % 2 === 0;
+  }, [currentRound, isIkuRound]);
+
   const waiverRevealOrder = useMemo(() => {
     if (!currentTeamMap || isFirstRound) return [];
     const isIku = currentRound?.startsWith('育成');
@@ -243,21 +249,9 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
       return sc === currentRoundIdx;
     });
     // ウェーバー（下位から）か逆ウェーバー（上位から）かで発表順を変える
-    // 本指名: ドラフト2位(idx=1)=ウェーバー, 3位(idx=2)=逆ウェーバー, 4位(idx=3)=ウェーバー…
-    // 育成: 育成1巡目=ウェーバー, 育成2巡目=逆ウェーバー…
-    let isWaiverRound = false;
-    if (isIku) {
-      const ikuNum = parseInt(currentRound.match(/\d+/)?.[0] || '1');
-      isWaiverRound = ikuNum % 2 === 1;
-    } else {
-      const roundNum = parseInt(currentRound.match(/(\d+)/)?.[1] || '1');
-      // ドラフトN位 → yearProgressionSystemのround変数 = N-1
-      // round=1(2位)→ウェーバー, round=2(3位)→逆ウェーバー
-      isWaiverRound = roundNum >= 2 && (roundNum - 1) % 2 === 1;
-    }
     const ordered = isWaiverRound ? [...filtered].reverse() : filtered;
     return ordered.map(t => t.name);
-  }, [currentTeamMap, isFirstRound, draftedPlayers, currentRound, gridOrder, firstSelectionComplete, firstIkuSelectionComplete, currentRoundIdx]);
+  }, [currentTeamMap, isFirstRound, draftedPlayers, currentRound, gridOrder, firstSelectionComplete, firstIkuSelectionComplete, currentRoundIdx, isWaiverRound]);
 
   const collisionColors = useMemo(() => {
     if (!currentPhase) return {};
@@ -698,8 +692,8 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
         <div className="text-gray-400 text-xs mt-1.5 mb-1">
           {currentRoundIdx + 1} / {activeRounds.length} ラウンド
           {isFirstRound && ' (入札制)'}
-          {!isFirstRound && currentRoundIdx % 2 === 1 && ' (ウェーバー制 ← 下位球団から)'}
-          {!isFirstRound && currentRoundIdx % 2 === 0 && ' (逆ウェーバー制 → 上位球団から)'}
+          {!isFirstRound && isWaiverRound && ' (ウェーバー制 ← 下位球団から)'}
+          {!isFirstRound && !isWaiverRound && ' (逆ウェーバー制 → 上位球団から)'}
         </div>
         <div className="max-w-xs mx-auto flex items-center gap-2">
           <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">

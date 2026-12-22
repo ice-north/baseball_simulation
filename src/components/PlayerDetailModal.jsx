@@ -17,6 +17,7 @@ import { plateAppearances } from '../season/seasonManager.js';
 import { formatEra } from '../utils/pitchingRates.js';
 import { slotLinesOf, SLOT_NOTE } from '../online/playerInfo.js';
 import { sumSlots } from '../game/gameSlots.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // コース適性のヒートマップ（5×5）。内側の3×3がストライクゾーン。
 // 色はパワプロ等と同じ慣習で 赤=得意（ホットゾーン） / 青=苦手（コールドゾーン）。
@@ -139,8 +140,8 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
   if (!player) return null;
 
   const isPitcher = player.position === 'pitcher';
-  const batting = player.seasonStats?.batting || {};
-  const pitching = player.seasonStats?.pitching || {};
+  const batting = shownSeason(player)?.batting || {};
+  const pitching = shownSeason(player)?.pitching || {};
   const careerBase = isPitcher ? player.careerStats?.pitching : player.careerStats?.batting;
   const seasonCurrent = isPitcher ? pitching : batting;
   // ⚠ 数の項目だけ足す（打順・守備位置 `slots` は形が違う。完投・完封は付いた選手にだけ項目がある）

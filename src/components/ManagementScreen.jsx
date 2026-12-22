@@ -3,7 +3,7 @@ import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
 import { applyNextSeasonRegulations, relabelRenamedTeams } from '../season/nextSeasonRegulations.js';
 import { withDeparted, rosterIndex, departedSince } from '../season/departedStats.js';
 import { progressDate } from '../season/dateProgression.js';
-import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup } from '../game/lineupGenerator.js';
+import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup, refillAfterDraft } from '../game/lineupGenerator.js';
 import { openSoloSeason, soloSeasonEndFreeze } from '../season/soloSeasonSteps.js';
 import { processNPBDraft } from '../season/npbDraft.js';
 import { withoutTryoutDraft } from '../season/tryoutDraftState.js';
@@ -232,7 +232,9 @@ const ManagementScreen = ({
         // ⚠ 指名で名簿から抜ける社会人・独立・大学の選手の、その年の成績を写しておく
         //    （選手成績の画面が年度末まで出す。`departedStats.js`）
         const rosterBefore = rosterIndex(TEAMS_DATA);
+        const starters = TEAMS_DATA[userTeamName]?.pitchingRotation?.starters?.length || 0;
         const results = processNPBDraft(TEAMS_DATA, seasonData.year);
+        if (results.draftedPlayers.some(d => d.teamName === userTeamName)) refillAfterDraft(userTeamName, starters);
         const departed = departedSince(rosterBefore, TEAMS_DATA);
         setSeasonData(prev => withDeparted({ ...prev, ...preUpdate }, departed));
         setDraftResults(results);

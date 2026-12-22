@@ -10,6 +10,7 @@ import { reservePlayerIds } from '../state/playerIds.js';
 import { pinCSide } from '../game/batterType.js';
 import ConfirmBar from './ConfirmBar.jsx';
 import { formatEra } from '../utils/pitchingRates.js';
+import { shownSeason } from '../season/shownStats.js';
 
 // チームが所属する独立リーグIDを返す（無ければ null）。
 // マーカー(independentLeagueId/corporateData)が欠落していても、WORLD_DATAの
@@ -360,8 +361,8 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
   };
 
   const getSeasonLine = (player) => {
-    const ps = player.seasonStats?.pitching;
-    const bs = player.seasonStats?.batting;
+    const ps = shownSeason(player)?.pitching;
+    const bs = shownSeason(player)?.batting;
     const parts = [];
     if (ps?.games) {
       const era = formatEra(ps);
