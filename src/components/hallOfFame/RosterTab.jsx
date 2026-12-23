@@ -2,6 +2,8 @@
 
 
 export default function RosterTab({ draftHistoryByYear, draftHistoryYear, draftYears, getPositionName, isCorporate, setDraftHistoryYear }) {
+  // 選ぶまでは、いちばん新しい年を出す（1年ぶんしか無いのに「選択してください」だけが出ていた）
+  const shownYear = draftHistoryYear ?? draftYears.reduce((a, b) => Math.max(a, Number(b)), 0);
   return (
     <div>
             {draftYears.length === 0 ? (
@@ -14,9 +16,9 @@ export default function RosterTab({ draftHistoryByYear, draftHistoryYear, draftY
                 <div className="flex gap-1 mb-3 flex-wrap">
                   {draftYears.map(year => (
                     <button key={year}
-                      onClick={() => setDraftHistoryYear(draftHistoryYear === year ? null : year)}
+                      onClick={() => setDraftHistoryYear(year)}
                       className={`px-3 py-1 rounded text-xs font-bold transition ${
-                        draftHistoryYear === year
+                        String(shownYear) === String(year)
                           ? 'seg-on' : 'seg'
                       }`}
                     >
@@ -24,8 +26,8 @@ export default function RosterTab({ draftHistoryByYear, draftHistoryYear, draftY
                     </button>
                   ))}
                 </div>
-                {draftHistoryYear && draftHistoryByYear[draftHistoryYear] && (() => {
-                  const yearRecords = draftHistoryByYear[draftHistoryYear];
+                {draftHistoryByYear[shownYear] && (() => {
+                  const yearRecords = draftHistoryByYear[shownYear];
                   const teamMap = {};
                   yearRecords.forEach(r => {
                     if (!teamMap[r.teamName]) teamMap[r.teamName] = [];
@@ -36,7 +38,7 @@ export default function RosterTab({ draftHistoryByYear, draftHistoryYear, draftY
                   return (
                     <div>
                       <div className="bg-surface-2 rounded-lg p-3 mb-3 flex items-center gap-4 flex-wrap">
-                        <span className="text-white font-bold">{draftHistoryYear}年目 入団</span>
+                        <span className="text-white font-bold">{shownYear}年目 入団</span>
                         <span className="text-gray-300 text-sm">{yearRecords.length}名 / {teamNames.length}チーム</span>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -72,11 +74,6 @@ export default function RosterTab({ draftHistoryByYear, draftHistoryYear, draftY
                     </div>
                   );
                 })()}
-                {!draftHistoryYear && (
-                  <div className="bg-surface-2 rounded-lg p-6 text-center">
-                    <p className="text-gray-400 text-sm">年度を選択してください</p>
-                  </div>
-                )}
               </div>
             )}
           </div>

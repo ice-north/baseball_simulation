@@ -448,11 +448,11 @@ import { Sidebar } from './components/GameUIComponents.jsx';
         <div className="solo-stage min-h-screen">
           <div className="stage-words" aria-hidden="true" style={{ '--day': seasonData?.currentDate?.day ?? 1 }}>{[0, 1, 2, 3].map((i) => <span key={i}>{`${userTeamName}　`.repeat(4)}</span>)}</div>
           {/* オートセーブ完了トースト。
-              ⚠ 右**上**に出す。下は取り消せない操作の確認の帯（`ConfirmBar`、下端の中央）の
-                 置き場で、狭い幅では帯のボタンの上に重なっていた */}
+              ⚠ 広い幅では左下（左メニューの下の端）、狭い幅では上に出す。右上は「確定して次へ」などのボタン
+                 （スカウト・セレクション）、下の中央は確認の帯（`ConfirmBar`）の置き場で、重なっていた */}
           {autoSaveFlash && (
-            <div className="toast-in fixed top-3 right-3 z-[60] bg-gray-900/95 border border-cyan-600/50 text-cyan-200 text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
-              💾 オートセーブしました
+            <div className="toast-in fixed top-3 right-3 md:top-auto md:right-auto md:bottom-3 md:left-3 z-[60] bg-gray-900/95 border border-cyan-600/50 text-cyan-200 text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
+              オートセーブしました
             </div>
           )}
           {screenMode === 'management' && !FULLSCREEN_MANAGEMENT_VIEWS.includes(managementView) && <Sidebar

@@ -27,7 +27,7 @@ const SortHeader = ({
     return (
       <th
         title={titles ? titles[label] : undefined}
-        className={`${pad || 'py-1 px-1'} cursor-pointer hover:text-white hover:bg-gray-600 transition select-none${textClass ? ` ${textClass}` : ''} ${active ? 'bg-gray-600 text-white' : ''} ${className || ''}`}
+        className={`${pad || 'py-1 px-1'} cursor-pointer hover:text-white hover:bg-gray-600 transition select-none${textClass ? ` ${textClass}` : ''} ${active ? 'bg-gray-600 text-white is-sorted' : ''} ${className || ''}`}
         onClick={onClick}
       >
         {label}{active ? (asc ? '↑' : '↓') : ''}
@@ -36,7 +36,7 @@ const SortHeader = ({
   }
   return (
     <th onClick={onClick}
-      className={`${pad || 'py-1.5 px-1.5'} cursor-pointer hover:text-white transition select-none whitespace-nowrap ${className || ''} ${active ? 'text-cyan-400' : 'text-gray-400'}`}>
+      className={`${pad || 'py-1.5 px-1.5'} cursor-pointer hover:text-white transition select-none whitespace-nowrap ${className || ''} ${active ? 'text-cyan-400 is-sorted' : 'text-gray-400'}`}>
       {label}{active ? (asc ? ' ▲' : ' ▼') : ''}
     </th>
   );

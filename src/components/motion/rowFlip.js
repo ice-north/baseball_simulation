@@ -49,6 +49,9 @@ function flyPlate(from, to, i) {
   plate.className = 'fly-plate';
   plate.setAttribute('aria-hidden', 'true');
   plate.textContent = to.fly;
+  // 降りる先の球団の色（トレードの相手の選手は、相手の球団の色で飛ぶ）
+  const tone = getComputedStyle(to.el);
+  for (const v of ['--team', '--on-team']) plate.style.setProperty(v, tone.getPropertyValue(v));
   document.body.append(plate);
   const delay = i * 45;
   const at = (x, y, scale) => ({ transform: `translate(${x}px, ${y}px) skewX(-12deg) scale(${scale})` });
@@ -63,13 +66,14 @@ function play(before) {
   const after = snapshot();
   if (!after) return;
   // 前から居た行は「表に入る」動きをやり直さない（並べ替えで行を差し込み直すと、ブラウザが最初から流し直して点滅する）
-  const known = new Set(before.map((r) => r.el));
+  const stood = new Set(before.map((r) => r.el));
   for (const a of document.getAnimations()) {
-    if (a.animationName === 'fx-rise' && a.effect?.target?.tagName === 'TR' && known.has(a.effect.target)) a.cancel();
+    if (a.animationName === 'fx-rise' && a.effect?.target?.tagName === 'TR' && stood.has(a.effect.target)) a.cancel();
   }
   // 別の表へ移った行（登録 ↔ ベンチ外）は、行を滑らせず、名札が表から表へ飛ぶ
+  // 前から同じ所に居たものは飛ばさない（トレードの対面の名札は、表の行を残したまま同じ選手がもう1か所に出る）
   const was = new Map(before.filter((r) => r.fly).map((r) => [r.key, r]));
-  const crossed = after.filter((r) => r.fly && was.has(r.key) && was.get(r.key).root !== r.root);
+  const crossed = after.filter((r) => r.fly && was.has(r.key) && was.get(r.key).root !== r.root && !stood.has(r.el));
   crossed.slice(0, MAX_PLATES).forEach((r, i) => flyPlate(was.get(r.key), r, i));
   const gone = new Set(crossed.map((r) => r.key));
   const stay = (r) => !gone.has(r.key);

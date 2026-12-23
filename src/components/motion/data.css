@@ -1,0 +1,175 @@
+/* 表と札の紙の板（`DataStage.jsx`。2026-12-23）。色の土台は shell/paper.css の `paper paper-soft`。
+   決まりは motion.css の頭と同じ（@keyframes は from だけ。clip-path は to も書く・操作を止めない） */
+.data-paper { --sans: 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
+:root[data-app='solo'] .data-paper :is(.bg-surface-2, .bg-gray-750, .online-card) { border-radius: 0; }
+.data-paper .bg-gray-750 { background-color: var(--surface-1); }
+.data-paper :is([class*='border-gray-'], [class*='divide-'] > *) { border-color: rgba(14, 36, 56, 0.16); }
+.data-paper h2 { font: 700 17px/1.4 var(--sans); }
+
+/* 見出しの行: 濃紺に紙の白。並べ替えている列は琥珀の字と下線 */
+.paper.data-paper.data-paper table thead :is(tr, th, th *) { color: #f4f1e8; }
+.data-paper thead th:hover { background-color: #0e2438 !important; }
+.paper.data-paper.data-paper table thead th.is-sorted { color: #ffb020; background-image: linear-gradient(#ffb020, #ffb020); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 3px; }
+
+/* 自分の選手・自分の球団の行: 薄い球団の色と、名前の斜めの札 */
+.data-paper tbody tr.own-row { background-color: color-mix(in srgb, var(--team) 13%, #e4e1d8); }
+.data-paper tbody tr.own-row > .own-name { background: linear-gradient(105deg, var(--team) calc(100% - 15px), transparent calc(100% - 14px)); }
+.paper.data-paper tbody tr.own-row > .own-name, .paper.data-paper tbody tr.own-row > .own-name :is(span:not([class*='bg-']), button) { color: var(--on-team); }
+.data-paper tbody tr:not(.own-row, .bg-gray-700\/20):hover { background-color: var(--surface-1); }
+.data-paper tbody tr.own-row > .own-name { animation: fx-sweep 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+.data-paper :is(input, select) { color: #0e2438; background-color: #e4e1d8; border-color: rgba(14, 36, 56, 0.4); }
+.data-paper input::placeholder { color: #4a5b6b; }
+.data-paper .bg-gray-700:is(.rounded, .rounded-full):has(> .stat-grow) { border-radius: 0; background-color: rgba(14, 36, 56, 0.16); }
+.data-paper .stat-grow { border-radius: 0; }
+.data-paper .stat-grow.bg-red-500 { background-color: #b3261e; } .data-paper .stat-grow.bg-yellow-500 { background-color: #c07f00; } .data-paper .stat-grow.bg-orange-500 { background-color: #b9570f; }
+.data-paper .stat-grow.bg-green-500 { background-color: #1a7a45; } .data-paper .stat-grow.bg-blue-500 { background-color: #1c4bb0; } .data-paper .stat-grow.bg-cyan-500 { background-color: var(--team); } .data-paper .stat-grow.bg-gray-500 { background-color: #4a5b6b; }
+.data-paper .btn-primary:disabled { color: #4a5b6b; background: var(--soft-btn); opacity: 1; }
+
+/* 開いたとき、板が斜めに開く */
+.data-paper > :is(.bg-surface-2, .online-card), .data-paper .open-cut { animation: panel-cut 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.data-paper > :is(.bg-surface-2, .online-card):nth-child(2) { animation-delay: 0.07s; }
+.data-paper > :is(.bg-surface-2, .online-card):nth-child(3) { animation-delay: 0.14s; }
+.data-paper > :is(.bg-surface-2, .online-card):nth-child(n + 4) { animation-delay: 0.2s; }
+
+/* 帯（予算と人件費） */
+.stack-bars { display: grid; gap: 18px; }
+.stack-bars p { display: flex; align-items: baseline; gap: 14px; }
+.stack-bars p span { font: 700 15px/1.3 var(--sans); }
+.stack-bars p b { font: 700 34px/1.1 var(--num); }
+.stack-bars small { margin-left: 2px; font: 500 12px/1 var(--sans); }
+.stack-bar { display: flex; height: 26px; margin: 4px 0 8px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.stack-bar i { flex-basis: 0; min-width: 3px; }
+.stack-bar { animation: stack-run 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+@keyframes stack-run { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } to { clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); } }
+.stack-bars > :nth-child(2) .stack-bar { animation-delay: 0.45s; }
+.stack-bars ul { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 13px; }
+.stack-bars li { display: flex; align-items: center; gap: 6px; }
+.stack-bars li i { width: 12px; height: 12px; }
+.stack-bars li b { font: 700 17px/1 var(--num); }
+.is-tone-0 { background: #0e2438; } .is-tone-1 { background: var(--team); } .is-tone-2 { background: #ffb020; } .is-tone-3 { background: #5a7894; } .is-tone-4 { background: #f4f1e8; box-shadow: inset 0 0 0 1px rgba(14, 36, 56, 0.35); }
+
+/* 調査・派遣の進み具合 */
+.trip { position: relative; flex: 1; min-width: 120px; max-width: 320px; height: 8px; background: rgba(14, 36, 56, 0.16); }
+.trip i { position: absolute; inset: 0; background: var(--team); transform: scaleX(var(--n)); transform-origin: 0 50%; animation: fx-grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+
+/* ---- チームランキング ---- */
+.rank-hero { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 28px; padding: 14px 44px 14px 24px; color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
+.paper.data-paper .rank-hero :is(span, div, b, p) { color: inherit; }
+.rank-hero .rank-hero-place { font: 700 76px/0.95 var(--num); }
+.rank-hero .rank-hero-place small { margin-left: 6px; font: 700 18px/1 var(--num); }
+.rank-hero h2 { font: 900 28px/1.25 var(--head) !important; }
+.rank-hero dl { display: flex; flex-wrap: wrap; gap: 2px 20px; font-size: 13px; }
+.rank-hero dl div { display: flex; align-items: baseline; gap: 5px; }
+.rank-hero dd { font: 700 19px/1.2 var(--num); }
+.rank-hero .rank-hero-rank { text-align: center; font: 700 68px/0.95 var(--num); }
+.rank-hero .rank-hero-rank small { display: block; font: 700 13px/1.3 var(--sans); }
+.rank-hero-npb { grid-column: 1 / -1; font-size: 13px; }
+
+/* S〜D の斜めの帯。上の印が、左端から自分の順位まで走る */
+.rank-track { position: relative; padding-top: 30px; margin: 8px 0 14px; overflow: hidden; }
+.rank-track-bands { display: flex; padding: 0 10px; }
+.rank-track .rank-band { flex: 1; min-width: 0; margin: 0 1px; padding: 8px 0 8px 16px; text-align: left; border: 0; transform: skewX(-14deg); transition: opacity 0.2s; }
+.rank-track .rank-band > span { display: flex; align-items: center; gap: 12px; transform: skewX(14deg); font-size: 13px; color: inherit; }
+.rank-track .rank-band b { font: 700 42px/1 var(--num); }
+.rank-track .rank-band small { display: block; font-size: 12px; }
+.rank-track .is-s { color: #0e2438; background: #ffb020; } .rank-track .is-a { color: #f4f1e8; background: #0e2438; } .rank-track .is-b { color: #f4f1e8; background: #1d4468; }
+.rank-track .is-c { color: #f4f1e8; background: #3b5c7a; } .rank-track .is-d { color: #0e2438; background: #a9b4bd; }
+.rank-track .rank-band[aria-pressed='true'] { box-shadow: inset 0 -5px 0 #e2402f; }
+.rank-track:has([aria-pressed='true']) .rank-band[aria-pressed='false'] { opacity: 0.55; }
+.rank-run { position: absolute; inset: 0 10px auto; height: 30px; pointer-events: none; transform: translateX(var(--x)); animation: rank-run 1s cubic-bezier(0.3, 0.75, 0.15, 1) 0.15s backwards; }
+.rank-run span { position: absolute; left: 0; bottom: 6px; transform: translateX(-50%); padding: 1px 12px; font: 700 18px/1.2 var(--num); color: var(--on-team); background: var(--team); white-space: nowrap; }
+.rank-run span::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--team); border-bottom: 0; }
+@keyframes rank-run { from { transform: translateX(0); } }
+
+/* ---- チーム: 能力の図 ---- */
+.data-paper .online-team-radar { grid-template-columns: minmax(300px, 560px) minmax(300px, 1fr); }
+.data-paper .online-radar-grid { stroke: rgba(14, 36, 56, 0.24); }
+.data-paper .online-radar-grid:first-child, .data-paper .online-team-radar svg > polygon:nth-of-type(4) { fill: rgba(14, 36, 56, 0.05); }
+.data-paper .online-radar-average, .data-paper .online-radar-legend .is-average i { stroke: #4a5b6b; border-color: #4a5b6b; }
+.data-paper .online-radar-legend i { border-top: 4px solid var(--team); }
+.data-paper .online-radar-legend .is-average i { border-top: 2px dashed #4a5b6b; }
+.data-paper .online-radar-team { fill: var(--team); fill-opacity: 0.32; stroke: var(--team); stroke-width: 4; stroke-dasharray: 700; animation: radar-line 1.1s cubic-bezier(0.3, 0.6, 0.2, 1) 0.15s backwards; }
+.data-paper .online-radar-dot { fill: #0e2438; stroke: var(--surface-2); animation: radar-dot 0.25s ease-out 1s backwards; }
+.data-paper .online-team-radar svg { overflow: visible; }
+.data-paper .online-radar-label { fill: #0e2438; font-size: 13px; font-weight: 700; }
+@keyframes radar-line { from { stroke-dashoffset: 700; fill-opacity: 0; } 70% { fill-opacity: 0; } }
+@keyframes radar-dot { from { opacity: 0; } }
+
+/* オンラインから借りた部品: 暗い板の上の明るい字が直に書いてあるので、いったん紙の上の字にそろえる */
+.data-paper .solo-team-analysis.online :is(td, th, li, p, div, span, small, b, strong, h2, h3, h4, em, i, dt, dd, button, summary, label, a):not(.online-lineup-field *, .field-diagram *, [class*='grade'], [class*='rank-'], .is-tone) { color: inherit; }
+.data-paper .solo-team-analysis.online thead :is(tr, th, th *) { color: #f4f1e8; background-color: #143250; }
+.data-paper .solo-team-analysis.online :is(.online-muted, small) { color: #344454; }
+.data-paper .solo-team-analysis.online h3 { font: 700 16px/1.4 var(--sans); }
+.data-paper .solo-team-analysis.online .online-standings tbody tr:nth-child(even) { background: var(--surface-1); }
+.data-paper .solo-team-analysis .online-team-tiles > div { background: var(--surface-1); border: 0; border-top: 4px solid var(--team); border-radius: 0; }
+.data-paper .solo-team-analysis .online-team-tiles b { font: 700 32px/1.2 var(--num); }
+.data-paper .solo-team-analysis .online-radar-table td { font: 700 18px/1.3 var(--num); }
+.data-paper .solo-team-analysis .online-segments { background: var(--surface-0); border-color: transparent; }
+.data-paper .solo-team-analysis.online .online-segments button[aria-pressed='true'], .data-paper .solo-team-analysis.online .online-segments button[aria-pressed='true'] * { color: #f4f1e8; background: #0e2438; }
+
+/* ---- トレード: 両球団の面が向かい合う ---- */
+.trade-duel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 14px; }
+.trade-side { position: relative; min-height: 148px; padding: 12px 60px 12px 22px; color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); animation: trade-open-l 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.trade-side.is-theirs { margin-left: -30px; padding: 12px 22px 12px 74px; clip-path: polygon(34px 0, 100% 0, 100% 100%, 0 100%); animation-name: trade-open-r; }
+@keyframes trade-open-l { from { clip-path: polygon(0 0, 0 0, -34px 100%, 0 100%); } to { clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); } }
+@keyframes trade-open-r { from { clip-path: polygon(calc(100% + 34px) 0, 100% 0, 100% 100%, 100% 100%); } to { clip-path: polygon(34px 0, 100% 0, 100% 100%, 0 100%); } }
+.paper.data-paper .trade-side :is(span, p, b, small) { color: inherit; }
+.trade-side > p { font: 700 14px/1.4 var(--sans); }
+.trade-side .trade-name { display: inline-block; font: 900 30px/1.3 var(--head); }
+.trade-side .trade-name small { margin-left: 10px; font: 700 14px/1 var(--sans); }
+.trade-side ul { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; }
+.trade-side li b { margin-left: 3px; font: 700 19px/1.3 var(--num); }
+.trade-side .trade-wait { margin-top: 26px; font: 700 18px/1.4 var(--sans); }
+.trade-value { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 13px; }
+.trade-value b { font: 700 30px/1 var(--num); }
+.trade-value i { flex: 1; height: 8px; background: color-mix(in srgb, var(--on-team) 26%, transparent); }
+.trade-value i::before { content: ''; display: block; height: 100%; background: var(--on-team); transform: scaleX(var(--n)); transform-origin: 0 50%; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.trade-mark { position: absolute; left: calc(50% - 15px); top: 50%; width: 58px; margin: -29px 0 0 -29px; font: 700 40px/58px var(--num); text-align: center; color: #0e2438; background: #ffb020; transform: skewX(-13deg); }
+.trade-mark.is-ready { animation: trade-ready 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) 0.4s backwards; }
+@keyframes trade-ready { from { transform: skewX(-13deg) scale(1.7); } }
+.trade-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: -4px 0 14px; padding: 10px 16px; background: var(--surface-2); }
+.trade-head { display: flex; align-items: center; gap: 12px; padding: 8px 16px; color: var(--on-team); background: var(--team); }
+.paper.data-paper .trade-head :is(h2, span) { color: inherit; }
+.data-paper tbody tr.is-picked { background: var(--team); }
+.paper.data-paper tbody tr.is-picked :is(td, span) { color: var(--on-team); }
+.data-paper tbody tr.is-picked span[class*='bg-'] { background: color-mix(in srgb, var(--on-team) 24%, transparent); }
+
+.data-paper thead th { white-space: nowrap; }
+.data-paper table thead th.text-left { text-align: left; }
+.data-paper .trade-swap { color: #0e2438; }
+.data-paper .trade-swap > div { background: var(--surface-1); border-radius: 0; }
+.data-paper .trade-swap small { color: #344454; }
+.data-paper .trade-swap i { color: #0e2438; }
+:root[data-app='solo'] .data-paper tbody tr.cursor-pointer:hover > td:first-child { box-shadow: inset 4px 0 0 var(--team); }
+.data-paper .solo-team-analysis .online-defense-table td > b { padding: 2px 9px; background: #0e2438; }
+
+.data-paper .solo-team-analysis .online-roster-columns { color: #f4f1e8; background: #143250; }
+.data-paper .solo-team-analysis.online .online-roster-columns :is(span, button, div, b, small) { color: #f4f1e8; }
+.data-paper .solo-team-analysis .online-roster-row { border-color: rgba(14, 36, 56, 0.16); }
+.data-paper .solo-team-analysis .online-role-mark.is-starter { background: #ffb020; }
+
+/* ---- 札の面（名前の帯） ---- */
+.data-paper .name-strip { padding: 10px 14px; border: 0; border-left: 8px solid var(--team); }
+
+@media (max-width: 767px) {
+  .rank-hero { grid-template-columns: auto minmax(0, 1fr); padding: 12px 34px 12px 14px; gap: 4px 14px; }
+  .rank-hero .rank-hero-place { font-size: 52px; }
+  .rank-hero .rank-hero-rank { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; font-size: 32px; }
+  .rank-hero h2 { font-size: 21px !important; }
+  .rank-track .rank-band { padding-left: 8px; }
+  .rank-track .rank-band > span { display: block; font-size: 11px; white-space: nowrap; }
+  .rank-track .rank-band b { display: block; }
+  .rank-track .rank-band small { font-size: 11px; }
+  .rank-track .rank-band b { font-size: 28px; }
+  .trade-side { padding: 10px 30px 10px 12px; }
+  .trade-side.is-theirs { padding: 10px 12px 10px 46px; }
+  .trade-side .trade-name { font-size: 20px; }
+  .trade-side .trade-name small { display: block; margin: 0; }
+  .trade-mark { width: 40px; margin: -20px 0 0 -20px; font-size: 26px; line-height: 40px; }
+  .data-paper .online-team-radar { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .data-paper *, .data-paper *::before { animation: none !important; transition: none !important; }
+}
+.budget-left { font: 700 34px/1 var(--num); }
+.budget-left small { margin-left: 3px; font: 500 13px/1 var(--sans); }

@@ -7,7 +7,7 @@
   --surface-0: #1f3d5b;
   --surface-1: #28486a;
   --ink: #f3f6f9;
-  --ink-sub: #d0dbe6;
+  --ink-sub: #e6edf4;
   --ink-accent: #67e8f9;
   --ink-warn: #fca5a5;
   /* 自分の球団の色（塗り）と、その上の字。遊び始めると App.jsx が球団の色を入れる（`season/teamTone.js`） */

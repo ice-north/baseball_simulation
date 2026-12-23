@@ -153,7 +153,7 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
                     {isAccepted ? '受入' : '見送り'}
                   </span>
                 </div>
-                <div className="grid grid-cols-4 gap-x-3 gap-y-0.5 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-0.5 text-xs text-gray-300">
                   {isPitcher ? (
                     <>
                       <div>球速: <AbilityValue value={player.pitching?.velocity} isVel />km</div>

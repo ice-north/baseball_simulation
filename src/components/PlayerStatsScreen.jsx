@@ -1,3 +1,4 @@
+import DataStage from './motion/DataStage.jsx';
 import React, { useState, useMemo } from 'react';
 import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -190,7 +191,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   const SortableHeader = ({ label, sortKey, currentKey, currentDir, onClick, align = 'right' }) => (
     <th
-      className={`${HEAD_CELL} py-1.5 px-1.5 text-${align} cursor-pointer hover:bg-gray-700 transition text-xs ${currentKey === sortKey ? 'text-yellow-400' : 'text-gray-300'}`}
+      className={`${HEAD_CELL} py-1.5 px-1.5 text-${align} cursor-pointer hover:bg-gray-700 transition text-xs ${currentKey === sortKey ? 'is-sorted' : 'text-gray-300'}`}
       onClick={() => onClick(sortKey)}
     >
       {label} {currentKey === sortKey && (currentDir === 'asc' ? '▲' : '▼')}
@@ -199,15 +200,15 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   // --- 成長グラフ用データ ---
   const GROWTH_STATS_FIELDER = [
-    { key: 'meet',    label: 'ミート',  color: '#60a5fa' },
-    { key: 'power',   label: 'パワー',  color: '#f87171' },
-    { key: 'speed',   label: '走力',    color: '#34d399' },
-    { key: 'defense', label: '守備',    color: '#a78bfa' },
+    { key: 'meet',    label: 'ミート',  color: '#1c4bb0' },
+    { key: 'power',   label: 'パワー',  color: '#b3261e' },
+    { key: 'speed',   label: '走力',    color: '#11683a' },
+    { key: 'defense', label: '守備',    color: '#5a32a3' },
   ];
   const GROWTH_STATS_PITCHER = [
-    { key: 'velocity', label: '球速',   color: '#f87171' },
-    { key: 'control',  label: '制球',   color: '#60a5fa' },
-    { key: 'stamina',  label: 'スタミナ',color: '#34d399' },
+    { key: 'velocity', label: '球速',   color: '#b3261e' },
+    { key: 'control',  label: '制球',   color: '#1c4bb0' },
+    { key: 'stamina',  label: 'スタミナ',color: '#11683a' },
   ];
 
   const Sparkline = ({ history, statKey, color, width = 80, height = 28 }) => {
@@ -309,7 +310,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
       )}
 
       {statsTab === 'growth' && (
-        <div className="bg-surface-2 rounded-xl border border-gray-700/50 overflow-hidden">
+        <DataStage><div className="bg-surface-2 rounded-xl border border-gray-700/50 overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-700/50">
             <h2 className="text-sm font-semibold text-white">自チーム選手 能力成長履歴</h2>
             <p className="text-xs text-gray-300 mt-0.5">開幕のときの能力を記録して、前の年と比べます。</p>
@@ -382,11 +383,11 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
               </table>
             </div>
           )}
-        </div>
+        </div></DataStage>
       )}
 
       {statsTab !== 'growth' && statsType === 'batting' && (
-        <div className="bg-surface-2 rounded-lg p-3">
+        <DataStage><div className="bg-surface-2 rounded-lg p-3">
           <h2 className="text-sm font-bold mb-2 text-white">
             {statsTab === 'season' ? 'シーズン' : '通算'}野手成績
             <span className="text-gray-400 font-normal ml-2 text-xs tabular-nums">
@@ -422,9 +423,9 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                 {battingStats.map((player, index) => {
                   const draftCheck = statsTab === 'career' ? checkNPBDraftEligibility(player) : { isDraftEligible: false, reasons: [] };
                   return (
-                    <tr key={player.id + player.teamName} className={`border-b border-gray-700/50 hover:bg-gray-700/30 ${player.teamKey === userTeamName ? 'bg-[var(--accent-soft)]' : ''}`}>
+                    <tr key={player.id + player.teamName} className={`border-b border-gray-700/50 hover:bg-gray-700/30 ${player.teamKey === userTeamName && scope !== 'team' ? 'own-row' : ''}`}>
                       <td className="py-1.5 px-1.5 text-gray-400">{index + 1}</td>
-                      <td className="py-1.5 px-1.5 font-bold">
+                      <td className="own-name py-1.5 pl-1.5 pr-5 font-bold">
                         {player.name}
                         {draftCheck.isDraftEligible && (
                           <span className="ml-1 text-xs bg-purple-600 text-white px-1.5 rounded" title={draftCheck.reasons.join(', ')}>NPB</span>
@@ -459,11 +460,11 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
             </table>
           </div>
           <MoreRows total={battingRanked.length} shown={rowLimit} setShown={setRowLimit} />
-        </div>
+        </div></DataStage>
       )}
 
       {statsTab !== 'growth' && statsType === 'pitching' && (
-        <div className="bg-surface-2 rounded-lg p-3">
+        <DataStage><div className="bg-surface-2 rounded-lg p-3">
           <h2 className="text-sm font-bold mb-2 text-white">
             {statsTab === 'season' ? 'シーズン' : '通算'}投手成績
             <span className="text-gray-400 font-normal ml-2 text-xs tabular-nums">
@@ -499,9 +500,9 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                 {pitchingStats.map((player, index) => {
                   const draftCheck = statsTab === 'career' ? checkNPBDraftEligibility(player) : { isDraftEligible: false, reasons: [] };
                   return (
-                    <tr key={player.id + player.teamName} className={`border-b border-gray-700/50 hover:bg-gray-700/30 ${player.teamKey === userTeamName ? 'bg-[var(--accent-soft)]' : ''}`}>
+                    <tr key={player.id + player.teamName} className={`border-b border-gray-700/50 hover:bg-gray-700/30 ${player.teamKey === userTeamName && scope !== 'team' ? 'own-row' : ''}`}>
                       <td className="py-1.5 px-1.5 text-gray-400">{index + 1}</td>
-                      <td className="py-1.5 px-1.5 font-bold">
+                      <td className="own-name py-1.5 pl-1.5 pr-5 font-bold">
                         {player.name}
                         {draftCheck.isDraftEligible && (
                           <span className="ml-1 text-xs bg-purple-600 text-white px-1.5 rounded" title={draftCheck.reasons.join(', ')}>NPB</span>
@@ -539,7 +540,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
             </table>
           </div>
           <MoreRows total={pitchingRanked.length} shown={rowLimit} setShown={setRowLimit} />
-        </div>
+        </div></DataStage>
       )}
     </ScreenShell>
   );
