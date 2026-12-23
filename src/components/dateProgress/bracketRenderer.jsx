@@ -26,11 +26,11 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
     const FONT = compact ? 12 : 13;
     const SCORE_FONT = 12;
     const DATE_FONT = 12;
-    const WIN_COLOR = '#f97316';
-    const DEF_COLOR = '#4b5563';
+    const WIN_COLOR = 'var(--bk-win, #f97316)';
+    const DEF_COLOR = 'var(--bk-line, #4b5563)';
     const WIN_W = 2.5;
     const DEF_W = 1;
-    const OWN_COLOR = '#fde047';
+    const OWN_COLOR = 'var(--bk-own, #fde047)';
     const OWN_W = 4;
     const TAIL = 20; // 優勝の線の、最後に突き出す長さ
 
@@ -92,7 +92,7 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
             const cy = isTop === 'mid' ? getMatchMidY(0, mi) : getTeamCY(0, mi, isTop);
             const isUser = team === userTeamName;
             const elim = isEliminated(team);
-            const fill = isUser ? '#fde047' : elim ? '#6b7280' : '#e5e7eb';
+            const fill = isUser ? 'var(--bk-own, #fde047)' : elim ? 'var(--bk-out, #6b7280)' : 'var(--bk-name, #e5e7eb)';
             const fw = isUser ? 'bold' : 'normal';
             const seedNum = bracket.seeds?.[team];
             const seedPrefix = seedNum ? `[${seedNum}]` : '';
@@ -101,7 +101,7 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
               <text key={`t${mi}-${isTop}`} x={PAD_LEFT} y={cy + FONT * 0.35}
                 fill={fill} fontSize={FONT} fontWeight={fw}
 >
-                {seedPrefix && <tspan fill="#f59e0b" fontWeight="bold">{seedPrefix}</tspan>}
+                {seedPrefix && <tspan fill="var(--bk-seed, #f59e0b)" fontWeight="bold">{seedPrefix}</tspan>}
                 {champPrefix}{getLabel(team)}
               </text>
             );
@@ -153,12 +153,12 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
                   {hasW && m.score && (
                     <g className="bracket-score" style={{ '--r': ri }}>
                       <text x={xMid + 5} y={midY - 4}
-                        fill={w1 ? '#fbbf24' : '#9ca3af'} fontSize={SCORE_FONT}
+                        fill={w1 ? 'var(--bk-seed, #fbbf24)' : 'var(--bk-out, #9ca3af)'} fontSize={SCORE_FONT}
                         fontWeight={w1 ? 'bold' : 'normal'}>
                         {m.score[0]}
                       </text>
                       <text x={xMid + 5} y={midY + SCORE_FONT + 2}
-                        fill={w2 ? '#fbbf24' : '#9ca3af'} fontSize={SCORE_FONT}
+                        fill={w2 ? 'var(--bk-seed, #fbbf24)' : 'var(--bk-out, #9ca3af)'} fontSize={SCORE_FONT}
                         fontWeight={w2 ? 'bold' : 'normal'}>
                         {m.score[1]}
                       </text>
@@ -177,7 +177,7 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
             const x = PAD_LEFT + NAME_W + ri * CONN_W + CONN_W / 2;
             const rd = bracket.roundDates?.[ri];
             if (!rd) return null;
-            return <text key={`d${ri}`} x={x} y={svgH - 3} textAnchor="middle" fill="#abb9cf" fontSize={DATE_FONT}>{rd.month}/{rd.day}</text>;
+            return <text key={`d${ri}`} x={x} y={svgH - 3} textAnchor="middle" fill="var(--bk-out, #abb9cf)" fontSize={DATE_FONT}>{rd.month}/{rd.day}</text>;
           })}
         </svg>
       </div>

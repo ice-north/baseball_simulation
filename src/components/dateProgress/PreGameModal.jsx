@@ -328,7 +328,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
       {/* ⚠ `tabular-nums` はカードの根に1つだけ置く。継承するので全ての数字が揃い、
           行を足すたびに付け忘れる事故が起きない（CLAUDE.md の「表自身に付ける」と同じ理由）。
           日本語の選手名は数字を含まないので影響しない。 */}
-      <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl max-w-5xl w-full max-h-full flex flex-col shadow-2xl border border-gray-600/50 tabular-nums">
+      <div className="paper bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl max-w-5xl w-full max-h-full flex flex-col shadow-2xl border border-gray-600/50 tabular-nums">
         {/* ヘッダー（固定） */}
         {/* 390幅では対戦の行を2段目に回す（日付と ✕ に挟まれて、両球団の名前が「…」だけになっていた） */}
         <div className="shrink-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 border-b border-gray-700">

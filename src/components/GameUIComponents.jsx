@@ -10,6 +10,8 @@ import { calculateDefensiveFitness } from '../simulation-logic.js';
 import { canModifyRegulations } from '../season/regulationSettings.js';
 import { formatEra } from '../utils/pitchingRates.js';
 import { shownSeason } from '../season/shownStats.js';
+import { toneVars } from '../season/teamTone.js';
+import './shell/paper.css';
 
 // ============================================================
 // 画面の外枠と見出し（全画面で共通）
@@ -771,10 +773,10 @@ export const TeamMemberPanel = ({
   getPositionColor, getPositionColorHighlighted, tone,
   locked = false,   // 試合中の相手の球団（選手交代は相手のベンチが決めるので押せない）
 }) => (
-  <div className="bg-surface-1 rounded-lg p-2 text-white min-w-0 overflow-hidden" style={tone && { borderTop: `5px solid ${tone.solid}` }}>
+  <div className={`side-panel is-${side} paper bg-surface-2 p-2 text-white min-w-0 overflow-hidden`} style={tone && toneVars(tone)}>
     {/* 長いチーム名で2行にならないよう truncate。チーム色分けは使わない
         （表と裏で色の意味が反転するため）。左右で得点とチーム名の並びだけ鏡像にする */}
-    <div className="flex justify-between items-center mb-2 pb-2 border-b border-gray-700">
+    <div className="side-head flex justify-between items-center">
       {side === 'away' ? (
         <>
           <h3 className="font-bold text-gray-100 truncate min-w-0" title={team.name}>{team.name}</h3>
@@ -928,14 +930,14 @@ export const TeamMemberPanel = ({
               }}
               className={`p-2 rounded transition ${
                 isSubbedOut ? 'opacity-50 cursor-not-allowed' :
-                isCurrentBatter ? `bg-yellow-500 text-black ${locked ? '' : 'cursor-pointer'}` :
+                isCurrentBatter ? `is-batting ${locked ? '' : 'cursor-pointer'}` :
                 locked ? 'bg-surface-2' :
                 isSubSelected ? 'bg-orange-600 text-white ring-2 ring-orange-400 cursor-pointer' :
                 isSelected ? 'seg-on cursor-pointer' : 'seg cursor-pointer'
               }`}
             >
               <div className="flex items-center gap-1.5 overflow-hidden">
-                <span className={`w-5 shrink-0 ${isCurrentBatter ? 'text-black font-bold' : isSelected ? 'text-white font-bold' : 'text-gray-300'}`}>{player.battingOrder}</span>
+                <span className={`w-5 shrink-0 ${isCurrentBatter ? 'font-bold' : isSelected ? 'text-white font-bold' : 'text-gray-300'}`}>{player.battingOrder}</span>
                 {!gameStarted ? (
                   <button
                     onClick={(e) => {
@@ -955,7 +957,7 @@ export const TeamMemberPanel = ({
                 )}
                 <span className="font-bold truncate">{player.name}</span>
                 <span className={`text-xs shrink-0 ${CONDITION_COLORS[player.condition ?? CONDITION_LEVELS.NORMAL]}`}>{CONDITION_ICONS[player.condition ?? CONDITION_LEVELS.NORMAL]}</span>
-                <span className={`text-xs shrink-0 ${isCurrentBatter ? 'text-yellow-800' : isSelected ? 'text-blue-200' : 'text-gray-300'}`}>{throwHand}{batHand}</span>
+                <span className={`text-xs shrink-0 ${isCurrentBatter ? '' : isSelected ? 'text-blue-200' : 'text-gray-300'}`}>{throwHand}{batHand}</span>
                 <span className="flex-1"></span>
                 {isSubbedOut && <span className="text-red-400 text-xs shrink-0">交代済</span>}
                                 {isSubSelected && <span className="text-orange-300 shrink-0">⚡</span>}
@@ -969,7 +971,7 @@ export const TeamMemberPanel = ({
                   （justify-end + overflow-hidden） */}
               {gameStarted ? (
                 <div className="flex items-center gap-2 ml-6 mt-0.5 text-xs">
-                  <div className={`flex gap-1 font-bold tabular-nums shrink-0 ${isCurrentBatter ? 'text-yellow-800' : 'text-white'}`}>
+                  <div className={`flex gap-1 font-bold tabular-nums shrink-0 ${isCurrentBatter ? '' : 'text-white'}`}>
                     {(() => {
                       const ss = shownSeason(player)?.batting;
                       if (ss && ss.atBats > 0) {

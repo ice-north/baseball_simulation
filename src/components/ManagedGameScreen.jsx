@@ -227,7 +227,7 @@ export default function ManagedGameScreen(props) {
   {/* 3カラムレイアウト。試合前は選手を並べ替えるので選手欄重視(5-3-5)、
       試合中は中央（掲示板・対戦カード・コース図・ログ・采配）が主役なので
       中央を広げる(3-5-3)。左右のメンバー表は試合中は参照用 */}
-  <div className="grid gap-2 max-w-[1800px] mx-auto" style={{gridTemplateColumns: gameStarted ? '3fr 5fr 3fr' : '5fr 3fr 5fr'}}>
+  <div className="game-cols grid gap-2 max-w-[1800px] mx-auto" style={{gridTemplateColumns: gameStarted ? '3fr 5fr 3fr' : '5fr 3fr 5fr'}}>
 
     {/* ===== 左カラム: アウェイチーム ===== */}
     <TeamMemberPanel
@@ -495,18 +495,18 @@ export default function ManagedGameScreen(props) {
 
       {/* 対戦カード & 操作ボタン */}
       {gameStarted && (
-      <div className="bg-surface-2 rounded-lg p-2 shadow-lg border border-gray-700/50">
+      <div className="duel paper bg-surface-2 p-2">
         {/* 対戦カード。**チーム色分けは使わない**（表裏で意味が反転するため）。
             守備側=amber / 攻撃側=cyan で采配パネルと語彙を揃える。
             名前は白、数字は tabular-nums で「目に入りやすさ」を優先する */}
         <div className="flex items-stretch gap-2 mb-2">
           {/* ===== 守備側 ===== */}
-          <div className="flex-1 min-w-0 bg-gray-900/50 rounded px-2 py-1.5 border-l-2 border-amber-600/70">
+          <div className="duel-side" style={toneVars(isTopInning ? homeTone : awayTone)}>
             <div className="flex items-baseline gap-2">
               <span className="text-xs font-bold text-amber-300 shrink-0">守備</span>
               <span className="team-chip truncate" style={toneVars(isTopInning ? homeTone : awayTone)}>{isTopInning ? homeTeam.name : awayTeam.name}</span>
             </div>
-            <div className="font-bold text-xl text-gray-100 truncate leading-tight">{getCurrentPitcher().name}</div>
+            <div className="duel-name truncate">{getCurrentPitcher().name}</div>
             <div className="text-xs text-gray-300 tabular-nums">
               {getCurrentPitcher().physical.throws === 'right' ? '右投' : '左投'}
               <span className="mx-1 text-gray-400">|</span>{getCurrentPitcher().pitching.velocity}km
@@ -548,16 +548,16 @@ export default function ManagedGameScreen(props) {
             })()}
           </div>
 
-          <div className="self-center text-lg font-bold text-gray-400 px-1 shrink-0">VS</div>
+          <div className="duel-vs" aria-hidden="true">VS</div>
 
           {/* ===== 攻撃側 ===== */}
-          <div className="flex-1 min-w-0 bg-gray-900/50 rounded px-2 py-1.5 border-r-2 border-cyan-600/70">
+          <div className="duel-side is-bat" style={toneVars(isTopInning ? awayTone : homeTone)}>
             <div className="flex items-baseline gap-2 justify-end">
               <span className="team-chip truncate" style={toneVars(isTopInning ? awayTone : homeTone)}>{isTopInning ? awayTeam.name : homeTeam.name}</span>
               <span className="text-xs font-bold text-cyan-300 shrink-0">攻撃 {currentBatterOrder}番</span>
             </div>
             <div className="text-right">
-              <div className="font-bold text-xl text-gray-100 truncate leading-tight">{getCurrentBatter().name}</div>
+              <div className="duel-name truncate">{getCurrentBatter().name}</div>
                 <div className="text-xs text-gray-300 tabular-nums">
                   {getCurrentBatter().batting.bats === 'switch' ? '両打' : getCurrentBatter().batting.bats === 'right' ? '右打' : '左打'}
                   {(() => {
@@ -983,7 +983,7 @@ export default function ManagedGameScreen(props) {
         //   暗くならない帯が残っていた。`!mt-0` で打ち消す（`.space-y-2 > * ~ *` は詳細度が高い）
         return (
           <div className="fx-modal fixed inset-0 !mt-0 bg-black/70 flex items-center justify-center z-50" onClick={() => { setShowSubModal(false); setSubModalSelected(null); }}>
-            <div className="bg-surface-1 rounded-xl p-4 max-w-lg w-full mx-4 border border-gray-600 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="paper bg-surface-2 p-4 max-w-lg w-full mx-4 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-white font-bold text-lg">選手交代</h3>
                 <button onClick={() => { setShowSubModal(false); setSubModalSelected(null); }} aria-label="閉じる" className="text-gray-300 hover:text-white text-xl">✕</button>
@@ -1160,15 +1160,15 @@ export default function ManagedGameScreen(props) {
 
 
         return (
-        <div ref={gameEndPanelRef} className="bg-surface-1 rounded-lg p-4 text-white">
-          <h3 className="text-2xl font-bold mb-3 text-center text-yellow-400">試合終了</h3>
+        <div ref={gameEndPanelRef} className="paper bg-surface-2 p-4 text-white">
+          <h3 className="game-over mb-3 text-center">試合終了</h3>
           <div className="flex justify-center items-center gap-8 text-xl font-bold mb-4">
-            <div className="text-red-400">
+            <div className="final-side" style={toneVars(awayTone)}>
               <div>{awayTeam.name}</div>
               <div className="text-4xl mt-1"><Roll value={score.away} /></div>
             </div>
             <div className="text-3xl text-gray-400">-</div>
-            <div className="text-blue-400">
+            <div className="final-side" style={toneVars(homeTone)}>
               <div>{homeTeam.name}</div>
               <div className="text-4xl mt-1"><Roll value={score.home} /></div>
             </div>

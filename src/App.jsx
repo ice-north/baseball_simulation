@@ -446,6 +446,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       // [SECTION: RENDER] メインreturn（試合画面UI・管理シェル）
       return (
         <div className="solo-stage min-h-screen">
+          <div className="stage-words" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i}>{`${userTeamName}　`.repeat(4)}</span>)}</div>
           {/* オートセーブ完了トースト。
               ⚠ 右**上**に出す。下は取り消せない操作の確認の帯（`ConfirmBar`、下端の中央）の
                  置き場で、狭い幅では帯のボタンの上に重なっていた */}

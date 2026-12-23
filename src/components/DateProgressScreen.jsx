@@ -209,7 +209,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         startAutoAdvance={startAutoAdvance}
         handleProgressDate={handleProgressDate}
       />
-      <div className={`home-body${reelOpen ? ' day-veil' : ''}`}>
+      <div className={`home-body paper${reelOpen ? ' day-veil' : ''}`}>
         <div>
           <CalendarCard
             seasonData={seasonData}
