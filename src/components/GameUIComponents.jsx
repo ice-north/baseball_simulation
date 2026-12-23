@@ -44,17 +44,33 @@ export const ScreenShell = ({ width = 'wide', className = '', children }) => (
  * 画面の見出し。大きさ・色は1つに揃える。
  * @param title 画面名（絵文字は付けない。左メニューと同じく字だけにする）
  * @param sub   補足の1行
+ * @param tabs  画面の中身の切り替え（`ScreenTabs`）
  * @param right 右端に置く操作（タブ・フィルタ・戻るなど）
  */
-export const ScreenHeader = ({ title, sub = null, right = null }) => (
-  <div className="screen-head flex items-center justify-between gap-4 mb-4">
-    <div className="min-w-0">
-      {/* 見出しはカードではなく**地色の上**に載る。地色が明るいのでここだけ暗い文字
-          （`text-white` のままだと 1.4:1 で消える。実測） */}
+export const ScreenHeader = ({ title, sub = null, tabs = null, right = null }) => (
+  <div className={`screen-head flex items-center justify-between gap-x-6 mb-4${tabs ? ' has-tabs' : ''}`}>
+    <div className="screen-head-title min-w-0">
+      {/* 見出しはカードではなく**地色の上**に載る（色は index.css の「文字色の決まり」） */}
       <h1 className="text-xl font-bold text-ink truncate">{title}</h1>
       {sub && <p className="text-xs text-ink-sub mt-1">{sub}</p>}
     </div>
-    {right && <div className="shrink-0 flex items-center gap-2">{right}</div>}
+    {tabs}
+    {right && <div className="screen-head-right shrink-0 flex items-center gap-2">{right}</div>}
+  </div>
+);
+
+/**
+ * 画面の中身を切り替える大きいタブ。見出しの帯の中に置く（`ScreenHeader` の `tabs`）。
+ * 一覧の絞り込みや並べ替えは、これでなく小さい切り替え（`SoloSegments.jsx`）を使う。
+ */
+export const ScreenTabs = ({ label, items, value, onChange }) => (
+  <div className="screen-tabs" role="group" aria-label={label}>
+    {items.map(({ id, label: text, count }) => (
+      <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+        <span>{text}</span>
+        {count ? <i>{count}</i> : null}
+      </button>
+    ))}
   </div>
 );
 
@@ -387,26 +403,6 @@ export const AbilityLegend = ({ className = '' }) => (
   </div>
 );
 
-// --- TabBar 共通タブコンポーネント ---
-export const TabBar = ({ tabs, activeKey, onChange, className = '' }) => (
-  <div className={`flex gap-1 bg-gray-800/60 rounded-xl p-1 border border-gray-700/50 ${className}`}>
-    {tabs.map(({ key, label, icon, count }) => (
-      <button
-        key={key}
-        onClick={() => onChange(key)}
-        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
-          activeKey === key
-            ? 'seg-on' : 'seg'
-        }`}
-      >
-        {icon && <span className="text-base leading-none">{icon}</span>}
-        <span>{label}</span>
-        {count !== undefined && <span className="text-xs opacity-60 ml-0.5">({count})</span>}
-      </button>
-    ))}
-  </div>
-);
-
 // --- AccordionSection コンポーネント ---
 export const AccordionSection = ({ title, isExpanded, onToggle, children }) => (
   <div className="bg-gray-800/80 rounded-xl border border-gray-700/50 overflow-hidden">
@@ -609,7 +605,7 @@ export const TeamPitcherPanel = ({ team, gameStarted }) => (
   <div className="mt-2 pt-2 border-t border-gray-700">
     {gameStarted ? (
       <>
-        <div className="text-sm text-gray-300 mb-1 font-semibold">📊 試合スタッツ</div>
+        <div className="text-sm text-gray-300 mb-1 font-semibold">試合スタッツ</div>
         {/* 投手成績 */}
         <div className="bg-surface-2 rounded p-2 mb-1">
           <div className="text-xs text-blue-400 mb-0.5">投手</div>
@@ -648,7 +644,7 @@ export const TeamPitcherPanel = ({ team, gameStarted }) => (
       </>
     ) : (
       <>
-        <div className="text-sm font-bold text-gray-300 mb-1">⚾ 予告先発</div>
+        <div className="text-sm font-bold text-gray-300 mb-1">予告先発</div>
         {(() => {
           const pitcher = moundPitcherOf(team);
           if (!pitcher) return null;
@@ -781,13 +777,13 @@ export const TeamMemberPanel = ({
     <div className="flex justify-between items-center mb-2 pb-2 border-b border-gray-700">
       {side === 'away' ? (
         <>
-          <h3 className="font-bold text-gray-100 truncate min-w-0" title={team.name}>✈️ {team.name}</h3>
+          <h3 className="font-bold text-gray-100 truncate min-w-0" title={team.name}>{team.name}</h3>
           <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 ml-2"><Roll value={score || 0} /></span>
         </>
       ) : (
         <>
           <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 mr-2"><Roll value={score || 0} /></span>
-          <h3 className="font-bold text-gray-100 truncate min-w-0 text-right" title={team.name}>🏠 {team.name}</h3>
+          <h3 className="font-bold text-gray-100 truncate min-w-0 text-right" title={team.name}>{team.name}</h3>
         </>
       )}
     </div>

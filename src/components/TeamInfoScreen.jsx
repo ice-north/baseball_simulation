@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { TEAMS_DATA } from '../teams-data.js';
-import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 // ⚠ チーム戦力レーダーはこの画面から撤去した（下記）。`AbilityRadar` / `teamRadarAxes`
 //    自体は試合前モーダルと選手詳細が使っているので消さないこと
 import { ensureTeamJerseyNumbers } from '../utils/jerseyNumbers.js';
@@ -10,7 +10,7 @@ import { Overview, Defense } from '../online/TeamAnalysis.jsx';
 import { TeamLineupBody } from '../online/TeamLineup.jsx';
 import { teamRatings } from '../online/teamRatings.js';
 import { pitchingFromTeam, nextStarterIdOf, NO_ROLE } from './lineup/soloPitchingEdit.js';
-import { SegmentBar, Segments } from './SoloSegments.jsx';
+import { SegmentBar } from './SoloSegments.jsx';
 // ⚠ 成績の率（打率・防御率など）と「アベレージヒッター」などの札は、オンラインの名簿と
 //    **同じ式**で出す（サーバーの `performanceLabels.mjs`。今季成績を読むだけで書き換えない）
 import { performanceFor, comparisonFromPlayers } from '../../server/performanceLabels.mjs';
@@ -190,35 +190,10 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
           ⚠ `teamRadarAxes` は消さないこと。試合前モーダル（相手チームの戦力）が使っている */}
       <ScreenHeader
         title="チーム"
-        right={team?.corporateData ? (() => {
-          const cd = team.corporateData;
-          const rankColor = { S: 'text-yellow-400', A: 'text-blue-400', B: 'text-green-400', C: 'text-gray-300', D: 'text-gray-400' }[cd.rank] || 'text-gray-300';
-          return (
-            <div className="flex items-center gap-4 bg-surface-2 rounded-lg px-4 py-2">
-              <div className="text-center">
-                <div className="text-xs text-gray-300 leading-none">ランク</div>
-                <div className={`text-xl font-black leading-tight ${rankColor}`}>{cd.rank}</div>
-              </div>
-              <div>
-                <div className="text-xs text-gray-300 leading-none">注目度</div>
-                <div className="flex items-center gap-2">
-                  <div className="text-xl font-bold text-white leading-tight tabular-nums">{Math.round(cd.reputation)}</div>
-                  <div className="w-16 bg-gray-700 rounded-full h-2">
-                    <div className="stat-grow h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full" style={{ width: `${cd.reputation}%` }} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })() : null}
+        tabs={<ScreenTabs label="チームの切り替え" items={TABS} value={tab} onChange={setTab} />}
+        sub={team.corporateData ? `${team.corporateData.rank}ランク・注目度 ${Math.round(team.corporateData.reputation)}` : null}
+        right={tab !== 'players' && <SegmentBar>{selector}</SegmentBar>}
       />
-
-      {/* ⚠ 切り替えはオンラインのチーム分析と同じ並び（#14）。球団の選び直しは切り替えをまたいで保つ */}
-      <SegmentBar className="mb-3">
-        <Segments label="チームの切り替え" items={TABS} value={tab} onChange={setTab} />
-        {/* `selector` 自体が .online-team-selector（二重に包まない。監査 2026-11-30） */}
-        {tab !== 'players' && selector}
-      </SegmentBar>
 
       <PlayerOpenContext.Provider value={openPlayer}>
         <div className="online online-desktop online-embed solo-team-analysis">

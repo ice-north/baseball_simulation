@@ -96,7 +96,7 @@
 
 /* 暦のマスの得点は幅の狭い数字で（マスの中で欠けない） */
 .cal-score { font: 700 14px/1 var(--num); color: #fff; margin: 0 2px; }
-@media (max-width: 1400px) { .cal-grid { --cal-name: 11px; } }
+@media (max-width: 1400px) { .cal-grid { --cal-name: 11px; } .cal-score { font-size: 12px; margin: 0 1px; } }
 .cal-line { font-size: var(--cal-name, 12px); line-height: 1.35; white-space: nowrap; overflow: hidden; }
 
 /* 下の段: 左に暦、右は切り替えて読む */
@@ -135,4 +135,82 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .home-hud *, .solo-menu-item, .solo-menu-item::before, .home-panel, .home-tabs button::after { animation: none; transition: none; }
+}
+
+/* ============ ほかの画面の中身（2026-12-23） ============ */
+/* カードの色。Tailwind の gray 700〜900 も同じ組へ寄せる（`tailwind.config.js` の --gray-*）。
+   ⚠ 明るい青灰の板が並ぶと管理画面に見えるので、地よりわずかに明るい紺＋細い線で分ける */
+:root[data-app='solo'] {
+  --surface-2: #1d2c3b;
+  --gray-900: 18 28 39;
+  --gray-800: 29 44 59;
+  --gray-700: 43 61 80;
+  --gray-600: 66 88 112;
+}
+.solo-stage .bg-surface-2.rounded-lg, .solo-stage .bg-surface-2.rounded-xl { box-shadow: inset 0 0 0 1px #2b3d50; }
+.solo-stage .rounded-lg { border-radius: 4px; }
+:root[data-app='solo'] .solo-stage .online-card { border-color: #2b3d50; border-radius: 4px; box-shadow: none; }
+
+/* 数字だけを幅の狭い字に（表・記録）。仮名・漢字・英字は本文のまま */
+@font-face { font-family: 'Solo Digits'; src: url('/fonts/look-num-bold.woff2') format('woff2'); font-weight: 400 900; font-display: swap; size-adjust: 116%; unicode-range: U+2B-2E, U+30-39; }
+.solo-stage table, .solo-stage .font-mono { font-family: 'Solo Digits', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
+
+/* 見出しの帯の中の大きいタブ。左メニューと同じ斜めの札で、下の線につなげる */
+.screen-head.has-tabs .screen-head-title { margin-right: 12px; }
+.screen-tabs { align-self: flex-end; display: flex; flex-wrap: wrap; margin: 0 auto -12px 0; padding-left: 8px; }
+.screen-tabs button {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 20px;
+  font-size: 16px; font-weight: 700; color: #cbd5e1; white-space: nowrap;
+}
+.screen-tabs button::before { content: ''; position: absolute; z-index: -1; inset: 0 2px; transform: skewX(-12deg); background: transparent; transition: background 0.15s; }
+.screen-tabs button:hover { color: #fff; }
+.screen-tabs button:hover::before { background: #1d3041; }
+.screen-tabs button[aria-pressed='true'] { color: #06232b; font-weight: 800; }
+.screen-tabs button[aria-pressed='true']::before { background: var(--accent); }
+.screen-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.screen-tabs i { min-width: 20px; padding: 0 5px; border-radius: 10px; font: 700 14px/20px var(--num); text-align: center; color: #fff; background: #dc2626; }
+
+/* 小さい切り替え（絞り込み・並べ替え）: 丸い札をやめ、角の立った1本の帯に */
+:root[data-app='solo'] .online-desktop .online-segments.solo-segments { gap: 0; padding: 0; border-radius: 3px; border-color: #35495e; background: #16232f; overflow: hidden; }
+:root[data-app='solo'] .online-desktop .online-segments.solo-segments button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 0; font-size: 13px; }
+:root[data-app='solo'] .online-desktop .online-segments.solo-segments button[aria-pressed='true'] { color: #fff; background: #24506a; box-shadow: inset 0 -3px var(--accent); }
+.solo-stage .seg-on { color: #fff; background: #24506a; box-shadow: inset 0 -3px var(--accent); }
+.solo-stage .seg { background: #1d3041; }
+
+/* 表: 見出しの行は帯と同じ濃い地、行の線は細く */
+.solo-stage table thead tr, .solo-stage table thead th { background-color: #0e1822; }
+.solo-stage .online-lineup-group th { background: #16232f; }
+
+/* ⚠ 行の線はオンラインの明るい線だと、暗い板の上で罫線ばかりが目立つ */
+.solo-stage .online-desktop .online-lineup-table td:not(:where(.online-sp *)), .solo-stage .online-desktop table td { border-color: #ffffff17; }
+@media (min-width: 1400px) { .solo-stage .online-lineup-scroll.solo-bench-scroll { max-height: calc(100dvh - 268px); min-height: 380px; } }
+
+/* セーブ: 3枚を横に並べる */
+.save-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.save-slot { display: flex; flex-direction: column; padding: 0 16px 14px; background: var(--surface-2); border: 1px solid #2b3d50; border-top: 3px solid var(--accent); }
+.save-slot.is-empty { border-top-color: #42586f; }
+.save-slot > header { display: flex; align-items: center; gap: 14px; min-height: 64px; margin: 0 -16px; padding: 0 16px; background: #16232f; }
+.save-slot > header b { font: 700 40px/1 var(--num); color: var(--accent); }
+.save-slot > header span { font-size: 18px; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+.save-slot.is-empty > header b, .save-slot.is-empty > header span, .save-slot.is-empty .save-slot-date { color: #93a6b9; }
+.save-slot-body { flex: 1; padding: 18px 0; }
+.save-slot-date { margin-bottom: 4px; font-size: 16px; color: #e2e8f0; }
+.save-slot-date b { font: 700 30px/1 var(--num); color: #fff; margin: 0 2px; }
+
+/* チームランキングのランクの札（押すと絞り込み） */
+.rank-band-letter { font: 700 34px/1 var(--num); }
+.rank-band { transition: filter 0.15s; }
+.rank-band:hover { filter: brightness(1.25); }
+.rank-band[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* 選手検索は列が多いので、数字を広げず1行に収める */
+.solo-stage [data-testid='search-table'] table { font-family: 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
+.solo-stage [data-testid='search-table'] td { white-space: nowrap; }
+
+@media (max-width: 900px) { .save-slots { grid-template-columns: minmax(0, 1fr); } }
+/* 幅が足りないときは、タブを見出しの下の段に回す */
+@media (max-width: 1180px) {
+  .screen-head.has-tabs { flex-wrap: wrap; }
+  .screen-tabs { order: 3; flex-basis: 100%; margin-top: 6px; padding-left: 0; }
+  .screen-tabs button { min-height: 38px; padding: 0 12px; font-size: 14px; }
 }

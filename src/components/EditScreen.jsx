@@ -144,14 +144,14 @@ const EditScreen = ({ generateOptimalLineup, generatePitchingRotation, generateA
             onClick={() => generateAllTeamsLineup()}
             className="btn-primary px-4 py-2 rounded transition"
           >
-            🤖 全チーム一括編成
+            全チーム一括編成
           </button>
         </div>
       </div>
 
       <div className="bg-surface-2 rounded-lg p-6">
         <h2 className="text-xl font-bold mb-4 text-white">選手一覧（{team.players.length}人）</h2>
-        <div className="text-sm text-blue-400 mb-4">💡 選手カードをクリックして能力値を編集できます</div>
+        <div className="text-sm text-blue-400 mb-4">選手カードをクリックして能力値を編集できます</div>
 
         {team.players.length === 0 ? (
           <div className="text-center text-gray-400 py-8">選手データがありません。</div>

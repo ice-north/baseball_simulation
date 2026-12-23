@@ -303,7 +303,6 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
           right={onBack && <button onClick={onBack} className="btn-secondary px-3 py-1.5 rounded text-sm">← 戻る</button>} />
         {/* ⚠ 地色（明るい紙）の上に直に載る（index.css の「文字色の決まり」の地色の列） */}
         <div className="text-ink text-center py-16">
-          <div className="text-5xl mb-4">📊</div>
           <p className="text-lg mb-2">ランキングデータがまだありません</p>
           <p className="text-sm text-ink-sub">オフシーズン終了後にランキングが確定します</p>
         </div>
@@ -390,7 +389,7 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
             const recent = [...alumni].slice(-3).reverse();
             return (
               <div className="mt-2 pt-2 border-t border-yellow-700/30 flex items-center gap-2 flex-wrap text-xs">
-                <span className="text-yellow-300 font-bold">⚾ NPB輩出 {produced}名</span>
+                <span className="text-yellow-300 font-bold">NPB輩出 {produced}名</span>
                 {recent.map((a, i) => (
                   <span key={i} className="text-gray-300 bg-gray-800/60 rounded px-1.5 py-0.5">
                     {/* ⚠ かつて `a.year` を読んでいたが、それは削除した重複レコード
@@ -409,11 +408,13 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
       {/* Rank band summary */}
       <div className="flex gap-2 mb-4 bg-surface-2 rounded-xl p-2">
         {['S', 'A', 'B', 'C', 'D'].map(r => (
-          <div key={r} className={`flex-1 text-center p-2 rounded border ${RANK_BG[r]}`}>
-            <div className={`font-bold ${RANK_COLOR[r]}`}>{r}</div>
+          <button key={r} type="button" aria-pressed={filterRank === r} title={filterRank === r ? 'すべてのランクを表示' : `${r}ランクだけを表示`}
+            onClick={() => setFilterRank(filterRank === r ? 'all' : r)}
+            className={`rank-band flex-1 text-center p-2 rounded border ${RANK_BG[r]}`}>
+            <div className={`rank-band-letter ${RANK_COLOR[r]}`}>{r}</div>
             <div className="text-xs text-gray-300">{rankCounts[r]}チーム</div>
             <div className="text-xs text-gray-400">{RANK_BAND_PCT[r]}</div>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -426,12 +427,6 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
             value={filterType}
             onChange={setFilterType}
             items={[['all', '全て'], ['corporate', '社会人'], ['university', '大学'], ['independent', '独立']].map(([id, label]) => ({ id, label }))}
-          />
-          <Segments
-            label="ランク"
-            value={filterRank}
-            onChange={setFilterRank}
-            items={['all', 'S', 'A', 'B', 'C', 'D'].map((r) => ({ id: r, label: r === 'all' ? '全ランク' : r }))}
           />
         </SegmentBar>
         <input

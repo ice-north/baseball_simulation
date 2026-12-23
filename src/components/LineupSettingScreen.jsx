@@ -1,3 +1,4 @@
+import { SegmentBar, Segments } from './SoloSegments.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
 import { POSITION_NAMES, getAbilityRank, getRankColor, FORM_SHORT } from '../utils/constants.js';
@@ -12,7 +13,7 @@ const REST_POLICY_HINT = {
   normal: '標準。控えより一段上の主力を疲労40で休ませる',
   high: '積極的。疲労25で休ませる。主力を温存したいときに',
 };
-import { TabBar } from './GameUIComponents.jsx';
+import { ScreenTabs } from './GameUIComponents.jsx';
 import TutorialHint from './TutorialHint.jsx';
 import SoloLineupBoard from './lineup/SoloLineupBoard.jsx';
 import SoloPitchingBoard from './lineup/SoloPitchingBoard.jsx';
@@ -64,6 +65,11 @@ const restoreRoster = (team, json) => {
 };
 
 // 埋め込むとき（`embedded`）の枠。外側の ScreenShell の中に入るので余白を足さない
+const TABS = [
+  { id: 'lineup', label: 'スタメン設定' },
+  { id: 'rotation', label: '投手起用' },
+  { id: 'defense', label: '守備分析' },
+];
 const EmbeddedShell = ({ children }) => <div>{children}</div>;
 
 const HistoryButtons = ({ canUndo, canRedo, undo, redo }) => (
@@ -94,8 +100,8 @@ const HistoryButtons = ({ canUndo, canRedo, undo, redo }) => (
 const AutoLineupControls = ({ team, teamName, onDone }) => {
   const currentKey = team.restPolicy || DEFAULT_REST_POLICY;
   return (
-    <>
-      <div className="flex gap-1 mt-2">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex gap-1">
         {[
           { mode: 'standard', label: '標準' },
           { mode: 'offense', label: '打撃重視' },
@@ -104,13 +110,12 @@ const AutoLineupControls = ({ team, teamName, onDone }) => {
           <button key={mode} type="button" onClick={() => {
             generateOptimalLineup(teamName, mode, team);
             onDone();
-          }} className="btn-secondary text-xs px-2 py-1 rounded font-medium transition">
+          }} className="btn-secondary text-xs px-3 py-1.5 rounded font-medium transition">
             自動: {label}
           </button>
         ))}
       </div>
-      <>
-        <div className="flex items-center gap-1 mt-2 flex-wrap">
+        <div className="flex items-center gap-1 flex-wrap">
           <span className="text-xs text-gray-400 shrink-0">疲労を見る:</span>
           {Object.entries(REST_POLICIES).map(([key, { label }]) => (
             <button
@@ -123,7 +128,7 @@ const AutoLineupControls = ({ team, teamName, onDone }) => {
                 if (TEAMS_DATA[teamName]) TEAMS_DATA[teamName].restPolicy = key;
                 onDone();
               }}
-              className={`text-xs px-2 py-1 rounded font-medium transition border ${
+              className={`text-xs px-3 py-1.5 rounded font-medium transition border ${
                 currentKey === key
                   ? 'bg-cyan-700 text-white border-cyan-500'
                   : 'bg-surface-2 text-gray-300 border-gray-600 hover:border-gray-400'
@@ -133,9 +138,8 @@ const AutoLineupControls = ({ team, teamName, onDone }) => {
             </button>
           ))}
         </div>
-        <p className="text-xs text-gray-400 mt-1 leading-snug">{REST_POLICY_HINT[currentKey]}</p>
-      </>
-    </>
+        <p className="text-xs text-gray-400 leading-snug">{REST_POLICY_HINT[currentKey]}</p>
+    </div>
   );
 };
 
@@ -731,14 +735,17 @@ const LineupSettingContent = ({
   };
 
   const Shell = embedded ? EmbeddedShell : ScreenShell;
+  const changeTab = (key) => { setTab(key); clearSelections(); };
   return (
     <Shell>
             {embedded ? (
-              <div className="flex justify-end mb-2">
-                <HistoryButtons canUndo={canUndo} canRedo={canRedo} undo={undo} redo={redo} />
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <SegmentBar><Segments label="オーダーの切り替え" items={TABS} value={tab} onChange={changeTab} /></SegmentBar>
+                <div className="flex gap-2"><HistoryButtons canUndo={canUndo} canRedo={canRedo} undo={undo} redo={redo} /></div>
               </div>
             ) : (
             <ScreenHeader title="編成" sub={teamName}
+              tabs={<ScreenTabs label="編成の切り替え" items={TABS} value={tab} onChange={changeTab} />}
               right={(
                 <>
                   <HistoryButtons canUndo={canUndo} canRedo={canRedo} undo={undo} redo={redo} />
@@ -746,18 +753,6 @@ const LineupSettingContent = ({
                 </>
               )} />
             )}
-
-            {/* タブナビゲーション */}
-            <TabBar
-              tabs={[
-                { key: 'lineup',   label: 'スタメン設定', icon: '👥' },
-                { key: 'rotation', label: '投手起用',     icon: '⚾' },
-                { key: 'defense',  label: '守備分析',     icon: '🛡' },
-              ]}
-              activeKey={tab}
-              onChange={(key) => { setTab(key); clearSelections(); }}
-              className="mb-4"
-            />
 
         {/* スタメン設定は、オンラインPC版と同じ1枚の表（`lineup/SoloLineupBoard.jsx`） */}
         {tab === 'lineup' && (

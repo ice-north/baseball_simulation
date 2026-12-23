@@ -155,8 +155,25 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
   const slotNames = ['セーブスロット 1', 'セーブスロット 2', 'セーブスロット 3'];
 
   return (
-    <ScreenShell width="form">
-      <ScreenHeader title="セーブ＆ロード" />
+    <ScreenShell width="wide">
+      <ScreenHeader
+        title="セーブ＆ロード"
+        sub={seasonData
+          ? `いまの進行: ${seasonData.year}年目 ${seasonData.currentDate?.month}月${seasonData.currentDate?.day}日（${getPhaseLabel(seasonData.phase)}）`
+          : 'ゲームが開始されていません'}
+        right={(
+          <button
+            onClick={() => {
+              if (window.confirm('タイトル画面に戻りますか？セーブしていない進行データは失われます。')) {
+                onReturnToTitle();
+              }
+            }}
+            className="btn-secondary px-4 py-2 rounded text-sm font-bold"
+          >
+            タイトルへ戻る
+          </button>
+        )}
+      />
 
       {/* ステータスメッセージ */}
       {saveStatus && (
@@ -171,7 +188,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
         }`}>
           {saveStatus.type === 'saving' && (
             <div>
-              <div className="mb-2">💾 セーブ中...</div>
+              <div className="mb-2">セーブ中...</div>
               <div className="w-full bg-gray-500 rounded-full h-3 overflow-hidden">
                 <div
                   className="h-3 rounded-full bg-green-400 transition-all duration-300"
@@ -181,14 +198,14 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
               <div className="text-xs text-gray-300 mt-1">{saveProgress}%</div>
             </div>
           )}
-          {saveStatus.type === 'loading' && '📂 ロード中...'}
-          {saveStatus.type === 'saved' && '✅ セーブしました'}
-          {saveStatus.type === 'loaded' && '✅ ロードしました'}
-          {saveStatus.type === 'deleted' && '🗑️ 削除しました'}
-          {saveStatus.type === 'imported' && '✅ ファイルからセーブを読み込みました'}
+          {saveStatus.type === 'loading' && 'ロード中...'}
+          {saveStatus.type === 'saved' && 'セーブしました'}
+          {saveStatus.type === 'loaded' && 'ロードしました'}
+          {saveStatus.type === 'deleted' && '削除しました'}
+          {saveStatus.type === 'imported' && 'ファイルからセーブを読み込みました'}
           {saveStatus.type === 'error' && (
             <div>
-              <div>❌ エラーが発生しました</div>
+              <div>エラーが発生しました</div>
               {saveStatus.message && <div className="text-sm font-normal mt-1">{saveStatus.message}</div>}
             </div>
           )}
@@ -206,32 +223,18 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
         />
       )}
 
-      {/* 現在の進行状況 */}
-      <div className="bg-surface-2 rounded-lg p-6 mb-6">
-        <h2 className="text-xl font-bold text-white mb-4">📍 現在の進行状況</h2>
-        {seasonData ? (
-          <div className="text-gray-300">
-            <p className="mb-2">シーズン: <span className="text-yellow-400 font-bold">{seasonData.year}年目</span></p>
-            <p className="mb-2">日付: <span className="text-white">{seasonData.currentDate?.month}月{seasonData.currentDate?.day}日</span></p>
-            <p>フェーズ: <span className="text-blue-400">{getPhaseLabel(seasonData.phase)}</span></p>
-          </div>
-        ) : (
-          <p className="text-gray-400">ゲームが開始されていません</p>
-        )}
-      </div>
-
       {/* オートセーブ枠 */}
       {autosaveInfo && (
         <div className="bg-surface-2 rounded-lg p-4 mb-4 border border-cyan-800/40">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <div className="text-cyan-200 font-bold text-sm">💾 オートセーブ</div>
+              <div className="text-cyan-200 font-bold text-sm">オートセーブ</div>
               <div className="text-xs text-gray-300 mt-0.5">
                 {autosaveInfo.year ? `${autosaveInfo.year}年目` : ''}{autosaveInfo.date ? ` | ${autosaveInfo.date.month}月${autosaveInfo.date.day}日` : ''} | 保存日時: {formatTimestamp(autosaveInfo.timestamp)}
               </div>
             </div>
             <button onClick={handleLoadAutosave} disabled={!onLoadAutosave || busy}
-              className="btn-primary px-4 py-2 rounded text-sm disabled: disabled:">
+              className="btn-primary px-4 py-2 rounded text-sm">
               オートセーブをロード
             </button>
           </div>
@@ -240,53 +243,42 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
       )}
 
       {/* 3つのセーブスロット */}
-      <div className="bg-surface-2 rounded-lg p-6 mb-6">
-        <h2 className="text-xl font-bold text-white mb-4">💾 セーブスロット</h2>
-        <div className="space-y-4">
+      <div>
+        <div className="save-slots">
           {slotNames.map((name, idx) => {
             const info = saveSlots[idx];
             return (
-              <div key={idx} className="border border-gray-600 rounded-lg p-4">
-                <div className="flex justify-between items-start mb-3">
-                  <div>
-                    <div className="text-white font-bold text-lg">{name}</div>
-                    {info ? (
-                      <div className="text-sm text-gray-300 mt-1">
-                        <p>{info.year}年目 | {info.date?.month}月{info.date?.day}日{info.teamName ? ` | ${info.teamName}` : ''}</p>
-                        <p>保存日時: {formatTimestamp(info.timestamp)}</p>
-                      </div>
-                    ) : (
-                      <p className="text-gray-400 text-sm mt-1">セーブデータなし</p>
-                    )}
-                  </div>
+              <section key={idx} className={`save-slot${info ? '' : ' is-empty'}`} aria-label={name}>
+                <header><b aria-hidden="true">{idx + 1}</b><span>{info?.teamName || (info ? name : 'セーブデータなし')}</span></header>
+                <div className="save-slot-body">
+                  {info ? (
+                    <>
+                      <p className="save-slot-date"><b>{info.year}</b>年目 <b>{info.date?.month}</b>月<b>{info.date?.day}</b>日</p>
+                      <p className="text-sm text-gray-300">保存日時: {formatTimestamp(info.timestamp)}</p>
+                    </>
+                  ) : <p className="save-slot-date">空き</p>}
                 </div>
                 <div className="flex gap-3">
                   <button
                     onClick={() => handleSave(idx)}
                     disabled={!seasonData || busy}
-                    className={`flex-1 px-4 py-2 rounded font-bold transition ${
-                      'btn-primary'
-                    }`}
+                    className="flex-1 px-2 py-2 rounded font-bold whitespace-nowrap transition btn-primary"
                   >
                     {info ? '上書き保存' : '新規保存'}
                   </button>
                   <button
                     onClick={() => handleLoad(idx)}
                     disabled={!info || busy}
-                    className={`flex-1 px-4 py-2 rounded font-bold transition ${
-                      'btn-primary'
-                    }`}
+                    className="flex-1 px-2 py-2 rounded font-bold whitespace-nowrap transition btn-secondary"
                   >
                     ロード
                   </button>
                   <button
                     onClick={() => handleDelete(idx)}
                     disabled={!info || busy}
-                    className={`px-4 py-2 rounded font-bold transition ${
-                      'btn-primary'
-                    }`}
+                    className="btn-secondary px-3 py-2 rounded text-sm whitespace-nowrap transition"
                   >
-                    🗑️
+                    削除
                   </button>
                 </div>
                 {/* 1世代前のバックアップ（上書き前の自動保存）から復元 */}
@@ -300,14 +292,14 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
                 <div className="mt-2 flex gap-3 text-xs">
                   <button onClick={() => handleExport(idx)} disabled={!info || busy}
                     className="text-gray-300 hover:text-white hover:underline disabled:text-gray-500 disabled:no-underline disabled:cursor-not-allowed">
-                    ⬇ ファイルに書き出す
+                    ファイルに書き出す
                   </button>
                   <button onClick={() => handleImport(idx)} disabled={busy}
                     className="text-gray-300 hover:text-white hover:underline disabled:text-gray-500 disabled:no-underline disabled:cursor-not-allowed">
-                    ⬆ ファイルから読み込む
+                    ファイルから読み込む
                   </button>
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>
@@ -320,20 +312,6 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
             アドレスが違うと、前のセーブは消えたわけではなく<b className="text-gray-100">見えなくなっている</b>だけです。</p>
           <p>※ ブラウザのデータを消去すると削除されます。<b className="text-gray-100">大事な進行は「ファイルに書き出す」で控えを取ってください。</b></p>
         </div>
-      </div>
-
-      {/* タイトルへ戻るボタン */}
-      <div className="text-center">
-        <button
-          onClick={() => {
-            if (window.confirm('タイトル画面に戻りますか？セーブしていない進行データは失われます。')) {
-              onReturnToTitle();
-            }
-          }}
-          className="px-8 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-bold transition"
-        >
-          🏠 タイトルへ戻る
-        </button>
       </div>
     </ScreenShell>
   );

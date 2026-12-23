@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
-import { SegmentBar, Segments } from './SoloSegments.jsx';
+import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { POSITION_NAMES } from '../utils/constants.js';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
 import { formatInnings } from '../utils/physics.js';
@@ -326,9 +325,8 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
     <ScreenShell>
         {/* ⚠ 切り替えはチーム情報と同じオンラインの丸い切り替え（X2。`SoloSegments.jsx`）。
             8つあるので見出しの右に詰めず、見出しの下に1列で並べる */}
-        <ScreenHeader title="資料室" />
-        <SegmentBar className="mb-4">
-          <Segments
+        <ScreenHeader title="資料室" tabs={(
+          <ScreenTabs
             label="資料室の区分"
             value={activeTab}
             onChange={setActiveTab}
@@ -343,7 +341,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
               { id: 'watch', label: '注目選手' },
             ]}
           />
-        </SegmentBar>
+        )} />
 
         {/* NPBドラフトタブ（3×4グリッド年度別表示） */}
         {activeTab === 'npbdraft' && <NpbDraftTab getPositionName={getPositionName} npbDraftGridData={npbDraftGridData} npbDraftYear={npbDraftYear} npbDraftYears={npbDraftYears} openModal={openModal} setNpbDraftYear={setNpbDraftYear} />}
