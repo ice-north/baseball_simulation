@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ScreenShell } from './GameUIComponents.jsx';
+import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import BookStage from './motion/BookStage.jsx';
 import { BattingSection, PhysicalSection, FieldingSection, PitchingSection } from './manual/AbilitySections.jsx';
 import { ConditionSection } from './manual/ConditionSection.jsx';
 import { FatigueSection } from './manual/FatigueSection.jsx';
@@ -73,53 +74,22 @@ const ManualScreen = ({ onBack }) => {
   const [selectedCategory, setSelectedCategory] = useState('batting');
 
   return (
-    <ScreenShell width="mid" className="text-white">
-        {/* ヘッダー。⚠ 見出しは地色（明るい紙）の上なので text-ink / text-ink-sub。
-            白・gray-300 のままだと 2.2:1 / 1.3:1 でほとんど見えなかった */}
-        <div className="screen-head flex items-center justify-between mb-6">
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-xl font-bold text-ink">マニュアル</h1>
-            <span className="text-ink-sub text-sm">ゲーム辞典</span>
-          </div>
-          <button
-            onClick={onBack}
-            className="btn-secondary px-4 py-2 rounded-lg transition"
-          >
-            ← 戻る
-          </button>
-        </div>
-
-        <div className="flex gap-4">
-          {/* カテゴリナビ */}
-          <div className="w-44 shrink-0">
-            <div className="flex flex-col gap-1">
-              {CATEGORIES.map(cat => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`text-left px-3 py-2 rounded-lg text-sm transition ${
-                    selectedCategory === cat.id
-                      ? 'seg-on font-bold' : 'seg'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* コンテンツ */}
-          <div className="flex-1 min-w-0">
-            {/* ⚠ 本文のカードは不透明（bg-surface-2）にする。半透明（gray-800/60）だと
-                明るい地色が透けて灰色になり、本文の gray-300/400 が 2.5:1 前後まで落ちていた */}
-            <div data-manual-body className="bg-surface-2 rounded-xl p-4 border border-gray-700/50">
-              <h2 className="text-lg font-bold mb-4 text-blue-300 border-b border-gray-700 pb-2">
-                {CATEGORIES.find(c => c.id === selectedCategory)?.label}
-              </h2>
-              <ManualContent category={selectedCategory} />
-            </div>
-          </div>
-        </div>
+    <ScreenShell width="mid">
+      <ScreenHeader title="マニュアル" sub="ゲーム辞典" right={<button onClick={onBack} className="btn-secondary px-4 py-2 rounded-lg transition">← 戻る</button>} />
+      <BookStage className="manual">
+        <nav aria-label="マニュアルの項目">
+          {CATEGORIES.map(cat => (
+            <button key={cat.id} type="button" onClick={() => { setSelectedCategory(cat.id); window.scrollTo(0, 0); }} aria-current={selectedCategory === cat.id ? 'page' : undefined}>
+              {cat.label}
+            </button>
+          ))}
+        </nav>
+        {/* 項目を替えるたびに板が開き直す（key） */}
+        <article key={selectedCategory} data-manual-body className="bg-surface-2">
+          <h2>{CATEGORIES.find(c => c.id === selectedCategory)?.label}</h2>
+          <ManualContent category={selectedCategory} />
+        </article>
+      </BookStage>
     </ScreenShell>
   );
 };

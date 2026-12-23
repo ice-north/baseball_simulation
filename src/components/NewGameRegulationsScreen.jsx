@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { ScreenShell } from './GameUIComponents.jsx';
+import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import BookStage from './motion/BookStage.jsx';
+import { NextBar } from './motion/YearBoard.jsx';
+import NameRows from './NameRows.jsx';
 import TutorialHint from './TutorialHint.jsx';
 import { REGULATION_PRESETS, thinTwoLeagueGameCounts, twoLeagueGameCountLabel, twoLeagueSplitLabel } from '../season/regulationSettings.js';
 import { getValidTwoLeagueGameCounts, getValidSingleLeagueGameCounts, fitGamesPerSeason } from '../season/scheduleGenerator.js';
@@ -205,37 +208,34 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
 
   return (
     <ScreenShell width="mid">
-        {/* ⚠ 見出しと注記は地色（明るい紙）の上なので text-ink / text-ink-sub */}
-        <h1 className="text-xl font-bold text-ink mb-2">レギュレーション設定</h1>
-        {selectedLeague && (
-          <p className="text-ink-sub text-sm mb-6">※レギュレーションは毎年オフシーズンに変更することができます</p>
-        )}
+        <ScreenHeader title="レギュレーション設定" sub={selectedLeague ? 'レギュレーションは毎年オフシーズンに変更できます' : null} />
 
+        <BookStage>
         <TutorialHint id="regulations-intro" title="リーグのルールを決める">
           DH制・年間試合数・プレーオフ形式などを設定します。<b className="text-cyan-200">2リーグ制</b>ではリーグ内対戦＋交流戦の試合数が選べます。迷ったらそのまま確定でOK——設定は毎年オフに変更できます。
         </TutorialHint>
 
         {/* 詳細設定 */}
-        <div className="bg-surface-2 rounded-lg p-6 mb-6">
-          <h2 className="text-xl font-bold mb-4 text-white">詳細設定（カスタマイズ可能）</h2>
-          <div className="space-y-3 text-white">
-            <div className="grid grid-cols-[10rem_minmax(0,22rem)] items-center gap-4">
-              <label className="font-medium">DH制</label>
-              <select value={tempSettings.useDH ? 'true' : 'false'} onChange={(e) => setTempSettings({...tempSettings, useDH: e.target.value === 'true'})} className="bg-gray-700 rounded px-3 py-2 w-full">
+        <div className="bg-surface-2 p-5">
+          <h2>詳細設定</h2>
+          <div>
+            <div className="set-row">
+              <label>DH制</label>
+              <select value={tempSettings.useDH ? 'true' : 'false'} onChange={(e) => setTempSettings({...tempSettings, useDH: e.target.value === 'true'})}>
                 <option value="true">有効</option>
                 <option value="false">無効</option>
               </select>
             </div>
-            {!selectedLeague && <div className="grid grid-cols-[10rem_minmax(0,22rem)] items-center gap-4">
-              <label className="font-medium">チーム数</label>
+            {!selectedLeague && <div className="set-row">
+              <label>チーム数</label>
               {/* ⚠ 選択にする（数の入力欄だと、「10」「12」を打つ途中の「1」や、範囲外の「20」がそのまま入った。
                   1球団では日程が組めず、20球団は上限を超える） */}
-              <select value={tempSettings.teamsCount} onChange={(e) => handleTeamsCountChange(Number(e.target.value))} className="bg-gray-700 rounded px-3 py-2 w-24 tabular-nums">
+              <select value={tempSettings.teamsCount} onChange={(e) => handleTeamsCountChange(Number(e.target.value))} className="w-24 tabular-nums">
                 {Array.from({ length: 11 }, (_, i) => i + 2).map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>}
-            {!selectedLeague && <div className="grid grid-cols-[10rem_minmax(0,22rem)] items-center gap-4">
-              <label className="font-medium">リーグ形式</label>
+            {!selectedLeague && <div className="set-row">
+              <label>リーグ形式</label>
               <select value={tempSettings.leagueFormat || 'single'} onChange={(e) => {
                 const newFormat = e.target.value;
                 const adjustedGames = fitGamesPerSeason({
@@ -244,18 +244,18 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
                   games: tempSettings.gamesPerSeason || 60,
                 });
                 setTempSettings({...tempSettings, leagueFormat: newFormat, gamesPerSeason: adjustedGames});
-              }} className="bg-gray-700 rounded px-3 py-2 w-full">
+              }}>
                 <option value="single">1リーグ制</option>
                 <option value="two" disabled={tempSettings.teamsCount < 4}>2リーグ制（{twoLeagueSplitLabel(tempSettings.teamsCount)}）</option>
               </select>
             </div>}
-            <div className="grid grid-cols-[10rem_minmax(0,22rem)] items-center gap-4">
-              <label className="font-medium">年間試合数</label>
-              <div className="w-full">
+            <div className="set-row">
+              <label>年間試合数</label>
+              <div>
                 <select
                   value={tempSettings.gamesPerSeason}
                   onChange={(e) => setTempSettings({...tempSettings, gamesPerSeason: parseInt(e.target.value)})}
-                  className="bg-gray-700 rounded px-3 py-2 w-full"
+                 
                 >
                   {(() => {
                     const tc = tempSettings.teamsCount || 4;
@@ -278,18 +278,18 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-[10rem_minmax(0,22rem)] items-center gap-4">
-              <label className="font-medium">プレーオフ形式</label>
-              <select value={tempSettings.playoffFormat} onChange={(e) => setTempSettings({...tempSettings, playoffFormat: e.target.value})} className="bg-gray-700 rounded px-3 py-2 w-full">
+            <div className="set-row">
+              <label>プレーオフ形式</label>
+              <select value={tempSettings.playoffFormat} onChange={(e) => setTempSettings({...tempSettings, playoffFormat: e.target.value})}>
                 <option value="short">3回戦制（2勝先取）</option>
                 <option value="full">5回戦制（3勝先取）</option>
                 <option value="tournament">4チームトーナメント</option>
               </select>
             </div>
-            <div className="grid grid-cols-[10rem_minmax(0,22rem)] items-center gap-4">
-              <label className="font-medium">延長最大回数</label>
+            <div className="set-row">
+              <label>延長最大回数</label>
               <div className="flex items-center gap-2">
-                <input type="number" min="9" max="30" value={tempSettings.maxExtraInnings} onChange={handleExtraInningsChange} onBlur={fixExtraInnings} className="bg-gray-700 rounded px-3 py-2 w-24 tabular-nums" />
+                <input type="number" min="9" max="30" value={tempSettings.maxExtraInnings} onChange={handleExtraInningsChange} onBlur={fixExtraInnings} className="w-24 tabular-nums" />
                 <span className="text-sm text-gray-300">回まで（9〜30）</span>
               </div>
             </div>
@@ -298,9 +298,9 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
 
         {/* リーグ名設定（カスタムリーグのみ編集可） */}
         {!selectedLeague && (
-          <div className="bg-surface-2 rounded-lg p-6 mb-6">
+          <div className="bg-surface-2 p-5">
             <div className="flex items-center gap-3 mb-3">
-              <h2 className="text-xl font-bold text-white">リーグ名</h2>
+              <h2 className="book-h">リーグ名</h2>
               <button
                 onClick={generateRandomLeagueName}
                 className="btn-secondary px-3 py-1 rounded text-sm transition"
@@ -311,7 +311,7 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
               value={tempSettings.leagueName || ''}
               onChange={(e) => setTempSettings({ ...tempSettings, leagueName: e.target.value })}
               placeholder="例: 北海道フロンティアリーグ"
-              className="w-full bg-gray-700 text-white rounded px-3 py-2 text-lg"
+              className="w-full"
             />
             <p className="text-xs text-gray-300 mt-2">
               あなたが立ち上げる独立リーグの名称です。日程画面やトレードのリーグ表示に使われます。
@@ -320,9 +320,9 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
         )}
 
         {/* チーム名設定 */}
-        <div className="bg-surface-2 rounded-lg p-6 mb-6">
+        <div className="bg-surface-2 p-5">
           <div className="flex items-center gap-3 mb-4">
-            <h2 className="text-xl font-bold text-white">チーム名設定</h2>
+            <h2 className="book-h">チーム名設定</h2>
             <button
               onClick={generateRandomTeamNames}
               className="btn-secondary px-3 py-1 rounded text-sm transition"
@@ -330,125 +330,36 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
             >ランダム生成</button>
             <span className="text-xs text-gray-300">近隣都市でまとめて生成されます</span>
           </div>
-          {tempSettings.leagueFormat === 'two' ? (
-            <>
-              {/* 2リーグ制の場合はリーグごとに表示 */}
-              <div className="mb-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <input
-                    type="text"
-                    value={tempSettings.leagueNames?.[0] || 'リーグ1'}
-                    onChange={(e) => {
-                      const names = [...(tempSettings.leagueNames || ['リーグ1', 'リーグ2'])];
-                      names[0] = e.target.value;
-                      setTempSettings({ ...tempSettings, leagueNames: names });
-                    }}
-                    maxLength={10}
-                    className="bg-gray-700 text-blue-400 font-bold text-lg rounded px-3 py-1 border border-blue-600/50 w-48"
-                  />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {tempSettings.teamNames.slice(0, Math.floor(tempSettings.teamsCount / 2)).map((name, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <span className="text-blue-400 text-sm w-8">#{index + 1}</span>
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => handleTeamNameChange(index, e.target.value)}
-                        maxLength={15}
-                        className="bg-gray-700 text-white rounded px-3 py-2 flex-1 border border-blue-600"
-                        placeholder={`チーム${String.fromCharCode(65 + index)}`}
-                      />
-                      <input
-                        type="text"
-                        value={(tempSettings.teamAbbreviations || [])[index] || ''}
-                        onChange={(e) => handleTeamAbbrChange(index, e.target.value)}
-                        className="bg-gray-700 text-white rounded px-2 py-2 w-16 text-center border border-blue-600/50 text-sm"
-                        placeholder="略称"
-                      />
-                    </div>
-                  ))}
-                </div>
+          {tempSettings.leagueFormat === 'two' ? [0, 1].map((side) => {
+            // 2リーグ制の場合はリーグごとに表示
+            const half = Math.floor(tempSettings.teamsCount / 2);
+            return (
+              <div key={side} className={side ? 'mt-5' : ''}>
+                <input
+                  type="text"
+                  aria-label={`リーグ${side + 1}の名前`}
+                  value={tempSettings.leagueNames?.[side] || `リーグ${side + 1}`}
+                  onChange={(e) => {
+                    const names = [...(tempSettings.leagueNames || ['リーグ1', 'リーグ2'])];
+                    names[side] = e.target.value;
+                    setTempSettings({ ...tempSettings, leagueNames: names });
+                  }}
+                  maxLength={10}
+                  className="w-56 mb-2 font-bold"
+                />
+                <NameRows names={tempSettings.teamNames} abbreviations={tempSettings.teamAbbreviations} from={side ? half : 0} to={side ? undefined : half} onName={handleTeamNameChange} onAbbr={handleTeamAbbrChange} />
               </div>
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <input
-                    type="text"
-                    value={tempSettings.leagueNames?.[1] || 'リーグ2'}
-                    onChange={(e) => {
-                      const names = [...(tempSettings.leagueNames || ['リーグ1', 'リーグ2'])];
-                      names[1] = e.target.value;
-                      setTempSettings({ ...tempSettings, leagueNames: names });
-                    }}
-                    maxLength={10}
-                    className="bg-gray-700 text-orange-400 font-bold text-lg rounded px-3 py-1 border border-orange-600/50 w-48"
-                  />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {tempSettings.teamNames.slice(Math.floor(tempSettings.teamsCount / 2)).map((name, index) => {
-                    const actualIndex = Math.floor(tempSettings.teamsCount / 2) + index;
-                    return (
-                      <div key={actualIndex} className="flex items-center gap-2">
-                        <span className="text-orange-400 text-sm w-8">#{actualIndex + 1}</span>
-                        <input
-                          type="text"
-                          value={name}
-                          onChange={(e) => handleTeamNameChange(actualIndex, e.target.value)}
-                          maxLength={15}
-                          className="bg-gray-700 text-white rounded px-3 py-2 flex-1 border border-orange-600"
-                          placeholder={`チーム${String.fromCharCode(65 + actualIndex)}`}
-                        />
-                        <input
-                          type="text"
-                          value={(tempSettings.teamAbbreviations || [])[actualIndex] || ''}
-                          onChange={(e) => handleTeamAbbrChange(actualIndex, e.target.value)}
-                          className="bg-gray-700 text-white rounded px-2 py-2 w-16 text-center border border-orange-600/50 text-sm"
-                          placeholder="略称"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {tempSettings.teamNames.map((name, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <span className="text-gray-300 text-sm w-8">#{index + 1}</span>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => handleTeamNameChange(index, e.target.value)}
-                    maxLength={15}
-                    className="bg-gray-700 text-white rounded px-3 py-2 flex-1"
-                    placeholder={`チーム${String.fromCharCode(65 + index)}`}
-                  />
-                  <input
-                    type="text"
-                    value={(tempSettings.teamAbbreviations || [])[index] || ''}
-                    onChange={(e) => handleTeamAbbrChange(index, e.target.value)}
-                    className="bg-gray-700 text-white rounded px-2 py-2 w-16 text-center border border-gray-600 text-sm"
-                    placeholder="略称"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-          <p className="text-gray-400 text-xs mt-3">※正式名（最大15文字）はドラフト・記録画面で使用。略称（全角3文字まで）はカレンダー・順位表・ランキングで使用されます</p>
+            );
+          }) : <NameRows names={tempSettings.teamNames} abbreviations={tempSettings.teamAbbreviations} onName={handleTeamNameChange} onAbbr={handleTeamAbbrChange} />}
+          <p className="set-note mt-2">正式名（最大15文字）はドラフト・記録画面で使用。略称（全角3文字まで）はカレンダー・順位表・ランキングで使用されます</p>
         </div>
 
-        {nameErrors.length > 0 && <p role="alert" className="text-ink text-sm font-bold text-center mb-3">{nameErrors.join('・')}</p>}
-        <div className="flex items-center justify-center gap-6">
-          {onBack && (
-            <button onClick={onBack} className="btn-secondary px-4 py-2 rounded-lg text-sm transition">
-              ← 戻る
-            </button>
-          )}
-          <button onClick={handleStart} disabled={nameErrors.length > 0} className="btn-primary px-12 py-4 rounded-lg text-xl transition">
-            {submitLabel}
-          </button>
-        </div>
+        {nameErrors.length > 0 && <p role="alert" className="book-warn">{nameErrors.join('・')}</p>}
+        <NextBar>
+          {onBack && <button onClick={onBack} className="btn-secondary px-5 py-3">← 戻る</button>}
+          <button onClick={handleStart} disabled={nameErrors.length > 0} className="btn-primary">{submitLabel}</button>
+        </NextBar>
+        </BookStage>
     </ScreenShell>
   );
 };

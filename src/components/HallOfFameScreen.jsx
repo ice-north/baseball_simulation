@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
+import BookStage from './motion/BookStage.jsx';
 import { POSITION_NAMES } from '../utils/constants.js';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
 import { formatInnings } from '../utils/physics.js';
@@ -194,14 +195,14 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
   // ===== 年鑑（歴代タイトル・記録）データ =====
   // teamHistory[].awards（OffSeasonScreenで各年に凍結）から集計する。
   const TITLE_DEFS = [
-    { key: 'battingChampion', label: '首位打者', stat: 'avg',        color: 'text-blue-300',   higher: true,  fmt: v => v },
-    { key: 'homeRunKing',     label: '本塁打王', stat: 'homeruns',    color: 'text-red-300',    higher: true,  fmt: v => `${v}本` },
-    { key: 'rbiKing',         label: '打点王',   stat: 'rbis',        color: 'text-orange-300', higher: true,  fmt: v => `${v}点` },
-    { key: 'stolenBaseKing',  label: '盗塁王',   stat: 'stolenBases', color: 'text-emerald-300',higher: true,  fmt: v => `${v}個` },
-    { key: 'winsLeader',      label: '最多勝',   stat: 'wins',        color: 'text-green-300',  higher: true,  fmt: v => `${v}勝` },
-    { key: 'eraChampion',     label: '最優秀防御率', stat: 'era',     color: 'text-cyan-300',   higher: false, fmt: v => v },
-    { key: 'savesLeader',     label: '最多セーブ', stat: 'saves',     color: 'text-purple-300', higher: true,  fmt: v => `${v}S` },
-    { key: 'strikeoutKing',   label: '最多奪三振', stat: 'strikeouts',color: 'text-indigo-300', higher: true,  fmt: v => `${v}K` },
+    { key: 'battingChampion', label: '首位打者', stat: 'avg', higher: true,  fmt: v => v },
+    { key: 'homeRunKing',     label: '本塁打王', stat: 'homeruns', higher: true,  fmt: v => `${v}本` },
+    { key: 'rbiKing',         label: '打点王',   stat: 'rbis', higher: true,  fmt: v => `${v}点` },
+    { key: 'stolenBaseKing',  label: '盗塁王',   stat: 'stolenBases', higher: true,  fmt: v => `${v}個` },
+    { key: 'winsLeader',      label: '最多勝',   stat: 'wins', higher: true,  fmt: v => `${v}勝` },
+    { key: 'eraChampion',     label: '最優秀防御率', stat: 'era', higher: false, fmt: v => v },
+    { key: 'savesLeader',     label: '最多セーブ', stat: 'saves', higher: true,  fmt: v => `${v}S` },
+    { key: 'strikeoutKing',   label: '最多奪三振', stat: 'strikeouts', higher: true,  fmt: v => `${v}K` },
   ];
 
   const almanac = useMemo(() => {
@@ -323,8 +324,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
 
   return (
     <ScreenShell>
-        {/* ⚠ 切り替えはチーム情報と同じオンラインの丸い切り替え（X2。`SoloSegments.jsx`）。
-            8つあるので見出しの右に詰めず、見出しの下に1列で並べる */}
+        {/* ⚠ 切り替えは見出しの帯の中の大きいタブ。中身は紙の板（`motion/book.css`） */}
         <ScreenHeader title="資料室" tabs={(
           <ScreenTabs
             label="資料室の区分"
@@ -343,6 +343,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
           />
         )} />
 
+        <BookStage key={activeTab}>
         {/* NPBドラフトタブ（3×4グリッド年度別表示） */}
         {activeTab === 'npbdraft' && <NpbDraftTab getPositionName={getPositionName} npbDraftGridData={npbDraftGridData} npbDraftYear={npbDraftYear} npbDraftYears={npbDraftYears} openModal={openModal} setNpbDraftYear={setNpbDraftYear} />}
 
@@ -365,12 +366,13 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
 
         {/* OB名鑑: プロへ送り出した教え子を能力込みで保存・閲覧 */}
         {activeTab === 'alumni' && <AlumniTab alumniByYear={alumniByYear} alumniTotal={alumniTotal} setModalPlayer={setModalPlayer} />}
+        </BookStage>
 
         {onClose && (
           <div className="text-center mt-4">
             <button
               onClick={onClose}
-              className="bg-gray-700 hover:bg-gray-600 text-white px-6 py-2 rounded-lg text-sm transition"
+              className="btn-secondary px-6 py-2 rounded-lg text-sm transition"
             >
               戻る
             </button>

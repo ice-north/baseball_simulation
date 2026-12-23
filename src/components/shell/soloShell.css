@@ -238,3 +238,7 @@
 /* 黒い電光掲示板の中だけは暗い灰のまま（明るくすると、消えているランプが点いて見える） */
 :root[data-app='solo'] .led-board { --surface-1: #213140; --gray-900: 18 28 39; --gray-800: 29 44 59; --gray-700: 43 61 80; --gray-600: 66 88 112; }
 :root[data-app='solo'] .led-board table thead tr, :root[data-app='solo'] .led-board table thead th { background-color: #0e1822; }
+/* スマホ: 長い画面名（セーブ＆ロード・箱庭モード）を「…」で切らず、小さくして全部見せる */
+@media (max-width: 640px) {
+  :root[data-app='solo'] .screen-head h1.text-ink { font-size: 25px; white-space: normal; }
+}
