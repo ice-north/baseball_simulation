@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { calmMotion, isFirstVisit, Opening } from './opening/Opening.jsx';
 import { forgetMoments } from './dateProgress/seenMoments.js';
 import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveSystem.js';
 import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '../game/tutorial.js';
@@ -192,6 +193,10 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
   const [autosaveOn, setAutosaveOn] = useState(isAutosaveEnabled());
   const [soundOn, setSoundOn] = useState(isUiSoundOn());
   const [uiScale, setUiScaleState] = useState(getUiScale());
+  // オープニング: 'play' 流れている / 'open' 開いてこの画面が見え始めた / 'done' 終わった（題字はもう置いてある） / null 流していない
+  const [opening, setOpening] = useState(() => (isFirstVisit() ? 'play' : null));
+  const playing = opening === 'play' || opening === 'open';
+  const headingRef = useRef(null);
 
   // 前回クラッシュ時の緊急バックアップ／オートセーブの有無をチェック
   useEffect(forgetMoments, []);
@@ -304,14 +309,19 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
          style={{ backgroundColor: FIELD.sky }}>
       <FieldBackdrop />
 
-      <div className="title-enter relative w-full max-w-xl px-6 flex flex-col items-center">
+      {playing && <Opening heading={headingRef} onReveal={() => setOpening('open')} onEnd={() => setOpening('done')} />}
+      {!playing && !calmMotion() && <button type="button" className="opening-again" onClick={() => setOpening('play')}>オープニング</button>}
+
+      {/* key: 開いたところで、メニューの入ってくる動きを頭から始める（題字はオープニングが同じ場所に置いていく） */}
+      <div key={opening === 'play' ? 'wait' : 'show'} className="title-enter relative w-full max-w-xl px-6 flex flex-col items-center">
         {/* タイトル。白線と同じチョーク色を基調に、上を明るく下を沈めて厚みを出す。
             ⚠ `background-clip: text` を使うので、影は `text-shadow` ではなく
             `drop-shadow` で掛けること（文字色が transparent になるため）。
             ⚠ 2本目の drop-shadow は**照明の色**（青白）。ここを白にすると
             ただのボケになり、球場の光に照らされている感じが出ない。 */}
-        <h1 className="text-7xl font-black tracking-tight leading-none"
+        <h1 ref={headingRef} className="text-7xl font-black tracking-tight leading-none"
             style={{
+              ...(opening && { animation: 'none' }),
               backgroundImage: 'linear-gradient(180deg,#ffffff 0%,#f2f0e8 44%,#aeb8c4 100%)',
               WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
               filter: `drop-shadow(0 3px 20px rgba(0,0,0,0.65)) drop-shadow(0 0 30px ${FIELD.lamp}30)`,

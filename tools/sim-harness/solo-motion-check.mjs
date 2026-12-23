@@ -335,4 +335,23 @@ const { flightOf, heatOf, runnerMoves } = await import('../../src/game/managed/f
   assert.deepEqual(moves(on('a', null, null), on('z', null, null), { special: true }), [], '代走が本塁から走った');
   assert.equal(flightOf(null, 'ball') ?? null, null, '打っていないのに打球が出た');
 }
+// --- オープニング: どの時刻・どの画面の形でも、座標が数になっていて、同じ時刻は同じ絵 ---
+const { AT, drawOpening } = await import('../../src/components/opening/openingScene.js');
+{
+  const film = (w, h, t, letters) => {
+    const log = [];
+    const stop = { addColorStop: () => {} };
+    const ctx = new Proxy({}, {
+      get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: [...s].length * 60 }) : /Gradient$/.test(k) ? () => stop
+        : (...a) => { for (const v of a) if (typeof v === 'number') assert.ok(Number.isFinite(v), `${w}x${h} の ${t} 秒: ${k} に数でない値`); log.push(k, ...a); }),
+      set: (o, k, v) => { if (k === 'lineWidth') assert.ok(Number.isFinite(v), `${t} 秒の線の太さ`); o[k] = v; return true; },
+    });
+    drawOpening(ctx, w, h, t, letters);
+    return log;
+  };
+  const letters = [...'NEXTSTAGE'].map((ch, i) => ({ ch, x: 500 + i * 50, y: 120, size: 72, font: '900 72px sans-serif' }));
+  for (const [w, h] of [[1440, 900], [390, 844], [2560, 1080]]) for (let t = 0; t <= AT.end; t += 0.05) assert.ok(film(w, h, t, letters).length > 0);
+  film(1440, 900, AT.title + 0.5, []); // 題字の場所が読めなくても落ちない
+  assert.deepEqual(film(1440, 900, 3.3, letters), film(1440, 900, 3.3, letters));
+}
 console.log('solo-motion-check PASS');
