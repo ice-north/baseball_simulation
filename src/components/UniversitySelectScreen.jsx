@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RANK_COLORS, RANK_LABELS, RANK_ORDER, RANK_HEX } from '../utils/constants.js';
 import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS, SPECIALTY_LABELS } from '../university/universityTeamsData.js';
 import SelectShell from './select/SelectShell.jsx';
+import DecideBar from './select/DecideBar.jsx';
 import TeamSelectCard from './select/TeamSelectCard.jsx';
 
 const RANK_BG = {
@@ -20,7 +21,7 @@ const UniversityTeamSelectScreen = ({ onSelect, onBack }) => {
 
   if (!selectedRegion) {
     return (
-      <SelectShell kicker="UNIVERSITY" title="リーグ選択" sub="所属するリーグを選んでください" fitHeight={false}
+      <SelectShell kicker="UNIVERSITY" mode="university" step={2} title="リーグ選択" sub="所属するリーグを選んでください" fitHeight={false}
         footer={(
           <div className="text-center">
             <button onClick={onBack} className="text-gray-300 hover:text-white text-sm transition">← 戻る</button>
@@ -97,17 +98,23 @@ const UniversityTeamSelectScreen = ({ onSelect, onBack }) => {
       kicker="TEAM SELECT"
       title={selectedRegion.name}
       sub="監督を務めるチームを選んでください"
+      mode="university"
+      step={3}
+      decide={selectedTeam && (
+        <DecideBar
+          id={selectedTeam.id}
+          name={selectedTeam.name}
+          rank={selectedTeam.rank}
+          note={RANK_LABELS[selectedTeam.rank]}
+          accent={RANK_HEX[selectedTeam.rank]}
+          label={`${selectedTeam.name}で始める`}
+          onDecide={() => onSelect(selectedTeam)}
+        />
+      )}
       footer={(
         <div className="flex justify-between items-center">
           <button onClick={() => { setSelectedRegion(null); setSelectedTeam(null); }}
             className="text-gray-300 hover:text-white text-sm transition">← リーグ選択に戻る</button>
-          {/* ⚠ 選ぶまで出さないこと。空の場所取りを置くと「押せないボタン」に見える */}
-          {selectedTeam && (
-            <button onClick={() => onSelect(selectedTeam)}
-              className="btn-primary px-7 py-2.5 rounded-xl text-base transition active:scale-[0.99]">
-              {selectedTeam.name}で始める
-            </button>
-          )}
         </div>
       )}
     >

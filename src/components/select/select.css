@@ -1,0 +1,120 @@
+/* はじめ方を選ぶ画面と就任の1枚の動き（2026-12-23）。決まりは motion/motion.css の頭と同じ（from だけ・操作を止めない）。
+   色は球界ごとに1つ（--tone）。球界を選ぶと、その色が次の画面から就任まで続く */
+.tone-none { --tone: #22d3ee; }
+.tone-university { --tone: #f59e0b; }
+.tone-corporate { --tone: #60a5fa; }
+.tone-independent { --tone: #34d399; }
+
+/* ---- 背景: 大きな英字がゆっくり流れ、斜めの帯が光る ---- */
+.select-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.select-word {
+  position: absolute; left: 0; bottom: -0.12em; font: 700 min(30vw, 420px)/0.9 var(--num); white-space: nowrap; color: transparent;
+  -webkit-text-stroke: 1.5px var(--tone); opacity: 0.13; animation: select-word 60s linear infinite alternate;
+}
+@keyframes select-word { from { transform: translateX(4%); } to { transform: translateX(-38%); } }
+.select-beam { position: absolute; top: -20%; bottom: -20%; width: 26%; left: 66%; background: linear-gradient(90deg, transparent, var(--tone), transparent); opacity: 0.07; transform: skewX(-18deg); animation: select-beam 14s ease-in-out infinite alternate; }
+@keyframes select-beam { from { transform: translateX(-190%) skewX(-18deg); } }
+/* 画面が替わるとき: 球界の色で縁取った暗い板が、斜めに右へ抜ける（⚠ 板の全面を明るい色にしない。画面が光ってまぶしい） */
+.select-wipe { position: absolute; z-index: 5; inset: 0 -20%; background: #0e1822; border-left: 7vw solid var(--tone); transform: translateX(130%) skewX(-14deg); animation: select-wipe 0.55s cubic-bezier(0.6, 0, 0.2, 1) backwards; pointer-events: none; }
+@keyframes select-wipe { from { transform: translateX(-7%) skewX(-14deg); } }
+
+/* ---- 道のり: 球界 → リーグ → チーム ---- */
+.select-steps { display: flex; justify-content: center; margin-bottom: 22px; }
+.select-steps li { position: relative; display: flex; align-items: center; gap: 8px; padding-right: 74px; font-size: 14px; font-weight: 700; color: #93a6b9; }
+.select-steps li:last-child { padding-right: 0; }
+.select-steps b { display: grid; place-items: center; width: 28px; height: 24px; font: 700 17px/1 var(--num); color: #93a6b9; background: #1d2c3b; transform: skewX(-12deg); }
+.select-steps li:not(:last-child)::before, .select-steps li.is-done::after { content: ''; position: absolute; right: 12px; width: 50px; height: 2px; background: #2b3d50; }
+.select-steps li.is-done::after { background: var(--tone); transform-origin: 0 50%; }
+.select-steps li.is-last-done::after { animation: fx-grow-x 0.4s ease-out 0.35s backwards; }
+.select-steps li.is-done b { color: var(--tone); }
+.select-steps li.is-now { color: #fff; }
+.select-steps li.is-now b { color: #06232b; background: var(--tone); animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) 0.6s backwards; }
+.select-kicker { color: var(--tone); }
+.select-line { background: linear-gradient(90deg, transparent, var(--tone), transparent); }
+
+/* ---- カードが順に入る（motion.css の続き）。乗せると色の帯が下を走る ---- */
+.select-enter .lift-card { position: relative; overflow: hidden; border-radius: 5px; background-color: #16232f; }
+.select-enter .lift-card.is-picked { background-color: #1d3041; }
+.select-enter .lift-card:nth-child(7) { animation-delay: 0.44s; }
+.select-enter .lift-card:nth-child(8) { animation-delay: 0.48s; }
+.select-enter .lift-card:nth-child(9) { animation-delay: 0.52s; }
+.select-enter .lift-card::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--tone); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.select-enter .lift-card:hover::after, .select-enter .lift-card:focus-visible::after, .select-enter .lift-card.is-picked::after { transform: none; }
+.select-enter .lift-card.is-picked::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: translateX(330%) skewX(-18deg); animation: fx-shine 0.6s ease-out backwards;
+}
+.pick-rank { display: inline-block; font: 700 34px/1 var(--num); animation: fx-slam 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) 0.6s backwards; }
+[class*='tone-'] .load-line::after { background: var(--tone); }
+.select-count { margin-right: 3px; font: 700 40px/1 var(--num); color: #fff; }
+.select-ratio { display: flex; gap: 2px; height: 5px; margin: 8px 0 6px; transform-origin: 0 50%; animation: fx-grow-x 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s backwards; }
+.select-clubs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.select-clubs span { padding: 2px 8px; font-size: 13px; color: #e2e8f0; background: rgba(0, 0, 0, 0.32); border-left: 2px solid var(--tone); animation: fx-rise 0.3s ease-out backwards; animation-delay: calc(0.5s + var(--i) * 0.05s); }
+
+/* ---- 球界の3枚 ---- */
+.mode-card { display: flex; flex-direction: column; text-align: left; color: #fff; background: #16232f; border: 1px solid #2b3d50; }
+.mode-card:hover { border-color: var(--tone); }
+.mode-head { position: relative; padding: 18px 20px 12px; }
+.mode-head b { position: absolute; top: 12px; right: 18px; font: 700 44px/1 var(--num); color: var(--tone); opacity: 0.55; }
+.mode-head strong { display: block; font-size: 30px; font-weight: 900; line-height: 1.2; }
+.mode-head span { font-size: 14px; color: #cbd5e1; }
+.mode-figure { display: block; width: 100%; padding: 10px 16px; background: #0e1822; border-block: 1px solid #2b3d50; fill: var(--tone); }
+.mode-figure text { font: 700 13px var(--num); fill: #93a6b9; text-anchor: middle; }
+.mode-figure path { fill: none; stroke-width: 2; stroke: #42586f; }
+.mode-figure.is-corporate > circle:not(.mf-goal) { fill: #93a6b9; }
+.mode-figure .mf-win { stroke: var(--tone); stroke-width: 4; stroke-dasharray: 1; animation: mf-win 5s cubic-bezier(0.4, 0, 0.3, 1) infinite; }
+@keyframes mf-win { 0% { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
+.mf-goal { transform-box: fill-box; transform-origin: 50% 50%; animation: mf-goal 5s ease-out infinite; }
+@keyframes mf-goal { 0%, 42% { transform: scale(0.4); } 50% { transform: scale(1.7); } 60%, 100% { transform: none; } }
+.mf-year { transform: translateX(calc(var(--i) * 70px)) scaleY(calc(0.4 + var(--i) * 0.2)); transform-origin: 0 76px; animation: mf-year 8s cubic-bezier(0.5, 0, 0.2, 1) infinite; animation-delay: calc(var(--i) * -2s); }
+@keyframes mf-year {
+  0% { transform: translate(-30px, 0) scaleY(0.4); opacity: 0; } 5%, 20% { transform: translate(0, 0) scaleY(0.4); opacity: 1; }
+  30%, 45% { transform: translate(70px, 0) scaleY(0.6); } 55%, 70% { transform: translate(140px, 0) scaleY(0.8); }
+  80%, 95% { transform: translate(210px, 0) scaleY(1); opacity: 1; } 100% { transform: translate(210px, -40px) scaleY(1); opacity: 0; }
+}
+.mf-club { transform-origin: 32px 0; animation: 9s cubic-bezier(0.5, 0, 0.2, 1) infinite alternate; }
+.mf-club-0 { transform: scaleX(0.95); animation-name: mf-club-0; }
+.mf-club-1 { transform: translateY(23px) scaleX(0.8); opacity: 0.75; animation-name: mf-club-1; }
+.mf-club-2 { transform: translateY(46px) scaleX(0.6); opacity: 0.55; animation-name: mf-club-2; }
+.mf-club-3 { transform: translateY(69px) scaleX(0.45); opacity: 0.4; animation-name: mf-club-3; }
+@keyframes mf-club-0 { 0%, 25% { transform: scaleX(0.6); } 40%, 60% { transform: translateY(23px) scaleX(0.7); } 75%, 100% { transform: translateY(23px) scaleX(0.82); } }
+@keyframes mf-club-1 { 0%, 25% { transform: translateY(23px) scaleX(0.5); } 40%, 60% { transform: scaleX(0.76); } 75%, 100% { transform: scaleX(0.98); } }
+@keyframes mf-club-2 { 0%, 60% { transform: translateY(46px) scaleX(0.4); } 75%, 100% { transform: translateY(69px) scaleX(0.5); } }
+@keyframes mf-club-3 { 0%, 60% { transform: translateY(69px) scaleX(0.25); } 75%, 100% { transform: translateY(46px) scaleX(0.66); } }
+
+/* ---- 決める帯 ---- */
+.decide-bar { position: fixed; z-index: 30; inset: auto 0 0; display: flex; justify-content: center; align-items: stretch; min-height: 78px; background: #0e1822; border-top: 2px solid var(--tone); animation: decide-rise 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+@keyframes decide-rise { from { transform: translateY(100%); } }
+.decide-name { display: flex; align-items: center; gap: 18px; min-width: 0; padding: 10px 40px 10px 20px; color: #fff; animation: fx-from-far-left 0.28s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+.decide-name b { font: 700 52px/1 var(--num); color: var(--tone); }
+.decide-name strong { display: block; font-size: 26px; font-weight: 900; line-height: 1.2; }
+.decide-name span { font-size: 14px; color: #cbd5e1; }
+.decide-bar button { padding: 0 44px; font-size: 19px; font-weight: 800; color: #06232b; background: var(--accent); clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); transition: filter 0.15s; }
+.decide-bar button:hover { filter: brightness(1.15); }
+.decide-bar button:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+
+/* ---- 就任の1枚 ---- */
+.appointment { position: relative; display: grid; place-items: center; min-height: 100vh; padding: 24px; overflow: hidden; text-align: center; color: #fff; background: #0a111a; }
+.appointment > div { position: relative; max-width: 100%; }
+.appoint-band { position: absolute; inset: 0 -20%; background: #0e1822; border-left: 12vw solid var(--tone); transform: translateX(130%) skewX(-14deg); animation: select-wipe 0.6s cubic-bezier(0.6, 0, 0.2, 1) backwards; z-index: 2; }
+.appoint-band + .appoint-band { z-index: auto; border: 0; background: var(--tone); inset: 34% -20%; opacity: 0.16; transform: skewX(-14deg); animation: appoint-band 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+@keyframes appoint-band { from { transform: translateX(-120%) skewX(-14deg); } }
+.appoint-kicker { display: inline-block; padding: 3px 22px; font-size: 20px; font-weight: 800; color: #06232b; background: var(--tone); transform: skewX(-12deg); animation: fx-from-far-left 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) 0.3s backwards; }
+.appointment h1 { margin: 16px 0 10px; font-size: clamp(34px, 6.4vw, 84px); font-weight: 900; line-height: 1.15; }
+.appointment h1 span { display: inline-block; white-space: pre; animation: fx-slam 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: calc(0.4s + var(--i) / var(--n) * 0.34s); }
+.appoint-league { font-size: 20px; font-weight: 700; color: #e2e8f0; animation: fx-rise 0.25s ease-out 0.7s backwards; }
+.appoint-note { margin-top: 34px; font-size: 14px; color: #b9c5d1; }
+.appointment .load-line { width: 240px; margin: 12px auto 0; }
+
+@media (max-width: 767px) {
+  .select-steps li { padding-right: 44px; font-size: 13px; }
+  .select-steps li:not(:last-child)::before, .select-steps li.is-done::after { right: 8px; width: 26px; }
+  .decide-bar { flex-direction: column; }
+  .decide-name { padding: 8px 16px; }
+  .decide-name b { font-size: 36px; }
+  .decide-name strong { font-size: 19px; }
+  .decide-bar button { min-height: 52px; clip-path: none; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-decor *, .select-wipe, .select-steps *, .select-steps li::after, .select-enter .lift-card.is-picked::before, .mode-figure *, .decide-bar, .decide-bar *, .appointment * { animation: none !important; }
+}

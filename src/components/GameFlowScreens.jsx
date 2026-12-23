@@ -1,6 +1,8 @@
 import React from 'react';
 import { RANK_LABELS, RANK_HEX } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
+import Appointment, { APPOINTMENT_MS } from './select/Appointment.jsx';
+import { Roll } from './motion/Roll.jsx';
 import TeamSelectCard from './select/TeamSelectCard.jsx';
 import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
 import { createSeasonData } from '../season/seasonManager.js';
@@ -10,9 +12,12 @@ import { initializeCorporateGame, initializeParallelWorldForIndependent, ensureU
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { initializeWorld, WORLD_DATA } from '../corporate/worldData.js';
 import { clearUniversityPool, clearHighSchoolPool } from '../state/schoolPools.js';
+import { UNIVERSITY_REGIONS } from '../university/universityTeamsData.js';
 import { initializeUniversityGame, getUniversityLeagueSchedule, getUniversityLeagueStandings } from '../university/universityInit.js';
 
 let selectedIndependentLeague = null;
+// 就任の1枚（`select/Appointment.jsx`）に出す名前
+let appointed = null;
 
 import StartScreen from './StartScreen.jsx';
 import ManualScreen from './ManualScreen.jsx';
@@ -101,11 +106,11 @@ const GameFlowScreens = ({
   // LEAGUE SELECT: どの独立リーグで遊ぶか選択
   if (gameFlowState === 'newgame_league_select') {
     const leagueList = [
-      { key: 'shikoku', icon: '🏝️' },
-      { key: 'bc', icon: '⚾' },
-      { key: 'kyushu', icon: '🌸' },
-      { key: 'hokkaido', icon: '🐻' },
-      { key: 'kansai', icon: '🏯' },
+      'shikoku',
+      'bc',
+      'kyushu',
+      'hokkaido',
+      'kansai',
     ];
     // 開始前の「表紙」なので、前後の画面（どの球界で始めるか・チーム選択）と同じ
     // 導入画面の外枠（SelectShell）とカード（`.lift-card` ＋ bg-surface-2/80）にする。
@@ -114,6 +119,8 @@ const GameFlowScreens = ({
     return (
       <SelectShell
         kicker="LEAGUE SELECT"
+        mode="independent"
+        step={2}
         title="リーグ選択"
         sub="プレイするリーグを選んでください。他のリーグは平行世界として同時に進行します。"
         footer={(
@@ -123,7 +130,7 @@ const GameFlowScreens = ({
         )}
       >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {leagueList.map(({ key, icon }) => {
+            {leagueList.map((key) => {
               const leagueDef = INDEPENDENT_LEAGUES[key];
               return (
                 <button key={key}
@@ -133,19 +140,14 @@ const GameFlowScreens = ({
                   }}
                   className="lift-card w-full text-left rounded-xl p-4 border bg-surface-2/80 border-gray-700/70 hover:border-gray-500 flex flex-col"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl" aria-hidden>{icon}</span>
-                    <div className="text-base font-bold text-white truncate">{leagueDef?.name}</div>
-                  </div>
-                  <div className="flex flex-wrap gap-2 text-xs text-gray-300 mt-2">
-                    <span>{leagueDef?.teams?.length || 4}チーム</span>
-                    <span>{leagueDef?.gamesPerSeason || 60}試合</span>
+                  <div className="text-xl font-bold text-white truncate">{leagueDef?.name}</div>
+                  <div className="flex flex-wrap items-baseline gap-x-5 text-sm text-gray-300 mt-2">
+                    <span><span className="select-count"><Roll value={leagueDef?.teams?.length || 4} /></span>チーム</span>
+                    <span><span className="select-count"><Roll value={leagueDef?.gamesPerSeason || 60} /></span>試合</span>
                     <span>{leagueDef?.leagueFormat === 'two' ? '2リーグ制' : '1リーグ制'}</span>
                   </div>
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {leagueDef?.teams?.map(t => (
-                      <span key={t.id} className="text-xs text-gray-200 bg-black/30 px-1.5 py-0.5 rounded">{t.abbreviation}</span>
-                    ))}
+                  <div className="select-clubs">
+                    {leagueDef?.teams?.map((t, i) => <span key={t.id} style={{ '--i': i }}>{t.abbreviation}</span>)}
                   </div>
                 </button>
               );
@@ -157,14 +159,9 @@ const GameFlowScreens = ({
               }}
               className="lift-card w-full text-left rounded-xl p-4 border border-dashed bg-surface-2/50 border-gray-600 hover:border-gray-400 flex flex-col"
             >
-              <div className="flex items-center gap-3">
-                <span className="text-3xl" aria-hidden>🛠️</span>
-                <div className="min-w-0">
-                  <div className="text-base font-bold text-white">リーグ作成</div>
-                  <div className="text-xs text-gray-300">チーム数・試合数・ルールを自由に設定</div>
-                </div>
-              </div>
-              <div className="flex gap-3 text-xs text-gray-300 mt-2">
+              <div className="text-xl font-bold text-white">リーグ作成</div>
+              <div className="text-sm text-gray-300 mt-2">チーム数・試合数・ルールを自由に設定</div>
+              <div className="flex gap-3 text-sm text-gray-300 mt-2">
                 <span>カスタム設定</span>
                 <span>全5リーグ平行世界あり</span>
               </div>
@@ -181,6 +178,8 @@ const GameFlowScreens = ({
     return (
       <SelectShell
         kicker="TEAM SELECT"
+        mode="independent"
+        step={3}
         title={leagueDef?.name}
         sub="監督を務めるチームを選んでください"
         footer={(
@@ -211,6 +210,7 @@ const GameFlowScreens = ({
                     selectedTeamIndex: teams.indexOf(team),
                   };
                   initializeNewGame(regulations);
+                  appointed = { name: team.name, league: leagueDef.name };
                   setGameFlowState('independent_loading');
                   setTimeout(() => {
                     const teamNames = Object.keys(TEAMS_DATA).filter(name => {
@@ -221,7 +221,7 @@ const GameFlowScreens = ({
                     // 自リーグを独立リーグの一員としてタグ付け（ランキング/トレード/注目度に含める）
                     ensureUserIndependentLeagueTagged(regulations.teamNames, selectedIndependentLeague);
                     setGameFlowState('newgame_tryout');
-                  }, 50);
+                  }, APPOINTMENT_MS);
                 }}
               />
             ))}
@@ -234,9 +234,10 @@ const GameFlowScreens = ({
   if (gameFlowState === 'newgame_corporate_select') {
     return <CorporateTeamSelectScreen
       onSelect={(team) => {
-        setGameMode('corporate');
-        setGameFlowState('corporate_loading');
         const isClubTeam = team.type === 'club';
+        setGameMode('corporate');
+        appointed = { name: team.displayName || team.name, league: `${isClubTeam ? 'クラブ' : '企業'}チーム・${team.city}` };
+        setGameFlowState('corporate_loading');
         setTimeout(() => {
           const result = initializeCorporateGame(team);
 
@@ -274,7 +275,7 @@ const GameFlowScreens = ({
           } else {
             setGameFlowState('corporate_camp');
           }
-        }, 50);
+        }, APPOINTMENT_MS);
       }}
       onBack={() => setGameFlowState('newgame_mode_select')}
     />;
@@ -282,16 +283,7 @@ const GameFlowScreens = ({
 
   // CORPORATE: ローディング画面
   if (gameFlowState === 'corporate_loading') {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-4xl mb-4">⚾</div>
-          <div className="text-white text-xl font-bold mb-2">全チームを初期化中...</div>
-          <div className="text-gray-300 text-sm">179チームの選手を生成しています</div>
-          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
-        </div>
-      </div>
-    );
+    return <Appointment {...appointed} mode="corporate" note="179チームの選手を生成しています" />;
   }
 
   // CORPORATE: キャンプ
@@ -309,6 +301,7 @@ const GameFlowScreens = ({
     return <UniversityTeamSelectScreen
       onSelect={(team) => {
         setGameMode('university');
+        appointed = { name: team.name, league: UNIVERSITY_REGIONS.find((r) => r.id === team.region)?.name };
         setGameFlowState('university_loading');
         setTimeout(() => {
           const result = initializeUniversityGame(team);
@@ -337,7 +330,7 @@ const GameFlowScreens = ({
           newSeasonData.standings = getUniversityLeagueStandings(team.region, result.allTeamNames);
           setSeasonData(newSeasonData);
           setGameFlowState('university_camp');
-        }, 50);
+        }, APPOINTMENT_MS);
       }}
       onBack={() => setGameFlowState('newgame_mode_select')}
     />;
@@ -345,16 +338,7 @@ const GameFlowScreens = ({
 
   // UNIVERSITY: ローディング画面
   if (gameFlowState === 'university_loading') {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-4xl mb-4">🎓</div>
-          <div className="text-white text-xl font-bold mb-2">大学野球の世界を構築中...</div>
-          <div className="text-gray-300 text-sm">リーグチームと並行世界を生成しています</div>
-          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
-        </div>
-      </div>
-    );
+    return <Appointment {...appointed} mode="university" note="リーグのチームと、ほかの球界を生成しています" />;
   }
 
   // UNIVERSITY: キャンプ
@@ -384,6 +368,7 @@ const GameFlowScreens = ({
       onComplete={(regulations) => {
         const presetKey = regulations.preset;
         initializeNewGame({ ...regulations, preset: presetKey });
+        appointed = { kicker: 'リーグ発足', name: regulations.leagueNames?.[0] || '新しいリーグ', league: `${regulations.teamNames.length}チーム` };
         setGameFlowState('independent_loading');
         setTimeout(() => {
           const teamNames = Object.keys(TEAMS_DATA).filter(name => {
@@ -393,23 +378,14 @@ const GameFlowScreens = ({
           initializeParallelWorldForIndependent(presetKey || '__custom__', teamNames);
           ensureUserIndependentLeagueTagged(regulations.teamNames, presetKey || '__custom__');
           setGameFlowState('newgame_tryout');
-        }, 50);
+        }, APPOINTMENT_MS);
       }}
     />;
   }
 
   // INDEPENDENT: ローディング画面（平行世界の生成）
   if (gameFlowState === 'independent_loading') {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-4xl mb-4">⚾</div>
-          <div className="text-white text-xl font-bold mb-2">平行世界を初期化中...</div>
-          <div className="text-gray-300 text-sm">社会人チーム179チーム＋独立リーグの選手を生成しています</div>
-          <div className="load-line mt-4 w-48 mx-auto" aria-hidden="true" />
-        </div>
-      </div>
-    );
+    return <Appointment {...appointed} mode="independent" note="社会人179チームと独立リーグの選手を生成しています" />;
   }
 
   // NEW GAME: 初期トライアウト

@@ -61,7 +61,7 @@ const TeamSelectCard = ({
   <button
     onClick={onClick}
     aria-pressed={selected}
-    className={`lift-card w-full text-left rounded-xl p-4 border bg-surface-2/80 ${
+    className={`lift-card ${selected ? 'is-picked ' : ''}w-full text-left rounded-xl p-4 border bg-surface-2/80 ${
       selected ? 'border-transparent' : 'border-gray-700/70 hover:border-gray-500'
     }`}
     style={selected ? { boxShadow: `inset 0 0 0 2px ${accent}, 0 18px 38px -12px rgba(0,0,0,0.8)` } : undefined}
@@ -71,10 +71,10 @@ const TeamSelectCard = ({
       <div className="min-w-0 flex-1">
         {/* ⚠ チーム名は truncate すること。「埼玉武蔵ヒートベアーズ」級が入ると折り返して
             カードの高さが揃わなくなる（並べたときに段差が出る） */}
-        <div className="flex items-baseline gap-2">
-          <span className="text-base font-bold text-white truncate">{name}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-lg font-bold text-white truncate">{name}</span>
           {rank && (
-            <span className="ml-auto shrink-0 text-sm font-black tabular-nums" style={{ color: accent }}>
+            <span className="pick-rank ml-auto shrink-0" style={{ color: accent }}>
               {rank}
             </span>
           )}
