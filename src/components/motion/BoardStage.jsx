@@ -13,5 +13,5 @@ export default function BoardStage({ children, className = '' }) {
     const t = setTimeout(() => setOpening(false), OPEN_MS);
     return () => clearTimeout(t);
   }, []);
-  return <div className={`paper board-paper${opening ? ' is-opening' : ''} ${className}`}>{children}</div>;
+  return <div className={`paper paper-soft board-paper${opening ? ' is-opening' : ''} ${className}`}>{children}</div>;
 }

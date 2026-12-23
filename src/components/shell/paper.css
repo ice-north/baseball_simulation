@@ -53,7 +53,8 @@
 .paper .seg-on { color: #f4f1e8; background: #0e2438; box-shadow: none; }
 .paper .seg:hover *, .paper .seg-on * { color: inherit; }
 .paper .btn-secondary:disabled { color: #6b7580; background: #e4e0d3; }
-.paper .btn-primary, .paper .btn-secondary { font-family: var(--head); font-weight: 900; }
+.paper .btn-primary { font-family: var(--head); font-weight: 900; }
+.paper .btn-secondary { font-weight: 700; }
 .paper .bg-surface-2.rounded-lg, .paper .bg-surface-2.rounded-xl { box-shadow: none; }
 .paper table thead tr, .paper table thead th { color: #f4f1e8; background-color: #143250 !important; }
 .paper h2 { font-family: var(--head); font-weight: 900; }
@@ -149,42 +150,69 @@
   .game-cols > :nth-child(2) { order: -1; }
 }
 
+/* ---- 編成の紙（`paper paper-soft`） ----
+   広い面に数字が詰まる画面なので、紙の白を一段落として、まぶしさを抑える（いしだ 2026-12-23「明るすぎて目が痛い」）。
+   地が暗くなるぶん、字の色は `.paper` より濃くして 4.5:1 以上を保つ */
+.paper.paper-soft {
+  --surface-0: #bfbcb2; --surface-1: #c9c6bc; --surface-2: #d4d1c8; --soft-btn: #bcb8ad;
+  --gray-900: 200 196 183; --gray-800: 211 207 195; --gray-700: 189 184 169; --gray-600: 158 153 139;
+  --gray-300: 40 56 74; --gray-400: 52 68 84;
+}
+.paper.paper-soft :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-300, .text-emerald-400) { color: #0a4f2a; }
+.paper.paper-soft :is(.text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-amber-200, .text-amber-300, .text-amber-400) { color: #5e3c00; }
+.paper.paper-soft :is(.text-red-200, .text-red-300, .text-red-400, .text-red-500) { color: #951a14; }
+.paper.paper-soft :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-indigo-400) { color: #163c92; }
+.paper.paper-soft :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500) { color: #7f3403; }
+.paper.paper-soft :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-teal-400) { color: #08485a; }
+.paper.paper-soft .text-pink-400 { color: #851f58; }
+.paper.paper-soft :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: #344454; }
+.paper.paper-soft h2 { font-family: inherit; font-weight: 700; }
+.paper.paper-soft .online.online, .paper.paper-soft .online.online .online-card { --online-btn-bg: var(--soft-btn); }
+.paper.paper-soft .btn-secondary { background: var(--soft-btn); }
+.paper.paper-soft .btn-secondary:hover:not(:disabled) { background: #0e2438; }
+
+:root[data-app='solo'] .solo-stage .solo-pitch-warning { color: #6d1512; background: #e4bfb5; border-color: #c08a7d; }
+:root[data-app='solo'] .solo-stage .solo-pitch-warning.is-note { color: #4a2e00; background: #e3cf95; border-color: #c4a758; }
+:root[data-app='solo'] .solo-stage .solo-pitch-warning .online-primary { color: #f4f1e8; background: #0e2438; border-color: transparent; }
+
 /* ---- 編成の表（スタメン・投手起用・ベンチ登録。`motion/BoardStage.jsx`） ---- */
 :root[data-app='solo'] .board-paper.board-paper {
   .online-card { color: #0e2438; background: var(--surface-2); border: 0; }
   .online, .solo-bench-name, .solo-bench-title, .online-lineup-help, .online-player-name { color: #0e2438; }
-  .online-player-name, .solo-bench-name { font: 900 15px/1.3 var(--head); }
+  /* ⚠ 極太の字（--head）は 20px から。小さい字に使うと画の間が詰まって潰れる */
+  .online-player-name, .solo-bench-name { font: 700 16px/1.3 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
   .solo-bench-title { font: 900 22px/1.3 var(--head); }
+  .solo-bench-title small { font: 700 14px/1.3 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
   td { border-color: rgba(14, 36, 56, 0.14); }
   .is-sep { border-left-color: rgba(14, 36, 56, 0.2); }
-  small, .online-lineup-playable, .online-lineup-grip, .online-pitch-form, .solo-bench-mark, .solo-bench-title small, .is-pitcher td, .online-muted { color: #44566a; }
+  small, .online-lineup-playable, .online-lineup-grip, .online-pitch-form, .solo-bench-mark, .solo-bench-title small, .is-pitcher td, .online-muted { color: #344454; }
   .online-lineup-slot button { font: 700 20px/1 var(--num); }
-  .online-lineup-bench .online-lineup-slot button { font: 900 13px/1 var(--head); }
-  .online-lineup-bench-head th { font: 900 17px/1.3 var(--head); color: #0e2438; border-bottom-color: rgba(14, 36, 56, 0.4); }
+  .online-lineup-bench .online-lineup-slot button { font: 700 13px/1 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
+  .online-lineup-bench-head th { font: 700 18px/1.3 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; color: #0e2438; border-bottom-color: rgba(14, 36, 56, 0.4); }
   .online-lineup-bench-head small { font: 500 12px/1.4 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
-  .online-lineup-group th { color: #0e2438; background: #e0dccd; }
-  .online-lineup-row:hover { background-color: #e9e5d9; }
+  .online-lineup-group th { color: #0e2438; background: var(--surface-0); }
+  .online-lineup-row:hover { background-color: var(--surface-1); }
   .online-lineup-row.is-drop { background-color: color-mix(in srgb, var(--team) 22%, transparent); outline-color: var(--team); }
-  .online-lineup-fatigue.is-tired { color: #9c4207; }
-  .online-lineup-fatigue.is-rest, .online-lineup-fitness.is-low, .online-lineup-missing, .online-error-text, .solo-bench-full, .solo-bench-mark.is-out { color: #b3261e; }
-  .online-lineup-fitness.is-good, .solo-bench-mark.is-in { color: #11683a; }
-  .online-lineup-row.is-blocked .solo-bench-mark { color: #44566a !important; }
-  .solo-bench-mark.is-swap { color: var(--accent); }
-  .online-fatigue-warn .online-player-name { color: #7a5000; }
-  .online-fatigue-heavy .online-player-name { color: #b3261e; }
+  .online-lineup-fatigue.is-tired { color: #7f3403; }
+  .online-lineup-fatigue.is-rest, .online-lineup-fitness.is-low, .online-lineup-missing, .online-error-text, .solo-bench-full, .solo-bench-mark.is-out { color: #951a14; }
+  .online-lineup-fitness.is-good, .solo-bench-mark.is-in { color: #0a4f2a; }
+  .online-lineup-row.is-blocked .solo-bench-mark { color: #344454 !important; }
+  .solo-bench-mark.is-swap { color: color-mix(in srgb, var(--team) 30%, #0e2438); }
+  .online-fatigue-warn .online-player-name { color: #5e3c00; }
+  .online-fatigue-heavy .online-player-name { color: #951a14; }
   .solo-bench-starter { color: #0e2438; background: #ffb020; }
-  .is-pos-pitcher { --pos-soft: #a5152e; } .is-pos-catcher { --pos-soft: #1c4bb0; } .is-pos-infield { --pos-soft: #7a5000; } .is-pos-outfield { --pos-soft: #0d5530; }
+  .is-pos-pitcher { --pos-soft: #7a0c20; } .is-pos-catcher { --pos-soft: #163c92; } .is-pos-infield { --pos-soft: #5e3c00; } .is-pos-outfield { --pos-soft: #0a4a29; }
   .online-lineup-pos.is-selected { border-color: #0e2438; box-shadow: 0 0 0 3px #0e2438; }
   .online-lineup-field-toggle[aria-pressed='true'], .online-lineup-group-toggle[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
   .online-lineup-field { color: #f4f1e8; }
   .online-lineup-field small { color: #cbd5e1; }
   .online-role-chip { color: #fff; background: #0e7490; border-color: transparent; }
-  .online-role-chip:is(.is-relief, .is-auto, .is-add) { color: #0e2438; background: #dfdaca; }
-  .online-role-chip.is-add { background: transparent; border-color: #44566a; }
+  .online-role-chip:is(.is-relief, .is-auto, .is-add) { color: #0e2438; background: var(--soft-btn); }
+  .online-role-chip.is-add { background: transparent; border-color: #344454; }
   .online-role-chip.is-closer { color: #0e2438; background: #ffb020; }
   .online-role-chip:hover:enabled, .online-role-chip[aria-expanded='true'] { color: #f4f1e8; background: #0e2438; }
-  .online-role-menu { background: #f4f1e8; border-color: #0e2438; }
-  .online-role-menu p { color: #44566a; }
+  .online-role-menu { background: var(--surface-2); border-color: #0e2438; }
+  .online-role-menu p { color: #344454; }
   .online-role-menu button:hover:not([aria-pressed='true']) { background: #ffb020; }
   .online-role-menu button:hover:not([aria-pressed='true']) small { color: #0e2438; }
   .online-role-menu button[aria-pressed='true'] { background: #0e2438; }
