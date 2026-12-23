@@ -1,0 +1,138 @@
+/* 一人用の本編の枠: 夜の球場の地・左メニュー・日程画面の上の帯。
+   ⚠ オンラインも `--surface-0` を使うので、色の置き換えは必ず data-app='solo' の中だけに書く。
+   ⚠ 地を暗くしたら、地の上の字（--ink 系）も一緒に明るくする（`index.css` の「文字色の決まり」）。 */
+@font-face { font-family: 'Solo Num'; src: url('/fonts/look-num-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root[data-app='solo'] {
+  --surface-0: #15212d;
+  --surface-1: #213140;
+  --ink: #f3f6f9;
+  --ink-sub: #b9c5d1;
+  --ink-accent: #67e8f9;
+  --ink-warn: #fca5a5;
+  --num: 'Solo Num', 'Barlow Semi Condensed', 'Arial Narrow', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+}
+/* 照明が上から落ちる地。動かさない（読む画面なので） */
+:root[data-app='solo'] .solo-stage {
+  background:
+    radial-gradient(900px 420px at 88% -140px, rgba(190, 220, 255, 0.2), transparent 70%),
+    radial-gradient(900px 420px at 30% -180px, rgba(190, 220, 255, 0.14), transparent 70%),
+    linear-gradient(#1b2b3a, #15212d 520px) no-repeat, #15212d;
+}
+
+/* ---- 左メニュー ---- */
+.solo-menu { width: 240px; background: #0e1822; border-right: 1px solid #2b3d50; }
+.solo-menu-head { padding: 20px 18px 16px; border-bottom: 1px solid #2b3d50; }
+.solo-menu-head h2 { font-size: 21px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.solo-menu-head > div { margin-top: 6px; font-size: 14px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+.solo-menu nav { padding: 12px 0; }
+.solo-menu nav p { margin: 0; padding: 12px 18px 4px; font-size: 13px; font-weight: 700; color: #93a6b9; }
+.solo-menu-item {
+  position: relative; isolation: isolate; display: flex; align-items: center; width: 100%; min-height: 38px;
+  padding: 5px 14px 5px 26px; text-align: left; font-size: 16px; font-weight: 600; color: #e2e8f0; transition: color 0.15s, padding 0.15s;
+}
+.solo-menu-item::before { content: ''; position: absolute; z-index: -1; inset: 0 14px 0 -12px; transform: skewX(-12deg) scaleX(0); transform-origin: 0 50%; background: #1d3041; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.solo-menu-item:hover:not(.is-blocked)::before { transform: skewX(-12deg); }
+.solo-menu-item:hover:not(.is-blocked, .is-on) { color: #fff; padding-left: 32px; }
+.solo-menu-item.is-on { color: #06232b; font-weight: 800; }
+.solo-menu-item.is-on::before { transform: skewX(-12deg); background: var(--accent); }
+.solo-menu-item.is-dim, .solo-menu-item.is-blocked { color: #93a6b9; }
+.solo-menu-item.is-blocked { cursor: not-allowed; }
+.solo-menu-item.is-home { min-height: 44px; font-size: 18px; font-weight: 800; }
+.solo-menu-item:focus-visible, .home-hud button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.solo-menu-sound { padding: 12px 26px; border-top: 1px solid #2b3d50; text-align: left; font-size: 14px; color: #cbd5e1; }
+.solo-menu-sound:hover { color: #fff; }
+
+/* ---- 日程画面の上の帯 ---- */
+.home-hud {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; min-height: 132px; margin: -16px -16px 16px;
+  color: #fff; background: #0e1822; border-bottom: 2px solid var(--accent);
+}
+.hud-date { flex: none; display: flex; flex-direction: column; justify-content: center; padding: 0 36px 0 24px; font-size: 14px; font-weight: 700; color: #cbd5e1; background: #1d3041; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%); }
+.hud-date b { font: 700 58px/1 var(--num); color: #fff; font-variant-numeric: tabular-nums; animation: fx-rise 0.25s ease-out backwards; }
+.hud-date b i { font-style: normal; color: var(--accent); margin: 0 2px; }
+.hud-date .is-sun { color: #fca5a5; }
+.hud-date .is-sat { color: #93c5fd; }
+.hud-next { flex: 1; min-width: 0; display: grid; align-items: center; padding: 12px 20px; }
+.hud-match > p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin-bottom: 8px; font-size: 14px; color: #cbd5e1; }
+.hud-match em { padding: 1px 12px; font-style: normal; font-weight: 800; color: #06232b; background: var(--accent); transform: skewX(-12deg); }
+.is-today .hud-match em { background: #facc15; }
+.hud-versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.hud-versus > i { font: 700 26px/1 var(--num); color: #93a6b9; transform: skewX(-12deg); }
+.hud-side { min-width: 0; text-align: left; }
+.hud-side:first-child { text-align: right; }
+.hud-side strong { display: block; font-size: 26px; font-weight: 900; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-side.is-long strong { font-size: 19px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.hud-side.is-own strong { color: #fde047; }
+.hud-side span { display: block; font-size: 13px; color: #b9c5d1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-side span b { color: #fff; font-weight: 700; }
+.hud-side span i { margin-left: 8px; font-style: normal; }
+.hud-none { text-align: center; font-size: 16px; color: #cbd5e1; }
+.home-hud .standing-headline { flex: none; margin: 0; padding: 0 20px; border-radius: 0; background: none; border-left: 1px solid #2b3d50; }
+.home-hud .standing-headline > strong { font: 700 58px/1 var(--num); }
+.home-hud .standing-headline p { font-size: 15px; }
+.hud-actions { flex: none; width: 208px; display: flex; flex-direction: column; }
+.hud-actions button { font-weight: 800; transition: filter 0.15s, background 0.15s; }
+.hud-go { flex: 1.7; font-size: 22px; color: #06232b; background: var(--accent); }
+.hud-go:hover:not(:disabled) { filter: brightness(1.15); }
+.hud-go kbd { display: block; margin-top: 2px; font: 700 13px/1 var(--num); opacity: 0.7; }
+.hud-skip { flex: 1; font-size: 16px; color: #fff; background: #24506a; }
+.hud-skip:hover:not(:disabled) { background: #2f6787; }
+.hud-actions button:disabled { color: #93a6b9; background: #1d3041; cursor: not-allowed; }
+
+/* ほかの画面の見出し: 日程画面の帯と同じ地と線を、画面の端まで敷く。
+   ⚠ 端まで敷くのは border-image で（擬似要素を外へ出すと横幅が増え、自動倍率（App.jsx）が画面ごと縮める） */
+:root[data-app='solo'] .fx-screen .screen-head {
+  min-height: 76px; margin-top: -16px; padding: 12px 0; border: 0 solid;
+  border-image: linear-gradient(#0e1822 calc(100% - 2px), var(--accent) 0) fill 0 // 0 100vw;
+}
+:root[data-app='solo'] .screen-head.is-plain { display: flex; flex-direction: column; justify-content: center; }
+:root[data-app='solo'] .screen-head h1.text-ink { font-size: 28px; line-height: 1.25; font-weight: 900; padding: 0; background: none; }
+:root[data-app='solo'] .screen-head p { font-size: 13px; margin-top: 2px; }
+
+/* 箱: 大きな丸みと影をやめ、角の立った板にそろえる */
+.solo-stage .rounded-2xl, .solo-stage .rounded-xl { border-radius: 5px; }
+.solo-stage .shadow-xl { box-shadow: none; }
+
+/* 暦のマスの得点は幅の狭い数字で（マスの中で欠けない） */
+.cal-score { font: 700 14px/1 var(--num); color: #fff; margin: 0 2px; }
+@media (max-width: 1400px) { .cal-grid { --cal-name: 11px; } }
+.cal-line { font-size: var(--cal-name, 12px); line-height: 1.35; white-space: nowrap; overflow: hidden; }
+
+/* 下の段: 左に暦、右は切り替えて読む */
+.home-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(400px, 1fr); gap: 16px; align-items: start; }
+.home-body > * { min-width: 0; }
+.home-tabs { display: flex; gap: 2px; margin-bottom: 12px; border-bottom: 2px solid #2b3d50; }
+.home-tabs button { position: relative; flex: 1; padding: 9px 4px 10px; font-size: 16px; font-weight: 700; color: #b9c5d1; white-space: nowrap; }
+.home-tabs button:hover { color: #fff; }
+.home-tabs button[aria-selected='true'] { color: #fff; }
+.home-tabs button::after { content: ''; position: absolute; inset: auto 0 -2px; height: 4px; background: var(--accent); transform: scaleX(0); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.home-tabs button[aria-selected='true']::after { transform: none; }
+.home-panel > :first-child { margin-top: 0; }
+.home-panel { animation: fx-fade 0.2s ease-out; }
+
+@media (max-width: 1180px) {
+  .hud-date { padding: 0 30px 0 16px; }
+  .hud-date b, .home-hud .standing-headline > strong { font-size: 44px; }
+  .home-hud .standing-headline p { font-size: 13px; }
+  .home-hud .standing-headline { padding: 0 12px; gap: 10px; }
+  .hud-side strong { font-size: 19px; }
+  .hud-side.is-long strong { font-size: 16px; }
+  .hud-actions { width: 156px; }
+  .hud-go { font-size: 19px; }
+  .home-body { grid-template-columns: minmax(0, 1.2fr) minmax(330px, 1fr); }
+}
+@media (max-width: 767px) {
+  .home-hud { position: static; flex-wrap: wrap; min-height: 0; margin: 0 -16px 12px; }
+  .hud-date { flex: 1; padding: 10px 30px 10px 16px; }
+  .hud-next { order: 3; flex-basis: 100%; padding: 12px; }
+  .home-hud .standing-headline { flex: none; }
+  .hud-actions { order: 4; width: 100%; flex-direction: row; min-height: 56px; position: sticky; bottom: 0; }
+  .hud-go { font-size: 18px; }
+  .hud-go kbd { display: none; }
+  .home-body { grid-template-columns: minmax(0, 1fr); }
+  .home-tabs button { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hud *, .solo-menu-item, .solo-menu-item::before, .home-panel, .home-tabs button::after { animation: none; transition: none; }
+}

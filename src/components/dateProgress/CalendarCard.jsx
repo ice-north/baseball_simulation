@@ -2,7 +2,6 @@
 // DateProgressScreen.jsx から切り出した。表示だけで、日を進める処理は呼ぶ側から受け取る。
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { SEASON_PHASES } from '../../season/seasonManager.js';
-import { KEY_HINT_CLASS } from '../useKeyAction.js';
 
 // カレンダーのマスに出す行事名（`calendarCells` の eventLabel）の色
 const getEventColor = (label) => {
@@ -19,34 +18,15 @@ const getEventColor = (label) => {
   return 'text-gray-400';
 };
 
-const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, dayNames, monthlyStats, calendarCells, calendarLabel, userTeamName, isTwoLeague, league1Teams, league2Teams, isSimulating, autoAdvanceLeft, daysToNextGame, startAutoAdvance, handleProgressDate }) => {
+const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, monthlyStats, calendarCells, calendarLabel, userTeamName, isTwoLeague, league1Teams, league2Teams }) => {
   return (
     <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl p-3 shadow-xl border border-gray-700/30 mb-3">
       {/* ⚠ 狭い画面（390幅）では日付と押すボタンが1行に収まらないので折り返す（PC は1行のまま） */}
       <div className="flex flex-wrap items-center justify-between gap-y-2 mb-2">
         <h2 className="text-lg font-bold text-white flex flex-wrap items-center gap-x-2">
-          {/* 撤去した進行バーの日付をここへ統合してある。
-              ⚠ **「4月」と日付を並べて出さないこと**。今月を見ている間ずっと
-              同じ月が2回出る（実際にそうなっていた）。見出しは1つだけ持ち、
-              今月なら日付・他の月なら月、と中身を入れ替える。
-              ⚠ 枠も地色も持たせない。見出しの中の見出しになって、
-              隣の月間戦績と格が揃わなかった */}
-          {selectedMonth === seasonData.currentDate.month ? (
-            <span className="tabular-nums whitespace-nowrap">
-              <span className="text-gray-300 font-normal text-sm mr-1">{seasonData.currentDate.year}年</span>
-              <span key={seasonData.currentDate.day} className="cal-date text-white">{seasonData.currentDate.month}月{seasonData.currentDate.day}日</span>
-              <span className={`ml-0.5 text-sm ${todayDow === 0 ? 'text-red-400' : todayDow === 6 ? 'text-blue-400' : 'text-gray-300'}`}>
-                ({dayNames[todayDow]})
-              </span>
-            </span>
-          ) : (
-            <span className="tabular-nums whitespace-nowrap">
-              <span className="text-gray-300 font-normal text-sm mr-1">{seasonData.currentDate.year}年</span>
-              <span className="text-white">{selectedMonth}月</span>
-            </span>
-          )}
-          {/* ⚠ 見ている月の戦績。今月を見ている間は見出しが日付になるので、頭に「今月」を付ける
-              （以前は無く、通算の成績に読めた）。他の月は見出しの「N月」がそのまま印になる */}
+          {/* 今日の日付は上の帯（HomeHud.jsx）に出るので、ここは見ている月だけ */}
+          <span className="text-xl tabular-nums whitespace-nowrap">{selectedMonth}月</span>
+          {/* ⚠ 見ている月の戦績。今月は頭に「今月」を付ける（無いと通算の成績に読めた） */}
           {monthlyStats && (
             <span className="cal-record text-sm font-bold ml-1 whitespace-nowrap">
               {selectedMonth === seasonData.currentDate.month && <span className="text-gray-300 font-normal text-xs mr-1">今月</span>}
@@ -59,41 +39,10 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
             </span>
           )}
         </h2>
-        {/* 日送りの置き場所。⚠ **この行に置くこと＝縦を増やさない**。
-            月送りの ◀▶ が w-10 h-10 で既に行の高さを決めているので、
-            同じ高さのボタンを横に足しても帯は1pxも伸びない。
-            （以前ここに専用の進行バーを置いて、縦に長すぎるので撤去した。
-            そのとき日送りはサイドバーの再クリックだけになり、
-            「一番よく押す操作に押す場所が無い」状態に戻っていた。）
-            ⚠ 月送り（見る月を変える）と日送り（世界を進める）は別の仕事なので、
-            区切り線で分けて、▶ の字も日送り側には持たせない
-            （同じ行に ▶ が2つ並ぶと、どちらが日を進めるのか読めなかった）。 */}
+        {/* 日を進めるボタンは上の帯（HomeHud.jsx）。ここは見る月を変えるだけ */}
         <div className="flex flex-wrap items-center gap-1">
           <button onClick={() => setSelectedMonth(m => m > 1 ? m - 1 : 12)} title="前の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">◀</button>
           <button onClick={() => setSelectedMonth(m => m < 12 ? m + 1 : 1)} title="次の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">▶</button>
-          <div className="w-px h-6 bg-gray-600/50 mx-1.5" aria-hidden="true" />
-          <button
-            onClick={startAutoAdvance}
-            disabled={isSimulating || autoAdvanceLeft > 0 || daysToNextGame < 1}
-            title={daysToNextGame === 0 ? '今日が試合の日です（「1日進める」で試合へ）'
-              : daysToNextGame < 0 ? '次の試合が予定されていません'
-              : `${daysToNextGame}日進めて、次の試合の前で止まります`}
-            className="btn-secondary h-10 px-3 rounded-xl text-sm whitespace-nowrap transition-all active:scale-95"
-          >
-            次の試合まで{daysToNextGame > 1 && <span className="ml-1 text-xs opacity-70 tabular-nums">{daysToNextGame}日</span>}
-          </button>
-          <button
-            onClick={() => handleProgressDate(1)}
-            data-quiet
-            disabled={isSimulating || autoAdvanceLeft > 0}
-            title="1日進める（Space か Enter キーでも進みます）"
-            className="btn-primary h-10 px-4 rounded-xl text-sm whitespace-nowrap transition-all active:scale-95"
-          >
-            {/* 残りは「試合日まで」で数える（`autoAdvanceLeft` は試合日に呼ぶ1回分を含む） */}
-            {autoAdvanceLeft > 1 ? `進行中… 残り${autoAdvanceLeft - 1}日` : autoAdvanceLeft === 1 ? '進行中…' : '1日進める'}
-            {/* キーの印はキーボードの無いスマホ幅では出さない（390幅でボタンが枠の外にはみ出した） */}
-            {autoAdvanceLeft === 0 && <kbd aria-hidden="true" className={`${KEY_HINT_CLASS} max-md:hidden`}>Space</kbd>}
-          </button>
         </div>
       </div>
 
@@ -111,16 +60,13 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
           const hasTournament = cell.tournamentEvents?.length > 0;
           const hasUserTournament = cell.tournamentEvents?.some(t => t.isUserMatch);
           return (
-            <div key={i} className={`min-h-[62px] p-1 rounded-lg text-sm transition-all ${
+            <div key={i} className={`relative min-h-[74px] p-1 rounded-lg text-sm transition-all ${
               cell.day === null ? 'bg-transparent' :
               // ⚠ 「今日」は緑のベタ塗り＋グロー＋リングで、画面で一番強い要素だった。
               //    現在地は「次に押すもの」ではないので、サイドバー・タブと同じ
               //    アクセント（＝ここに居る）の語彙に揃える。
               //    ⚠ **この画面でアクセントを持つ「箱」はここだけ**にすること
               //    （見出しの日付にも同じ枠を付けたら、強い箱が2つになった）
-              //    ⚠ 見出し行の「1日進める」は `.btn-primary`（塗り）でアクセントを持つが、
-              //    これは別の役目（＝次に押すもの）で、この枠は輪郭だけの現在地なので
-              //    競合しない。実機で並べて確認済み。増やすならここまで
               cell.isToday ? 'cal-today bg-[var(--accent-soft)] border border-[var(--accent)]' :
               hasUserTournament ? 'bg-yellow-900/30 border border-yellow-500/30 hover:border-yellow-400/40' :
               hasUserGame && !cell.games.some(g => g.result) ? 'bg-blue-900/30 border border-blue-500/20 hover:border-blue-400/40' :
@@ -213,14 +159,13 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
                         }
                         return (
                           <div key={gIdx} title={fullTitle} className={`leading-tight text-center ${leagueColor}`}>
-                            <div className="text-xs whitespace-nowrap overflow-hidden">
+                            <div className={`cal-line${isUserInGame ? ' font-bold' : ''}`}>
                               <span className={awayWin ? 'text-green-400 font-bold' : 'text-gray-300'}>{awayShort}</span>
-                              <span className="text-white mx-px font-mono text-xs">{game.result.awayScore}-{game.result.homeScore}</span>
+                              <span className="cal-score">{game.result.awayScore}-{game.result.homeScore}</span>
                               <span className={homeWin ? 'text-green-400 font-bold' : 'text-gray-300'}>{homeShort}</span>
                             </div>
-                            {isUserInGame && userWon !== null && (
-                              <div className={`cal-mark text-xs font-bold ${userWon ? 'text-green-400' : 'text-red-400'}`}>{userWon ? '○' : '●'}</div>
-                            )}
+                            {/* 勝ち負けの印はマスの右上（得点の行に並べると、行がマスからはみ出す） */}
+                            {isUserInGame && <span className={`cal-mark absolute top-0.5 right-1.5 text-sm font-bold leading-none ${userWon ? 'text-green-400' : awayWin || homeWin ? 'text-red-400' : 'text-gray-300'}`}>{userWon ? '○' : awayWin || homeWin ? '●' : '△'}</span>}
                             {seriesInfo && <div className="text-xs text-yellow-400 font-mono">{seriesInfo}</div>}
                           </div>
                         );
@@ -229,9 +174,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, todayDow, d
                   ) : cell.eventLabel ? (
                     // ⚠ 390幅（1マス約50px）では1行で切る。折ると「地域ト/ーナメ/ント」とマスが縦に伸びた
                     <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mt-0.5 max-md:truncate ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
-                  ) : (
-                    <div className="text-xs text-gray-400">-</div>
-                  )}
+                  ) : null}
                 </>
               )}
             </div>

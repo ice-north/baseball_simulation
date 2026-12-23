@@ -76,7 +76,7 @@ const ManualScreen = ({ onBack }) => {
     <ScreenShell width="mid" className="text-white">
         {/* ヘッダー。⚠ 見出しは地色（明るい紙）の上なので text-ink / text-ink-sub。
             白・gray-300 のままだと 2.2:1 / 1.3:1 でほとんど見えなかった */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="screen-head flex items-center justify-between mb-6">
           <div className="flex items-baseline gap-3">
             <h1 className="text-xl font-bold text-ink">マニュアル</h1>
             <span className="text-ink-sub text-sm">ゲーム辞典</span>

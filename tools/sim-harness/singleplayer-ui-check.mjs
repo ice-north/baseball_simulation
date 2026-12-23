@@ -179,6 +179,8 @@ try {
     await page.waitForTimeout(200);
     assert.ok(await scrollY() > 100, `前提: ${where}が縦に送れる長さ（${await scrollY()}px）`);
   };
+  // 日程画面は1画面に収まる作りなので、窓を低くして送れるようにする
+  await page.setViewportSize({ width: 1400, height: 600 });
   await toBottom('日程画面');
   const beforeAdvance = await scrollY();
   await ui.advance(7);

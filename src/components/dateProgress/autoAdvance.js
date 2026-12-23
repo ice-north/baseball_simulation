@@ -1,8 +1,8 @@
 // 「次の試合まで」: 1日進行（`handleProgressDate(1)`）を、次の自チームの試合の日まで繰り返す。
 // DateProgressScreen.jsx から切り出したフック。
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { advanceDate, compareDates } from '../../season/seasonManager.js';
 import { getNextGame } from '../../season/scheduleGenerator.js';
+import { nextFixtureOf } from './nextFixture.js';
 
 // `modalOpen`: 注意を要するダイアログ（試合前・大会の試合・フェーズ移行・甲子園の結果・スポーツ新聞）のどれかが開いている
 export function useAutoAdvance({ seasonData, userTeamName, isSimulating, modalOpen, handleProgressDate }) {
@@ -20,16 +20,10 @@ export function useAutoAdvance({ seasonData, userTeamName, isSimulating, modalOp
     return getNextGame(seasonData.schedule, seasonData.currentDate, userTeamName);
   }, [seasonData?.schedule, seasonData?.currentDate, userTeamName]);
 
-  // 繰り返しの上限。⚠ 日数は**ゲームの暦**（`advanceDate`）で数えること。
-  //    `getDaysInMonth` を持っている暦なので、JSの Date で引き算すると合わない年がある。
-  //    今日の試合（まだ結果が無いもの）は 0 を返す＝「次の試合まで」は出番なし。
-  const daysToNextGame = useMemo(() => {
-    if (!nextUserGame) return -1;
-    let n = 0;
-    let d = seasonData.currentDate;
-    while (compareDates(d, nextUserGame.date) < 0 && n < 60) { d = advanceDate(d, 1); n++; }
-    return compareDates(d, nextUserGame.date) === 0 ? n : -1;
-  }, [nextUserGame, seasonData?.currentDate]);
+  // 次の自チームの試合（大会を含む。社会人はリーグ戦が無いので、前は「次の試合まで」がずっと押せなかった）。
+  // ⚠ 日数は**ゲームの暦**（`advanceDate`）で数える。今日の試合（まだ結果が無いもの）は 0＝「次の試合まで」は出番なし。
+  const fixture = useMemo(() => nextFixtureOf(seasonData, userTeamName, nextUserGame), [seasonData, userTeamName, nextUserGame]);
+  const daysToNextGame = fixture ? fixture.days : -1;
 
   const [autoAdvanceLeft, setAutoAdvanceLeft] = useState(0);
   const autoAdvanceDayRef = useRef(null);
@@ -66,5 +60,5 @@ export function useAutoAdvance({ seasonData, userTeamName, isSimulating, modalOp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAdvanceLeft, seasonData?.currentDate]);
 
-  return { nextUserGame, daysToNextGame, autoAdvanceLeft, startAutoAdvance };
+  return { nextUserGame, fixture, autoAdvanceLeft, startAutoAdvance };
 }

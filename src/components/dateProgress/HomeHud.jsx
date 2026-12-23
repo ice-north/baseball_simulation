@@ -1,0 +1,67 @@
+// 日程画面の一番上の帯: 今日の日付・次の試合・自分の順位・日を進めるボタン。
+// 下へ送っても上に残るので、「次に何があるか」と「進める」がいつも見える。
+import { TEAMS_DATA } from '../../teams-data.js';
+import { shownSeason } from '../../season/shownStats.js';
+import { formatEra } from '../../utils/pitchingRates.js';
+import { StandingHeadline } from './StandingHeadline.jsx';
+import { getStartingPitcher } from './gameInfo.js';
+import '../shell/soloShell.css';
+
+const DOW = ['日', '月', '火', '水', '木', '金', '土'];
+const dowOf = (d) => new Date(d.year, d.month - 1, d.day).getDay();
+
+const Side = ({ team, own }) => {
+  const starter = TEAMS_DATA[team] ? getStartingPitcher(team) : null;
+  const p = starter && shownSeason(starter)?.pitching;
+  return (
+    <div className={`hud-side${own ? ' is-own' : ''}${team.length > 6 ? ' is-long' : ''}`}>
+      <strong title={team}>{team}</strong>
+      <span>{starter ? <>先発予定 <b>{starter.name}</b>{p?.games > 0 && <i>{p.wins || 0}勝{p.losses || 0}敗 {formatEra(p)}</i>}</> : '先発未定'}</span>
+    </div>
+  );
+};
+
+export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSimulating, autoAdvanceLeft, startAutoAdvance, handleProgressDate }) {
+  const d = seasonData.currentDate;
+  const dow = dowOf(d);
+  const running = autoAdvanceLeft > 0;
+  const days = fixture ? fixture.days : -1;
+  return (
+    <section className="home-hud" aria-label="今日と次の試合">
+      <div className="hud-date">
+        <span>{d.year}年</span>
+        <b key={d.day}>{d.month}<i>/</i>{d.day}</b>
+        <span className={dow === 0 ? 'is-sun' : dow === 6 ? 'is-sat' : ''}>{DOW[dow]}曜日</span>
+      </div>
+      <div className={`hud-next${days === 0 ? ' is-today' : ''}`}>
+        {fixture ? (
+          <div key={`${fixture.date.month}/${fixture.date.day}`} className="hud-match">
+            <p>
+              <em>{days === 0 ? '今日の試合' : `次の試合まで${days}日`}</em>
+              {days > 0 && <span>{fixture.date.month}月{fixture.date.day}日（{DOW[dowOf(fixture.date)]}）</span>}
+              <span>{fixture.label}</span>
+            </p>
+            <div className="hud-versus">
+              <Side team={fixture.away} own={fixture.away === userTeamName} />
+              <i aria-hidden="true">VS</i>
+              <Side team={fixture.home} own={fixture.home === userTeamName} />
+            </div>
+          </div>
+        ) : <p className="hud-none">この先に決まっている試合はありません</p>}
+      </div>
+      {rows && <StandingHeadline seasonData={seasonData} rows={rows} userTeamName={userTeamName} />}
+      <div className="hud-actions">
+        <button type="button" className="hud-go" data-quiet onClick={() => handleProgressDate(1)} disabled={isSimulating || running}
+          title="1日進める（Space か Enter キーでも進みます）">
+          {/* 残りは「試合日まで」で数える（`autoAdvanceLeft` は試合日に呼ぶ1回分を含む） */}
+          {autoAdvanceLeft > 1 ? `進行中… 残り${autoAdvanceLeft - 1}日` : running ? '進行中…' : '1日進める'}
+          {!running && <kbd aria-hidden="true">Space</kbd>}
+        </button>
+        <button type="button" className="hud-skip" onClick={startAutoAdvance} disabled={isSimulating || running || days < 1}
+          title={days === 0 ? '今日が試合の日です（「1日進める」で試合へ）' : days < 0 ? '次の試合が予定されていません' : `${days}日進めて、次の試合の前で止まります`}>
+          次の試合まで
+        </button>
+      </div>
+    </section>
+  );
+}

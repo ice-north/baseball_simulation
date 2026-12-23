@@ -308,7 +308,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       <>
       {sendOff.length > 0 && <SendOff title="卒業" people={sendOff} onDone={() => setSendOff([])} />}
       <ScreenShell width="form">
-          <div className="mb-6">
+          <div className="screen-head is-plain mb-6">
             <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Graduation Report</p>
             <h1 className="text-xl font-bold text-ink">🎓 卒業・入部レポート</h1>
           </div>
@@ -465,7 +465,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
 
       <div className="fx-screen max-w-3xl mx-auto">
         {/* ヘッダー */}
-        <div className="mb-6">
+        <div className="screen-head is-plain mb-6">
           <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Off Season</p>
           <h1 className="text-xl font-bold text-ink">{seasonData.year}年目 シーズン終了</h1>
           {gameMode === 'sandbox' && (

@@ -403,8 +403,10 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
       {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
       <div className="fx-screen max-w-7xl mx-auto">
       {/* ⚠ 地色（明るい紙）の上に直に載る見出しは text-ink。11/9 の画面なので「11月末」ではない */}
-      <h1 className="text-xl font-bold text-ink mb-1">契約更改 - {seasonData?.year || 1}年目 11月</h1>
-      <p className="text-ink-sub text-xs mb-2">選手をクリックして「契約 → 解雇 → 引退」を切り替えてください</p>
+      <div className="screen-head is-plain mb-2">
+      <h1 className="text-xl font-bold text-ink">契約更改 - {seasonData?.year || 1}年目 11月</h1>
+      <p className="text-ink-sub text-xs">選手をクリックして「契約 → 解雇 → 引退」を切り替えてください</p>
+      </div>
 
       {/* 予算サマリー（クラブチームは予算なし） */}
       {!isClub && <div className="mb-3 bg-surface-2 rounded-lg p-3">

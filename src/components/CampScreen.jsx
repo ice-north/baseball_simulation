@@ -491,7 +491,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
         {pickingUniversity && <DispatchUniversityPicker dispatchConfirm={dispatchConfirm} setDispatchConfirm={setDispatchConfirm} userTeam={userTeam} />}
 
         {/* ヘッダー */}
-        <div className="flex items-center justify-between mb-2">
+        <div className="screen-head flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-ink">{campTitle} - {userTeamName}</h1>
             {dispatchedPlayers.length > 0 && (
