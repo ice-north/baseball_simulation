@@ -18,12 +18,17 @@ function lettersOf(heading, canvas) {
   const text = heading?.firstChild;
   if (!text) return [];
   const box = canvas.getBoundingClientRect(), k = canvas.clientWidth / box.width, { fontSize, fontFamily, fontWeight } = getComputedStyle(heading);
-  const range = document.createRange();
+  const range = document.createRange(), size = parseFloat(fontSize), font = `${fontWeight} ${size}px ${fontFamily}`;
+  // 字の枠の真ん中から、字の足元まで（書体ごとに違う）
+  const c = canvas.getContext('2d');
+  c.save(); c.font = font;
+  const m = c.measureText('N'), base = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 / size;
+  c.restore();
   return [...text.data].flatMap((ch, i) => {
     if (!ch.trim()) return [];
     range.setStart(text, i); range.setEnd(text, i + 1);
-    const r = range.getBoundingClientRect(), size = parseFloat(fontSize);
-    return [{ ch, x: (r.left + r.width / 2 - box.left) * k, y: (r.top + r.height / 2 - box.top) * k, size, font: `${fontWeight} ${size}px ${fontFamily}` }];
+    const r = range.getBoundingClientRect();
+    return [{ ch, x: (r.left + r.width / 2 - box.left) * k, y: (r.top + r.height / 2 - box.top) * k, size, font, base }];
   });
 }
 

@@ -50,19 +50,6 @@
 /* 選択の印の滑り */
 .seg-ghost { position: fixed; z-index: 90; pointer-events: none; background: rgba(34, 211, 238, 0.16); box-shadow: inset 0 0 0 1.5px #22d3ee; }
 
-/* はじめ方を選ぶ画面: 字間が締まり、線が左右へ伸び、カードが順に入る */
-.select-kicker { animation: select-kicker 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-@keyframes select-kicker { from { letter-spacing: 0.7em; opacity: 0; } }
-.select-enter h1 { animation: fx-title-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards; }
-.select-line { animation: fx-grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
-.select-enter .lift-card { animation: fx-lift-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s backwards; }
-.select-enter .lift-card:nth-child(1) { animation-delay: 0.15s; }
-.select-enter .lift-card:nth-child(2) { animation-delay: 0.2s; }
-.select-enter .lift-card:nth-child(3) { animation-delay: 0.25s; }
-.select-enter .lift-card:nth-child(4) { animation-delay: 0.3s; }
-.select-enter .lift-card:nth-child(5) { animation-delay: 0.35s; }
-.select-enter .lift-card:nth-child(6) { animation-delay: 0.4s; }
-
 /* 決める帯は下から、知らせは右から。保存の知らせは左から塗られる */
 .confirm-rise { animation: confirm-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes confirm-rise { from { translate: 0 28px; opacity: 0; } }
@@ -194,10 +181,6 @@
 .lamp-on { animation: fx-lamp 0.28s cubic-bezier(0.3, 1.8, 0.5, 1) backwards; }
 @keyframes fx-lamp { from { transform: scale(2); } }
 
-/* タイトル: 題字・ランプ・メニューの順に入る */
-.title-enter > * { animation: fx-rise 0.4s ease-out 0.3s backwards; }
-.title-enter > h1 { animation: fx-title 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
-@keyframes fx-title { from { transform: scale(1.25); opacity: 0; } }
 .title-lamps > span { animation: fx-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s backwards; }
 .title-lamps > span:nth-child(2) { animation-delay: 0.38s; }
 .title-lamps > span:nth-child(3) { animation-delay: 0.46s; }
@@ -422,7 +405,7 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
   .fx-screen > *, h1, .roll i::before, .select-enter *, .confirm-rise, .toast-in, .fx-wipe, .load-line::after, .jersey-chip, .ledger > *, .story-rail { animation: none !important; transition: none !important; }
   .fx-modal, .fx-modal > *, .cal-grid, .cal-today, .cal-date, .cal-mark, .vs-left, .vs-right, .vs-mark,
   tbody tr:not(.no-row-fx *), .fx-sweep, .online-trend-chart, .online-radar-team, .online-radar-dot, .pitch-pop, .camp-gain, .draft-round, .lot-entry, .lot-chip, .lot-winner, .lot-lost, .lot-suspense,
-  .radar-shape, .stat-grow, .lamp-on, .title-enter *, .day-veil *, .day-veil > :last-child { animation: none !important; }
+  .radar-shape, .stat-grow, .lamp-on, .day-veil *, .day-veil > :last-child { animation: none !important; }
   .solo-home-card tr, .solo-home-card li, .fx-count *, .growth-spotlight *, .growth-spotlight *::after, .draft-pick { animation: none !important; }
   .growth-spotlight li.is-awake::after { display: none; }
   .flash-band, .flash-band::before, .flash-band *, .flash-finale::before { animation-duration: 0.01s !important; }

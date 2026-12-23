@@ -1,68 +1,155 @@
-/* はじめ方を選ぶ画面と就任の1枚の動き（2026-12-23）。決まりは motion/motion.css の頭と同じ（from だけ・操作を止めない）。
-   色は球界ごとに1つ（--tone）。球界を選ぶと、その色が次の画面から就任まで続く */
-.tone-none { --tone: #22d3ee; }
+/* はじめ方を選ぶ画面と就任の1枚（2026-12-23 に、オープニングと同じ見た目へ作り直し）。決まりは motion/motion.css の頭と同じ
+   （from だけ・操作を止めない）。球界ごとの色（--tone）を画面いっぱいに敷き、紙の白のカードと濃紺の字だけで組む */
+:root { --deep: #0e2438; --paper: #f4f1e8; --head: 'Opening Head', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
+.tone-none { --tone: #7cbcff; }
 .tone-university { --tone: #ffb020; }
 .tone-corporate { --tone: #7cbcff; }
 .tone-independent { --tone: #34d399; }
 
-/* ---- 背景: 大きな英字がゆっくり流れ、斜めの帯が光る ---- */
-.select-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.select-word {
-  position: absolute; left: 0; bottom: -0.12em; font: 700 min(30vw, 420px)/0.9 var(--num); white-space: nowrap; color: transparent;
-  -webkit-text-stroke: 1.5px var(--tone); opacity: 0.3; animation: select-word 60s linear infinite alternate;
+.pick { position: relative; min-height: 100vh; overflow: hidden; color: var(--deep); background: var(--tone); }
+.pick.tone-none { color: var(--paper); background: #143250; }
+/* 後ろを流れる、球界の名前の輪郭 */
+.pick-words { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pick-words span { position: absolute; left: 0; top: calc(var(--i) * 25vh - 4vh); font: 900 21vh/1 var(--head); white-space: nowrap; color: transparent; -webkit-text-stroke: 2px rgba(14, 36, 56, 0.15); animation: pick-words 70s linear infinite alternate; }
+.pick-words span:nth-child(even) { animation-direction: alternate-reverse; }
+.tone-none .pick-words span { -webkit-text-stroke-color: rgba(244, 241, 232, 0.08); }
+@keyframes pick-words { from { transform: translateX(-2%); } to { transform: translateX(-34%); } }
+/* 画面が替わるとき: 濃紺の板が、紙の色の縁を引いて斜めに左へ抜ける */
+.pick-wipe { position: fixed; z-index: 40; inset: 0 -30%; background: var(--deep); border-right: 5vw solid var(--paper); transform: translateX(-130%) skewX(-14deg); animation: pick-wipe 0.5s cubic-bezier(0.5, 0, 0.15, 1) backwards; pointer-events: none; }
+@keyframes pick-wipe { from { transform: translateX(6%) skewX(-14deg); } }
+
+.pick-body { position: relative; display: flex; flex-direction: column; max-width: 1240px; min-height: 100vh; margin: 0 auto; padding: 22px 28px 34px; }
+.pick.has-decide .pick-body { padding-bottom: 134px; }
+.pick-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; }
+.pick-back { padding: 8px 16px; font-size: 15px; font-weight: 700; color: var(--deep); background: transparent; border: 2px solid var(--deep); transition: background 0.15s, color 0.15s; }
+.pick-back:hover, .pick-back:focus-visible { color: var(--paper); background: var(--deep); }
+.tone-none .pick-back { color: var(--paper); border-color: var(--paper); }
+.tone-none .pick-back:hover, .tone-none .pick-back:focus-visible { color: var(--deep); background: var(--paper); }
+
+/* 道のり: 球界 → リーグ → チーム */
+.select-steps { display: flex; gap: 4px; margin-left: auto; }
+.select-steps li { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 18px 0 14px; font-size: 14px; font-weight: 700; color: var(--deep); background: rgba(244, 241, 232, 0.5); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.select-steps b { font: 700 20px/1 var(--num); }
+.select-steps li.is-done { color: var(--deep); background: var(--paper); }
+.select-steps li.is-now { color: var(--paper); background: var(--deep); animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) 0.35s backwards; }
+.tone-none .select-steps li { color: var(--paper); background: #2a4866; }
+.tone-none .select-steps li.is-now { color: var(--deep); background: var(--paper); }
+
+.pick-head { margin: 10px 0 22px; }
+.pick-head h1 { font: 900 clamp(34px, 5.4vw, 76px)/1.15 var(--head); letter-spacing: -0.02em; animation: fx-title-in 0.45s cubic-bezier(0.15, 0.85, 0.2, 1) 0.15s backwards; }
+.pick-head p { display: inline-block; margin: 8px 0 0 6px; padding: 5px 20px; font-size: 16px; font-weight: 700; color: var(--tone); background: var(--deep); transform: skewX(-12deg); animation: fx-from-far-left 0.35s cubic-bezier(0.15, 0.85, 0.2, 1) 0.28s backwards; }
+.tone-none .pick-head p { color: var(--deep); background: var(--paper); }
+.pick-head p span { display: block; transform: skewX(12deg); }
+
+/* ---- 紙のカード ---- */
+.pick-grid { display: grid; gap: 12px; }
+.pick-grid.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pick-grid.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pick-grid > * { animation: pick-in 0.4s cubic-bezier(0.15, 0.85, 0.2, 1) 0.5s backwards; }
+.pick-grid > :nth-child(1) { animation-delay: 0.2s; } .pick-grid > :nth-child(2) { animation-delay: 0.24s; } .pick-grid > :nth-child(3) { animation-delay: 0.28s; }
+.pick-grid > :nth-child(4) { animation-delay: 0.32s; } .pick-grid > :nth-child(5) { animation-delay: 0.36s; } .pick-grid > :nth-child(6) { animation-delay: 0.4s; }
+@keyframes pick-in { from { transform: translateX(60px); opacity: 0; } }
+.pick-card, .team-pick, .corp-pick { position: relative; isolation: isolate; overflow: hidden; text-align: left; color: var(--deep); background: var(--paper); cursor: pointer; transition: color 0.15s; }
+/* 乗せる・選ぶと、色の面が左から斜めに走る */
+.pick-card::before, .team-pick::before, .corp-pick::before { content: ''; position: absolute; z-index: -1; inset: 0 -30px; background: var(--deep); transform: translateX(-106%) skewX(-14deg); transition: transform 0.32s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.pick-card:hover::before, .pick-card:focus-visible::before, .team-pick:hover::before, .team-pick:focus-visible::before, .team-pick.is-picked::before, .corp-pick:hover::before, .corp-pick.is-picked::before { transform: skewX(-14deg); }
+.team-pick::before, .corp-pick::before { background: var(--team); }
+.pick-card:hover, .pick-card:focus-visible { color: var(--paper); }
+.team-pick:hover, .team-pick:focus-visible, .team-pick.is-picked, .corp-pick:hover, .corp-pick.is-picked { color: var(--on-team); }
+.pick-card:focus-visible, .team-pick:focus-visible { outline: 4px solid var(--deep); outline-offset: 2px; }
+.pick-rank { flex: none; display: inline-grid; place-items: center; min-width: 34px; height: 34px; font: 700 24px/1 var(--num); color: var(--paper); background: var(--deep); }
+
+.pick-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; }
+.pick-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pick-card-head strong { min-width: 0; font: 900 22px/1.3 var(--head); }
+.pick-grid.is-2 .pick-card-head strong { font-size: 28px; }
+.pick.tone-corporate .pick-card-head strong { font-size: 30px; }
+.pick-names { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 13px; line-height: 1.5; }
+.pick-names b { margin-left: 3px; font-weight: 700; color: #7a4a00; }
+.tone-corporate .pick-names b, .tone-independent .pick-names b { color: inherit; }
+.pick-card:hover .pick-names b, .pick-card:focus-visible .pick-names b { color: var(--tone); }
+.pick-card small { margin-top: auto; font-size: 13px; color: #44566a; }
+.pick-card:hover small, .pick-card:focus-visible small { color: inherit; }
+.pick-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 20px; font-size: 15px; }
+.select-count { margin-right: 3px; font: 700 42px/1 var(--num); }
+.select-ratio { display: flex; gap: 3px; height: 9px; transform-origin: 0 50%; animation: fx-grow-x 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s backwards; }
+.select-ratio i { background: #2459cf; }
+.select-ratio i + i { background: #2fa866; }
+.pick-card.is-new { background: transparent; box-shadow: inset 0 0 0 3px var(--deep); }
+.pick-division { margin: 16px 0 8px; font: 900 24px/1 var(--head); }
+.pick-division:first-child { margin-top: 0; }
+
+/* ---- チーム ---- */
+.team-pick { display: flex; align-items: stretch; min-height: 116px; }
+.team-crest { flex: none; display: grid; place-items: center; width: 104px; padding-right: 14px; font: 900 56px/1 var(--head); color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); transition: transform 0.32s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.team-pick:hover .team-crest, .team-pick.is-picked .team-crest { transform: scale(1.14); }
+.team-pick-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 10px 6px 10px 4px; container-type: inline-size; }
+.team-pick strong { font: 900 clamp(15px, calc(98cqi / var(--len)), 27px)/1.25 var(--head); white-space: nowrap; }
+.pick-grid.is-2 .team-pick strong { font-size: clamp(15px, calc(98cqi / var(--len)), 34px); }
+.team-pick small { font-size: 14px; }
+.team-pick > .pick-rank { width: 46px; height: auto; font-size: 38px; }
+.team-meter { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.team-meter > i { flex: 1; height: 7px; background: rgba(14, 36, 56, 0.16); }
+.team-meter s { display: block; height: 100%; background: var(--team); }
+.team-meter b { font: 700 18px/1 var(--num); }
+.team-pick:hover .team-meter > i, .team-pick.is-picked .team-meter > i, .team-pick:focus-visible .team-meter > i { background: color-mix(in srgb, var(--on-team) 30%, transparent); }
+.team-pick:hover s, .team-pick.is-picked s, .team-pick:focus-visible s { background: var(--on-team); }
+.team-chips { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; }
+.team-chips em { font-style: normal; }
+
+.pick[data-fit-height] .team-pick { min-height: min(17vh, 160px); }
+.pick[data-fit-height] .team-crest { width: 124px; font-size: 70px; }
+
+/* 社会人のチーム（数が多いので2行の札） */
+.corp-pick { padding: 9px 14px 9px 20px; box-shadow: inset 8px 0 var(--team); }
+.corp-name { display: flex; align-items: center; gap: 10px; }
+.corp-name strong { min-width: 0; font: 900 20px/1.3 var(--head); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.corp-name em { flex: none; padding: 1px 8px; font-size: 12px; font-style: normal; font-weight: 700; color: #fff; background: #2459cf; }
+.corp-name em.is-club { background: #177a45; }
+.corp-name > span { flex: none; font-size: 13px; }
+.corp-tools { display: flex; gap: 10px; margin-left: auto; }
+.corp-tools button { padding: 2px 4px; font-size: 13px; text-decoration: underline; }
+.corp-rename { opacity: 0; }
+.corp-pick:hover .corp-rename, .corp-rename:focus-visible { opacity: 1; }
+.corp-facts { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 5px; font-size: 13px; }
+.corp-facts b { margin-left: 3px; font: 700 16px/1 var(--num); }
+.corp-facts > :last-child { margin-left: auto; font-weight: 700; }
+.pick-note { margin-top: 12px; font-size: 14px; }
+.pick-new { width: 100%; margin-top: 14px; padding: 14px; font-size: 16px; font-weight: 700; border: 3px dashed var(--deep); transition: background 0.15s, color 0.15s; }
+.pick-new:hover, .pick-new:focus-visible { color: var(--paper); background: var(--deep); }
+
+/* ---- 球界の3枚: 画面いっぱいの斜めの面。乗せたものが広がる ---- */
+.pick.is-flat .pick-body { max-width: none; padding: 22px 0 0; }
+.pick.is-flat :is(.pick-top, .pick-head) { padding: 0 36px; }
+.pick.is-flat .pick-head h1 { font-size: clamp(32px, 4.4vw, 62px); }
+.mode-slabs { --lean: 84px; flex: 1; display: flex; margin: 0 calc(var(--lean) * -1); }
+.mode-slab {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; margin-left: calc(var(--lean) * -1 + 8px); padding: max(24px, 11vh) calc(var(--lean) + 20px) 30px calc(var(--lean) + 34px);
+  text-align: left; color: var(--deep); background: var(--tone); clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  transition: flex-grow 0.35s cubic-bezier(0.15, 0.85, 0.2, 1), background 0.2s; animation: mode-slab 0.55s cubic-bezier(0.15, 0.85, 0.2, 1) 0.2s backwards;
 }
-@keyframes select-word { from { transform: translateX(4%); } to { transform: translateX(-38%); } }
-.select-beam { position: absolute; top: -20%; bottom: -20%; width: 26%; left: 66%; background: linear-gradient(90deg, transparent, var(--tone), transparent); opacity: 0.24; mix-blend-mode: screen; transform: skewX(-18deg); animation: select-beam 14s ease-in-out infinite alternate; }
-@keyframes select-beam { from { transform: translateX(-190%) skewX(-18deg); } }
-/* 画面が替わるとき: 球界の色で縁取った暗い板が、斜めに右へ抜ける（⚠ 板の全面を明るい色にしない。画面が光ってまぶしい） */
-.select-wipe { position: absolute; z-index: 5; inset: 0 -20%; background: #183450; border-left: 7vw solid var(--tone); transform: translateX(130%) skewX(-14deg); animation: select-wipe 0.55s cubic-bezier(0.6, 0, 0.2, 1) backwards; pointer-events: none; }
-@keyframes select-wipe { from { transform: translateX(-7%) skewX(-14deg); } }
-
-/* ---- 道のり: 球界 → リーグ → チーム ---- */
-.select-steps { display: flex; justify-content: center; margin-bottom: 22px; }
-.select-steps li { position: relative; display: flex; align-items: center; gap: 8px; padding-right: 74px; font-size: 14px; font-weight: 700; color: #b4c6d8; }
-.select-steps li:last-child { padding-right: 0; }
-.select-steps b { display: grid; place-items: center; width: 28px; height: 24px; font: 700 17px/1 var(--num); color: #b4c6d8; background: #2a4866; transform: skewX(-12deg); }
-.select-steps li:not(:last-child)::before, .select-steps li.is-done::after { content: ''; position: absolute; right: 12px; width: 50px; height: 2px; background: #44688c; }
-.select-steps li.is-done::after { background: var(--tone); transform-origin: 0 50%; }
-.select-steps li.is-last-done::after { animation: fx-grow-x 0.4s ease-out 0.35s backwards; }
-.select-steps li.is-done b { color: var(--tone); }
-.select-steps li.is-now { color: #fff; }
-.select-steps li.is-now b { color: #06232b; background: var(--tone); animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) 0.6s backwards; }
-.select-kicker { color: var(--tone); }
-.select-line { background: linear-gradient(90deg, transparent, var(--tone), transparent); }
-
-/* ---- カードが順に入る（motion.css の続き）。乗せると色の帯が下を走る ---- */
-.select-enter .lift-card { position: relative; overflow: hidden; border-radius: 5px; background-color: #264869; }
-.select-enter .lift-card.is-picked { background-color: #2f587f; }
-.select-enter .lift-card:nth-child(7) { animation-delay: 0.44s; }
-.select-enter .lift-card:nth-child(8) { animation-delay: 0.48s; }
-.select-enter .lift-card:nth-child(9) { animation-delay: 0.52s; }
-.select-enter .lift-card::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--tone); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.select-enter .lift-card:hover::after, .select-enter .lift-card:focus-visible::after, .select-enter .lift-card.is-picked::after { transform: none; }
-.select-enter .lift-card.is-picked::before {
-  content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-  transform: translateX(330%) skewX(-18deg); animation: fx-shine 0.6s ease-out backwards;
-}
-.pick-rank { display: inline-block; font: 700 34px/1 var(--num); animation: fx-slam 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) 0.6s backwards; }
-[class*='tone-'] .load-line::after { background: var(--tone); }
-.select-count { margin-right: 3px; font: 700 40px/1 var(--num); color: #fff; }
-.select-ratio { display: flex; gap: 2px; height: 5px; margin: 8px 0 6px; transform-origin: 0 50%; animation: fx-grow-x 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s backwards; }
-.select-clubs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
-.select-clubs span { padding: 2px 8px; font-size: 13px; color: #e2e8f0; background: rgba(0, 0, 0, 0.32); border-left: 2px solid var(--tone); animation: fx-rise 0.3s ease-out backwards; animation-delay: calc(0.5s + var(--i) * 0.05s); }
-
-/* ---- 球界の3枚 ---- */
-.mode-card { display: flex; flex-direction: column; text-align: left; color: #fff; background: #264869; border: 1px solid #44688c; }
-.mode-card:hover { border-color: var(--tone); }
-.mode-head { position: relative; padding: 18px 20px 12px; }
-.mode-head b { position: absolute; top: 12px; right: 18px; font: 700 44px/1 var(--num); color: var(--tone); opacity: 0.55; }
-.mode-head strong { display: block; font-size: 30px; font-weight: 900; line-height: 1.2; }
-.mode-head span { font-size: 14px; color: #cbd5e1; }
-.mode-figure { display: block; width: 100%; padding: 10px 16px; background: #183450; border-block: 1px solid #44688c; fill: var(--tone); }
-.mode-figure text { font: 700 13px var(--num); fill: #b4c6d8; text-anchor: middle; }
-.mode-figure path { fill: none; stroke-width: 2; stroke: #6a90b4; }
-.mode-figure.is-corporate > circle:not(.mf-goal) { fill: #b4c6d8; }
-.mode-figure .mf-win { stroke: var(--tone); stroke-width: 4; stroke-dasharray: 1; animation: mf-win 5s cubic-bezier(0.4, 0, 0.3, 1) infinite; }
+.mode-slab:first-child { margin-left: 0; padding-left: calc(var(--lean) + 60px); }
+.mode-slab:last-child { padding-right: calc(var(--lean) + 56px); }
+.mode-slab:nth-child(2) { animation-delay: 0.28s; }
+.mode-slab:nth-child(3) { animation-delay: 0.36s; }
+@keyframes mode-slab { from { transform: translateY(105%); } }
+.mode-slab:hover, .mode-slab:focus-visible { flex-grow: 1.22; background: color-mix(in srgb, var(--tone) 78%, #fff); }
+.mode-slab:focus-visible { outline: none; }
+.mode-slab:focus-visible strong { text-decoration: underline; text-decoration-thickness: 5px; }
+.mode-title { container-type: inline-size; }
+.mode-title strong { display: block; font: 900 min(19.2cqi, 76px)/76px var(--head); white-space: nowrap; letter-spacing: -0.02em; }
+.mode-line b { display: inline-block; padding: 5px 18px; font: 900 19px/1.5 var(--head); color: var(--tone); background: var(--deep); transform: skewX(-12deg); }
+.mode-lead { font-size: 16px; font-weight: 700; }
+.mode-points { display: grid; gap: 6px; font-size: 15px; }
+.mode-points b { margin-right: 10px; padding-right: 10px; border-right: 2px solid var(--deep); }
+.mode-level { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.mode-dot { width: 13px; height: 13px; box-shadow: inset 0 0 0 2px var(--deep); transform: skewX(-12deg); }
+.mode-dot.is-on { background: var(--deep); }
+.mode-figure { display: block; width: 100%; max-width: 380px; fill: var(--deep); }
+.mode-figure text { font: 700 13px var(--num); fill: var(--deep); text-anchor: middle; }
+.mode-figure path { fill: none; stroke-width: 2; stroke: rgba(14, 36, 56, 0.4); }
+.mode-figure.is-corporate > circle:not(.mf-goal) { fill: rgba(14, 36, 56, 0.55); }
+.mode-figure .mf-win { stroke: var(--deep); stroke-width: 4; stroke-dasharray: 1; animation: mf-win 5s cubic-bezier(0.4, 0, 0.3, 1) infinite; }
 @keyframes mf-win { 0% { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
 .mf-goal { transform-box: fill-box; transform-origin: 50% 50%; animation: mf-goal 5s ease-out infinite; }
 @keyframes mf-goal { 0%, 42% { transform: scale(0.4); } 50% { transform: scale(1.7); } 60%, 100% { transform: none; } }
@@ -82,39 +169,56 @@
 @keyframes mf-club-2 { 0%, 60% { transform: translateY(46px) scaleX(0.4); } 75%, 100% { transform: translateY(69px) scaleX(0.5); } }
 @keyframes mf-club-3 { 0%, 60% { transform: translateY(69px) scaleX(0.25); } 75%, 100% { transform: translateY(46px) scaleX(0.66); } }
 
-/* ---- 決める帯 ---- */
-.decide-bar { position: fixed; z-index: 30; inset: auto 0 0; display: flex; justify-content: center; align-items: stretch; min-height: 78px; background: #183450; border-top: 2px solid var(--tone); animation: decide-rise 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+/* ---- 決める帯（球団の色） ---- */
+.decide-bar { position: fixed; z-index: 30; inset: auto 0 0; display: flex; align-items: stretch; min-height: 108px; color: var(--on-team); background: var(--team); border-top: 6px solid var(--deep); animation: decide-rise 0.35s cubic-bezier(0.15, 0.85, 0.2, 1) backwards; }
 @keyframes decide-rise { from { transform: translateY(100%); } }
-.decide-name { display: flex; align-items: center; gap: 18px; min-width: 0; padding: 10px 40px 10px 20px; color: #fff; animation: fx-from-far-left 0.28s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
-.decide-name b { font: 700 52px/1 var(--num); color: var(--tone); }
-.decide-name strong { display: block; font-size: 26px; font-weight: 900; line-height: 1.2; }
-.decide-name span { font-size: 14px; color: #cbd5e1; }
-.decide-bar button { padding: 0 44px; font-size: 19px; font-weight: 800; color: #06232b; background: var(--accent); clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); transition: filter 0.15s; }
-.decide-bar button:hover { filter: brightness(1.15); }
-.decide-bar button:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.decide-name { flex: 1; display: flex; align-items: center; gap: 24px; min-width: 0; padding: 8px 30px 8px 5vw; animation: fx-from-far-left 0.3s cubic-bezier(0.15, 0.85, 0.2, 1) backwards; }
+.decide-name b { font: 700 84px/1 var(--num); }
+.decide-name div { min-width: 0; }
+.decide-name strong { display: block; font: 900 clamp(26px, 3.6vw, 48px)/1.15 var(--head); }
+.decide-name span { font-size: 16px; font-weight: 700; }
+.decide-bar button { padding: 0 6vw 0 72px; font: 900 24px/1.2 var(--head); color: var(--paper); background: var(--deep); clip-path: polygon(34px 0, 100% 0, 100% 100%, 0 100%); transition: background 0.15s, color 0.15s; }
+.decide-bar button:hover, .decide-bar button:focus-visible { color: var(--deep); background: var(--paper); outline: none; }
 
-/* ---- 就任の1枚（色は選んだ球団のもの。本編へ続く） ---- */
-.appointment { position: relative; display: grid; place-items: center; min-height: 100vh; padding: 24px; overflow: hidden; text-align: center; color: #fff; background: #1b3a5c; }
-.appointment > div { position: relative; max-width: 100%; }
-.appoint-band { position: absolute; inset: 0 -20%; background: #183450; border-left: 12vw solid var(--team); transform: translateX(130%) skewX(-14deg); animation: select-wipe 0.6s cubic-bezier(0.6, 0, 0.2, 1) backwards; z-index: 2; }
-.appoint-band + .appoint-band { z-index: auto; inset: 30% -20%; border: 0 solid var(--team); border-width: 4px 0; background: linear-gradient(90deg, #2f6a9c, #3c86c0 50%, #2f6a9c); transform: skewX(-14deg); animation: appoint-band 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
-@keyframes appoint-band { from { transform: translateX(-120%) skewX(-14deg); } }
-.appoint-kicker { display: inline-block; padding: 3px 22px; font-size: 20px; font-weight: 800; color: var(--on-team); background: var(--team); transform: skewX(-12deg); animation: fx-from-far-left 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) 0.3s backwards; }
-.appointment h1 { margin: 16px 0 10px; font-size: clamp(34px, 6.4vw, 84px); font-weight: 900; line-height: 1.15; }
-.appointment h1 span { display: inline-block; white-space: pre; animation: fx-slam 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: calc(0.4s + var(--i) / var(--n) * 0.34s); }
-.appoint-league { font-size: 20px; font-weight: 700; color: #e2e8f0; animation: fx-rise 0.25s ease-out 0.7s backwards; }
-.appoint-note { margin-top: 34px; font-size: 14px; color: #d0dbe6; }
+/* ---- 就任の1枚（球団の色を画面いっぱいに。本編へ続く） ---- */
+.appointment { position: relative; display: grid; place-items: center; min-height: 100vh; padding: 24px; overflow: hidden; text-align: center; color: var(--on-team); background: var(--team); }
+.appointment > div:not(.pick-words) { position: relative; max-width: 100%; }
+.appointment .pick-words span { -webkit-text-stroke-color: color-mix(in srgb, var(--on-team) 20%, transparent); }
+.appoint-kicker { display: inline-block; padding: 6px 34px; font: 900 26px/1.4 var(--head); color: var(--paper); background: var(--deep); transform: skewX(-12deg); animation: fx-from-far-left 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) 0.25s backwards; }
+.appointment h1 { margin: 20px 0 14px; font: 900 min(15vw, 24vh, calc(88vw / var(--n)))/1.1 var(--head); white-space: nowrap; }
+.appointment h1 span { display: inline-block; white-space: pre; animation: fx-slam 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: calc(0.35s + var(--i) / var(--n) * 0.34s); }
+.appoint-league { font-size: 22px; font-weight: 700; animation: fx-rise 0.25s ease-out 0.7s backwards; }
+.appoint-note { margin-top: 34px; font-size: 15px; }
 .appointment .load-line { width: 240px; margin: 12px auto 0; }
+[class*='tone-'] .load-line::after { background: var(--on-team); }
 
+@media (max-width: 1100px) { .pick-grid.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
-  .select-steps li { padding-right: 44px; font-size: 13px; }
-  .select-steps li:not(:last-child)::before, .select-steps li.is-done::after { right: 8px; width: 26px; }
+  .pick-body { padding: 14px 16px 28px; }
+  .pick.has-decide .pick-body { padding-bottom: 170px; }
+  .pick-grid.is-2, .pick-grid.is-3 { grid-template-columns: minmax(0, 1fr); }
+  .pick-top { flex-wrap: wrap; }
+  .select-steps li { height: 30px; padding: 0 12px 0 10px; font-size: 12px; }
+  .pick-head p { padding: 5px 14px; font-size: 14px; }
+  .pick.is-flat .pick-body { padding-top: 14px; }
+  .pick.is-flat :is(.pick-top, .pick-head) { padding: 0 16px; }
+  .mode-slabs { --lean: 26px; flex-direction: column; margin: 0; }
+  .mode-slab, .mode-slab:first-child, .mode-slab:last-child { flex: none; margin: 0 0 calc(var(--lean) * -1 + 6px); padding: 40px 22px 44px; gap: 10px; clip-path: polygon(0 var(--lean), 100% 0, 100% calc(100% - var(--lean)), 0 100%); }
+  .mode-slab:last-child { margin-bottom: 0; clip-path: polygon(0 var(--lean), 100% 0, 100% 100%, 0 100%); }
+  .mode-title strong { font-size: 44px; line-height: 1.2; }
+  .mode-figure { max-width: 280px; }
+  .pick .team-pick { min-height: 100px; }
+  .pick .team-crest { width: 84px; font-size: 44px; }
+  .corp-name { flex-wrap: wrap; gap: 4px 8px; }
+  .corp-rename { opacity: 1; }
   .decide-bar { flex-direction: column; }
-  .decide-name { padding: 8px 16px; }
-  .decide-name b { font-size: 36px; }
-  .decide-name strong { font-size: 19px; }
-  .decide-bar button { min-height: 52px; clip-path: none; font-size: 16px; }
+  .decide-name { padding: 8px 16px; gap: 14px; }
+  .decide-name b { font-size: 46px; }
+  .decide-name strong { font-size: 23px; }
+  .decide-name span { font-size: 13px; }
+  .decide-bar button { min-height: 56px; padding: 8px 16px; clip-path: none; font-size: 19px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .select-decor *, .select-wipe, .select-steps *, .select-steps li::after, .select-enter .lift-card.is-picked::before, .mode-figure *, .decide-bar, .decide-bar *, .appointment * { animation: none !important; }
+  .pick-words span, .pick-wipe, .mode-slab, .mode-figure *, .decide-bar, .decide-bar *, .appointment * { animation: none !important; }
+  .pick-card::before, .team-pick::before, .corp-pick::before, .mode-slab { transition: none !important; }
 }

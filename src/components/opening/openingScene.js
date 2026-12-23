@@ -37,7 +37,7 @@ const SEAM = Array.from({ length: 120 }, (_, i) => {
   const phi = Math.PI / 2 - (Math.PI / 2 - A) * Math.cos(a), lam = a / 2 + A * Math.sin(2 * a);
   return [Math.sin(phi) * Math.cos(lam), Math.sin(phi) * Math.sin(lam), Math.cos(phi)];
 });
-function drawBall(c, x, y, r, spin) {
+export function drawBall(c, x, y, r, spin) {
   if (r < 0.5) return;
   const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
   g.addColorStop(0, '#ffffff'); g.addColorStop(0.65, '#f3f0e6'); g.addColorStop(1, '#b9c0c6');
@@ -274,14 +274,14 @@ function title(c, w, h, t, places) {
   });
   // 1字ずつ、手前から落ちてくる
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  letters.forEach(({ ch, x, y, size, font }, i) => {
+  letters.forEach(({ ch, x, y, size, font, base = 0.36 }, i) => {
     const a = AT.title + 0.3 + i * 0.06, q = seg(t, a, a + 0.3);
     if (q <= 0) return;
     const k = lerp(7, 1, outExpo(q));
     c.save(); c.translate(x, y); c.scale(k, k); c.globalAlpha = clamp(q * 3) * (1 - seg(t, AT.end - 0.2, AT.end));
-    c.font = font; c.fillStyle = PAPER; c.fillText(ch, 0, size * 0.36);
+    c.font = font; c.fillStyle = PAPER; c.fillText(ch, 0, size * base);
     const flash = 1 - seg(t, a + 0.14, a + 0.45);
-    if (flash > 0) { c.globalAlpha *= flash; c.fillStyle = WORLDS[i % 3].tone; c.fillText(ch, 0, size * 0.36); }
+    if (flash > 0) { c.globalAlpha *= flash; c.fillStyle = WORLDS[i % 3].tone; c.fillText(ch, 0, size * base); }
     c.restore();
   });
   // 最後の1字が落ちた所から広がる輪
