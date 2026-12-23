@@ -322,7 +322,7 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
           })}
         </div>
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10"
-             style={{ background: 'linear-gradient(0deg, #0a111a 0%, rgba(10,17,26,0) 100%)' }} />
+             style={{ background: 'linear-gradient(0deg, #1b3a5c 0%, rgba(27,58,92,0) 100%)' }} />
         </div>
 
         <div className="text-xs text-gray-300 mt-2 text-center">

@@ -12,14 +12,14 @@ import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
  *   試合画面は電光掲示板（オレンジのLED）の語彙。混ぜないこと。
  */
 const FIELD = {
-  night:  '#141b24',   // ナイターの空・スタンドの影
-  sky:    '#0a111a',   // 空の天頂（夜はてっぺんが一番暗い）
-  stand:  '#0d141d',   // スタンドのシルエット
+  night:  '#1f4166',   // ナイターの空・スタンドの影
+  sky:    '#1b3a5c',   // 空の天頂（夜はてっぺんが一番暗い）
+  stand:  '#17304a',   // スタンドのシルエット
   lamp:   '#dbeafe',   // 照明の光（⚠ 白ではなく**青白い**。白だと電球色に見える）
-  turfHi: '#2c4a33',   // 芝（手前）
-  turfLo: '#1d3324',   // 芝（奥）
-  dirtHi: '#7a5540',   // 内野の土（手前）
-  dirtLo: '#5b3f2f',   // 内野の土（奥）
+  turfHi: '#3f8a52',   // 芝（手前）
+  turfLo: '#2c6440',   // 芝（奥）
+  dirtHi: '#a8734f',   // 内野の土（手前）
+  dirtLo: '#83583f',   // 内野の土（奥）
   chalk:  '#f2f0e8',   // 白線・チョーク
   ball:   '#22c55e',   // 本編と同じ意味色: 緑=ボール
   strike: '#facc15',   // 黄=ストライク
@@ -35,12 +35,12 @@ const LightTower = ({ x, flip = false }) => (
   <g transform={`translate(${x},0)${flip ? ' scale(-1,1)' : ''}`}>
     {/* 支柱。⚠ **空より明るい灰**にすること。`stand` と同じ色だと夜空に沈んで、
         ランプだけが宙に浮いた「点の格子」に見えた（実測でそうなった） */}
-    <rect x="-5" y="150" width="10" height="210" fill="#243040" />
-    <rect x="-5" y="150" width="2" height="210" fill="#3b4b60" />
-    <path d="M-5,360 L-24,360 L-5,248 Z" fill="#1c2634" />
+    <rect x="-5" y="150" width="10" height="210" fill="#48678a" />
+    <rect x="-5" y="150" width="2" height="210" fill="#6f90b4" />
+    <path d="M-5,360 L-24,360 L-5,248 Z" fill="#38557a" />
     {/* ランプの箱（格子） */}
-    <rect x="-54" y="94" width="108" height="60" rx="5" fill="#222d3c" />
-    <rect x="-54" y="94" width="108" height="2" rx="1" fill="#44566e" />
+    <rect x="-54" y="94" width="108" height="60" rx="5" fill="#3d5c80" />
+    <rect x="-54" y="94" width="108" height="2" rx="1" fill="#7596ba" />
     <g className="ns-flicker">
       {/* にじみ（先に敷く） */}
       {[0, 1, 2].map(r => [0, 1, 2, 3, 4].map(c => (
@@ -86,7 +86,7 @@ const FieldBackdrop = () => (
       <linearGradient id="ns-sky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor={FIELD.sky} />
         <stop offset="70%" stopColor={FIELD.night} />
-        <stop offset="100%" stopColor="#1b2634" />
+        <stop offset="100%" stopColor="#3a6a99" />
       </linearGradient>
       {/* 照明のにじみ */}
       <radialGradient id="ns-flare">
