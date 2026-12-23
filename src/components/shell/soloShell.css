@@ -226,5 +226,5 @@
 .solo-stage .solo-bench-counts > div { background: var(--surface-2); border-color: #44688c; border-radius: 4px; }
 
 /* 黒い電光掲示板の中だけは暗い灰のまま（明るくすると、消えているランプが点いて見える） */
-:root[data-app='solo'] .led-board { --surface-2: #1d2c3b; --gray-900: 18 28 39; --gray-800: 29 44 59; --gray-700: 43 61 80; --gray-600: 66 88 112; }
+:root[data-app='solo'] .led-board { --surface-1: #213140; --gray-900: 18 28 39; --gray-800: 29 44 59; --gray-700: 43 61 80; --gray-600: 66 88 112; }
 :root[data-app='solo'] .led-board table thead tr, :root[data-app='solo'] .led-board table thead th { background-color: #0e1822; }
