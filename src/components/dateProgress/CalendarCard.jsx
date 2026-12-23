@@ -1,5 +1,6 @@
 // 日程画面の左列: 月のカレンダー（見出しの日付・月間戦績・月送り・日送りのボタンと、日ごとのマス）。
 // DateProgressScreen.jsx から切り出した。表示だけで、日を進める処理は呼ぶ側から受け取る。
+import { useState } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { SEASON_PHASES } from '../../season/seasonManager.js';
 
@@ -19,6 +20,7 @@ const getEventColor = (label) => {
 };
 
 const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, monthlyStats, calendarCells, calendarLabel, userTeamName, isTwoLeague, league1Teams, league2Teams }) => {
+  const [turn, setTurn] = useState(1); // 月を送った向き（マスが入ってくる側）
   return (
     <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl p-3 shadow-xl border border-gray-700/30 mb-3">
       {/* ⚠ 狭い画面（390幅）では日付と押すボタンが1行に収まらないので折り返す（PC は1行のまま） */}
@@ -41,8 +43,8 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
         </h2>
         {/* 日を進めるボタンは上の帯（HomeHud.jsx）。ここは見る月を変えるだけ */}
         <div className="flex flex-wrap items-center gap-1">
-          <button onClick={() => setSelectedMonth(m => m > 1 ? m - 1 : 12)} title="前の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">◀</button>
-          <button onClick={() => setSelectedMonth(m => m < 12 ? m + 1 : 1)} title="次の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">▶</button>
+          <button onClick={() => { setTurn(-1); setSelectedMonth(m => m > 1 ? m - 1 : 12); }} title="前の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">◀</button>
+          <button onClick={() => { setTurn(1); setSelectedMonth(m => m < 12 ? m + 1 : 1); }} title="次の月を見る" className="bg-gray-700/60 hover:bg-gray-600 text-gray-300 hover:text-white w-10 h-10 rounded-xl flex items-center justify-center text-base transition-all active:scale-90 border border-gray-600/30 hover:border-gray-500">▶</button>
         </div>
       </div>
 
@@ -52,7 +54,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
         ))}
       </div>
 
-      <div key={selectedMonth} className="cal-grid grid grid-cols-7 gap-0.5">
+      <div key={selectedMonth} className="cal-grid grid grid-cols-7 gap-0.5" style={{ '--turn': turn }}>
         {calendarCells.map((cell, i) => {
           const showAsScheduled = cell.isToday;
           const colIdx = i % 7;
@@ -60,7 +62,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
           const hasTournament = cell.tournamentEvents?.length > 0;
           const hasUserTournament = cell.tournamentEvents?.some(t => t.isUserMatch);
           return (
-            <div key={i} className={`relative min-h-[74px] p-1 rounded-lg text-sm transition-all ${
+            <div key={i} style={{ '--i': colIdx + Math.floor(i / 7) }} className={`cal-cell relative min-h-[74px] p-1 rounded-lg text-sm transition-all ${
               cell.day === null ? 'bg-transparent' :
               // ⚠ 「今日」は緑のベタ塗り＋グロー＋リングで、画面で一番強い要素だった。
               //    現在地は「次に押すもの」ではないので、サイドバー・タブと同じ

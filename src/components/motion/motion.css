@@ -2,8 +2,9 @@
    - 絵は使わず、字・色・形の動きで見せる
    - 普段の場面は短く軽く（0.2〜0.5秒）、節目（勝敗・覚醒・本塁打・自分の選手の指名）だけ強く
    - @keyframes は from だけを書く。動きを外した形＝終わりの形になり、動きを減らす設定の人にも同じ中身が出る
+     （切り抜き clip-path だけは to に inset(0) も書く。from だけだと、切り抜き無しとの間がつながらず途中で一度に出る）
    - 操作は止めない（帯は pointer-events: none か、押せばすぐ閉じる） */
-@keyframes fx-open { from { clip-path: inset(50% 0); } }
+@keyframes fx-open { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
 @keyframes fx-pop { from { transform: scale(0); opacity: 0; } }
 @keyframes fx-fade { from { opacity: 0; } }
 @keyframes fx-slam { from { transform: scale(2.6) skewX(-8deg); opacity: 0; } }
@@ -25,7 +26,7 @@
 :root[data-app='solo'] { --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1); }
 :root[data-app='solo'] .text-center > h1.text-ink { background-position: 50% 100%; }
 @keyframes fx-title-line { from { background-size: 0 2px; } 55% { background-size: min(100%, 220px) 2px; } }
-@keyframes fx-title-in { from { clip-path: inset(100% 0 0 0); translate: 0 8px; } }
+@keyframes fx-title-in { from { clip-path: inset(100% 0 0 0); translate: 0 8px; } to { clip-path: inset(0); } }
 
 /* 画面を開いたとき（ScreenShell と、同じ枠を持つ画面）。⚠ 詳細度を0にしておく（自分の動きを持つ帯や窓が勝つ）。
    ⚠ transform ではなく translate（Tailwind の -translate-x-1/2 で真ん中に置いた帯がずれないように） */
@@ -157,9 +158,7 @@
 @keyframes fx-from-far-left { from { transform: translateX(-60px); opacity: 0; } }
 
 /* カレンダー: 月が替わると並びが入り、今日の枠が次の日へ跳ぶ。勝敗の印は弾んで付く */
-.cal-grid { animation: fx-rise 0.24s ease-out backwards; }
-.cal-today { animation: fx-today 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
-@keyframes fx-today { from { transform: scale(0.8); box-shadow: 0 0 0 8px var(--accent-soft); } }
+/* マスの動きは home.css */
 .cal-date { display: inline-block; animation: fx-flip 0.22s ease-out backwards; }
 @keyframes fx-flip { from { transform: translateY(-70%); opacity: 0; } }
 .cal-mark { animation: fx-slam 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
@@ -205,7 +204,7 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
 
 /* グラフ: 左から描かれる。オンラインの部品を借りている順位の推移・チーム能力の図も同じ */
 .fx-sweep, .online-trend-chart { animation: fx-sweep 0.7s cubic-bezier(0.3, 0.6, 0.2, 1) backwards; }
-@keyframes fx-sweep { from { clip-path: inset(0 100% 0 0); } }
+@keyframes fx-sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .online-embed .online-radar-team, .online-embed .online-radar-dot { transform-box: view-box; transform-origin: 50% 50%; animation: fx-bloom 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
 
 /* 投球の図: 最新の1球が弾む */

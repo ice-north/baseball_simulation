@@ -15,11 +15,12 @@
   --on-team: #06232b;
   --num: 'Solo Num', 'Barlow Semi Condensed', 'Arial Narrow', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
 }
-/* 月の空の色を平らに敷き、後ろに球団名の輪郭の字を大きく置く（はじめ方を選ぶ画面と同じ組み方。ここは読む画面なので動かさない） */
+/* 月の空の色を平らに敷き、後ろに球団名の輪郭の字を大きく置く（はじめ方を選ぶ画面と同じ組み方。流し続けると読む邪魔になるので、日が進んだときだけ1歩ずれる） */
 :root[data-app='solo'] .solo-stage { position: relative; isolation: isolate; background: var(--sky); }
 .stage-words { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .stage-words span { display: block; font: 900 24vh/1.12 var(--head); white-space: nowrap; color: transparent; -webkit-text-stroke: 2px rgba(244, 241, 232, 0.11); }
-.stage-words span:nth-child(even) { margin-left: -1.6em; }
+.stage-words span { transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1); transform: translateX(calc(var(--day, 1) * -1.1vw)); }
+.stage-words span:nth-child(even) { transform: translateX(calc(var(--day, 1) * 1.1vw - 36vw)); }
 /* 空と照明の色は月で変わる（`season/monthTurn.js` の SKIES）。登録した色なので、月が替わると少しずつ移る */
 @property --sky { syntax: '<color>'; inherits: true; initial-value: #3a6a99; }
 @property --lamp { syntax: '<color>'; inherits: true; initial-value: rgb(205, 230, 255); }
@@ -118,7 +119,6 @@
 .home-tabs button:hover { color: #143250; background: #ffb020; }
 .home-tabs button[aria-selected='true'] { color: var(--on-team); background: var(--team); }
 .home-panel > :first-child { margin-top: 0; }
-.home-panel { animation: fx-fade 0.2s ease-out; }
 
 @media (max-width: 1180px) {
   .hud-date { padding: 0 30px 0 16px; }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 
 // Data imports
 import { initializeTeamsData, TEAMS_DATA, LEAGUE_SETTINGS, normalizeMaxExtraInnings, initializeTeamsForCount } from './teams-data.js';
@@ -88,7 +88,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       // 遊び始めたら、強調の色を自分の球団の色にする（タイトルと、始め方を選ぶ画面は元の色）
       const inFlow = screenMode === 'start' && IN_TEAM_FLOW.includes(gameFlowState); // 始めた後のトライアウト・キャンプ
       const toneTeam = screenMode === 'start' && !inFlow ? null : userTeamName;
-      useEffect(() => { applyTeamTone(toneTeam); }, [toneTeam]);
+      useLayoutEffect(() => { applyTeamTone(toneTeam); }, [toneTeam]);
       const skyMonth = toneTeam ? seasonData?.currentDate?.month : null;
       useEffect(() => { applySky(skyMonth); }, [skyMonth]);
       setShownDate(seasonData?.currentDate);   // 画面の今季成績を日付に合わせる（子が描く前に。`shownStats.js`）
@@ -446,7 +446,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       // [SECTION: RENDER] メインreturn（試合画面UI・管理シェル）
       return (
         <div className="solo-stage min-h-screen">
-          <div className="stage-words" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i}>{`${userTeamName}　`.repeat(4)}</span>)}</div>
+          <div className="stage-words" aria-hidden="true" style={{ '--day': seasonData?.currentDate?.day ?? 1 }}>{[0, 1, 2, 3].map((i) => <span key={i}>{`${userTeamName}　`.repeat(4)}</span>)}</div>
           {/* オートセーブ完了トースト。
               ⚠ 右**上**に出す。下は取り消せない操作の確認の帯（`ConfirmBar`、下端の中央）の
                  置き場で、狭い幅では帯のボタンの上に重なっていた */}

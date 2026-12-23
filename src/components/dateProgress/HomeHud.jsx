@@ -7,6 +7,7 @@ import { StandingHeadline } from './StandingHeadline.jsx';
 import { getStartingPitcher } from './gameInfo.js';
 import { toneVars, versusTones } from '../../season/teamTone.js';
 import '../shell/soloShell.css';
+import '../motion/home.css';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const dowOf = (d) => new Date(d.year, d.month - 1, d.day).getDay();
@@ -29,7 +30,7 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
   const days = fixture ? fixture.days : -1;
   const [awayTone, homeTone] = fixture ? versusTones(fixture.away, fixture.home, userTeamName) : [];
   return (
-    <section className="home-hud" aria-label="今日と次の試合">
+    <section className={`home-hud${running ? ' is-running' : ''}`} aria-label="今日と次の試合">
       <div className="hud-date">
         <span>{d.year}年</span>
         <b key={d.day}>{d.month}<i>/</i>{d.day}</b>
