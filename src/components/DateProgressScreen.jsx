@@ -25,7 +25,7 @@ import { TournamentExit } from './dateProgress/TournamentExit.jsx';
 import { tournamentExit } from '../season/dayStory.js';
 import { finalSeniors } from '../season/sendOffs.js';
 import { SeasonMoments } from './dateProgress/SeasonMoments.jsx';
-import { StandingHeadline } from './dateProgress/StandingHeadline.jsx';
+import HomeHud from './dateProgress/HomeHud.jsx';
 import { useTournamentPanels, useTournamentAutoCollapse } from './dateProgress/tournamentPanels.js';
 import { useCalendarMonth, DAY_NAMES } from './dateProgress/calendarMonth.js';
 import { findTodaysTournamentMatches } from './dateProgress/todaysTournamentMatches.js';
@@ -36,17 +36,20 @@ import PlayerRankings from './dateProgress/PlayerRankings.jsx';
 import UniversityTournaments from './dateProgress/UniversityTournaments.jsx';
 import CorporateTournamentTabs from './dateProgress/CorporateTournamentTabs.jsx';
 import LeagueStandings from './dateProgress/LeagueStandings.jsx';
-import NewsPanels from './dateProgress/NewsPanels.jsx';
+import NewsPanels, { AttentionNotes } from './dateProgress/NewsPanels.jsx';
 import OtherWorlds from './dateProgress/OtherWorlds.jsx';
 import TournamentMatchModal from './dateProgress/TournamentMatchModal.jsx';
 
 // ⚠ フックを呼ぶ順番は、元の1つの関数だったときの effect の順番
 //    （スキップの結果 → 采配後の再開 → 次の試合まで → 開発用の早送り → 独立リーグの日程の直し
 //    → 大会が終わったら畳む → キー操作）に合わせてある。並べ替えないこと
+const HOME_TABS = [['table', '順位'], ['news', 'ニュース'], ['leaders', '個人成績'], ['worlds', 'ほかの球界']];
+
 const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupManagedGame, onOpenRoster }) => {
   const [selectedMonth, setSelectedMonth] = useState(seasonData?.currentDate?.month || 4);
   const [isSimulating, setIsSimulating] = useState(false);
   const [showGameChoiceModal, setShowGameChoiceModal] = useState(false);  // 試合選択モーダル
+  const [homeTab, setHomeTab] = useState('table'); // 右の切り替え
   const [rankingLeague, setRankingLeague] = useState('all');
   const panels = useTournamentPanels(seasonData);
   const [isGeneratingTournament, setIsGeneratingTournament] = useState(false); // 作っている大会の名前（文字）か false
@@ -76,7 +79,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     setScoutReportNotifications, setSkipNotice,
   });
 
-  const { nextUserGame, daysToNextGame, autoAdvanceLeft, startAutoAdvance } = useAutoAdvance({
+  const { nextUserGame, fixture, autoAdvanceLeft, startAutoAdvance } = useAutoAdvance({
     seasonData, userTeamName, isSimulating, handleProgressDate,
     modalOpen: !!(showGameChoiceModal || showTournamentMatchModal || pendingPhaseEvent || koshienNotice || showNewspaper),
   });
@@ -89,7 +92,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   useResetStaleIndependentSchedules(seasonData);
   useTournamentAutoCollapse(seasonData, panels);
 
-  const { year, todayDow, calendarCells, monthlyStats, calendarLabel } = useCalendarMonth({
+  const { year, calendarCells, monthlyStats, calendarLabel } = useCalendarMonth({
     seasonData, selectedMonth, userTeamName, isCorporate, isUniversity,
   });
 
@@ -156,7 +159,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   useKeyAction((e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return false;
     handleProgressDate(1);
-    return true;
+    return 'quiet';   // 音は鳴らさない（ボタンの data-quiet と同じ）
   }, !keyBlocked && !reelOpen && !crownOpen);
 
   // スポーツ新聞モーダル用のデータ生成
@@ -188,40 +191,30 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   }
 
   return (
-    <ScreenShell>
+    <ScreenShell width="panel">
       <TutorialHint id="dateprogress-intro" title="シーズンの進め方">
-        ここが基本画面です。カレンダー右上の<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。自分の試合は采配してプレイすることもできます。サイドバーから編成・チーム・成績などへ移動できます。
+        ここが基本画面です。右上の<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。自分の試合は采配してプレイすることもできます。左のメニューから編成・チーム・成績などへ移動できます。
       </TutorialHint>
 
-      {/* ⚠ **画面の先頭にあった進行バーは撤去した**（日付＋本日の予定＋次の自チーム戦＋
-          「▶ 1日進める」を1本に畳んだ帯）。日程進行が縦に長かったので、
-          **持っていた4つの情報がどれも他の場所と重複していた**ことを理由に外してある:
-          日付 → カレンダーの見出しへ統合 / 本日の予定 → 下の「本日の試合」欄 /
-          次の自チーム戦 → カレンダーの色分け（自チーム戦=青・自トーナメント=黄）/
-          1日進める → サイドバーの「日程進行」の再クリック（`onActiveClick`）。
-          ⚠ このうち**「1日進める」だけは置き場所を戻した**。サイドバーの再クリックは
-          押せると分かる手がかりが無く、「一番よく押す操作に押す場所が無い」状態だったため。
-          帯は復活させず、**カレンダーの見出し行**（月送りの ◀▶ の隣）に置いてある
-          ＝縦は1pxも増えない。この帯は実測66px使っていた。
-          ⚠ サイドバーの再クリックで1日進む経路は**外した**。開いている項目を押し直すと
-          黙って日が進み、間の試合も取り消せなかったため。 */}
-      {/* ⚠ **「昨日の結果」パネルはここにあったが、日程進行が縦に長くなりすぎたため撤去した**。
-          押した手応えを返すのが役目だったので、消したことで
-          「押しても何が起きたか画面に返らない」が部分的に戻っている。
-          復活させるなら**縦を増やさない置き方**（折りたたみ、または「本日の試合」欄の中）にすること。
-          ⚠ 置き場所として挙げていた進行バーも、その後撤去した（すぐ上の注記）。
-          データを作る useMemo も併せて撤去済み（描画されない state を残さないため）。 */}
-      {/* 2カラムレイアウト: 左にカレンダー+本日の試合、右に順位表 */}
-      {/* ⚠ md（768px）未満は縦に積む。以前は左800px・右420pxの横並びのままで、390幅では暦の
-          水曜から先と順位表がずっと右の外にあり、横に送らないと今日の日付も読めなかった */}
-      <div className={`flex flex-col md:flex-row gap-3${reelOpen ? ' day-veil' : ''}`}>
-        {/* 左カラム: カレンダー＋本日の試合 */}
-        <div className="w-full md:w-[800px] md:shrink-0 min-w-0">
+      {/* 一番上の帯（日付・次の試合・順位・進めるボタン）→ 左に暦と今日の対戦、右は切り替え。
+          ⚠ 縦に並べ続けない: 前は順位・ニュース・個人成績・ほかの球界を全部縦に積み、読むのに長く送っていた。
+          足すものは右の切り替えの中へ。すぐ手を打てる「気になる所」だけは暦の下に出したままにする */}
+      <HomeHud
+        seasonData={seasonData}
+        userTeamName={userTeamName}
+        rows={isCorporate ? null : ownLeagueRows}
+        fixture={fixture}
+        isSimulating={isSimulating}
+        autoAdvanceLeft={autoAdvanceLeft}
+        startAutoAdvance={startAutoAdvance}
+        handleProgressDate={handleProgressDate}
+      />
+      <div className={`home-body${reelOpen ? ' day-veil' : ''}`}>
+        <div>
           <CalendarCard
             seasonData={seasonData}
             selectedMonth={selectedMonth}
             setSelectedMonth={setSelectedMonth}
-            todayDow={todayDow}
             dayNames={DAY_NAMES}
             monthlyStats={monthlyStats}
             calendarCells={calendarCells}
@@ -230,15 +223,12 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
             isTwoLeague={isTwoLeague}
             league1Teams={league1Teams}
             league2Teams={league2Teams}
-            isSimulating={isSimulating}
-            autoAdvanceLeft={autoAdvanceLeft}
-            daysToNextGame={daysToNextGame}
-            startAutoAdvance={startAutoAdvance}
-            handleProgressDate={handleProgressDate}
           />
 
-          {/* 本日の対戦 */}
-          <TodaysGames
+          <AttentionNotes notes={attentionNotes} onOpenRoster={onOpenRoster} />
+
+          {/* 本日の対戦（無い日は出さない。次の試合は上の帯に出る） */}
+          {todaysGames.length + todaysTournamentMatches.length > 0 && <TodaysGames
             seasonData={seasonData}
             userTeamName={userTeamName}
             todaysGames={todaysGames}
@@ -247,24 +237,19 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
             league1Teams={league1Teams}
             league2Teams={league2Teams}
             setShowTournamentMatchModal={setShowTournamentMatchModal}
-          />
-
-          {/* 個人成績ランキング */}
-          <PlayerRankings
-            seasonData={seasonData}
-            userTeamName={userTeamName}
-            isTwoLeague={isTwoLeague}
-            league1Teams={league1Teams}
-            league2Teams={league2Teams}
-            leagueNamesList={leagueNamesList}
-            rankingLeague={rankingLeague}
-            setRankingLeague={setRankingLeague}
-          />
+          />}
         </div>
 
-        {/* 右カラム: 順位表 or トーナメント */}
-        <div className="min-w-0 md:flex-1 md:min-w-[420px]">
-          {!isCorporate && <StandingHeadline seasonData={seasonData} rows={ownLeagueRows} userTeamName={userTeamName} />}
+        <div>
+          <div className="home-tabs" role="tablist" aria-label="球界の情報">
+            {HOME_TABS.map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={homeTab === id} onClick={() => setHomeTab(id)}>
+                {id === 'table' && isCorporate ? '大会' : label}
+              </button>
+            ))}
+          </div>
+          <div key={homeTab} className="home-panel" role="tabpanel">
+          {homeTab === 'table' && <>
           {/* 大学モード: トーナメント表示（順位表は共通のものを使用） */}
           {seasonData.settings?.universityMode && (
             <UniversityTournaments
@@ -306,16 +291,27 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
             />
           )}
 
-          <NewsPanels
+          </>}
+
+          {homeTab === 'news' && <NewsPanels
             seasonData={seasonData}
             newsFeed={newsFeed}
-            attentionNotes={attentionNotes}
             setShowNewspaper={setShowNewspaper}
-            onOpenRoster={onOpenRoster}
-          />
+          />}
+
+          {homeTab === 'leaders' && <PlayerRankings
+            seasonData={seasonData}
+            userTeamName={userTeamName}
+            isTwoLeague={isTwoLeague}
+            league1Teams={league1Teams}
+            league2Teams={league2Teams}
+            leagueNamesList={leagueNamesList}
+            rankingLeague={rankingLeague}
+            setRankingLeague={setRankingLeague}
+          />}
 
           {/* 独立リーグ・大学リーグ・社会人の大会。自分のモードのものだけ開き、ほかは「ほかの球界」に畳む */}
-          <OtherWorlds
+          {homeTab === 'worlds' && <OtherWorlds
             seasonData={seasonData}
             userTeamName={userTeamName}
             modeCapabilities={modeCapabilities}
@@ -335,7 +331,8 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
             setUniRtRegionTab={panels.setUniRtRegionTab}
             showOtherWorlds={panels.showOtherWorlds}
             setShowOtherWorlds={panels.setShowOtherWorlds}
-          />
+          />}
+          </div>
         </div>
       </div>
 

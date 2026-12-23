@@ -448,8 +448,10 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
       <FlashBand flash={flash} />
       <div className="fx-screen max-w-7xl mx-auto">
         {/* ⚠ 地色（明るい紙）の上の見出しは text-ink。カード（rounded-xl）は不透明な bg-surface-2 */}
-        <h1 className="text-xl font-bold text-ink mb-1">トライアウト</h1>
-        <p className="text-ink-sub text-sm mb-3">ドラフト形式で選手を指名してロスターを編成してください</p>
+        <div className="screen-head is-plain mb-3">
+        <h1 className="text-xl font-bold text-ink">トライアウト</h1>
+        <p className="text-ink-sub text-sm">ドラフト形式で選手を指名してロスターを編成してください</p>
+        </div>
 
         <TutorialHint id="tryout-intro" title="選手を指名してチームを作る">
           自分の番になったら候補から1人ずつ指名します。<b className="text-cyan-200">投手・捕手・内野・外野をバランス良く</b>集めましょう（不足があれば警告が出ます）。若くて<b className="text-cyan-200">将来性（伸びしろ）</b>の高い選手を獲ると、育成で化ける可能性があります。候補の ⓘ で詳細能力を確認できます。

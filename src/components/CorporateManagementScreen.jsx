@@ -2,7 +2,7 @@ import { Roll } from './motion/Roll.jsx';
 import React, { useState } from 'react';
 import SortHeader from './SortHeader.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
-import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { STAFF_ABILITIES, STAFF_ROLE_PROFILES, STAFF_GRADES, getStaffSalary, getPlayerSalary, generateStaffMarket, getTeamStaffBonus, STAFF_GRADE_CAP, canHireGrade, MAX_STAFF } from '../corporate/staffData.js';
 import { getReputationScoutBonus, getReputationRecruitBonus, budgetBreakdown, SPONSOR_TIERS, BUDGET_BY_RANK } from '../corporate/corporateInit.js';
 import { getAbilityColor, POSITION_NAMES, getPositionSortIndex } from '../utils/constants.js';
@@ -134,23 +134,11 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
 
   return (
     <ScreenShell>
-      <ScreenHeader title="チーム運営" sub={`${userTeamName} - ${STAFF_GRADES[cd.rank]?.label || cd.rank}ランク`} />
-
-      {/* タブ */}
-      <div className="flex gap-1 mb-4 border-b border-gray-700">
-        {tabs.map(t => (
-          <button
-            key={t.id}
-            onClick={() => changeTab(t.id)}
-            /* ⚠ このタブ列は**地色の上に直に載る**。背景を持たない `text-gray-300` の
-               ままだと明るい紙の上で 1.23:1 で消える。選択色も緑ではなくアクセント
-               （`.seg` / `.seg-on` の共有語彙）に揃える */
-            className={`px-4 py-2 text-sm font-bold rounded-t transition ${tab === t.id ? 'seg-on' : 'seg'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <ScreenHeader
+        title="チーム運営"
+        sub={`${userTeamName} - ${STAFF_GRADES[cd.rank]?.label || cd.rank}ランク`}
+        tabs={<ScreenTabs label="チーム運営の切り替え" items={tabs} value={tab} onChange={changeTab} />}
+      />
 
       {/* ===== スタッフタブ ===== */}
       {tab === 'staff' && (

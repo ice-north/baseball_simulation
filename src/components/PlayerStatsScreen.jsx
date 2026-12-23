@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { formatInnings } from '../utils/physics.js';
 import { checkNPBDraftEligibility } from '../season/yearProgressionSystem.js';
@@ -249,25 +249,27 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
 
   return (
     <ScreenShell>
-      {/* ⚠ 切り替えはチーム情報と同じオンラインの丸い切り替え（X2。`SoloSegments.jsx`） */}
-      <ScreenHeader title="選手成績" right={
-        <SegmentBar>
-          <Segments
+      <ScreenHeader
+        title="選手成績"
+        tabs={(
+          <ScreenTabs
             label="成績の期間"
             value={statsTab}
             onChange={setStatsTab}
             items={[{ id: 'season', label: 'シーズン' }, { id: 'career', label: '通算' }, { id: 'growth', label: '成長' }]}
           />
-          {statsTab !== 'growth' && (
+        )}
+        right={statsTab !== 'growth' && (
+          <SegmentBar>
             <Segments
               label="野手と投手"
               value={statsType}
               onChange={setStatsType}
               items={[{ id: 'batting', label: '野手' }, { id: 'pitching', label: '投手' }]}
             />
-          )}
-        </SegmentBar>
-      } />
+          </SegmentBar>
+        )}
+      />
 
       {/* 絞り込み。⚠ **この画面の既定が「全世界の上位20人」だった**ことが
           「数字が多くて把握しきれない」の正体なので、ここは常に見えるところに置く

@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { UISCALE_EVENT } from '../../game/uiSettings.js';
+import './select.css';
 
 // ============================================================
 // 導入画面（モード選択 / リーグ選択 / チーム選択）の外枠
@@ -21,10 +23,17 @@ import React from 'react';
  *   それをやると文字が小さくなるだけで得が無い（設計規則どおり）。
  * ⚠ 代わりに内部スクロール（`overflow-y-auto`）を足すのも避けること。
  *   実測でカードの下段が途中で切れ、不具合に見えた。
+ *
+ * `mode`: 選んだ球界（色が決まる。まだなら渡さない）。`step`: 道のり（球界→リーグ→チーム）の何番目か。
+ * `decide`: 決める帯（`DecideBar`）。選ぶ前は null を渡して、帯の高さだけ空けておく（選んだときに中身が動かない）。
  */
-const SelectShell = ({ kicker, title, sub, children, footer, fitHeight = true }) => (
+const SelectShell = ({ kicker, title, sub, children, footer, fitHeight = true, mode = 'none', step = 0, decide }) => {
+  // 画面が替わったら縮尺を測り直す（地区→チームのように選択画面の中だけで替わると App は描き直さず、
+  // 前の画面に合わせた縮尺のまま残って、下に地の色の帯が出ていた）
+  useEffect(() => { window.dispatchEvent(new Event(UISCALE_EVENT)); }, [title]);
+  return (
   <div key={title} {...(fitHeight ? { 'data-fit-height': true } : {})}
-       className={`min-h-screen relative overflow-hidden flex justify-center py-10 px-6 ${fitHeight ? 'items-center' : 'items-start'}`}
+       className={`tone-${mode} min-h-screen relative overflow-hidden flex justify-center px-6 pt-10 ${decide === undefined ? 'pb-10' : 'pb-36 md:pb-28'} ${fitHeight ? 'items-center' : 'items-start'}`}
        style={{ backgroundColor: '#0a111a' }}>
     {/* 地平線の光。タイトルの照明がこちらまで届いている、という一枚 */}
     <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]"
@@ -32,15 +41,30 @@ const SelectShell = ({ kicker, title, sub, children, footer, fitHeight = true })
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[40%]"
          style={{ background: 'radial-gradient(120% 100% at 50% 0%, rgba(219,234,254,0.07) 0%, transparent 70%)' }} />
 
+    <div className="select-decor" aria-hidden="true">
+      <i className="select-beam" />
+      {kicker && <span className="select-word">{kicker}</span>}
+    </div>
+    <i className="select-wipe" aria-hidden="true" />
+
     <div className="select-enter relative w-full max-w-5xl">
+      {step > 0 && (
+        <ol className="select-steps" aria-label="選ぶ順番">
+          {['球界', mode === 'corporate' ? '地区' : 'リーグ', 'チーム'].map((name, i) => (
+            <li key={name} aria-current={i + 1 === step ? 'step' : undefined}
+              className={i + 1 < step ? `is-done${i + 2 === step ? ' is-last-done' : ''}` : i + 1 === step ? 'is-now' : ''}>
+              <b>{i + 1}</b>{name}
+            </li>
+          ))}
+        </ol>
+      )}
       <header className="text-center mb-7">
         {kicker && (
-          <p className="text-xs font-bold select-kicker tracking-[0.3em] text-[var(--accent)] mb-2">{kicker}</p>
+          <p className="text-xs font-bold select-kicker tracking-[0.3em] mb-2">{kicker}</p>
         )}
         <h1 className="text-3xl font-black text-white leading-tight">{title}</h1>
         {/* 見出しの下に1本。タイトル画面のロゴ下と同じ手で、画面同士を繋ぐ */}
-        <div className="select-line mx-auto mt-3 h-px w-56"
-             style={{ background: 'linear-gradient(90deg,transparent,var(--accent),transparent)', opacity: 0.7 }} />
+        <div className="select-line mx-auto mt-3 h-0.5 w-56" />
         {sub && <p className="text-sm text-gray-300 mt-3">{sub}</p>}
       </header>
 
@@ -48,7 +72,9 @@ const SelectShell = ({ kicker, title, sub, children, footer, fitHeight = true })
 
       {footer && <div className="mt-7">{footer}</div>}
     </div>
+    {decide}
   </div>
 );
+};
 
 export default SelectShell;

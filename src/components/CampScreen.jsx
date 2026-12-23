@@ -491,7 +491,8 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
         {pickingUniversity && <DispatchUniversityPicker dispatchConfirm={dispatchConfirm} setDispatchConfirm={setDispatchConfirm} userTeam={userTeam} />}
 
         {/* ヘッダー */}
-        <div className="flex items-center justify-between mb-2">
+        {viewMode !== 'summary' && (
+        <div className="screen-head flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-ink">{campTitle} - {userTeamName}</h1>
             {dispatchedPlayers.length > 0 && (
@@ -508,6 +509,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
             <span className="text-ink-sub text-xs ml-1">{currentRound}/{MAX_CAMP_ROUNDS}</span>
           </div>
         </div>
+        )}
 
         <TutorialHint id="camp-intro" title="キャンプで選手を育てる">
           各クールごとに選手へ<b className="text-cyan-200">メイン練習＋サブ練習</b>を割り当てて能力を伸ばします。<b className="text-cyan-200">若い選手ほど伸びやすく</b>（19歳の伸びは25歳の2倍以上）、<b className="text-cyan-200">精神</b>グレードが高いほど練習が身につきます。

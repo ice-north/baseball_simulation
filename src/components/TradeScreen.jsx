@@ -1,3 +1,4 @@
+import { ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { TEAMS_DATA } from '../teams-data.js';
 import { addToRoster } from '../state/roster.js';
@@ -523,41 +524,19 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
 
   return (
     <div className="fx-screen mx-auto p-4 max-w-7xl">
-      <div className="flex items-center justify-between mb-4">
-        {/* ⚠ 見出しは地色（明るい紙）の上なので text-ink。文字を載せる枠は不透明（bg-surface-2）にする。
-            半透明（gray-800/60〜80）だと紙が透けて、中の文字が読めなかった（index.css の「文字色の決まり」） */}
-        <h1 className="text-xl font-bold text-ink">トレード</h1>
-        {onBack && (
-          <button onClick={onBack} className="btn-secondary px-3 py-1.5 rounded-lg transition text-sm">
-            ← 戻る
-          </button>
+      <ScreenHeader
+        title="トレード"
+        tabs={(
+          <ScreenTabs
+            label="トレードの切り替え"
+            value={tradeTab}
+            onChange={changeTab}
+            items={[{ id: 'propose', label: '提案する' }, { id: 'inbox', label: '受信提案', count: aiProposals.length }]}
+          />
         )}
-      </div>
+        right={onBack && <button onClick={onBack} className="btn-secondary px-3 py-1.5 rounded-lg transition text-sm">← 戻る</button>}
+      />
 
-      {/* タブ切り替え */}
-      <div className="flex gap-1.5 mb-5 bg-gray-800/60 rounded-xl p-1.5 border border-gray-700/50 w-fit">
-        <button
-          onClick={() => changeTab('propose')}
-          className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
-            tradeTab === 'propose' ? 'seg-on' : 'seg'
-          }`}
-        >
-          提案する
-        </button>
-        <button
-          onClick={() => changeTab('inbox')}
-          className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 ${
-            tradeTab === 'inbox' ? 'seg-on' : 'seg'
-          }`}
-        >
-          受信提案
-          {aiProposals.length > 0 && (
-            <span className="btn-danger text-xs w-4 h-4 rounded-full flex items-center justify-center">
-              {aiProposals.length}
-            </span>
-          )}
-        </button>
-      </div>
 
       {tradeTab === 'inbox' && tradeResult?.where === 'inbox' && <div className="mb-4">{resultNote('inbox')}</div>}
       {tradeTab === 'inbox' && (

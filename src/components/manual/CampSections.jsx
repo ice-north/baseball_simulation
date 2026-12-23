@@ -10,22 +10,22 @@ export const CampMainSection = () => (
       成長量は選手の年齢・経験値・ポジション補正により変動し、能力値80以上では成長が減衰する。
     </Entry>
     <h3 className="text-blue-300 font-bold text-sm border-b border-blue-800 pb-1">メイン練習一覧</h3>
-    <Entry title="打撃練習 🏏" range="野手向け">
+    <Entry title="打撃練習" range="野手向け">
       ミートとパワーを強化する。1クールあたり各+0〜2程度。
     </Entry>
-    <Entry title="走塁練習 🏃" range="野手向け">
+    <Entry title="走塁練習" range="野手向け">
       走力と盗塁を強化する。1クールあたり各+0〜2程度。
     </Entry>
-    <Entry title="守備練習 🧤" range="共通">
+    <Entry title="守備練習" range="共通">
       守備力と肩力を強化する。投手・野手共通で選択可能。1クールあたり各+0〜2程度。
     </Entry>
-    <Entry title="選球眼練習 👁️" range="野手向け">
+    <Entry title="選球眼練習" range="野手向け">
       選球眼を集中的に強化する。1クールあたり+0〜2程度。
     </Entry>
-    <Entry title="スタミナ練習 💪" range="投手向け">
+    <Entry title="スタミナ練習" range="投手向け">
       投手のスタミナを強化する。1クールあたり+0〜2程度。
     </Entry>
-    <Entry title="制球練習 🎯" range="投手向け">
+    <Entry title="制球練習" range="投手向け">
       制球力を強化する。1クールあたり+0〜2程度。
     </Entry>
     <Entry title="球速練習 ⚡" range="投手のみ">
@@ -62,32 +62,32 @@ export const CampSubSection = () => (
       メイン練習より効果は小さい。基本的に40%の確率で+1、そのうち30%で+2（=全体で12%が+2、28%が+1、60%が成長なし）。
     </Entry>
     <h3 className="text-blue-300 font-bold text-sm border-b border-blue-800 pb-1">サブ練習一覧</h3>
-    <Entry title="ランニング 🏃" range="安定枠">
+    <Entry title="ランニング" range="安定枠">
       走力+0〜2、体力+1〜4（確定）、投手のみスタミナ+1（20%）。体力が確実に伸びる安定したメニュー。
     </Entry>
-    <Entry title="筋トレ 💪">
+    <Entry title="筋トレ">
       パワー+0〜2、肩力+1（25%）。パワー系の強化に。
     </Entry>
-    <Entry title="ストレッチ 🧘" range="広く薄く">
+    <Entry title="ストレッチ" range="広く薄く">
       野手はミート・パワー・選球眼・走力・肩力・守備、投手は制球・球速・スタミナ・肩力・守備・ミートのどれか1つが+1、回復力+1（30%）。広く薄い効果。
     </Entry>
-    <Entry title="選球眼練習 👁️">
+    <Entry title="選球眼練習">
       選球眼+0〜2。選球眼を手軽に鍛えたいときに。
     </Entry>
-    <Entry title="変化球練習 🌀" range="投手のみ">
+    <Entry title="変化球練習" range="投手のみ">
       保有する全変化球のレベルが+1/クール程度。年齢補正あり。
     </Entry>
-    <Entry title="サブポジ練習 🔀" range="ポジション選択可">
+    <Entry title="サブポジ練習" range="ポジション選択可">
       指定したポジションの守備適性が+9〜15。あわせて今の守備位置の適性+4〜8（100まで）と守備+0〜2も上がる（以前の「守備補強」はここにまとめた）。コンバートやユーティリティ育成、本職の守備の底上げに。
     </Entry>
-    <Entry title="Cリード学習 🧠" range="捕手向け">
+    <Entry title="Cリード学習" range="捕手向け">
       キャッチャーリード+1〜3（確定）。捕手の配球力を高める。
     </Entry>
     <h3 className="text-red-300 font-bold text-sm border-b border-red-800 pb-1 mt-6">ハイリスクメニュー</h3>
     <Entry title="新球種習得 ✨" range="投手のみ">
       成功率32%（フォーム適性で上がり、器用さで上下。上限50%）で新しい球種を習得。覚えたときの出来は 覚醒（Lv61〜80）5%・大成功（Lv41〜60）15%・成功（Lv21〜40）35%・習得（Lv1〜20）45%。狙う球種を選べる（選んでも成功率は変わらない）。
     </Entry>
-    <Entry title="フォーム改造 🔄" range="投手のみ">
+    <Entry title="フォーム改造" range="投手のみ">
       投球フォームの変更に挑戦する。失敗リスクあり。
       <ul className="list-disc list-inside text-sm space-y-1 mt-1">
         <li><b>成功（20%）</b>: フォーム変更＋制球+3〜5</li>
@@ -272,7 +272,7 @@ export const CampDispatchSection = () => (
       </ul>
     </Entry>
     <h3 className="text-blue-300 font-bold text-sm border-b border-blue-800 pb-1 mt-4">派遣先</h3>
-    <Entry title="🎓 大学野球留学" range="26歳以下 / 総合力60以下">
+    <Entry title="大学野球留学" range="26歳以下 / 総合力60以下">
       OBのいる大学へ派遣。<b className="text-yellow-300">フィジカル系</b>が大幅に伸びる。
       <div className="bg-gray-700/50 rounded-lg p-2 mt-2">
         <table className="w-full text-sm">
@@ -287,7 +287,7 @@ export const CampDispatchSection = () => (
         </table>
       </div>
     </Entry>
-    <Entry title="🏟️ プロ研修" range="24歳以下 / 総合力55以下">
+    <Entry title="プロ研修" range="24歳以下 / 総合力55以下">
       キャンプ期間にプロ球団で特訓。<b className="text-yellow-300">技術系</b>が大幅に伸びる。
       <div className="bg-gray-700/50 rounded-lg p-2 mt-2">
         <table className="w-full text-sm">

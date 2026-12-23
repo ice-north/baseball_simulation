@@ -137,7 +137,7 @@ const ToshitaikouMainScreen = ({ toshitaikou, userTeamName, onContinue }) => {
         <BracketView bracket={mt.bracket} />
 
         <div className="bg-yellow-900/30 border border-yellow-700 rounded-lg p-4 mt-4 text-center">
-          <div className="text-yellow-400 text-2xl font-bold mb-1">🏆 {toshitaikou.champion}</div>
+          <div className="text-yellow-400 text-2xl font-bold mb-1">{toshitaikou.champion}</div>
           <div className="text-gray-300 text-sm">準優勝: {toshitaikou.runnerUp}</div>
         </div>
 

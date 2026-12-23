@@ -339,9 +339,9 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
           {/* ⚠ チーム名だけを伸縮させる（`truncate min-w-0`）。長い名前に押されて
               VS が折り返すと、ヘッダーが2段になって本文の高さを食う。 */}
           <div className="flex items-center gap-3 min-w-0 flex-1 justify-center order-last basis-full md:order-none md:basis-auto">
-            <span className={`vs-left font-bold truncate min-w-0 text-right ${isHome ? 'text-blue-400' : 'text-red-400'}`}>{isHome ? '🏠' : '✈️'} {userTeamName}</span>
+            <span className={`vs-left font-bold truncate min-w-0 text-right ${isHome ? 'text-blue-400' : 'text-red-400'}`}><small className="text-xs text-gray-300 mr-1.5">{isHome ? 'ホーム' : 'ビジター'}</small>{userTeamName}</span>
             <span className="vs-mark text-xl text-gray-400 font-bold shrink-0">VS</span>
-            <span className={`vs-right font-bold truncate min-w-0 ${!isHome ? 'text-blue-400' : 'text-red-400'}`}>{!isHome ? '🏠' : '✈️'} {opponentName}</span>
+            <span className={`vs-right font-bold truncate min-w-0 ${!isHome ? 'text-blue-400' : 'text-red-400'}`}>{opponentName}<small className="text-xs text-gray-300 ml-1.5">{!isHome ? 'ホーム' : 'ビジター'}</small></span>
           </div>
           <button onClick={() => setShowGameChoiceModal(false)} className="text-gray-400 hover:text-white text-lg px-2 shrink-0">✕</button>
         </div>
@@ -549,18 +549,18 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
               ? '代打・継投・守備固めを、相手の球団と同じ決まりでベンチが決めます'
               : '自分の球団の選手交代は手動で行います（相手の球団はベンチが決めます）'}
             className={`px-3 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap ${autoManager ? 'seg-on' : 'seg'}`}>
-            🤖 おまかせ采配 {autoManager ? '入' : '切'}
+            おまかせ采配 {autoManager ? '入' : '切'}
           </button>
           <button onClick={() => start('manage', { autoManager })}
             className="group btn-primary py-3 px-5 md:px-8 rounded-xl transition-all text-lg shadow-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
           >
-            <span className="text-xl group-hover:scale-110 transition-transform">🎮</span>試合采配
+            試合采配
           </button>
           </>}
           <button onClick={() => start('skip')}
             className={`${canManage ? 'btn-secondary' : 'btn-primary'} py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap`}
           >
-            <span className="text-xl">⏭</span>試合スキップ
+            試合スキップ
           </button>
         </div>
       </div>

@@ -46,7 +46,7 @@ const renderIndependentLeagues = ({ seasonData, showOtherLeagues, setShowOtherLe
         className="text-sm font-bold text-emerald-400 mb-2 flex items-center gap-1.5 cursor-pointer select-none flex-wrap"
         onClick={() => setShowOtherLeagues(prev => !prev)}
       >
-        <span>🌐</span> 独立リーグ状況
+        独立リーグ状況
         {/* 自リーグ（並行世界リストには含まれないためヘッダーに表示） */}
         {(() => {
           const myTeams = seasonData?.settings?.teamNames || [];
@@ -139,7 +139,7 @@ const renderIndependentLeagues = ({ seasonData, showOtherLeagues, setShowOtherLe
           const numRounds = gc.bracket.rounds.length;
           return (
             <div className="bg-orange-900/20 rounded-lg p-2 border border-orange-700/30">
-              <div className="text-xs font-bold text-orange-400 mb-1">🏆 独立リーググランドチャンピオンシップ</div>
+              <div className="text-xs font-bold text-orange-400 mb-1">独立リーググランドチャンピオンシップ</div>
               <div className="text-xs text-gray-300 mb-1">
                 <span className="text-orange-300 font-bold">優勝: {gc.bracket.champion}</span>
                 {gc.bracket.runnerUp && <span className="text-gray-400 ml-2">準優勝: {gc.bracket.runnerUp}</span>}
@@ -327,7 +327,7 @@ const renderCorporateTournaments = ({ renderBracketWithLines, uniRtRegionTab, se
       if (mt?.bracket) {
         return (
           <div>
-            {data.mainDone && data.champion && <div className="text-xs text-yellow-300 font-bold text-center mb-1">🏆 優勝: {data.champion}{data.runnerUp ? ` / 準優勝: ${data.runnerUp}` : ''}</div>}
+            {data.mainDone && data.champion && <div className="text-xs text-yellow-300 font-bold text-center mb-1">優勝: {data.champion}{data.runnerUp ? ` / 準優勝: ${data.runnerUp}` : ''}</div>}
             {renderBracketWithLines(mt.bracket, mt.teamDefsMap)}
           </div>
         );
@@ -352,7 +352,7 @@ const renderCorporateTournaments = ({ renderBracketWithLines, uniRtRegionTab, se
       if (mt?.bracket) {
         return (
           <div>
-            {data.done && data.champion && <div className={`text-xs ${color} font-bold text-center mb-1`}>🏆 優勝: {data.champion}{data.runnerUp ? ` / 準優勝: ${data.runnerUp}` : ''}</div>}
+            {data.done && data.champion && <div className={`text-xs ${color} font-bold text-center mb-1`}>優勝: {data.champion}{data.runnerUp ? ` / 準優勝: ${data.runnerUp}` : ''}</div>}
             {renderBracketWithLines(mt.bracket, mt.teamDefsMap)}
           </div>
         );
@@ -393,7 +393,7 @@ const renderCorporateTournaments = ({ renderBracketWithLines, uniRtRegionTab, se
         className="text-sm font-bold text-yellow-400 flex items-center gap-1.5 cursor-pointer select-none"
         onClick={() => setShowCorporateTournaments(prev => !prev)}
       >
-        <span>🏢</span> 社会人トーナメント
+        社会人トーナメント
         <span className="text-xs text-gray-400 ml-auto">{showCorporateTournaments ? '▲' : '▼'}</span>
       </h2>
       <Collapse open={showCorporateTournaments}><div className="space-y-1.5 mt-2">

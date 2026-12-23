@@ -268,7 +268,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                 className="btn-secondary px-3 py-1.5 rounded text-sm transition"
                 title="これまでプロへ送り出した歴代の教え子を呼び出す"
               >
-                🎓 OB名鑑から追加
+                OB名鑑から追加
               </button>
             </div>
           </div>
@@ -530,7 +530,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
           <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowObPicker(false)}>
             <div className="bg-surface-2 rounded-xl border border-gray-700 w-full max-w-3xl flex flex-col" style={{ maxHeight: '85vh' }} onClick={e => e.stopPropagation()}>
               <div className="px-4 py-3 border-b border-gray-700 flex items-center gap-2 flex-shrink-0">
-                <h3 className="text-white font-bold">🎓 OB名鑑</h3>
+                <h3 className="text-white font-bold">OB名鑑</h3>
                 <span className="text-xs text-gray-300">プロへ送り出した歴代の教え子 {obs.length}名</span>
                 <span className="text-xs text-gray-300 ml-1">→「{activeTeam}」に追加</span>
                 <button onClick={() => setShowObPicker(false)} className="ml-auto text-gray-300 hover:text-white text-xl leading-none px-1">✕</button>

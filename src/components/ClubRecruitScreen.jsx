@@ -108,10 +108,12 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
       {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
       <div className="fx-screen max-w-7xl mx-auto">
       {/* ⚠ 見出し・説明・人数の行は地色（明るい紙）の上。index.css の「文字色の決まり」の地色の列 */}
-      <h1 className="text-xl font-bold text-ink mb-1">入部希望者</h1>
-      <p className="text-ink-sub text-xs mb-4">
+      <div className="screen-head is-plain mb-4">
+      <h1 className="text-xl font-bold text-ink">入部希望者</h1>
+      <p className="text-ink-sub text-xs">
         プロや企業チームに入れなかった選手たちが入部を希望しています。受け入れる選手を選んでください。
       </p>
+      </div>
 
       <div className="mb-3 flex items-center gap-3 text-xs text-ink-sub">
         <span>現在のロスター: <span className="text-ink font-bold">{currentRoster}名</span></span>

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { posTone } from '../online/api.js';
-import { SegmentBar, Segments } from './SoloSegments.jsx';
+import { Segments } from './SoloSegments.jsx';
 import '../online/online.css';
 import { TEAMS_DATA } from '../teams-data.js';
 import LineupSettingScreen from './LineupSettingScreen.jsx';
-import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { AbilityValue, OverallBadge } from './AbilityValue.jsx';
 import { ensureTeamJerseyNumbers } from '../utils/jerseyNumbers.js';
 import { ACTIVE_LIMIT, autoSelectActive, playerScore } from '../university/activeRoster.js';
@@ -250,6 +250,17 @@ const RosterScreen = ({ seasonData, gameMode }) => {
           ⚠ 登録数のバッジも `bg-*-950/30` の半透明で、明るい地の上では薄まる。不透明に */}
       <ScreenHeader
         title="編成"
+        tabs={(
+          <ScreenTabs
+            label="編成の切り替え"
+            value={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { id: 'roster', label: 'ベンチ登録' },
+              { id: 'lineup', label: '試合のオーダー' },
+            ]}
+          />
+        )}
         sub={`大学野球 公式試合ベンチ登録枠：最大 ${ACTIVE_LIMIT} 名`}
         right={activeTab === 'roster' ? (
           <>
@@ -266,19 +277,6 @@ const RosterScreen = ({ seasonData, gameMode }) => {
           </>
         ) : null}
       />
-
-      {/* タブ切り替え（#14。ほかの一人用の画面と同じオンラインの丸い切り替え `SoloSegments.jsx`） */}
-      <SegmentBar className="mb-4">
-        <Segments
-          label="編成の切り替え"
-          value={activeTab}
-          onChange={setActiveTab}
-          items={[
-            { id: 'roster', label: `ベンチ登録（${activePlayers.length}/${ACTIVE_LIMIT}）` },
-            { id: 'lineup', label: '試合のオーダー' },
-          ]}
-        />
-      </SegmentBar>
 
       {/* スタメン設定タブ */}
       {/* ⚠ 中の画面は見出しと枠を持つので embedded で外す（見出しが2つ・余白が二重になっていた）。

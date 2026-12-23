@@ -251,14 +251,14 @@ export default function ManagedGameScreen(props) {
       {/* 試合開始前の画面 */}
       {!gameStarted && (
         <div className="bg-surface-1 rounded-lg p-4 text-white text-center">
-          <h2 className="text-2xl font-bold mb-3">⚾ 野球シミュレーター</h2>
+          <h2 className="text-2xl font-bold mb-3">野球シミュレーター</h2>
           <p className="text-sm text-blue-400 mb-1">👆 選手パネルクリック → スタメン⇔ベンチ交代</p>
           <p className="text-sm text-purple-400 mb-4">🔄 守備位置クリック → 守備交換</p>
 
           {/* おまかせ采配の設定（⚠ 「AI」は作る側の言葉なので画面に出さない） */}
           <div className="mb-6 p-3 bg-surface-2 rounded-lg">
             <div className="flex items-center justify-center gap-3">
-              <span className="text-sm font-semibold">🤖 おまかせ采配</span>
+              <span className="text-sm font-semibold">おまかせ采配</span>
               <button
                 onClick={() => setAutoManagerMode(!autoManagerMode)}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
@@ -673,7 +673,7 @@ export default function ManagedGameScreen(props) {
                               ⚠ 丸めるのは表示だけ。judgeFielderReach が
                               「20〜45度なら本塁打」「10度未満はゴロ」と閾値で見ているので、
                               物理側の値を丸めると境目の打球の判定が変わってしまう */}
-                          （EV{log.exitVelocity} {Math.round(log.launchAngle ?? 0)}° {log.distance}m 芯{log.meetQuality}%）
+                          （EV{Math.round(log.exitVelocity ?? 0)} {Math.round(log.launchAngle ?? 0)}° {log.distance}m 芯{log.meetQuality}%）
                         </span>
                       )}
                     </>
@@ -883,7 +883,7 @@ export default function ManagedGameScreen(props) {
             className={`px-3 py-1.5 rounded text-sm font-semibold transition ${
               autoManagerMode ? 'seg-on' : 'seg'
             }`}>
-            🤖 {autoManagerMode ? 'おまかせ ON' : 'おまかせ OFF'}
+            {autoManagerMode ? 'おまかせ ON' : 'おまかせ OFF'}
           </button>
           {managedGameInfo && !gameOver && (
             <button
@@ -1084,7 +1084,7 @@ export default function ManagedGameScreen(props) {
         // スクロール用テキスト組み立て
         const scrollParts = [];
         if (!isDraw) {
-          scrollParts.push(`🏆 ${isHomeWin ? homeTeam.name : awayTeam.name} の勝利！`);
+          scrollParts.push(`${isHomeWin ? homeTeam.name : awayTeam.name} の勝利！`);
         } else {
           scrollParts.push('引き分け');
         }
@@ -1151,7 +1151,7 @@ export default function ManagedGameScreen(props) {
 
         return (
         <div ref={gameEndPanelRef} className="bg-surface-1 rounded-lg p-4 text-white">
-          <h3 className="text-2xl font-bold mb-3 text-center text-yellow-400">🏆 試合終了</h3>
+          <h3 className="text-2xl font-bold mb-3 text-center text-yellow-400">試合終了</h3>
           <div className="flex justify-center items-center gap-8 text-xl font-bold mb-4">
             <div className="text-red-400">
               <div>{awayTeam.name}</div>
@@ -1215,7 +1215,7 @@ export default function ManagedGameScreen(props) {
               名前の長さで数字の位置が毎行ずれて縦に読めなかった。
               ⚠ players.sort() は state配列を破壊するので必ずコピーしてから並べる */}
           <div className="grid grid-cols-2 gap-4 text-sm">
-            {[[awayTeam, '✈️'], [homeTeam, '🏠']].map(([team, icon]) => (
+            {[[awayTeam, 'ビジター'], [homeTeam, 'ホーム']].map(([team, icon]) => (
               <div key={team.name} className="min-w-0">
                 <h4 className="font-bold text-gray-100 mb-2 truncate" title={team.name}>
                   {icon} {team.name} 打撃成績

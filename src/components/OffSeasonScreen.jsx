@@ -253,7 +253,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
   const SaveSlotSelector = () => (
     <div className="bg-surface-2 rounded-xl border border-gray-600/40 p-4 mb-5">
       <h3 className="text-base font-black text-white mb-3 flex items-center gap-2">
-        <span>💾</span> セーブ
+        セーブ
       </h3>
       <div className="flex gap-2 mb-3">
         {slotNames.map((name, idx) => {
@@ -308,9 +308,9 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       <>
       {sendOff.length > 0 && <SendOff title="卒業" people={sendOff} onDone={() => setSendOff([])} />}
       <ScreenShell width="form">
-          <div className="mb-6">
+          <div className="screen-head is-plain mb-6">
             <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Graduation Report</p>
-            <h1 className="text-xl font-bold text-ink">🎓 卒業・入部レポート</h1>
+            <h1 className="text-xl font-bold text-ink">卒業・入部レポート</h1>
           </div>
 
           {/* サマリー */}
@@ -465,7 +465,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
 
       <div className="fx-screen max-w-3xl mx-auto">
         {/* ヘッダー */}
-        <div className="mb-6">
+        <div className="screen-head is-plain mb-6">
           <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Off Season</p>
           <h1 className="text-xl font-bold text-ink">{seasonData.year}年目 シーズン終了</h1>
           {gameMode === 'sandbox' && (
@@ -619,7 +619,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
           <div className="bg-surface-2 rounded-xl border border-gray-600/40 p-4 mb-5">
             <div className="flex items-center gap-3 flex-wrap">
               <h3 className="text-base font-black text-white flex items-center gap-2">
-                <span>🧳</span> 監督移籍
+                監督移籍
               </h3>
               <span className="text-xs text-gray-300">
                 現職: <span className="font-bold text-white">{myTeamName || '—'}</span>

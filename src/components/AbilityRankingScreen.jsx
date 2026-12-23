@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { calcPlayerOverall } from '../season/dispatchSystem.js';
 import { POSITION_NAMES, getOverallColor } from '../utils/constants.js';
@@ -458,20 +458,17 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
 
   return (
     <ScreenShell className="text-white">
-      <ScreenHeader title="能力ランキング" sub="全チーム・全選手の能力ランキング" />
-
-      {/* ⚠ 切り替えはチーム情報と同じオンラインの丸い切り替え（X2。`SoloSegments.jsx`） */}
-      <SegmentBar className="mb-3">
-        <Segments
-          label="一覧"
-          value={mode}
-          onChange={(key) => { setMode(key); setCategory('all'); setSortKey(key === 'highschool' ? 'draft' : 'overall'); }}
-          items={[
-            { id: 'player', label: '選手ランキング' },
-            { id: 'highschool', label: `高校3年生${hsPlayers.length > 0 ? ` (${hsPlayers.length})` : ''}` },
-          ]}
-        />
-      </SegmentBar>
+      <ScreenHeader
+        title="能力ランキング"
+        tabs={(
+          <ScreenTabs
+            label="一覧"
+            value={mode}
+            onChange={(key) => { setMode(key); setCategory('all'); setSortKey(key === 'highschool' ? 'draft' : 'overall'); }}
+            items={[{ id: 'player', label: '選手' }, { id: 'highschool', label: '高校3年生' }]}
+          />
+        )}
+      />
 
       {(mode === 'player' || mode === 'highschool') && (
         <>

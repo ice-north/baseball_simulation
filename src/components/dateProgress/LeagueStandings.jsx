@@ -123,7 +123,7 @@ const renderPlayoffBracket = (seasonData) => {
           )}
           {isComplete && winner && isFinal && (
             <div className="mt-2 text-center py-1.5 bg-yellow-600/20 rounded-lg border border-yellow-600/20">
-              <div className="text-xs font-bold text-yellow-400">🏆 {winner} 優勝!</div>
+              <div className="text-xs font-bold text-yellow-400">{winner} 優勝!</div>
             </div>
           )}
           {isComplete && winner && !isFinal && (

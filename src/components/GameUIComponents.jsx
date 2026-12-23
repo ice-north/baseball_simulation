@@ -1,4 +1,5 @@
 import { Roll } from './motion/Roll.jsx';
+import './shell/soloShell.css';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import React from 'react';
 import { moundPitcherOf } from '../game/managed/onField.js';
@@ -43,17 +44,33 @@ export const ScreenShell = ({ width = 'wide', className = '', children }) => (
  * 画面の見出し。大きさ・色は1つに揃える。
  * @param title 画面名（絵文字は付けない。左メニューと同じく字だけにする）
  * @param sub   補足の1行
+ * @param tabs  画面の中身の切り替え（`ScreenTabs`）
  * @param right 右端に置く操作（タブ・フィルタ・戻るなど）
  */
-export const ScreenHeader = ({ title, sub = null, right = null }) => (
-  <div className="flex items-end justify-between gap-4 mb-4">
-    <div className="min-w-0">
-      {/* 見出しはカードではなく**地色の上**に載る。地色が明るいのでここだけ暗い文字
-          （`text-white` のままだと 1.4:1 で消える。実測） */}
+export const ScreenHeader = ({ title, sub = null, tabs = null, right = null }) => (
+  <div className={`screen-head flex items-center justify-between gap-x-6 mb-4${tabs ? ' has-tabs' : ''}`}>
+    <div className="screen-head-title min-w-0">
+      {/* 見出しはカードではなく**地色の上**に載る（色は index.css の「文字色の決まり」） */}
       <h1 className="text-xl font-bold text-ink truncate">{title}</h1>
       {sub && <p className="text-xs text-ink-sub mt-1">{sub}</p>}
     </div>
-    {right && <div className="shrink-0 flex items-center gap-2">{right}</div>}
+    {tabs}
+    {right && <div className="screen-head-right shrink-0 flex items-center gap-2">{right}</div>}
+  </div>
+);
+
+/**
+ * 画面の中身を切り替える大きいタブ。見出しの帯の中に置く（`ScreenHeader` の `tabs`）。
+ * 一覧の絞り込みや並べ替えは、これでなく小さい切り替え（`SoloSegments.jsx`）を使う。
+ */
+export const ScreenTabs = ({ label, items, value, onChange }) => (
+  <div className="screen-tabs" role="group" aria-label={label}>
+    {items.map(({ id, label: text, count }) => (
+      <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+        <span>{text}</span>
+        {count ? <i>{count}</i> : null}
+      </button>
+    ))}
   </div>
 );
 
@@ -386,26 +403,6 @@ export const AbilityLegend = ({ className = '' }) => (
   </div>
 );
 
-// --- TabBar 共通タブコンポーネント ---
-export const TabBar = ({ tabs, activeKey, onChange, className = '' }) => (
-  <div className={`flex gap-1 bg-gray-800/60 rounded-xl p-1 border border-gray-700/50 ${className}`}>
-    {tabs.map(({ key, label, icon, count }) => (
-      <button
-        key={key}
-        onClick={() => onChange(key)}
-        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
-          activeKey === key
-            ? 'seg-on' : 'seg'
-        }`}
-      >
-        {icon && <span className="text-base leading-none">{icon}</span>}
-        <span>{label}</span>
-        {count !== undefined && <span className="text-xs opacity-60 ml-0.5">({count})</span>}
-      </button>
-    ))}
-  </div>
-);
-
 // --- AccordionSection コンポーネント ---
 export const AccordionSection = ({ title, isExpanded, onToggle, children }) => (
   <div className="bg-gray-800/80 rounded-xl border border-gray-700/50 overflow-hidden">
@@ -447,9 +444,8 @@ const isNavBlocked = (managementView, seasonData) => {
 //    画面を開き直したつもりで、間の試合も取り消せない。日を進めるのはカレンダーの見出しの
 //    「1日進める」だけにする
 // `dim`: 押せるが、いまは見るだけの項目（レギュレーションのシーズン中）。薄く出し、理由は `title` と開いた画面の帯で見せる
-// ⚠ **見た目はオンライン（PC）の左メニューにそろえる**（要望 #14）。字だけの詰まった行（13px・高さ32px）、
-//    選んだ項目は左の色の線と濃い地。以前は絵文字つきの大きい行で、オンラインと別のゲームに見えた。
-//    絵文字のアイコンは持たない（呼ぶ側も `icon` を渡さない）
+// 見た目は `shell/soloShell.css` の `.solo-menu`。前はオンライン（PC）の左メニューにそろえた13pxの行だったが、
+//    字が小さいという声で、一人用は16pxと斜めの札にした（2026-12-23）。絵文字のアイコンは持たない
 const SidebarButton = ({ view, label, screenMode, managementView, seasonData, setScreenMode, setManagementView, dim = false, title, home = false }) => {
   const isActive = screenMode === 'management' && managementView === view;
   const isBlocked = screenMode === 'management' && isNavBlocked(managementView, seasonData) && !isActive;
@@ -459,17 +455,7 @@ const SidebarButton = ({ view, label, screenMode, managementView, seasonData, se
         if (isBlocked) return;
         setScreenMode('management'); setManagementView(view);
       }}
-      className={`w-full text-left min-h-[32px] py-1 pr-2 rounded-[7px] text-[13px] transition-colors border-l-[3px] ${
-        home ? 'pl-[15px] font-bold' : 'pl-[18px]'
-      } ${
-        isBlocked
-          ? 'text-gray-400 border-transparent cursor-not-allowed'
-          : isActive
-          ? 'border-l-[var(--accent)] bg-[#103d49] text-white font-semibold'
-          : dim
-          ? 'text-gray-400 border-transparent hover:bg-white/5'
-          : 'text-gray-200 border-transparent hover:bg-white/5 hover:text-white'
-      }`}
+      className={`solo-menu-item${home ? ' is-home' : ''}${isBlocked ? ' is-blocked' : isActive ? ' is-on' : dim ? ' is-dim' : ''}`}
       title={title}
       aria-current={isActive ? 'page' : undefined}
     >
@@ -478,23 +464,23 @@ const SidebarButton = ({ view, label, screenMode, managementView, seasonData, se
   );
 };
 
-/** 左メニューのまとまりの見出し（オンラインの `.online-nav-group > p` と同じ字） */
+/** 左メニューのまとまりの見出し */
 const SidebarGroup = ({ label, children }) => (
-  <div className="flex flex-col mb-3.5">
-    <p className="m-0 mb-1 px-1.5 text-[11px] tracking-[0.08em] text-[#9fb0c4]">{label}</p>
+  <div className="flex flex-col">
+    <p>{label}</p>
     {children}
   </div>
 );
 
 // --- Sidebar コンポーネント ---
 // ⚠ 幅が md（768px）未満では畳んで、左上の「メニュー」で開く。以前は幅224pxのまま固定で、
-//   390px のスマホでは本文が166pxしか残らなかった。本文側の余白も md 以上だけ（App.jsx の md:ml-56）
+//   390px のスマホでは本文が166pxしか残らなかった。本文側の余白も md 以上だけ（App.jsx の md:ml-60）
 const SoundToggle = () => {
   const [on, setOn] = React.useState(isUiSoundOn());
   return (
     <button type="button" aria-pressed={on} title="ボタンを押したときの音です"
       onClick={() => { setUiSoundOn(!on); setOn(!on); if (!on) playUiTone('tap'); }}
-      className="mx-3 mb-3 px-3 py-1.5 rounded-[7px] text-left text-[12px] text-gray-300 border-t border-[#536b85] hover:text-white hover:bg-white/5">
+      className="solo-menu-sound">
       効果音 {on ? 'ON' : 'OFF'}
     </button>
   );
@@ -524,12 +510,12 @@ export const Sidebar = ({
   {open && <div className="md:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} aria-hidden="true" />}
   {/* ⚠ 高さは h-screen ではなく top-0 bottom-0 で決めること。自動倍率（#root の zoom）が掛かると
       100vh も一緒に縮み、サイドバーが画面の下まで届かず灰色の帯が出ていた（1280×720 で約90px） */}
-  {/* ⚠ 地と幅はオンラインの左メニューと同じ（`--surface-1`・224px・右の線 #536b85） */}
-  <div className={`w-56 bg-[var(--surface-1)] text-white fixed left-0 top-0 bottom-0 flex-col border-r border-[#536b85] z-50 md:z-auto md:flex ${open ? 'flex' : 'hidden'}`}>
-    {/* 球団名と日付（オンラインの `.online-nav-context` と同じ形: 色の付いた球団名・小さい字の補足・下の線） */}
-    <div className="mx-3 mt-5 mb-4 px-1.5 pb-4 border-b border-[#536b85]">
-      <h2 className={`m-0 text-base font-bold leading-snug ${gameMode === 'sandbox' ? 'text-orange-400' : 'text-[var(--accent)]'}`}>{userTeamName}</h2>
-      <div className="text-[11px] text-gray-300 mt-1 flex items-center gap-1.5 flex-wrap">
+  {/* 幅240px（App.jsx の md:ml-60 と合わせる） */}
+  <div className={`solo-menu text-white fixed left-0 top-0 bottom-0 flex-col z-50 md:z-30 md:flex ${open ? 'flex' : 'hidden'}`}>
+    {/* 球団名と日付 */}
+    <div className="solo-menu-head">
+      <h2 className={`${gameMode === 'sandbox' ? 'text-orange-400' : 'text-[var(--accent)]'}`}>{userTeamName}</h2>
+      <div className="flex items-center gap-1.5 flex-wrap">
         {gameMode === 'sandbox' && <span className="text-orange-300 bg-orange-400/10 px-1.5 rounded font-bold">箱庭</span>}
         {gameMode === 'university' && <span className="text-amber-300 bg-amber-400/10 px-1.5 rounded font-bold">大学</span>}
         {/* ⚠ 「1年目 | 2024/5/1」の形を崩さない（検査の `driver().date()` がこの字で日付を読む） */}
@@ -543,8 +529,8 @@ export const Sidebar = ({
         日程進行はオンラインの「ホーム」と同じく、まとまりの外の一番上に太字で置く。
         以前は「進行」の下にロスター管理・成績・ランキングが入っていた（UI点検 S13）。
         呼び名はアプリにそろえる（編成・チーム。X3）。検査（tools/sim-harness/lib/singleplayer.mjs）もこの名前で探す */}
-    <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-3">
-      <div className="mb-3.5">
+    <nav className="flex-1 min-h-0 overflow-y-auto">
+      <div>
         <SidebarButton view="dateprogress" label="日程進行" home {...nav} />
       </div>
 
@@ -619,7 +605,7 @@ export const TeamPitcherPanel = ({ team, gameStarted }) => (
   <div className="mt-2 pt-2 border-t border-gray-700">
     {gameStarted ? (
       <>
-        <div className="text-sm text-gray-300 mb-1 font-semibold">📊 試合スタッツ</div>
+        <div className="text-sm text-gray-300 mb-1 font-semibold">試合スタッツ</div>
         {/* 投手成績 */}
         <div className="bg-surface-2 rounded p-2 mb-1">
           <div className="text-xs text-blue-400 mb-0.5">投手</div>
@@ -658,7 +644,7 @@ export const TeamPitcherPanel = ({ team, gameStarted }) => (
       </>
     ) : (
       <>
-        <div className="text-sm font-bold text-gray-300 mb-1">⚾ 予告先発</div>
+        <div className="text-sm font-bold text-gray-300 mb-1">予告先発</div>
         {(() => {
           const pitcher = moundPitcherOf(team);
           if (!pitcher) return null;
@@ -791,13 +777,13 @@ export const TeamMemberPanel = ({
     <div className="flex justify-between items-center mb-2 pb-2 border-b border-gray-700">
       {side === 'away' ? (
         <>
-          <h3 className="font-bold text-gray-100 truncate min-w-0" title={team.name}>✈️ {team.name}</h3>
+          <h3 className="font-bold text-gray-100 truncate min-w-0" title={team.name}>{team.name}</h3>
           <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 ml-2"><Roll value={score || 0} /></span>
         </>
       ) : (
         <>
           <span className="text-2xl font-bold text-gray-100 tabular-nums shrink-0 mr-2"><Roll value={score || 0} /></span>
-          <h3 className="font-bold text-gray-100 truncate min-w-0 text-right" title={team.name}>🏠 {team.name}</h3>
+          <h3 className="font-bold text-gray-100 truncate min-w-0 text-right" title={team.name}>{team.name}</h3>
         </>
       )}
     </div>

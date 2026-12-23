@@ -237,7 +237,7 @@ const CorporateTournamentTabs = ({ seasonData, userTeamName, activeTournamentTab
         </>
       ) : (
         <>
-        <h2 className="text-base font-bold text-white flex items-center gap-2 mb-2"><span>📅</span> 年間スケジュール</h2>
+        <h2 className="text-base font-bold text-white flex items-center gap-2 mb-2">年間スケジュール</h2>
         {renderTabContent()}
         </>
       )}

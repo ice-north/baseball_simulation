@@ -206,7 +206,7 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
   return (
     <ScreenShell width="mid">
         {/* ⚠ 見出しと注記は地色（明るい紙）の上なので text-ink / text-ink-sub */}
-        <h1 className="text-xl font-bold text-ink mb-2">⚙️ レギュレーション設定</h1>
+        <h1 className="text-xl font-bold text-ink mb-2">レギュレーション設定</h1>
         {selectedLeague && (
           <p className="text-ink-sub text-sm mb-6">※レギュレーションは毎年オフシーズンに変更することができます</p>
         )}
@@ -300,11 +300,11 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
         {!selectedLeague && (
           <div className="bg-surface-2 rounded-lg p-6 mb-6">
             <div className="flex items-center gap-3 mb-3">
-              <h2 className="text-xl font-bold text-white">🏆 リーグ名</h2>
+              <h2 className="text-xl font-bold text-white">リーグ名</h2>
               <button
                 onClick={generateRandomLeagueName}
                 className="btn-secondary px-3 py-1 rounded text-sm transition"
-              >🎲 ランダム生成</button>
+              >ランダム生成</button>
             </div>
             <input
               type="text"
@@ -322,12 +322,12 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
         {/* チーム名設定 */}
         <div className="bg-surface-2 rounded-lg p-6 mb-6">
           <div className="flex items-center gap-3 mb-4">
-            <h2 className="text-xl font-bold text-white">📝 チーム名設定</h2>
+            <h2 className="text-xl font-bold text-white">チーム名設定</h2>
             <button
               onClick={generateRandomTeamNames}
               className="btn-secondary px-3 py-1 rounded text-sm transition"
               title="1つの地域から近い都市を選び、リーグ名も地域に合わせて生成します"
-            >🎲 ランダム生成</button>
+            >ランダム生成</button>
             <span className="text-xs text-gray-300">近隣都市でまとめて生成されます</span>
           </div>
           {tempSettings.leagueFormat === 'two' ? (

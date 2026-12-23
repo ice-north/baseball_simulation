@@ -434,7 +434,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       //    3段の深度を作る。
       // [SECTION: RENDER] メインreturn（試合画面UI・管理シェル）
       return (
-        <div className="min-h-screen bg-surface-0">
+        <div className="solo-stage min-h-screen">
           {/* オートセーブ完了トースト。
               ⚠ 右**上**に出す。下は取り消せない操作の確認の帯（`ConfirmBar`、下端の中央）の
                  置き場で、狭い幅では帯のボタンの上に重なっていた */}
@@ -454,7 +454,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
             setManagementView={setManagementView}
           />}
 
-          <div className={screenMode === 'management' && !FULLSCREEN_MANAGEMENT_VIEWS.includes(managementView) ? 'md:ml-56 pt-12 md:pt-0' : ''}>
+          <div className={screenMode === 'management' && !FULLSCREEN_MANAGEMENT_VIEWS.includes(managementView) ? 'md:ml-60 pt-12 md:pt-0' : ''}>
             {screenMode === 'game' ? (
               <ManagedGameScreen {...managedGame} {...managedGameAppProps} />
             ) : (

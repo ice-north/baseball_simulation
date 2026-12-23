@@ -43,7 +43,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
         {/* ⚠ 見出しと説明は地色（明るい紙）の上、表はカード（bg-surface-2）の上。
             文字色は index.css の「文字色の決まり」の表から、どちらに載るかで選ぶ */}
         <h1 className="text-xl font-bold text-ink mb-3 flex items-center gap-2">
-          <span>💰</span> 年度末決算（11月30日）
+          年度末決算（11月30日）
         </h1>
         <p className="text-xs text-ink-sub mb-4">
           退団・入団・スタッフ整理・スポンサー契約を踏まえた最終決算です。

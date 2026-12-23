@@ -44,7 +44,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
   })));
   return (
     <>
-      <div className="flex items-center justify-between mb-2">
+      <div className="screen-head flex items-center justify-between mb-2">
         <h1 className="text-xl font-bold text-ink">{campTitle}成長レポート - {userTeamName}</h1>
       </div>
       <GrowthSpotlight picks={picks} />
