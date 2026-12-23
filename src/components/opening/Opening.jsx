@@ -17,7 +17,7 @@ const remember = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* 覚
 function lettersOf(heading, canvas) {
   const text = heading?.firstChild;
   if (!text) return [];
-  const box = canvas.getBoundingClientRect(), k = canvas.clientWidth / box.width, { fontSize, fontFamily, fontWeight } = getComputedStyle(heading);
+  const box = canvas.getBoundingClientRect(), k = canvas.clientWidth / box.width, { fontSize, fontFamily, fontWeight } = window.getComputedStyle(heading);
   const range = document.createRange(), size = parseFloat(fontSize), font = `${fontWeight} ${size}px ${fontFamily}`;
   // 字の枠の真ん中から、字の足元まで（書体ごとに違う）
   const c = canvas.getContext('2d');
