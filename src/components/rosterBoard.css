@@ -1,0 +1,60 @@
+/* トライアウト（一人用）: 指名の帯と、枠に選手が入っていく編成の板 */
+.tryout-now { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 68px; margin-bottom: 12px; padding: 8px 16px; color: #fff; background: #183450; border-left: 6px solid var(--team); }
+.tryout-now dl { display: flex; align-items: baseline; gap: 8px; }
+.tryout-now dt { font-size: 13px; color: #cbd5e1; }
+.tryout-now dd { font: 700 30px/1.1 var(--num); }
+.tryout-turn { flex: 1 1 320px; min-width: 0; }
+.tryout-turn strong { display: block; font-size: 19px; font-weight: 800; }
+.tryout-turn.is-mine strong { color: var(--accent); }
+.tryout-turn span { font-size: 13px; color: #d0dbe6; }
+.tryout-save { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #cbd5e1; }
+.tryout-save button { padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+
+.roster-board { margin-bottom: 12px; padding: 10px 14px 12px; color: #fff; background: var(--surface-2); box-shadow: inset 0 0 0 1px #44688c; }
+.roster-board h3 { margin-bottom: 6px; font-size: 15px; font-weight: 700; }
+.roster-board h3 small { font-size: 13px; font-weight: 400; color: #d0dbe6; }
+.roster-board > div { display: grid; grid-template-columns: 1.9fr 1fr 1.35fr 1.35fr; gap: 16px; }
+.roster-board section { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.roster-board header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 14px; }
+.roster-board header em { font-size: 12px; font-style: normal; color: #fca5a5; }
+.roster-board ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 3px; }
+.roster-board li { height: 24px; padding: 0 4px; font-size: 13px; line-height: 24px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #1d3a58; }
+.roster-board li.is-filled { background: #47719a; }
+.roster-board li.is-picked { position: relative; z-index: 5; font-weight: 700; color: var(--on-team); background: var(--team); }
+.roster-board li.is-need { box-shadow: inset 0 0 0 1px #f87171; }
+.roster-board section > button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: auto; padding: 4px 10px; text-align: left; font-size: 12px; color: #dbe5ef; background: #2f587f; border-left: 3px solid var(--accent); transition: background 0.15s; }
+.roster-board section > button:not(:disabled):hover { background: #3a6a99; }
+.roster-board section > button[aria-pressed='true'] { outline: 2px solid var(--accent); }
+.roster-board section > button small { font-size: 12px; color: var(--accent); font-weight: 700; }
+.roster-board section > button b { font-size: 14px; color: #fff; }
+
+.roster-board section > button:disabled { opacity: 0.6; cursor: default; }
+
+@media (max-width: 700px) {
+  .roster-board li:empty:not(.is-need) { display: none; }
+  .tryout-save { font-size: 12px; }
+  .tryout-save button { padding: 5px 6px; font-size: 12px; }
+}
+@media (max-width: 900px) { .roster-board > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* キャンプ: 方針の段と、伸びた能力の札 */
+.camp-policy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; color: var(--ink-sub); }
+.camp-policy-label { width: 6em; font-size: 14px; font-weight: 700; color: var(--ink); }
+.camp-policy button { padding: 5px 14px; font-size: 14px; }
+.camp-policy > span[aria-hidden] { margin: 0 6px; }
+.camp-table td { font-size: 13px; }
+.gain { position: relative; display: inline-flex; align-items: baseline; gap: 5px; min-width: 92px; padding: 2px 8px 6px; font-size: 13px; line-height: 1.3; color: #c4d1e2; }
+.gain b { margin-left: auto; font-weight: 700; }
+.gain em { font-style: normal; font-weight: 700; }
+.gain > i { position: absolute; inset: auto 8px 2px; height: 3px; background: #1d3a58; }
+.gain > i > s { display: block; width: var(--to); height: 100%; background: #6d8fb0; }
+.gain.is-up { min-width: 112px; color: #fff; background: #1d3f60; }
+.gain.is-up em { color: #4ade80; }
+.gain.is-up > i > s { background: linear-gradient(90deg, #6d8fb0 var(--split), #4ade80 0); animation: gain-grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.35s + var(--row) * 0.035s) backwards; }
+.gain.is-down em { color: #fca5a5; }
+.gain.is-awake { color: #1a1300; background: #facc15; }
+.gain.is-awake em { color: #1a1300; }
+.gain.is-awake > i { background: rgba(0, 0, 0, 0.25); }
+.gain.is-awake > i > s { background: #1a1300; }
+@keyframes gain-grow { from { width: var(--from); } }
+@media (prefers-reduced-motion: reduce) { .gain > i > s { animation: none !important; } }

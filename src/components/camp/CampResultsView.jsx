@@ -5,6 +5,25 @@ import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
 import { growthPicks } from '../../season/growthPicks.js';
 import { TRAINING_MENUS, SUB_TRAINING_MENUS } from '../../season/yearProgressionSystem.js';
 
+// 伸びた能力の札: 名前・今の値・伸びと、その場で伸びる棒。伸びなかった能力は値だけを薄く出す
+const FULL = { velocity: 170, stamina: 150, 球速: 170, スタミナ: 150 };
+const Gain = ({ g, sub }) => {
+  const full = FULL[g.stat] || FULL[g.statName] || 100;
+  const pct = (v) => `${Math.max(0, Math.min(100, ((v || 0) / full) * 100))}%`;
+  const up = g.growth > 0;
+  return (
+    <span className={`gain${up ? ' camp-gain is-up' : ''}${sub ? ' is-sub' : ''}${g.isAwakening ? ' is-awake' : ''}${g.isPenalty || g.growth < 0 ? ' is-down' : ''}`}
+      title={`${g.statName} ${g.before}→${g.after}`}>
+      <span>{g.statName}</span>
+      {g.after > 0 && <b>{g.after}</b>}
+      {g.growth !== 0 && <em>{up ? `+${g.growth}` : g.growth}</em>}
+      {g.isAwakening && <em>覚醒</em>}
+      {g.isPenalty && <em>代償</em>}
+      <i aria-hidden="true" style={{ '--from': pct(g.before), '--to': pct(g.after), '--split': `${g.after > 0 ? Math.round((g.before / g.after) * 100) : 0}%` }}><s /></i>
+    </span>
+  );
+};
+
 export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleNextRound, isPitcher, roundResults, setShowCampReview }) {
   return (
     <>
@@ -20,8 +39,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                 <thead>
                   <tr className="bg-gray-700/50 text-gray-300 text-xs">
                     <th className="py-1 px-2 text-left whitespace-nowrap">氏名</th>
-                    {/* ⚠ メニュー名は折り返さない。w-20(80px) では「🎯 投げ込み」
-                        「🏃 基礎体力」が2行になっていた */}
+                    {/* ⚠ メニュー名は折り返さない。w-20(80px) では2行に割れていた */}
                     <th className="py-1 px-2 text-left whitespace-nowrap">メイン</th>
                     {/* ⚠ 余白は**最後の列に吸わせる**（`w-full`）。`table w-full` は
                         余った横幅を各列へ配分するので、途中の列に w-px を付けても縮まない。
@@ -48,33 +66,15 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                           {result.player.name}
                         </span>
                         {coachComment && (
-                          <div className={`text-xs ${coachComment.color}`}>📋{coachComment.text}</div>
+                          <div className={`text-xs ${coachComment.color}`}>{coachComment.text}</div>
                         )}
                       </td>
                       <td className="py-1 px-2 text-gray-300 text-xs whitespace-nowrap align-top">
-                        {TRAINING_MENUS[result.trainingType]?.icon} {TRAINING_MENUS[result.trainingType]?.name}
+                        {TRAINING_MENUS[result.trainingType]?.name}
                       </td>
                       <td className="py-1 px-2 align-top">
-                        <div className="flex gap-0.5 whitespace-nowrap">
-                          {result.growthReport.map((growth, gIdx) => (
-                            <span
-                              key={gIdx}
-                              className={`${growth.growth > 0 ? 'camp-gain ' : ''}${growth.isAwakening ? 'is-awake ' : ''}px-1.5 py-0 rounded text-xs leading-relaxed ${
-                                growth.isPenalty
-                                  ? 'bg-red-700/80 text-red-100'
-                                  : growth.isAwakening
-                                  ? 'bg-yellow-500 text-black font-bold'
-                                  : growth.growth > 0
-                                    ? 'seg-on' : 'seg'
-                              }`}
-                            >
-                              {growth.statName}: {growth.before}→{growth.after}
-                              {growth.growth > 0 && ` +${growth.growth}`}
-                              {growth.growth < 0 && ` ${growth.growth}`}
-                              {growth.isAwakening && ' 覚醒!'}
-                              {growth.isPenalty && ' 代償'}
-                            </span>
-                          ))}
+                        <div className="flex gap-1.5 whitespace-nowrap">
+                          {result.growthReport.map((growth, gIdx) => <Gain key={gIdx} g={growth} />)}
                           {result.growthReport.length === 0 && (
                             <span className="text-gray-400 text-xs">変化なし</span>
                           )}
@@ -82,29 +82,12 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                       </td>
                       <td className="py-1 px-2 text-gray-300 text-xs whitespace-nowrap align-top">
                         {result.subTrainingType && SUB_TRAINING_MENUS[result.subTrainingType] && (
-                          <>{SUB_TRAINING_MENUS[result.subTrainingType].icon} {SUB_TRAINING_MENUS[result.subTrainingType].name}</>
+                          SUB_TRAINING_MENUS[result.subTrainingType].name
                         )}
                       </td>
                       <td className="py-1 px-2 align-top">
-                        <div className="flex gap-0.5 whitespace-nowrap">
-                          {(result.subGrowthReport || []).map((growth, gIdx) => (
-                            <span
-                              key={gIdx}
-                              className={`${growth.growth > 0 ? 'camp-gain ' : ''}${growth.isAwakening ? 'is-awake ' : ''}px-1.5 py-0 rounded text-xs leading-relaxed ${
-                                growth.isAwakening
-                                  ? 'bg-yellow-500 text-black font-bold'
-                                  : growth.growth > 0
-                                    ? 'bg-teal-700/80 text-teal-100'
-                                    : growth.growth < 0
-                                      ? 'seg-on' : 'seg'
-                              }`}
-                            >
-                              {growth.statName}: {growth.before}→{growth.after}
-                              {growth.growth > 0 && ` +${growth.growth}`}
-                              {growth.growth < 0 && ` ${growth.growth}`}
-                              {growth.isAwakening && ' 覚醒!'}
-                            </span>
-                          ))}
+                        <div className="flex gap-1.5 whitespace-nowrap">
+                          {(result.subGrowthReport || []).map((growth, gIdx) => <Gain key={gIdx} g={growth} sub />)}
                           {(!result.subGrowthReport || result.subGrowthReport.length === 0) && (
                             <span className="text-gray-400 text-xs">変化なし</span>
                           )}

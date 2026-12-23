@@ -5,16 +5,18 @@ import { shownSeason } from '../../season/shownStats.js';
 import { formatEra } from '../../utils/pitchingRates.js';
 import { StandingHeadline } from './StandingHeadline.jsx';
 import { getStartingPitcher } from './gameInfo.js';
+import { toneVars, versusTones } from '../../season/teamTone.js';
 import '../shell/soloShell.css';
+import '../motion/home.css';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const dowOf = (d) => new Date(d.year, d.month - 1, d.day).getDay();
 
-const Side = ({ team, own }) => {
+const Side = ({ team, own, tone }) => {
   const starter = TEAMS_DATA[team] ? getStartingPitcher(team) : null;
   const p = starter && shownSeason(starter)?.pitching;
   return (
-    <div className={`hud-side${own ? ' is-own' : ''}${team.length > 6 ? ' is-long' : ''}`}>
+    <div className={`hud-side${own ? ' is-own' : ''}${team.length > 6 ? ' is-long' : ''}`} style={{ ...toneVars(tone), '--len': team.length }}>
       <strong title={team}>{team}</strong>
       <span>{starter ? <>先発予定 <b>{starter.name}</b>{p?.games > 0 && <i>{p.wins || 0}勝{p.losses || 0}敗 {formatEra(p)}</i>}</> : '先発未定'}</span>
     </div>
@@ -26,8 +28,9 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
   const dow = dowOf(d);
   const running = autoAdvanceLeft > 0;
   const days = fixture ? fixture.days : -1;
+  const [awayTone, homeTone] = fixture ? versusTones(fixture.away, fixture.home, userTeamName) : [];
   return (
-    <section className="home-hud" aria-label="今日と次の試合">
+    <section className={`home-hud${running ? ' is-running' : ''}`} aria-label="今日と次の試合">
       <div className="hud-date">
         <span>{d.year}年</span>
         <b key={d.day}>{d.month}<i>/</i>{d.day}</b>
@@ -42,9 +45,9 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
               <span>{fixture.label}</span>
             </p>
             <div className="hud-versus">
-              <Side team={fixture.away} own={fixture.away === userTeamName} />
+              <Side team={fixture.away} own={fixture.away === userTeamName} tone={awayTone} />
               <i aria-hidden="true">VS</i>
-              <Side team={fixture.home} own={fixture.home === userTeamName} />
+              <Side team={fixture.home} own={fixture.home === userTeamName} tone={homeTone} />
             </div>
           </div>
         ) : <p className="hud-none">この先に決まっている試合はありません</p>}

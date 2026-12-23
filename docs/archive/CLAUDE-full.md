@@ -249,7 +249,7 @@ Vite + React (JSX, no TypeScript), Tailwind CSS
 | 足したもの | 役目 |
 |---|---|
 | 夜空のグラデーション | ⚠ **てっぺんを一番暗く**。地平線側を暗くすると照らされた空気が消える |
-| 照明塔 ×2（`LightTower`） | 画の主役。支柱・ランプの格子・にじみの3点で成立する |
+| 照明塔 ×2（2026-12-23 のタイトルの作り直しで無くなった） | 画の主役。支柱・ランプの格子・にじみの3点で成立する |
 | スタンドのシルエット | ⚠ **観客は描かない**。この距離では粒が増えて「砂嵐」になる。輪郭と光の粒だけ |
 | 芝の刈り跡 | ⚠ **手前ほど太く**。等間隔だと遠近が消えて「縞の壁」になる |
 | 空気（`ns-air`）・ビネット・粒子 | 中継のレンズの感じ。粒子は 0.04 を超えると画面が汚れて見える |
@@ -1386,7 +1386,7 @@ CLAUDE.md の各所で潰してきたのと同じ型の誤り:
   （`dateProgress/` に切り出し済み: `Newspaper.jsx` 440行 / `PreGameModal.jsx` 530行 /
    `Modals.jsx` 125行 / `bracketRenderer.jsx` 190行）
 - `src/components/ManagementScreen.jsx` (~490行) - 管理画面ルーター（翌年のレギュレーション確定は `src/season/nextSeasonRegulations.js`）
-- `src/components/GameFlowScreens.jsx` (~530行) - ゲームフロー画面群
+- `src/components/GameFlowScreens.jsx` (~430行) - ゲームフロー画面群
 - `src/components/UniversityScoutScreen.jsx` (~740行) - 大学スポーツ推薦スカウト画面
 - `src/components/GameUIComponents.jsx` (~1030行) - Sidebar・RenderBases・AccordionSection・TeamPitcherPanel・TeamMemberPanel・BenchList
 - （PlayerEditColumn.jsx はデバッグ用エディット画面の1チーム分の列だった。開く道が無かったので 2026-11-23 に App.jsx の選手編集の窓ごと除去。歴史の記録）

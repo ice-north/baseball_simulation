@@ -1,5 +1,5 @@
 import React from 'react';
-import { RANK_LABELS, RANK_HEX } from '../utils/constants.js';
+import { RANK_LABELS } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
 import Appointment, { APPOINTMENT_MS } from './select/Appointment.jsx';
 import { Roll } from './motion/Roll.jsx';
@@ -112,24 +112,15 @@ const GameFlowScreens = ({
       'hokkaido',
       'kansai',
     ];
-    // 開始前の「表紙」なので、前後の画面（どの球界で始めるか・チーム選択）と同じ
-    // 導入画面の外枠（SelectShell）とカード（`.lift-card` ＋ bg-surface-2/80）にする。
-    // ⚠ ここだけ本編寄りの灰色のグラデと素のカードのままで、モード選択 → リーグ選択 →
-    //    チーム選択と進むと、真ん中の1枚だけ地色と意匠が変わっていた。
     return (
       <SelectShell
-        kicker="LEAGUE SELECT"
         mode="independent"
         step={2}
         title="リーグ選択"
         sub="プレイするリーグを選んでください。他のリーグは平行世界として同時に進行します。"
-        footer={(
-          <div className="text-center">
-            <button onClick={() => setGameFlowState('newgame_mode_select')} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-surface-2 text-sm transition">← 戻る</button>
-          </div>
-        )}
+        onBack={() => setGameFlowState('newgame_mode_select')}
       >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="pick-grid is-2">
             {leagueList.map((key) => {
               const leagueDef = INDEPENDENT_LEAGUES[key];
               return (
@@ -138,16 +129,16 @@ const GameFlowScreens = ({
                     selectedIndependentLeague = key;
                     setGameFlowState('newgame_team_select');
                   }}
-                  className="lift-card w-full text-left rounded-xl p-4 border bg-surface-2/80 border-gray-700/70 hover:border-gray-500 flex flex-col"
+                  className="pick-card"
                 >
-                  <div className="text-xl font-bold text-white truncate">{leagueDef?.name}</div>
-                  <div className="flex flex-wrap items-baseline gap-x-5 text-sm text-gray-300 mt-2">
+                  <span className="pick-card-head"><strong>{leagueDef?.name}</strong></span>
+                  <div className="pick-facts">
                     <span><span className="select-count"><Roll value={leagueDef?.teams?.length || 4} /></span>チーム</span>
                     <span><span className="select-count"><Roll value={leagueDef?.gamesPerSeason || 60} /></span>試合</span>
                     <span>{leagueDef?.leagueFormat === 'two' ? '2リーグ制' : '1リーグ制'}</span>
                   </div>
-                  <div className="select-clubs">
-                    {leagueDef?.teams?.map((t, i) => <span key={t.id} style={{ '--i': i }}>{t.abbreviation}</span>)}
+                  <div className="pick-names">
+                    {leagueDef?.teams?.map((t) => <span key={t.id}>{t.abbreviation}</span>)}
                   </div>
                 </button>
               );
@@ -157,14 +148,10 @@ const GameFlowScreens = ({
                 selectedIndependentLeague = null;
                 setGameFlowState('newgame_regulations');
               }}
-              className="lift-card w-full text-left rounded-xl p-4 border border-dashed bg-surface-2/50 border-gray-600 hover:border-gray-400 flex flex-col"
+              className="pick-card is-new"
             >
-              <div className="text-xl font-bold text-white">リーグ作成</div>
-              <div className="text-sm text-gray-300 mt-2">チーム数・試合数・ルールを自由に設定</div>
-              <div className="flex gap-3 text-sm text-gray-300 mt-2">
-                <span>カスタム設定</span>
-                <span>全5リーグ平行世界あり</span>
-              </div>
+              <span className="pick-card-head"><strong>リーグ作成</strong></span>
+              <div className="pick-facts"><span>チーム数・試合数・ルールを自由に設定。ほかの5リーグも並行して進みます</span></div>
             </button>
           </div>
       </SelectShell>
@@ -177,24 +164,18 @@ const GameFlowScreens = ({
     const teams = leagueDef?.teams || [];
     return (
       <SelectShell
-        kicker="TEAM SELECT"
         mode="independent"
         step={3}
         title={leagueDef?.name}
         sub="監督を務めるチームを選んでください"
-        footer={(
-          <div className="text-center">
-            <button onClick={() => setGameFlowState('newgame_league_select')} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-surface-2 text-sm transition">← 戻る</button>
-          </div>
-        )}
+        onBack={() => setGameFlowState('newgame_league_select')}
       >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="pick-grid is-2">
             {teams.map((team) => (
               <TeamSelectCard key={team.id}
                 name={team.name}
-                accent={RANK_HEX[team.rank] || '#94a3b8'}
                 rank={team.rank}
-                rankLabel={[RANK_LABELS[team.rank], team.city].filter(Boolean).join('・')}
+                note={[RANK_LABELS[team.rank], team.city].filter(Boolean).join('・')}
                 onClick={() => {
                   const regulations = {
                     useDH: leagueDef.useDH || false,

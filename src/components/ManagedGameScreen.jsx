@@ -17,6 +17,9 @@ import { getBatterType, BATTER_TYPE_LABEL, BATTER_TYPE_NOTE } from '../game/batt
 import { getZoneProfile, zoneHeatmap, describeZoneProfile } from '../game/batterZone.js';
 import { decidePitchObjective, OBJECTIVE_LABEL, OBJECTIVE_NOTE } from '../game/pitchSituation.js';
 import { pitchArsenalOf } from '../game/pitchEngine.js';
+import { PlayField } from '../components/motion/PlayField.jsx';
+import { heatOf } from '../game/managed/fieldShow.js';
+import { toneVars, versusTones } from '../season/teamTone.js';
 import PitchZonePlot, { HEAT_HOT, HEAT_COLD } from '../components/PitchZonePlot.jsx';
 import TutorialHint from '../components/TutorialHint.jsx';
 import { formatDate } from '../season/seasonManager.js';
@@ -157,6 +160,8 @@ export default function ManagedGameScreen(props) {
     if (next) setFlash((prev) => ({ ...next, key: (prev?.key ?? 0) + 1 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameLog, score]);
+  const heat = isAutoSimulating || !gameStarted || gameOver ? 0 : heatOf({ inning, bases, score });
+  const [awayTone, homeTone] = versusTones(awayTeam.name, homeTeam.name, userTeamName);
   // 試合が終わったあとの次の一手。進行の列（1球などの場所）に出す
   const endGameButton = managedGameInfo ? (
     <button onClick={handleManagedGameEnd} className="btn-warn px-6 py-1.5 rounded font-bold">
@@ -180,7 +185,8 @@ export default function ManagedGameScreen(props) {
          （縦に読み進める管理画面には付けないこと）
          ⚠ 試合終了のあとは外す。結果の欄が下に足されて縦が伸び、倍率が下限の0.7まで
          下がってスコアも表も小さくなっていた。外して等倍に戻し、結果の欄まで送る */
-      <div className="no-row-fx p-1" data-fit-height={gameOver ? undefined : true}>
+      <div className="game-stage no-row-fx p-1" data-fit-height={gameOver ? undefined : true}>
+      <i className="game-heat" aria-hidden="true" style={{ '--heat': heat }} />
       <FlashBand flash={flash} />
   {/* 管理画面へボタン（采配モード中は非表示） */}
   <div className="max-w-[1800px] mx-auto flex justify-between items-center">
@@ -212,7 +218,6 @@ export default function ManagedGameScreen(props) {
           onClick={() => setScreenMode('management')}
           className="btn-secondary px-5 py-2.5 rounded-xl transition-all flex items-center gap-2 active:scale-95"
         >
-          <span>⚙️</span>
           <span className="font-medium">管理画面へ</span>
         </button>
       )}
@@ -222,11 +227,12 @@ export default function ManagedGameScreen(props) {
   {/* 3カラムレイアウト。試合前は選手を並べ替えるので選手欄重視(5-3-5)、
       試合中は中央（掲示板・対戦カード・コース図・ログ・采配）が主役なので
       中央を広げる(3-5-3)。左右のメンバー表は試合中は参照用 */}
-  <div className="grid gap-2 max-w-[1800px] mx-auto" style={{gridTemplateColumns: gameStarted ? '3fr 5fr 3fr' : '5fr 3fr 5fr'}}>
+  <div className="game-cols grid gap-2 max-w-[1800px] mx-auto" style={{gridTemplateColumns: gameStarted ? '3fr 5fr 3fr' : '5fr 3fr 5fr'}}>
 
     {/* ===== 左カラム: アウェイチーム ===== */}
     <TeamMemberPanel
       side="away"
+      tone={awayTone}
       team={awayTeam}
       score={score?.away}
       isBatting={isTopInning}
@@ -252,8 +258,8 @@ export default function ManagedGameScreen(props) {
       {!gameStarted && (
         <div className="bg-surface-1 rounded-lg p-4 text-white text-center">
           <h2 className="text-2xl font-bold mb-3">野球シミュレーター</h2>
-          <p className="text-sm text-blue-400 mb-1">👆 選手パネルクリック → スタメン⇔ベンチ交代</p>
-          <p className="text-sm text-purple-400 mb-4">🔄 守備位置クリック → 守備交換</p>
+          <p className="text-sm text-blue-400 mb-1">選手パネルクリック → スタメン⇔ベンチ交代</p>
+          <p className="text-sm text-purple-400 mb-4">守備位置クリック → 守備交換</p>
 
           {/* おまかせ采配の設定（⚠ 「AI」は作る側の言葉なので画面に出さない） */}
           <div className="mb-6 p-3 bg-surface-2 rounded-lg">
@@ -286,7 +292,7 @@ export default function ManagedGameScreen(props) {
             onClick={startManagedGame}
             className="btn-primary py-4 px-12 rounded-lg text-xl transition shadow-lg"
           >
-            ⚾ 試合開始
+            試合開始
           </button>
         </div>
       )}
@@ -489,18 +495,18 @@ export default function ManagedGameScreen(props) {
 
       {/* 対戦カード & 操作ボタン */}
       {gameStarted && (
-      <div className="bg-surface-2 rounded-lg p-2 shadow-lg border border-gray-700/50">
+      <div className="duel paper bg-surface-2 p-2">
         {/* 対戦カード。**チーム色分けは使わない**（表裏で意味が反転するため）。
             守備側=amber / 攻撃側=cyan で采配パネルと語彙を揃える。
             名前は白、数字は tabular-nums で「目に入りやすさ」を優先する */}
         <div className="flex items-stretch gap-2 mb-2">
           {/* ===== 守備側 ===== */}
-          <div className="flex-1 min-w-0 bg-gray-900/50 rounded px-2 py-1.5 border-l-2 border-amber-600/70">
+          <div className="duel-side" style={toneVars(isTopInning ? homeTone : awayTone)}>
             <div className="flex items-baseline gap-2">
               <span className="text-xs font-bold text-amber-300 shrink-0">守備</span>
-              <span className="text-xs text-gray-300 truncate">{isTopInning ? homeTeam.name : awayTeam.name}</span>
+              <span className="team-chip truncate" style={toneVars(isTopInning ? homeTone : awayTone)}>{isTopInning ? homeTeam.name : awayTeam.name}</span>
             </div>
-            <div className="font-bold text-xl text-gray-100 truncate leading-tight">{getCurrentPitcher().name}</div>
+            <div className="duel-name truncate">{getCurrentPitcher().name}</div>
             <div className="text-xs text-gray-300 tabular-nums">
               {getCurrentPitcher().physical.throws === 'right' ? '右投' : '左投'}
               <span className="mx-1 text-gray-400">|</span>{getCurrentPitcher().pitching.velocity}km
@@ -542,16 +548,16 @@ export default function ManagedGameScreen(props) {
             })()}
           </div>
 
-          <div className="self-center text-lg font-bold text-gray-400 px-1 shrink-0">VS</div>
+          <div className="duel-vs" aria-hidden="true">VS</div>
 
           {/* ===== 攻撃側 ===== */}
-          <div className="flex-1 min-w-0 bg-gray-900/50 rounded px-2 py-1.5 border-r-2 border-cyan-600/70">
+          <div className="duel-side is-bat" style={toneVars(isTopInning ? awayTone : homeTone)}>
             <div className="flex items-baseline gap-2 justify-end">
-              <span className="text-xs text-gray-300 truncate">{isTopInning ? awayTeam.name : homeTeam.name}</span>
+              <span className="team-chip truncate" style={toneVars(isTopInning ? awayTone : homeTone)}>{isTopInning ? awayTeam.name : homeTeam.name}</span>
               <span className="text-xs font-bold text-cyan-300 shrink-0">攻撃 {currentBatterOrder}番</span>
             </div>
             <div className="text-right">
-              <div className="font-bold text-xl text-gray-100 truncate leading-tight">{getCurrentBatter().name}</div>
+              <div className="duel-name truncate">{getCurrentBatter().name}</div>
                 <div className="text-xs text-gray-300 tabular-nums">
                   {getCurrentBatter().batting.bats === 'switch' ? '両打' : getCurrentBatter().batting.bats === 'right' ? '右打' : '左打'}
                   {(() => {
@@ -597,7 +603,7 @@ export default function ManagedGameScreen(props) {
 
         {/* 投球コース（投手視点）と投球ログ。図と文字を同じ行に並べて
             「どこに来て何が起きたか」を目線を動かさずに追えるようにする */}
-        <div className="flex items-start gap-3 mb-2">
+        <div className="flex flex-wrap md:flex-nowrap items-start gap-3 mb-2">
           <div className="shrink-0">
             {/* カウントは図のすぐ上に置く。配球を決める時に電光掲示板まで
                 目線を戻さずに済ませるため（掲示板側にも残してある） */}
@@ -615,7 +621,7 @@ export default function ManagedGameScreen(props) {
             </div>
             {/* 打者の得手不得手（heat）は図に重ねる。別の小さいヒートマップを
                 対戦カードに置くと2枚を見比べることになって読みにくい */}
-            <PitchZonePlot size={168}
+            <PitchZonePlot size={168} trail={!isAutoSimulating}
               bats={getCurrentBatter().batting?.bats}
               pitcherThrows={getCurrentPitcher().physical?.throws}
               heat={zoneHeatmap(getZoneProfile(getCurrentBatter()))}
@@ -624,9 +630,14 @@ export default function ManagedGameScreen(props) {
                 return gameLog.filter(l => l.pitchLoc && l.paKey === key);
               })()} />
           </div>
+          <div className="shrink-0">
+            <div className="h-4 mb-0.5 text-xs font-bold text-gray-300">打球と走者</div>
+            <PlayField bases={bases} score={score} half={`${inning}${isTopInning}`} last={gameLog.at(-1)}
+              tone={(isTopInning ? awayTone : homeTone).accent} still={isAutoSimulating} />
+          </div>
           {/* 投球ログ。コースの右いっぱいに広げる
               （flex内のスクロール領域なので高さを明示すること） */}
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 basis-full md:basis-0">
             <div className="flex items-center gap-2 mb-0.5 h-4">
               <span className="text-xs font-bold text-gray-300">投球ログ</span>
               <span className="text-xs text-gray-300 tabular-nums">
@@ -660,7 +671,7 @@ export default function ManagedGameScreen(props) {
                       <span className="text-blue-300">{log.pitchType}</span>
                       <span className="text-gray-300 ml-1 tabular-nums">{log.velocity}km</span>
                       <span className="mx-1 text-gray-400">→</span>
-                      <span className="font-bold text-gray-100">{log.result}</span>
+                      <span className="inline-block font-bold text-gray-100">{log.result}</span>
                       {/* 振り方（得意コース・打者有利カウントならフルスイング） */}
                       {log.pitchLoc?.swing && (
                         <span className={`ml-1 ${log.pitchLoc.swing === 'フルスイング'
@@ -698,12 +709,12 @@ export default function ManagedGameScreen(props) {
             : /アウト|ゴロ|フライ|併殺|邪飛|ライナー|失敗/.test(d) ? 'out'
             : 'neutral';
           const S = {
-            xbh: { box: 'border-amber-400 bg-amber-900/30', text: 'text-amber-200', icon: '💥' },
-            hit: { box: 'border-green-500 bg-green-900/25', text: 'text-green-200', icon: '🟢' },
-            k: { box: 'border-red-500 bg-red-900/25', text: 'text-red-200', icon: '❌' },
-            bb: { box: 'border-blue-500 bg-blue-900/25', text: 'text-blue-200', icon: '🎫' },
-            out: { box: 'border-gray-600 bg-surface-2', text: 'text-gray-200', icon: '' },
-            neutral: { box: 'border-yellow-500/60 bg-surface-2', text: 'text-yellow-100', icon: '' },
+            xbh: { box: 'border-amber-400 bg-amber-900/30', text: 'text-amber-200' },
+            hit: { box: 'border-green-500 bg-green-900/25', text: 'text-green-200' },
+            k: { box: 'border-red-500 bg-red-900/25', text: 'text-red-200' },
+            bb: { box: 'border-blue-500 bg-blue-900/25', text: 'text-blue-200' },
+            out: { box: 'border-gray-600 bg-surface-2', text: 'text-gray-200' },
+            neutral: { box: 'border-yellow-500/60 bg-surface-2', text: 'text-yellow-100' },
           }[cat];
           // 打球の飛距離バー（0-140m目安）
           const distPct = lastResult.distance ? Math.max(4, Math.min(100, (lastResult.distance / 140) * 100)) : 0;
@@ -711,13 +722,12 @@ export default function ManagedGameScreen(props) {
           return (
             <div className={`rounded-lg px-3 py-1 border mb-1 flex items-center gap-3 ${S.box}`}>
               <div className="shrink-0">
-                {S.icon && <span className="mr-1">{S.icon}</span>}
                 <span className={`font-bold text-lg ${S.text}`}>{d}</span>
               </div>
               {lastResult.exitVelocity ? (
                 <div className="flex-1 min-w-0">
                   <div className="text-xs text-gray-300 tabular-nums text-right">
-                    EV {lastResult.exitVelocity} / {Math.round(lastResult.launchAngle ?? 0)}° / {lastResult.distance}m / 芯 {lastResult.meetQuality}%
+                    EV {Math.round(lastResult.exitVelocity)} / {Math.round(lastResult.launchAngle ?? 0)}° / {lastResult.distance}m / 芯 {lastResult.meetQuality}%
                   </div>
                   <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden mt-0.5">
                     <div className={`h-full rounded-full ${cat === 'xbh' ? 'bg-amber-400' : cat === 'hit' ? 'bg-green-500' : 'bg-gray-500'}`} style={{ width: `${distPct}%` }} />
@@ -765,7 +775,7 @@ export default function ManagedGameScreen(props) {
                   <span className="text-xs text-gray-400">｜</span>
                   <button onClick={() => triggerSteal(throwPitch)} disabled={!bases[0] || busy}
                     title="一塁走者が次球で盗塁"
-                    className={`${act} bg-cyan-700 text-white hover:bg-cyan-600`}>🏃 盗塁</button>
+                    className={`${act} bg-cyan-700 text-white hover:bg-cyan-600`}>盗塁</button>
                   <button onClick={() => triggerHitAndRun(throwPitch)} disabled={!bases[0] || outs >= 2 || busy}
                     title="走者を走らせ打者は必ず打ちにいく"
                     className={`${act} bg-cyan-800 text-cyan-50 hover:bg-cyan-700`}>エンドラン</button>
@@ -867,7 +877,7 @@ export default function ManagedGameScreen(props) {
         <div className="flex justify-center items-center gap-2 flex-wrap border-t border-gray-700/60 pt-1">
           <button onClick={throwPitch} disabled={isAutoSimulating || gameOver}
             className="btn-primary px-5 py-1.5 rounded disabled:opacity-50">
-            ⚾ 1球<kbd aria-hidden="true" className={KEY_HINT_CLASS}>Space</kbd>
+            1球<kbd aria-hidden="true" className={KEY_HINT_CLASS}>Space</kbd>
           </button>
           <button onClick={() => startSimMode('out')} disabled={isAutoSimulating || gameOver}
             className="btn-secondary px-3 py-1.5 rounded text-sm disabled:opacity-50">
@@ -973,7 +983,7 @@ export default function ManagedGameScreen(props) {
         //   暗くならない帯が残っていた。`!mt-0` で打ち消す（`.space-y-2 > * ~ *` は詳細度が高い）
         return (
           <div className="fx-modal fixed inset-0 !mt-0 bg-black/70 flex items-center justify-center z-50" onClick={() => { setShowSubModal(false); setSubModalSelected(null); }}>
-            <div className="bg-surface-1 rounded-xl p-4 max-w-lg w-full mx-4 border border-gray-600 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="paper bg-surface-2 p-4 max-w-lg w-full mx-4 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-white font-bold text-lg">選手交代</h3>
                 <button onClick={() => { setShowSubModal(false); setSubModalSelected(null); }} aria-label="閉じる" className="text-gray-300 hover:text-white text-xl">✕</button>
@@ -1150,15 +1160,15 @@ export default function ManagedGameScreen(props) {
 
 
         return (
-        <div ref={gameEndPanelRef} className="bg-surface-1 rounded-lg p-4 text-white">
-          <h3 className="text-2xl font-bold mb-3 text-center text-yellow-400">試合終了</h3>
+        <div ref={gameEndPanelRef} className="paper bg-surface-2 p-4 text-white">
+          <h3 className="game-over mb-3 text-center">試合終了</h3>
           <div className="flex justify-center items-center gap-8 text-xl font-bold mb-4">
-            <div className="text-red-400">
+            <div className="final-side" style={toneVars(awayTone)}>
               <div>{awayTeam.name}</div>
               <div className="text-4xl mt-1"><Roll value={score.away} /></div>
             </div>
             <div className="text-3xl text-gray-400">-</div>
-            <div className="text-blue-400">
+            <div className="final-side" style={toneVars(homeTone)}>
               <div>{homeTeam.name}</div>
               <div className="text-4xl mt-1"><Roll value={score.home} /></div>
             </div>
@@ -1254,6 +1264,7 @@ export default function ManagedGameScreen(props) {
     {/* ===== 右カラム: ホームチーム ===== */}
     <TeamMemberPanel
       side="home"
+      tone={homeTone}
       team={homeTeam}
       score={score?.home}
       isBatting={!isTopInning}

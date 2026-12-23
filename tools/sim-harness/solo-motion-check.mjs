@@ -282,4 +282,76 @@ const { graduationSendOff, departureSendOff, finalSeniors } = await import('../.
   const p = (id, age) => ({ id, name: `p${id}`, age, position: 'pitcher' });
   assert.deepEqual(departureSendOff({ released: [p(1, 25)], retired: [p(2, 36), p(3, 38)], staff: new Set([3]) }).map((x) => x.to), ['退団', '現役を引退', '引退し、コーチへ']);
 }
+// --- 球団の色: 札の字も、画面の地とカードの上の字も読める。対戦の2色は似ない ---
+const { TEAM_TONES, teamTone, versusTones } = await import('../../src/season/teamTone.js');
+const { SKIES, monthTurn } = await import('../../src/season/monthTurn.js');
+{
+  const lum = (hex) => {
+    const [r, g, b] = hex.slice(1).match(/../g).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const long = (h) => (h.length === 4 ? `#${[...h.slice(1)].map((c) => c + c).join('')}` : h);
+  for (const t of TEAM_TONES) {
+    assert.ok(ratio(long(t.on), long(t.solid)) >= 4.5, `${t.key} の札の字が読めない ${ratio(long(t.on), long(t.solid)).toFixed(2)}`);
+    for (const ground of ['#183450', '#2a4866']) assert.ok(ratio(long(t.accent), ground) >= 4.5, `${t.key} の字が ${ground} の上で読めない`);
+  }
+  const names = ['早稲田大学', '慶應義塾大学', '明治大学', '法政大学', '立教大学', '東京大学', '徳島インディゴソックス', '愛媛マンダリンパイレーツ', '香川オリーブガイナーズ', '高知ファイティングドッグス'];
+  for (const a of names) for (const b of names) {
+    if (a === b) continue;
+    const [x, y] = versusTones(a, b, b);
+    assert.notEqual(x.key, y.key, `${a} と ${b} が同じ色`);
+    assert.equal(y.key, teamTone(b).key, `自分の球団の色が変わった（${b}）`);
+  }
+  // 月ごとの空は明るさがそろっていて、白い字が読める
+  assert.equal(Object.keys(SKIES).length, 12);
+  for (const [m, [sky]] of Object.entries(SKIES)) assert.ok(ratio(sky, '#ffffff') >= 5.4 && ratio(sky, '#ffffff') <= 7, `${m}月の空の明るさ ${ratio(sky, '#ffffff').toFixed(2)}`);
+}
+
+// --- 月の変わり目: 先月の勝敗と、先月に入る前からの順位の動き ---
+{
+  const at = (id, month, day, home, away, h, a, more = {}) => ({ id, date: { year: 1, month, day }, home, away, result: { homeScore: h, awayScore: a }, ...more });
+  const schedule = [at(1, 4, 1, 'A', 'B', 0, 1), at(2, 4, 1, 'C', 'D', 1, 0), at(3, 4, 2, 'A', 'C', 0, 1),
+    at(4, 5, 1, 'A', 'B', 2, 0), at(5, 5, 2, 'A', 'D', 2, 0), at(6, 5, 3, 'A', 'C', 3, 0), at(7, 5, 3, 'B', 'D', 1, 1)];
+  const rows = tableOf(schedule);
+  const see = (month, more = schedule) => monthTurn({ schedule: more, currentDate: { year: 1, month, day: 1 } }, rows, 'A');
+  assert.deepEqual(see(6).record, { wins: 3, losses: 0, draws: 0 });
+  assert.deepEqual(see(6).ranks, { from: 3, to: 2 });
+  assert.deepEqual([see(5).record, see(5).ranks.from], [{ wins: 0, losses: 2, draws: 0 }, null], '最初の月は、前の順位を言わない');
+  assert.deepEqual([see(8).record, see(8).ranks], [null, null], '試合の無かった月');
+  assert.equal(monthTurn({ schedule, currentDate: { year: 2, month: 1, day: 1 } }, rows, 'A').last, 12);
+  assert.equal(see(6, schedule.slice(0, 6)).ranks, null, '順位表と合わない日程で順位を言った');
+}
+
+// --- 試合の見せ場: 走者の動き・打球・熱 ---
+const { flightOf, heatOf, runnerMoves } = await import('../../src/game/managed/fieldShow.js');
+{
+  assert.ok(heatOf({ inning: 9, bases: [true, true, true], score: { home: 1, away: 1 } }) > heatOf({ inning: 2, bases: [false, false, false], score: { home: 0, away: 6 } }));
+  const on = (...ids) => ids.map((x) => (x ? { id: x } : null));
+  const moves = (...args) => runnerMoves(...args).map((m) => `${m.id}:${m.from}-${m.to}`).sort();
+  assert.deepEqual(moves(on('a', null, 'c'), on('x', 'a', null), { runs: 1 }), ['a:1-2', 'c:3-4', 'x:0-1'], '単打で三塁走者が生還');
+  assert.deepEqual(moves(on('a', null, null), on(null, null, null)), [], 'アウトになった走者が走った');
+  assert.deepEqual(moves(on('a', null, null), on(null, null, null), { runs: 2, homer: true }), ['a:1-4', 'batter:0-4']);
+  assert.deepEqual(moves(on('a', null, null), on('z', null, null), { special: true }), [], '代走が本塁から走った');
+  assert.equal(flightOf(null, 'ball') ?? null, null, '打っていないのに打球が出た');
+}
+// --- オープニング: どの時刻・どの画面の形でも、座標が数になっていて、同じ時刻は同じ絵 ---
+const { AT, drawOpening } = await import('../../src/components/opening/openingScene.js');
+{
+  const film = (w, h, t, letters) => {
+    const log = [];
+    const stop = { addColorStop: () => {} };
+    const ctx = new Proxy({}, {
+      get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: [...s].length * 60 }) : /Gradient$/.test(k) ? () => stop
+        : (...a) => { for (const v of a) if (typeof v === 'number') assert.ok(Number.isFinite(v), `${w}x${h} の ${t} 秒: ${k} に数でない値`); log.push(k, ...a); }),
+      set: (o, k, v) => { if (k === 'lineWidth') assert.ok(Number.isFinite(v), `${t} 秒の線の太さ`); o[k] = v; return true; },
+    });
+    drawOpening(ctx, w, h, t, letters);
+    return log;
+  };
+  const letters = [...'NEXTSTAGE'].map((ch, i) => ({ ch, x: 500 + i * 50, y: 120, size: 72, font: '900 72px sans-serif' }));
+  for (const [w, h] of [[1440, 900], [390, 844], [2560, 1080]]) for (let t = 0; t <= AT.end; t += 0.05) assert.ok(film(w, h, t, letters).length > 0);
+  film(1440, 900, AT.title + 0.5, []); // 題字の場所が読めなくても落ちない
+  assert.deepEqual(film(1440, 900, 3.3, letters), film(1440, 900, 3.3, letters));
+}
 console.log('solo-motion-check PASS');

@@ -22,7 +22,8 @@ const PITCHER_LINES = [
   { key: 'stamina', label: 'スタミナ', color: '#4ade80' },
 ];
 
-export default function AbilityHistoryChart({ player, isPitcher }) {
+/** `short`: 選手の画面の先頭に置く低い形（記録が1年ぶんしか無ければ何も出さない） */
+export default function AbilityHistoryChart({ player, isPitcher, short = false }) {
   // statsHistory（自チーム選手）→ growthHistory（全チーム）の順で系列を構築
   const series = React.useMemo(() => {
     const pts = [];
@@ -45,6 +46,7 @@ export default function AbilityHistoryChart({ player, isPitcher }) {
   }, [player]);
 
   if (series.length < 2) {
+    if (short) return null;
     return <div className="text-gray-300 text-sm text-center py-6">推移グラフはYear2以降・2シーズン分の記録から表示されます</div>;
   }
 
@@ -58,7 +60,7 @@ export default function AbilityHistoryChart({ player, isPitcher }) {
   //    W より狭いコンテナに置かれると 12px を割る。下の svg に `minWidth: W` を
   //    付けて倍率を 1.0 未満にしない（狭いときは親の `overflow-x-auto` が横スクロールする）。
   //    文字を9→12pxにしたぶん、目盛りの幅 padL と x軸の高さ padB も一緒に広げてある。
-  const W = 640, H = 214, padL = 36, padR = 10, padT = 14, padB = 26;
+  const W = short ? 520 : 640, H = short ? 150 : 214, padL = 36, padR = 10, padT = 14, padB = 26;
   const xs = (i) => padL + (n === 1 ? 0 : i / (n - 1) * (W - padL - padR));
   const ys = (v) => (H - padB) - Math.max(0, Math.min(100, v)) / 100 * (H - padT - padB);
   const valAt = (p, ln) => ln.vel ? velIndex(p.velocity) : (p[ln.key] || 0);
@@ -66,29 +68,29 @@ export default function AbilityHistoryChart({ player, isPitcher }) {
   return (
     <div>
       <div className="w-full overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="fx-sweep w-full" style={{ minWidth: W, maxHeight: 234 }}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full" style={{ minWidth: W, maxHeight: 234 }}>
           {/* grid */}
           {[20, 40, 60, 80].map(v => (
             <g key={v}>
               <line x1={padL} y1={ys(v)} x2={W - padR} y2={ys(v)} stroke="rgba(255,255,255,.06)" strokeWidth="1" />
-              <text x={padL - 6} y={ys(v) + 4} textAnchor="end" fill="#64748b" fontSize="12" className="tnum">{v}</text>
+              <text x={padL - 6} y={ys(v) + 4} textAnchor="end" fill="var(--chart-ink, #64748b)" fontSize="12" className="tnum">{v}</text>
             </g>
           ))}
           <line x1={padL} y1={ys(0)} x2={W - padR} y2={ys(0)} stroke="rgba(255,255,255,.18)" strokeWidth="1" />
           {/* x labels */}
           {series.map((p, i) => (
             (n <= 12 || i % 2 === 0 || i === n - 1) && (
-              <text key={i} x={xs(i)} y={H - padB + 17} textAnchor="middle" fill="#64748b" fontSize="12" className="tnum">{xLabel(i)}</text>
+              <text key={i} x={xs(i)} y={H - padB + 17} textAnchor="middle" fill="var(--chart-ink, #64748b)" fontSize="12" className="tnum">{xLabel(i)}</text>
             )
           ))}
-          <text x={padL - 6} y={padT} textAnchor="end" fill="#64748b" fontSize="12">{hasAge ? '歳' : '年'}</text>
+          <text x={padL - 6} y={padT} textAnchor="end" fill="var(--chart-ink, #64748b)" fontSize="12">{hasAge ? '歳' : '年'}</text>
           {/* lines */}
           {lines.map(ln => {
             const d = series.map((p, i) => (i ? 'L' : 'M') + xs(i).toFixed(1) + ' ' + ys(valAt(p, ln)).toFixed(1)).join(' ');
             return (
               <g key={ln.key}>
-                <path d={d} fill="none" stroke={ln.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                {series.map((p, i) => <circle key={i} cx={xs(i)} cy={ys(valAt(p, ln))} r="2.1" fill={ln.color} />)}
+                <path className="grow-line" pathLength="1" d={d} fill="none" stroke={ln.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                {series.map((p, i) => <circle key={i} className="grow-dot" style={{ '--at': i / Math.max(1, n - 1) }} cx={xs(i)} cy={ys(valAt(p, ln))} r="2.1" fill={ln.color} />)}
               </g>
             );
           })}

@@ -142,6 +142,7 @@ export function executeThrowPitch(ctx) {
     launchAngle: result.launchAngle,
     distance: result.distance,
     meetQuality: result.meetQuality,
+    batted: result.batted,   // 打球の向き（画面の小さい球場の表示だけ）
     bases: asFlags(bases),
     outs
   }));

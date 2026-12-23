@@ -15,6 +15,7 @@ const REST_POLICY_HINT = {
 };
 import { ScreenTabs } from './GameUIComponents.jsx';
 import TutorialHint from './TutorialHint.jsx';
+import BoardStage from './motion/BoardStage.jsx';
 import SoloLineupBoard from './lineup/SoloLineupBoard.jsx';
 import SoloPitchingBoard from './lineup/SoloPitchingBoard.jsx';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
@@ -764,21 +765,21 @@ const LineupSettingContent = ({
           {/* ⚠ 一人用の表にも「自動」と「疲労を見る」を置く（いしだ 2026-11-23 の判断カード
               「スタメン表に自動を出す」）。11-04 に外した自動ボタンを一人用では戻した。
               表（`.online-embed`）の中に Tailwind の部品は入れられないので、表の上に置く */}
-          <div className="mb-3 rounded-xl border border-gray-700/50 bg-surface-2 px-4 py-3" data-testid="solo-auto-lineup">
+          <div className="paper mb-3 rounded-xl bg-surface-2 px-4 py-3" data-testid="solo-auto-lineup">
             <AutoLineupControls
               team={team}
               teamName={teamName}
               onDone={() => setUpdateTrigger(prev => prev + 1)}
             />
           </div>
-          <SoloLineupBoard
+          <BoardStage key="lineup"><SoloLineupBoard
             team={team}
             useDH={useDH}
             nextStarter={nextStarter}
             onChange={() => setUpdateTrigger(prev => prev + 1)}
             onOpen={setDetailPlayer}
             resetKey={historyState.index}
-          />
+          /></BoardStage>
           </>
         )}
         {/* 投手起用も、オンラインPC版と同じ1枚の表（`lineup/SoloPitchingBoard.jsx`） */}
@@ -788,12 +789,12 @@ const LineupSettingContent = ({
             全投手を<b className="text-cyan-200">1枚の表</b>に、先発ローテ（登板順）→ 救援（使われる場面の順）→ 役割なし と並べています。
             役割の札を押すと役割を選び直せます。行を選んでほかの行を押すと、登板順や役割を入れ替えます。先発は5〜6人、クローザーは1人が目安です。
           </TutorialHint>
-          <SoloPitchingBoard
+          <BoardStage key="rotation"><SoloPitchingBoard
             team={team}
             onChange={() => setUpdateTrigger(prev => prev + 1)}
             onOpen={setDetailPlayer}
             resetKey={historyState.index}
-          />
+          /></BoardStage>
           </>
         )}
         {tab === 'defense' && (() => {
@@ -1021,7 +1022,7 @@ const LineupSettingContent = ({
           };
 
           return (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4"
+            <div className="paper defense-paper grid grid-cols-1 md:grid-cols-3 gap-4"
               onClick={(e) => {
                 // 何も無いところをクリック → 選択を取り消す
                 if (selectedDefensePos && !e.target.closest?.('[data-defpos]')) setSelectedDefensePos(null);

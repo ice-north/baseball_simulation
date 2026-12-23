@@ -11,6 +11,7 @@
 import { movedRows } from './rowFlipPlan.js';
 
 const TARGET = 'tbody tr, [data-flip]';
+const MAX_PLATES = 8; // 一度に飛ばす名札の上限（自動で選ぶと十数人が動く）
 const MAX_ROWS = 600; // これより多い表は測らない（押すたびに重くなる）
 
 function snapshot() {
@@ -23,10 +24,39 @@ function snapshot() {
     if (!roots.has(root)) roots.set(root, root.getBoundingClientRect().top);
     const r = el.getBoundingClientRect();
     if (r.height === 0) continue;
-    rows.push({ el, key: el.dataset.flip ?? el, y: r.top - roots.get(root), screenY: r.top, isRow: el.tagName === 'TR',
+    rows.push({ root, rect: r, fly: el.dataset.fly, el, key: el.dataset.flip ?? el, y: r.top - roots.get(root), screenY: r.top, isRow: el.tagName === 'TR',
       row: el.tagName === 'TR' ? null : el.closest('tr'), body: el.closest('.online-lineup-bench') ? null : el.closest('tbody') });
   }
   return rows;
+}
+
+// 動き終わった行に、球団の色が残って消える
+function landed(el, moving, delay = 0) {
+  // 板の色に混ぜて不透明にする（透けると、すれ違う間に下の行の字が重なって読めない）
+  const soft = 'color-mix(in srgb, var(--team, #facc15) 40%, var(--surface-2, #143250))';
+  el.animate([{ backgroundColor: soft }, { backgroundColor: soft, offset: moving / (moving + 700) }, { backgroundColor: 'transparent' }], { duration: moving + 700, delay, easing: 'ease-out' });
+}
+
+// 名札（球団の色の板に名前）を、前の行の場所から今の行の場所へ飛ばす。表は枠の中で送れるので、枠の外の行は枠の端に合わせる
+function spotOf(r) {
+  const box = (r.root.closest('.online-lineup-scroll') || r.root).getBoundingClientRect();
+  return { x: r.rect.left, y: Math.max(box.top, Math.min(box.bottom - r.rect.height, r.rect.top)) };
+}
+function flyPlate(from, to, i) {
+  const a = spotOf(from);
+  const b = spotOf(to);
+  const plate = document.createElement('div');
+  plate.className = 'fly-plate';
+  plate.setAttribute('aria-hidden', 'true');
+  plate.textContent = to.fly;
+  document.body.append(plate);
+  const delay = i * 45;
+  const at = (x, y, scale) => ({ transform: `translate(${x}px, ${y}px) skewX(-12deg) scale(${scale})` });
+  const run = plate.animate([at(a.x + 12, a.y, 1), { ...at((a.x + b.x) / 2 + 12, Math.min(a.y, b.y) - 36, 1.25), offset: 0.5 }, at(b.x + 12, b.y, 1)],
+    { duration: 480, delay, easing: 'cubic-bezier(0.4, 0.1, 0.2, 1)', fill: 'both' });
+  run.onfinish = run.oncancel = () => plate.remove();
+  to.el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration: 480 + delay });
+  landed(to.el, 200, 480 + delay);
 }
 
 function play(before) {
@@ -37,13 +67,27 @@ function play(before) {
   for (const a of document.getAnimations()) {
     if (a.animationName === 'fx-rise' && a.effect?.target?.tagName === 'TR' && known.has(a.effect.target)) a.cancel();
   }
-  const moved = movedRows(before, after, window.innerHeight);
+  // 別の表へ移った行（登録 ↔ ベンチ外）は、行を滑らせず、名札が表から表へ飛ぶ
+  const was = new Map(before.filter((r) => r.fly).map((r) => [r.key, r]));
+  const crossed = after.filter((r) => r.fly && was.has(r.key) && was.get(r.key).root !== r.root);
+  crossed.slice(0, MAX_PLATES).forEach((r, i) => flyPlate(was.get(r.key), r, i));
+  const gone = new Set(crossed.map((r) => r.key));
+  const stay = (r) => !gone.has(r.key);
+  const moved = movedRows(before.filter(stay), after.filter(stay), window.innerHeight);
   // 表の中で1つか2つだけ（入れ替えた2行・守備位置の札）が動いたときは、どれが動いたか分かるように縁を光らせる。
   // 控えの欄は、選ぶだけでも候補の順に並び直るので光らせない
   const inBody = new Map();
   for (const m of moved) if (m.body && m.isRow) inBody.set(m.body, (inBody.get(m.body) || 0) + 1);
   for (const { el, dy, isRow, body } of moved) {
     const swap = isRow ? inBody.get(body) <= 2 : !!body && !inBody.has(body);
+    if (swap && isRow) {
+      // 入れ替えた2行は、球団の色の板になって左右によけながらすれ違う
+      const side = dy > 0 ? 28 : -28;
+      el.animate([{ transform: `translate(0, ${dy}px)`, zIndex: 3 }, { transform: `translate(${side}px, ${dy / 2}px)`, zIndex: 3, offset: 0.45 }, { transform: 'none', zIndex: 3 }],
+        { duration: 460, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
+      landed(el, 460);
+      continue;
+    }
     el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
       { duration: isRow ? 360 : 300, easing: 'cubic-bezier(0.2, 0.9, 0.2, 1)' });
     if (swap) el.animate([{ boxShadow: 'inset 0 0 0 3px #facc15' }, { boxShadow: 'inset 0 0 0 3px rgba(250, 204, 21, 0)' }], { duration: 900, easing: 'ease-in' });

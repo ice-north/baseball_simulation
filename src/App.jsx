@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 
 // Data imports
 import { initializeTeamsData, TEAMS_DATA, LEAGUE_SETTINGS, normalizeMaxExtraInnings, initializeTeamsForCount } from './teams-data.js';
@@ -13,6 +13,8 @@ import { initializeAllPlayersCondition } from './game/condition.js';
 import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, deleteSaveSlot, autoSave, isAutosaveEnabled, AUTOSAVE_KEY, resumeTargetOf } from './game/saveSystem.js';
 
 // Season management imports
+import { applyTeamTone } from './season/teamTone.js';
+import { applySky } from './season/monthTurn.js';
 import { createSeasonData, formatDate, initializeStandings } from './season/seasonManager.js';
 import { generateFullSeasonSchedule } from './season/scheduleGenerator.js';
 import { repairLeagueConfig } from './season/nextSeasonRegulations.js';
@@ -42,6 +44,9 @@ import { Sidebar } from './components/GameUIComponents.jsx';
 
     // サイドバーを出さず全画面で開く管理画面のビュー（サイドバーと本文の左の余白の両方がこれを見る）
     const FULLSCREEN_MANAGEMENT_VIEWS = ['contract', 'tryout', 'offseason', 'camp', 'summer_camp', 'jersey', 'regulations_next', 'sandbox_next_regulations', 'sandbox_setup', 'edit', 'corporate_departure', 'corporate_scout', 'club_recruit', 'budget_settlement'];
+
+    // 新しく始める途中で、自分の球団がもう決まっている画面
+    const IN_TEAM_FLOW = ['newgame_tryout', 'newgame_camp', 'corporate_camp', 'university_camp'];
 
     const App = () => {
       // チームデータの初期化
@@ -80,6 +85,12 @@ import { Sidebar } from './components/GameUIComponents.jsx';
 
       // === 新システム: シーズンデータ統合管理 ===
       const [seasonData, setSeasonDataState] = useState(null);
+      // 遊び始めたら、強調の色を自分の球団の色にする（タイトルと、始め方を選ぶ画面は元の色）
+      const inFlow = screenMode === 'start' && IN_TEAM_FLOW.includes(gameFlowState); // 始めた後のトライアウト・キャンプ
+      const toneTeam = screenMode === 'start' && !inFlow ? null : userTeamName;
+      useLayoutEffect(() => { applyTeamTone(toneTeam); }, [toneTeam]);
+      const skyMonth = toneTeam ? seasonData?.currentDate?.month : null;
+      useEffect(() => { applySky(skyMonth); }, [skyMonth]);
       setShownDate(seasonData?.currentDate);   // 画面の今季成績を日付に合わせる（子が描く前に。`shownStats.js`）
       // ⚠ **最新の seasonData を同期的に持つ印**。オートセーブは `TEAMS_DATA`（選手成績）と
       //    一緒に保存するので、日付も「いまの世界」と揃っていないといけない。
@@ -423,7 +434,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
           setSelectedMonth={setSelectedMonth}
           setLeagueConfig={setLeagueConfig}
         />;
-        if (flowScreen) return flowScreen;
+        if (flowScreen) return inFlow ? <div className="solo-stage min-h-screen">{flowScreen}</div> : flowScreen;
       }
 
       // ⚠ ここはアプリ全体の地色。かつて `from-green-900 to-green-800` の緑だった。
@@ -435,6 +446,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       // [SECTION: RENDER] メインreturn（試合画面UI・管理シェル）
       return (
         <div className="solo-stage min-h-screen">
+          <div className="stage-words" aria-hidden="true" style={{ '--day': seasonData?.currentDate?.day ?? 1 }}>{[0, 1, 2, 3].map((i) => <span key={i}>{`${userTeamName}　`.repeat(4)}</span>)}</div>
           {/* オートセーブ完了トースト。
               ⚠ 右**上**に出す。下は取り消せない操作の確認の帯（`ConfirmBar`、下端の中央）の
                  置き場で、狭い幅では帯のボタンの上に重なっていた */}

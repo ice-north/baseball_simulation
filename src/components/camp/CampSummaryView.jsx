@@ -12,20 +12,20 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
     return (b.age || 20) - (a.age || 20);
   });
   const STAT_DEFS = [
-    { key: 'batting.meet', stat: 'meet', name: 'ミ', full: 'ミート', get: (s) => s.batting?.meet || 0 },
-    { key: 'batting.power', stat: 'power', name: 'パ', full: 'パワー', get: (s) => s.batting?.power || 0 },
-    { key: 'batting.eye', stat: 'eye', name: '眼', full: '選球眼', get: (s) => s.batting?.eye || 0 },
-    { key: 'physical.speed', stat: 'speed', name: '走', full: '走力', get: (s) => s.physical?.speed || 0 },
-    { key: 'physical.arm', stat: 'arm', name: '肩', full: '肩力', get: (s) => s.physical?.arm || 0 },
-    { key: 'fielding.defense', stat: 'defense', name: '守', full: '守備', get: (s) => s.fielding?.defense || 0 },
-    { key: 'catching.lead', stat: 'lead', name: 'Cリ', full: 'リード', get: (s) => s.catching?.lead || 0 },
-    { key: 'pitching.velocity', stat: 'velocity', name: '速', full: '球速', get: (s) => s.pitching?.velocity || 0, isVelocity: true },
-    { key: 'pitching.control', stat: 'control', name: '制', full: '制球', get: (s) => s.pitching?.control || 0 },
-    { key: 'pitching.spinRate', stat: 'spinRate', name: '伸', full: '伸び', get: (s) => s.pitching?.spinRate || 0 },
-    { key: 'pitching.stamina', stat: 'stamina', name: 'ス', full: 'スタミナ', get: (s) => s.pitching?.stamina || 0, isStamina: true },
-    { key: 'physical.bodyStamina', stat: 'bodyStamina', name: '体', full: '体力', get: (s) => s.physical?.bodyStamina || 50 },
-    { key: 'physical.recovery', stat: 'recovery', name: '回', full: '回復', get: (s) => s.physical?.recovery || 50 },
-    { key: 'physical.muscle', stat: 'muscle', name: '幹', full: '体幹', get: (s) => s.physical?.muscle ?? 50 },
+    { key: 'batting.meet', stat: 'meet', full: 'ミート', get: (s) => s.batting?.meet || 0 },
+    { key: 'batting.power', stat: 'power', full: 'パワー', get: (s) => s.batting?.power || 0 },
+    { key: 'batting.eye', stat: 'eye', full: '選球眼', get: (s) => s.batting?.eye || 0 },
+    { key: 'physical.speed', stat: 'speed', full: '走力', get: (s) => s.physical?.speed || 0 },
+    { key: 'physical.arm', stat: 'arm', full: '肩力', get: (s) => s.physical?.arm || 0 },
+    { key: 'fielding.defense', stat: 'defense', full: '守備', get: (s) => s.fielding?.defense || 0 },
+    { key: 'catching.lead', stat: 'lead', full: 'リード', get: (s) => s.catching?.lead || 0 },
+    { key: 'pitching.velocity', stat: 'velocity', full: '球速', get: (s) => s.pitching?.velocity || 0, isVelocity: true },
+    { key: 'pitching.control', stat: 'control', full: '制球', get: (s) => s.pitching?.control || 0 },
+    { key: 'pitching.spinRate', stat: 'spinRate', full: '伸び', get: (s) => s.pitching?.spinRate || 0 },
+    { key: 'pitching.stamina', stat: 'stamina', full: 'スタミナ', get: (s) => s.pitching?.stamina || 0, isStamina: true },
+    { key: 'physical.bodyStamina', stat: 'bodyStamina', full: '体力', get: (s) => s.physical?.bodyStamina || 50 },
+    { key: 'physical.recovery', stat: 'recovery', full: '回復', get: (s) => s.physical?.recovery || 50 },
+    { key: 'physical.muscle', stat: 'muscle', full: '体幹', get: (s) => s.physical?.muscle ?? 50 },
   ];
   const ageReports = seasonData?.ageReports || [];
   const ageReportMap = {};
@@ -62,7 +62,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
               <th className="py-1.5 px-2 text-left w-20">氏名</th>
               <th className="py-1.5 px-1 text-center w-9">ポジ</th>
               {STAT_DEFS.map(sd => (
-                <th key={sd.key} className="py-1.5 px-1 text-center w-16">{sd.name}</th>
+                <th key={sd.key} className="py-1.5 px-1 text-center whitespace-nowrap">{sd.full}</th>
               ))}
               <th className="py-1.5 px-2 text-left">新球種</th>
               <th className="py-1.5 px-1 text-center w-12">合計</th>

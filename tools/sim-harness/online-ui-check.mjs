@@ -19,6 +19,7 @@ try {
     viewport: { width: 1280, height: 1000 },
   });
   const phone = await browser.newContext({
+    soloOpening: true, // 一人用の印を入れずに開く（下で localStorage の鍵を全部くらべるため）
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,

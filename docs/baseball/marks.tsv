@@ -26,9 +26,9 @@ online/stove-tryout-pc.png	1	css:.online-page-actions	リストを出す
 online/stove-tryout-pc.png	2	css:.online-stove-steps	手順
 online/trade-pc.png	1	css:.online-trade-search	補強から探す
 online/trade-pc.png	2	css:.online-trade-partners	相手の球団
-solo/modes.png	1	css:.lift-card >> nth=0	大学
-solo/modes.png	2	css:.lift-card >> nth=1	社会人
-solo/modes.png	3	css:.lift-card >> nth=2	独立
+solo/modes.png	1	css:.mode-title >> nth=0	大学
+solo/modes.png	2	css:.mode-title >> nth=1	社会人
+solo/modes.png	3	css:.mode-title >> nth=2	独立
 online/pitching-pc.png	1	css:.online-pitch-rolecell button	役割の札
 online/pitching-pc.png	2	css:.online-pitch-next	次
 online/pitching-pc.png	3	css:.online-page-actions	保存

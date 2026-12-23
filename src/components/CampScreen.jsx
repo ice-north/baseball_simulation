@@ -1,3 +1,4 @@
+import './rosterBoard.css';
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import TutorialHint from './TutorialHint.jsx';
 import ConfirmBar from './ConfirmBar.jsx';
@@ -232,7 +233,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
   );
 
   const FitnessValue = ({ value }) => {
-    if (value === undefined || value === null) return <span className="text-gray-700">-</span>;
+    if (value === undefined || value === null) return <span className="text-gray-400">-</span>;
     const color = value >= 80 ? 'text-green-400' : value >= 60 ? 'text-yellow-400' : value >= 40 ? 'text-orange-400' : 'text-red-400';
     return <span className={`${color} text-xs`}>{value}</span>;
   };
@@ -575,7 +576,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
         {/* 赤字ペナルティ通知 */}
         {currentRound === 1 && seasonData?.deficitPenalties?.length > 0 && (
           <div className="mb-2 p-3 rounded-xl border bg-surface-2 border-red-500/60">
-            <div className="text-sm font-bold text-red-400 mb-1">⚠️ 予算超過ペナルティ</div>
+            <div className="text-sm font-bold text-red-400 mb-1">予算超過ペナルティ</div>
             <div className="space-y-0.5">
               {seasonData.deficitPenalties.map((p, idx) => (
                 <div key={idx} className="text-xs text-gray-300">

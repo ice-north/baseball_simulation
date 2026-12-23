@@ -23,6 +23,7 @@
 // 描画のたびに乱数を引くと、再レンダリングごとに点が動いてしまう。
 // ============================================================
 
+import { Fragment } from 'react';
 import { PITCH_AXIS_SIDE } from '../game/pitchShape.js';
 
 // 文字の実寸の下限（UIデザイン原則1）。viewBox を持つSVGなので数値は px ではない
@@ -96,6 +97,12 @@ const UNKNOWN = { color: C_OUT, swung: true };
 
 
 const resultStyle = (t) => RESULT_STYLE[t] || UNKNOWN;
+// 投手の手元から到達点までの線。途中まではまっすぐ来て、最後に球種の向きへ曲がる
+const BEND = { left: [-16, 0], right: [16, 0], down: [0, 18], up: [0, 22], downLeft: [-13, 13], downRight: [13, 13], circle: [0, 0] };
+const trailPath = (x, y, shape, leftHanded) => {
+  const [bx, by] = BEND[shape] || BEND.circle;
+  return `M${leftHanded ? 40 : 60} 1 Q${(x - bx).toFixed(1)} ${(y - by - 12).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+};
 const pitchShape = (t, leftHanded) => {
   const fam = SHAPE_FAMILY[t] || 'circle';
   if (fam !== 'side' && fam !== 'sideDown') return fam;
@@ -224,9 +231,10 @@ export const HEAT_COLD = '#3b82f6';
  * @param {string} pitcherThrows 投手の利き腕。スイッチヒッターの打席を決めるのに使う
  * @param {Array}  heat          打者のコース適性 5×5（zoneHeatmap の戻り値。+1=得意 / -1=苦手）。
  *                               **打者基準で渡すこと**。ここで投手視点へ反転する
+ * @param {boolean} trail        最新の1球に、手元から曲がって届く線を付ける（一人用の采配の試合）
  */
 export default function PitchZonePlot({
-  pitches = [], size = 96, bats = 'right', pitcherThrows = 'right', heat = null,
+  pitches = [], size = 96, bats = 'right', pitcherThrows = 'right', heat = null, trail = false,
 }) {
   const V = 100;                                   // viewBox の1辺
   // ⚠ **fontSize の数値は実寸ではない**（実寸 = 数値 × size/V）。
@@ -301,7 +309,9 @@ export default function PitchZonePlot({
         const rs = resultStyle(p.resultType);
         const r = 7.2 * mk;
         return (
-          <g key={i} className={latest ? 'pitch-pop' : undefined}>
+          <Fragment key={trail ? `${p.paKey}-${i}` : i}>
+          {trail && latest && <path className="pitch-trail" pathLength="1" d={trailPath(x, y, pitchShape(p.pitchLoc.type, leftHandedPitcher), leftHandedPitcher)} stroke={rs.color} />}
+          <g className={latest ? 'pitch-pop' : undefined}>
             {/* 最新の1球は白いリングで囲う。赤は「アウト」に使うので色では示せない */}
             {latest && (
               <circle cx={x} cy={y} r={r + 3.2 * mk} fill="none"
@@ -310,6 +320,7 @@ export default function PitchZonePlot({
             <Marker x={x} y={y} shape={pitchShape(p.pitchLoc.type, leftHandedPitcher)}
               color={rs.color} filled={rs.swung} scale={mk} label={i + 1} labelFs={LABEL_FS} />
           </g>
+          </Fragment>
         );
       })}
     </svg>

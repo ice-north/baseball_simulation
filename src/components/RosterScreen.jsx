@@ -3,6 +3,7 @@ import { posTone } from '../online/api.js';
 import { Segments } from './SoloSegments.jsx';
 import '../online/online.css';
 import { TEAMS_DATA } from '../teams-data.js';
+import BoardStage from './motion/BoardStage.jsx';
 import LineupSettingScreen from './LineupSettingScreen.jsx';
 import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { AbilityValue, OverallBadge } from './AbilityValue.jsx';
@@ -58,6 +59,8 @@ const BenchRow = ({ player, columns, isActive, isStarter, picked = false, canSwa
       title={rowTitle({ isActive, isStarter, picked, canSwap, swapWith })}
       aria-pressed={isActive ? undefined : picked}
       data-roster-player={player.id}
+      data-flip={player.id}
+      data-fly={player.name}
       onClick={blocked ? undefined : onClick}
       // ⚠ キーボードでも選べるように（Tab で行へ移り Enter・スペースで押す。監査 2026-11-30。`aria-pressed` だけで操作できなかった）
       tabIndex={blocked ? undefined : 0}
@@ -267,6 +270,7 @@ const RosterScreen = ({ seasonData, gameMode }) => {
             <div className={`text-sm font-bold px-3 py-1 rounded border
               ${isFull ? 'border-red-500 text-red-300 bg-red-950' : 'border-green-600 text-green-300 bg-green-950'}`}>
               登録 {activePlayers.length} / {ACTIVE_LIMIT} 名
+              <i className="roster-meter" aria-hidden="true" style={{ '--n': activePlayers.length / ACTIVE_LIMIT }} />
             </div>
             <button
               onClick={handleAutoSelect}
@@ -319,6 +323,7 @@ const RosterScreen = ({ seasonData, gameMode }) => {
             </div>
           )}
 
+          <BoardStage>
           <div className="solo-bench-split">
             <BenchTable
               title="登録選手"
@@ -351,6 +356,7 @@ const RosterScreen = ({ seasonData, gameMode }) => {
           </div>
 
           <PosStats activePlayers={activePlayers} />
+          </BoardStage>
         </div>
       )}
     </ScreenShell>

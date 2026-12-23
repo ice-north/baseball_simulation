@@ -1,0 +1,99 @@
+/* メイン画面と編成の動き（2026-12-23）。オープニングと同じ文法: 平らな面が斜めの切り口で走り、極太の字がその後に付く。
+   ⚠ 帯と板の外へはみ出して動かさない（横幅が増えると、自動倍率が画面ごと縮める）。面は clip-path で走らせる */
+@keyframes plane-l { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } }
+@keyframes plane-r { from { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); } }
+@keyframes crash-l { from { transform: translateX(-100%); } }
+@keyframes crash-r { from { transform: translateX(100%); } }
+@keyframes panel-cut { from { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } to { clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); } }
+@keyframes panel-text { from { translate: -14px 0; } }
+
+/* ---- 上の帯 ---- */
+.home-hud { --ease-cut: cubic-bezier(0.2, 0.9, 0.2, 1); }
+.hud-date { animation: plane-l 0.45s var(--ease-cut) backwards; }
+.hud-actions { animation: plane-r 0.45s var(--ease-cut) 0.08s backwards; }
+.home-hud .standing-headline { animation: fx-lift-in 0.4s var(--ease-cut) 0.25s backwards; }
+.home-hud .hud-side { animation: crash-r 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.1s backwards; }
+.home-hud .hud-side:first-child { animation-name: crash-l; }
+.home-hud .hud-versus > i { animation-delay: 0.42s; }
+/* ぶつかった所から、光の筋が1本抜ける */
+.hud-versus::after { content: ''; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 22%; pointer-events: none; background: rgba(255, 255, 255, 0.55); transform: translateX(520%) skewX(-18deg); animation: fx-shine 0.6s ease-in-out 0.5s backwards; }
+.hud-match > p { animation: fx-lift-in 0.35s var(--ease-cut) 0.3s backwards; }
+/* 日をまとめて進めている間は、数字だけが替わる（毎日動きを始め直すと、日付が見えない） */
+.home-hud.is-running :is(.hud-date b, .hud-side, .hud-versus > i, .hud-versus::after, .hud-match > p) { animation: none; }
+
+/* 進めるボタン: 乗せると球団の色の面が斜めに走り、字が前へ出る */
+.hud-actions button { position: relative; isolation: isolate; }
+.hud-actions button::before { content: ''; position: absolute; z-index: -1; inset: 0 -20px; background: var(--team); transform: skewX(-14deg) scaleX(0); transform-origin: 0 50%; transition: transform 0.28s var(--ease-cut); }
+.hud-skip::before { background: #ffb020; }
+.hud-actions button:hover:not(:disabled)::before, .hud-actions button:focus-visible:not(:disabled)::before { transform: skewX(-14deg); }
+.hud-go:hover:not(:disabled) { background: var(--paper); }
+.hud-skip:hover:not(:disabled) { background: var(--deep); }
+.hud-actions button { transition: color 0.15s, letter-spacing 0.2s var(--ease-cut), scale 0.12s; }
+.hud-actions button:hover:not(:disabled) { letter-spacing: 0.05em; }
+
+/* ---- 切り替えと右の板: 板が斜めに開き、見出しが遅れて付く ---- */
+.home-tabs button { position: relative; isolation: isolate; overflow: hidden; animation: fx-lift-in 0.35s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+.home-tabs button:nth-child(2) { animation-delay: 0.05s; }
+.home-tabs button:nth-child(3) { animation-delay: 0.1s; }
+.home-tabs button:nth-child(4) { animation-delay: 0.15s; }
+.home-tabs button::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #ffb020; transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.home-tabs button:hover::before { transform: none; }
+.home-tabs button:hover { background: #143250; }
+.home-tabs button[aria-selected='true']::before { background: var(--team); transform: none; }
+.home-panel > * { animation: panel-cut 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.home-panel h2 { animation: panel-text 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s backwards; }
+
+/* 順位表: 自分の行の面が走り、勝率の線が伸びる */
+@property --rate { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.home-panel .online-standings-rate { animation: rate-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s backwards; }
+@keyframes rate-grow { from { --rate: 0%; } }
+.home-panel .solo-home-card tbody tr:is(.online-own, .online-own-text) { animation: fx-sweep 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+
+/* ---- 暦 ---- */
+/* マスが左上から右下へ順に並ぶ。月を送ると、送った側から入る */
+.cal-cell { animation: cal-in 0.34s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; animation-delay: calc(var(--i) * 0.022s); }
+@keyframes cal-in { from { translate: calc(var(--turn, 1) * 22px) 0; opacity: 0; } }
+/* 今日: 球団の色の面が、斜めの切り口でマスを塗る */
+.cal-today { isolation: isolate; }
+.cal-today::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--team); clip-path: polygon(0 0, 140% 0, 100% 100%, 0 100%); animation: cal-fill 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes cal-fill { from { clip-path: polygon(0 0, 0 0, -40% 100%, -40% 100%); } }
+/* 結果の行は、付いた日にだけ左から書かれる */
+.cal-line { animation: fx-sweep 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
+.cal-cell::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: var(--team); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.2, 1); pointer-events: none; }
+.cal-cell:not(.bg-transparent):hover::after { transform: none; }
+
+/* 今日の対戦: 自分の試合の面が走る */
+.home-body.paper [class*='from-blue-9'] { animation: panel-cut 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
+
+/* ---- 編成の表 ---- */
+.board-paper.board-paper tbody tr { animation: none; }
+.board-paper.is-opening .online-card { animation: panel-cut 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.board-paper.is-opening .online-card + .online-card { animation-delay: 0.1s; }
+.board-paper.is-opening.is-opening tbody tr { animation: board-row 0.36s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; animation-delay: calc(0.12s + var(--r, 14) * 0.03s); }
+.board-paper.is-opening .online-lineup-pos { animation: board-chip 0.34s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: calc(0.22s + var(--r, 14) * 0.03s); }
+@keyframes board-row { from { transform: translateX(-34px); opacity: 0; } }
+@keyframes board-chip { from { transform: scaleX(0); } }
+.board-paper tr:nth-child(1) { --r: 0; } .board-paper tr:nth-child(2) { --r: 1; } .board-paper tr:nth-child(3) { --r: 2; }
+.board-paper tr:nth-child(4) { --r: 3; } .board-paper tr:nth-child(5) { --r: 4; } .board-paper tr:nth-child(6) { --r: 5; }
+.board-paper tr:nth-child(7) { --r: 6; } .board-paper tr:nth-child(8) { --r: 7; } .board-paper tr:nth-child(9) { --r: 8; }
+.board-paper tr:nth-child(10) { --r: 9; } .board-paper tr:nth-child(11) { --r: 10; } .board-paper tr:nth-child(12) { --r: 11; }
+/* 選んだ行: 球団の色の面が左から走る */
+.board-paper.board-paper.board-paper tbody tr.is-selected { animation: board-pick 0.28s cubic-bezier(0.2, 0.9, 0.2, 1); }
+@keyframes board-pick { from { background-size: 0 100%; } }
+.board-paper .online-lineup-field { animation: fx-sweep 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* 守備分析: 2枚の板が順に開く */
+.defense-paper > div { animation: panel-cut 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.defense-paper > div + div { animation-delay: 0.1s; }
+.defense-paper svg { background: #142e1e; }
+
+/* 表から表へ飛ぶ名札（rowFlip.js） */
+.fly-plate { position: fixed; z-index: 95; left: 0; top: 0; padding: 6px 22px; pointer-events: none; white-space: nowrap; font: 900 18px/1.4 var(--head); color: var(--on-team); background: var(--team); box-shadow: 0 10px 24px rgba(14, 36, 56, 0.35); }
+/* 登録の人数の線 */
+.roster-meter { display: block; height: 4px; margin-top: 3px; background: rgba(255, 255, 255, 0.22); }
+.roster-meter::before { content: ''; display: block; height: 100%; background: currentColor; transform: scaleX(var(--n)); transform-origin: 0 50%; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .defense-paper > div, .home-hud *, .home-hud *::before, .home-hud *::after, .hud-date, .home-tabs button, .home-tabs button::before, .home-panel *, .home-body.paper *, .home-body.paper *::before, .home-body.paper *::after,
+  .board-paper.board-paper.board-paper :is(*, tbody tr, tbody tr.is-selected, .online-card, .online-lineup-pos), .stage-words span, .roster-meter::before { animation: none !important; transition: none !important; }
+}

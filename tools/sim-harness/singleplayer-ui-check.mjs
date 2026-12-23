@@ -67,6 +67,28 @@ const noAiWords = async (where) => {
 const started = Date.now();
 
 try {
+  // オープニング: 初めて開いたら流れ、押すと終わって下のボタンは押されず、次に開いたときは流れない
+  {
+    const first = await browser.newContext({ soloOpening: true, viewport: { width: 1400, height: 900 } });
+    const p = await first.newPage();
+    const start = () => p.getByRole('button', { name: 'はじめから' });
+    await p.goto(BASE);
+    await p.getByTestId('opening').waitFor({ timeout: 10000 });
+    await p.waitForTimeout(500); // 保存データを調べ終わると、メニューが描き直される
+    const at = await start().boundingBox();
+    await p.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await p.getByTestId('opening').waitFor({ state: 'detached', timeout: 3000 });
+    assert.equal(await start().count(), 1, 'オープニングを飛ばしたら、下の「はじめから」まで押された');
+    await p.reload();
+    await start().waitFor();
+    assert.equal(await p.getByTestId('opening').count(), 0, '2回目に開いてもオープニングが流れた');
+    // 最後まで流しても、タイトル画面が押せる
+    await p.getByRole('button', { name: 'オープニング' }).click();
+    await p.getByTestId('opening').waitFor({ state: 'detached', timeout: 60000 });
+    await start().click();
+    await start().waitFor({ state: 'detached', timeout: 5000 });
+    await first.close();
+  }
   step('タイトルからマニュアルを開く');
   await page.goto(`${BASE}/?dev=1`);
   await ui.click('マニュアル');

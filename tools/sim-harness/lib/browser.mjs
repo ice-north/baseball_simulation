@@ -38,8 +38,10 @@ export async function launchBrowser({ headless = true } = {}) {
   if (process.env.PW_CHROMIUM) options.executablePath = process.env.PW_CHROMIUM;
   const browser = await chromium.launch(options);
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async (...args) => {
-    const context = await newContext(...args);
+  // 一人用のオープニングは初めて開いたときに流れるので、見たことにしておく。流すときは `{ soloOpening: true }`
+  browser.newContext = async ({ soloOpening = false, ...options } = {}) => {
+    const context = await newContext(options);
+    if (!soloOpening) await context.addInitScript(() => { try { localStorage.setItem('baseballSim_opening_seen', '1'); } catch { /* 保存できない画面 */ } });
     settleShots(context);
     const route = context.route.bind(context);
     context.route = (url, handler, routeOptions) =>

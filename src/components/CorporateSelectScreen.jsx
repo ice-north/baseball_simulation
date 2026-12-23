@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { RANK_COLORS, RANK_HEX, RANK_LABELS, RANK_ORDER } from '../utils/constants.js';
+import { RANK_COLORS, RANK_LABELS, RANK_ORDER } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
+import { WORLDS } from './opening/openingScene.js';
+import { teamTone, toneVars } from '../season/teamTone.js';
 import DecideBar from './select/DecideBar.jsx';
 import ModeFigure from './select/ModeFigure.jsx';
 import { Roll } from './motion/Roll.jsx';
@@ -17,7 +19,6 @@ const TYPE_LABELS = {
 // **クラブはキャンプが無く実践経験も少ない**ぶん1段階難しい
 // （corporateInit.js の proChance / standout はクラブを除外している）。
 const DIFFICULTY = ['やさしい', 'ふつう', 'ややむずかしい', 'むずかしい', '高難度'];
-const DIFF_COLOR = ['text-green-400', 'text-emerald-400', 'text-yellow-400', 'text-orange-400', 'text-red-400'];
 const difficultyOf = (team) =>
   Math.min(4, (RANK_ORDER[team.rank] ?? 3) + (team.type === 'club' ? 1 : 0));
 
@@ -66,7 +67,7 @@ const MODES = [
 const DIFF_DOTS = (n) => (
   <span className="inline-flex gap-0.5 align-middle">
     {[0, 1, 2, 3, 4].map(i => (
-      <span key={i} className={`w-1.5 h-1.5 rounded-full ${i < n ? 'bg-white/90' : 'bg-white/25'}`} />
+      <span key={i} className={`mode-dot${i < n ? ' is-on' : ''}`} />
     ))}
   </span>
 );
@@ -76,38 +77,18 @@ const ModeSelectScreen = ({ onSelectIndependent, onSelectCorporate, onSelectUniv
     university: onSelectUniversity, corporate: onSelectCorporate, independent: onSelectIndependent,
   };
   return (
-    <SelectShell
-      kicker="GAME MODE"
-      step={1}
-      title="どの球界で始めるか"
-      sub={<>どれも同じ1つの球界。違うのは<span className="text-white font-bold mx-1">どのチームを操作し、どのカレンダーで進むか</span>だけ</>}
-      footer={(
-        <div className="text-center">
-          <button onClick={onBack} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-surface-2 text-sm transition">← 戻る</button>
-        </div>
-      )}
-    >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <SelectShell flat step={1} title="どの球界で始めるか" sub="どれも同じ1つの球界。違うのは、どのチームを操作し、どのカレンダーで進むか" onBack={onBack}>
+        <div className="mode-slabs">
           {MODES.map((m, i) => (
-            <button key={m.key} onClick={handlers[m.key]} className={`mode-card lift-card tone-${m.key}`}>
+            <button key={m.key} type="button" onClick={handlers[m.key]} className={`mode-slab tone-${m.key}`}>
               {/* ⚠ header 要素にしない（ボタンの読み上げの名前から球界の名前が抜ける） */}
-              <div className="mode-head">
-                <b aria-hidden="true">0{i + 1}</b>
-                <strong>{m.title}</strong>
-                <span>{m.sub}</span>
-              </div>
+              <span className="mode-title"><strong>{m.title}</strong></span>
+              <span className="mode-line"><b>{WORLDS[i].line}</b></span>
               <ModeFigure mode={m.key} />
-              <div className="flex-1 px-5 py-4 text-sm">
-                <p className="mb-3 text-gray-100">{m.lead}</p>
-                {/* 3つの軸で並べると、モード間の違いが縦に読み比べられる */}
-                {m.points.map(([k, v]) => (
-                  <p key={k} className="mt-1.5"><span className="mr-2 text-[var(--tone)]">{k}</span>{v}</p>
-                ))}
-              </div>
-              <div className="px-5 py-2.5 bg-black/30 flex items-center justify-between">
-                <span className="text-xs text-gray-300">難易度の目安</span>
-                {DIFF_DOTS(m.difficulty)}
-              </div>
+              <span className="mode-lead">{m.lead}</span>
+              {/* 3つの軸で並べると、モード間の違いが縦に読み比べられる */}
+              <span className="mode-points">{m.points.map(([k, v]) => <span key={k}><b>{k}</b>{v}</span>)}</span>
+              <span className="mode-level">難易度の目安 {DIFF_DOTS(m.difficulty)}</span>
             </button>
           ))}
         </div>
@@ -189,13 +170,8 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
   // 地区選択
   if (!selectedRegion) {
     return (
-      <SelectShell kicker="CORPORATE" mode="corporate" step={2} title="地区を選択" sub="監督として就任する地区を選んでください"
-        footer={(
-          <div className="text-center">
-            <button onClick={onBack} className="text-gray-300 hover:text-white text-sm transition">← 戻る</button>
-          </div>
-        )}>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <SelectShell mode="corporate" step={2} title="地区を選択" sub="監督として就任する地区を選んでください" onBack={onBack}>
+          <div className="pick-grid is-3">
             {REGIONS.map(region => {
               const teams = getTeamsByRegion(region.id);
               const corpCount = teams.filter(t => t.type === 'corporate').length;
@@ -204,20 +180,11 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
                 <button
                   key={region.id}
                   onClick={() => setSelectedRegion(region.id)}
-                  className="lift-card bg-surface-2/80 border border-gray-700/70 hover:border-gray-500 rounded-xl p-4 text-left flex flex-col"
+                  className="pick-card"
                 >
-                  <div className="flex w-full items-baseline justify-between">
-                    <span className="text-white font-bold text-xl">{region.name}</span>
-                    <span className="text-gray-300 text-sm"><span className="select-count"><Roll value={teams.length} /></span>チーム</span>
-                  </div>
-                  <div className="select-ratio w-full" aria-hidden="true">
-                    <i className="bg-blue-400" style={{ flexGrow: corpCount }} />
-                    <i className="bg-green-400" style={{ flexGrow: clubCount }} />
-                  </div>
-                  <div className="text-sm space-x-3">
-                    <span className="text-blue-400">企業 {corpCount}</span>
-                    <span className="text-green-400">クラブ {clubCount}</span>
-                  </div>
+                  <span className="pick-card-head"><strong>{region.name}</strong><span className="pick-facts"><span><span className="select-count"><Roll value={teams.length} /></span>チーム</span></span></span>
+                  <span className="select-ratio" aria-hidden="true"><i style={{ flexGrow: corpCount }} /><i style={{ flexGrow: clubCount }} /></span>
+                  <small>企業 {corpCount}　クラブ {clubCount}</small>
                 </button>
               );
             })}
@@ -232,10 +199,11 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
   //    外枠と質感だけ他の選択画面と揃える。
   return (
     <SelectShell
-      kicker="TEAM SELECT"
       title={`${REGIONS.find(r => r.id === selectedRegion)?.name} のチーム`}
       sub={`監督として就任するチームを選んでください（全${regionTeams.length}チーム）`}
       fitHeight={false}
+      onBack={() => { setSelectedRegion(null); setSelectedTeam(null); }}
+      backLabel="地区選択に戻る"
       mode="corporate"
       step={3}
       decide={selectedTeam && (
@@ -244,19 +212,13 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
           name={selectedTeam.displayName}
           rank={selectedTeam.rank}
           note={`${TYPE_LABELS[selectedTeam.type]?.label || 'クラブ'}・${selectedTeam.city}・${DIFFICULTY[difficultyOf(selectedTeam)]}`}
-          accent={RANK_HEX[selectedTeam.rank]}
           label={`${selectedTeam.displayName}（${selectedTeam.city}）で開始`}
           onDecide={handleConfirm}
         />
       )}
     >
 
-        {/* 2列にして幅を使う。1列だと9チームでスクロールアウトしていた。
-            ⚠ **下端にフェードを掛けること**。掛けないと最終行が途中でぶつ切りになり、
-            「描画が壊れている」ように見える（実測で行の高さの半分で切れていた）。
-            フェードがあれば「続きがある」と読める。 */}
-        <div className="relative">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[58vh] overflow-y-auto pr-1 pt-1 pb-8">
+        <div className="pick-grid is-2 is-rows">
           {regionTeams.map(team => {
             const typeInfo = TYPE_LABELS[team.type] || TYPE_LABELS.club;
             const isClub = team.type === 'club';
@@ -267,11 +229,8 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
               <div
                 key={team.id}
                 onClick={() => { if (editingNameId !== team.id) setSelectedTeam(team); }}
-                className={`lift-card ${isSelected ? 'is-picked ' : ''}group w-full p-2.5 rounded-lg border cursor-pointer ${
-                  isSelected
-                    ? (isClub ? 'bg-green-900/50 border-green-500' : 'bg-blue-900/50 border-blue-500')
-                    : 'bg-surface-2/80 border-gray-700/70 hover:border-gray-500'
-                }`}
+                className={`corp-pick${isSelected ? ' is-picked' : ''}`}
+                style={toneVars(teamTone(team.displayName))}
               >
                 {editingNameId === team.id ? (
                   <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
@@ -288,32 +247,23 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
                   </div>
                 ) : (
                   <>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`font-bold text-lg w-5 shrink-0 text-center ${RANK_COLORS[team.rank]}`}>{team.rank}</span>
-                      <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${typeInfo.color}`}>{typeInfo.label}</span>
-                      <span className="text-white font-bold truncate min-w-0">{team.displayName}</span>
-                      <span className="text-gray-300 text-xs shrink-0">{team.city}</span>
-                      <span className="ml-auto flex items-center gap-2 shrink-0">
-                        {/* 改名は常時出すと全行の視覚ノイズになるのでホバー時だけ */}
-                        {!team.isCustom && (
-                          <button onClick={(e) => startEditName(e, team)}
-                            className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-blue-300 text-xs transition">改名</button>
-                        )}
-                        {team.displayName !== team.name && (
-                          <button onClick={(e) => handleResetName(e, team.id)}
-                            className="text-gray-300 hover:text-yellow-300 text-xs">戻す</button>
-                        )}
+                    <div className="corp-name">
+                      <b className="pick-rank">{team.rank}</b>
+                      <strong>{team.displayName}</strong>
+                      <em className={isClub ? 'is-club' : undefined}>{typeInfo.label}</em>
+                      <span>{team.city}</span>
+                      <span className="corp-tools">
+                        {!team.isCustom && <button type="button" onClick={(e) => startEditName(e, team)} className="corp-rename">改名</button>}
+                        {team.displayName !== team.name && <button type="button" onClick={(e) => handleResetName(e, team.id)}>戻す</button>}
                       </span>
                     </div>
                     {/* 就任先を決めるための材料。ランクだけでは中身が分からなかった */}
-                    <div className="flex items-center gap-3 text-xs tabular-nums pl-7">
-                      <span className="text-gray-300">{RANK_LABELS[team.rank]}</span>
-                      <span className="text-gray-300">戦力<span className="text-gray-100 ml-0.5">{st.min}〜{st.max}</span></span>
-                      <span className="text-gray-300">主力級<span className="text-gray-100 ml-0.5">{Math.round(st.star * 100)}%</span></span>
-                      {team.budget != null && (
-                        <span className="text-gray-300">予算<span className="text-gray-100 ml-0.5">{team.budget}</span></span>
-                      )}
-                      <span className={`ml-auto font-bold ${DIFF_COLOR[diff]}`}>{DIFFICULTY[diff]}</span>
+                    <div className="corp-facts">
+                      <span>{RANK_LABELS[team.rank]}</span>
+                      <span>戦力<b>{st.min}〜{st.max}</b></span>
+                      <span>主力級<b>{Math.round(st.star * 100)}%</b></span>
+                      {team.budget != null && <span>予算<b>{team.budget}</b></span>}
+                      <span>{DIFFICULTY[diff]}</span>
                     </div>
                   </>
                 )}
@@ -321,18 +271,14 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
             );
           })}
         </div>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10"
-             style={{ background: 'linear-gradient(0deg, #1b3a5c 0%, rgba(27,58,92,0) 100%)' }} />
-        </div>
-
-        <div className="text-xs text-gray-300 mt-2 text-center">
+        <div className="pick-note">
           戦力＝所属選手の能力の目安 ／ 主力級＝突出した選手が出る確率 ／
           クラブはキャンプが無く成長も遅いぶん難しい
         </div>
 
         {/* チーム作成（企業チーム・Dランク固定、Dクラブ1つと自動入れ替え） */}
         {showCreateForm ? (
-          <div className="mt-4 bg-surface-2 border border-purple-600 rounded-lg p-4">
+          <div className="mt-4 bg-[#143250] p-5">
             <h3 className="text-white font-bold mb-1">企業チームを立ち上げる</h3>
             <p className="text-gray-300 text-xs mb-3">Dランクからのスタート。Dランクのクラブチーム1つと入れ替わります。</p>
             <div className="grid grid-cols-2 gap-3 mb-3">
@@ -366,20 +312,12 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
         ) : (
           <button
             onClick={() => setShowCreateForm(true)}
-            className="mt-4 w-full border-2 border-dashed border-gray-600 hover:border-purple-500 text-gray-300 hover:text-purple-400 rounded-lg py-3 transition text-sm"
+            className="pick-new"
           >
             + 企業チームを立ち上げる（Dランクスタート）
           </button>
         )}
 
-        <div className="flex justify-between items-center mt-4">
-          <button
-            onClick={() => { setSelectedRegion(null); setSelectedTeam(null); }}
-            className="text-gray-300 hover:text-white text-sm px-4 py-2"
-          >
-            地区選択に戻る
-          </button>
-        </div>
     </SelectShell>
   );
 };

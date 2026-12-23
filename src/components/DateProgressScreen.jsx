@@ -209,7 +209,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         startAutoAdvance={startAutoAdvance}
         handleProgressDate={handleProgressDate}
       />
-      <div className={`home-body${reelOpen ? ' day-veil' : ''}`}>
+      <div className={`home-body paper${reelOpen ? ' day-veil' : ''}`}>
         <div>
           <CalendarCard
             seasonData={seasonData}
@@ -380,7 +380,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
 
       {/* 開幕の帯と、リーグの優勝が決まったときの動き（自分の試合の結果を見せた後） */}
       <SeasonMoments seasonData={seasonData} rows={ownLeagueRows} userTeamName={userTeamName}
-        hidden={reelBlocked || reelOpen} skip={devLeft > 0} onCrownOpen={setCrownOpen} />
+        hidden={reelBlocked || reelOpen} busy={isSimulating || autoAdvanceLeft > 0} skip={devLeft > 0} onCrownOpen={setCrownOpen} />
 
       {/* 試合選択モーダル */}
       {showGameChoiceModal && <PreGameModal

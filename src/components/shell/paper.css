@@ -1,0 +1,199 @@
+/* 紙の板（2026-12-23）。オープニング・はじめ方を選ぶ画面と同じ「紙の白に濃紺の字」で、メイン画面の中身と試合画面を組む。
+   入れ物に `paper` を付けると、その中の板（bg-surface-*・bg-gray-*）と字（text-*）が、まとめて明るい組に替わる。
+   ⚠ 部品は暗い板のままの書き方（text-white・text-green-400 など）でよい。ここで紙の上で読める濃さ（4.5:1 以上）に読み替える。
+   濃い塗りの札（bg-blue-600 など）の上の字は白のまま。 */
+.paper {
+  --surface-0: #dcd7c8; --surface-1: #e9e5d9; --surface-2: #f4f1e8;
+  --gray-900: 233 229 217; --gray-800: 244 241 232; --gray-700: 214 209 195; --gray-600: 184 179 165;
+  --gray-300: 48 67 86; --gray-400: 74 91 107;
+  --ink: #0e2438; --ink-sub: #30435a; --ink-accent: #0b5d73; --ink-warn: #a3261c;
+  --accent: color-mix(in srgb, var(--team) 45%, #0e2438); --accent-strong: var(--accent); --accent-soft: #fff;
+  --chart-ink: #44566a; --chart-grid: rgba(14, 36, 56, 0.16); --chart-axis: rgba(14, 36, 56, 0.34);
+  /* トーナメント表の線と字（bracketRenderer.jsx） */
+  --bk-win: #143250; --bk-line: #b3ae9e; --bk-own: color-mix(in srgb, var(--team) 72%, #0e2438); --bk-name: #0e2438; --bk-out: #5c6a78; --bk-seed: #9c4207;
+  color: var(--deep);
+}
+.paper :is(.text-white, .text-gray-100, .text-gray-200, .text-gray-700, .text-gray-600, .text-gray-500) { color: #0e2438; }
+.paper :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-300, .text-emerald-400) { color: #11683a; }
+.paper :is(.text-amber-50, .text-amber-100, .text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-amber-200, .text-amber-300, .text-amber-400) { color: #7a5000; }
+.paper :is(.text-red-200, .text-red-300, .text-red-400, .text-red-500) { color: #b3261e; }
+.paper :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-indigo-400) { color: #1c4bb0; }
+.paper :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500) { color: #9c4207; }
+.paper :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-teal-400) { color: #0b5d73; }
+.paper :is(.text-purple-200, .text-purple-300, .text-purple-400) { color: #5a32a3; }
+.paper :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: #4a5b6b; }
+.paper .text-pink-400 { color: #9c2a6a; }
+.paper .hover\:text-white:hover, .paper .hover\:text-gray-200:hover { color: #000; }
+
+/* 淡い色の面（bg-blue-900/30 など）は、紙に色を混ぜた明るい面に */
+.paper [class*='from-gray-'] { background-image: none; background-color: var(--surface-2); }
+.paper [class*='from-gray-7'] { background-color: var(--surface-1); }
+.paper :is([class*='bg-blue-9'], [class*='from-blue-9']) { background-image: none; background-color: #dbe6f7; }
+.paper :is([class*='bg-green-9'], [class*='from-green-9']) { background-image: none; background-color: #d5ebda; }
+.paper :is([class*='bg-red-9'], [class*='from-red-9']) { background-image: none; background-color: #f7dbd4; }
+.paper :is([class*='bg-yellow-9'], [class*='bg-yellow-600/'], [class*='from-yellow-'], [class*='bg-amber-9']) { background-image: none; background-color: #ffe39c; }
+.paper :is([class*='bg-orange-9'], [class*='from-orange-9']) { background-image: none; background-color: #fbdcc0; }
+.paper :is([class*='bg-cyan-9']) { background-image: none; background-color: #d0e8ec; }
+.paper :is([class*='bg-purple-9'], [class*='from-purple-9']) { background-image: none; background-color: #e5dcf5; }
+/* 球種・調子の小さい札 */
+.paper span.bg-gray-700 { background-color: #e0dccd; }
+.paper .bg-black\/40 { background-color: #cfcaba; }
+
+/* 濃い塗りの札の上の字は白 */
+.paper :is(.bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-green-600, .bg-green-700, .bg-green-800, .bg-emerald-800, .bg-red-600, .bg-red-700, .bg-red-800, .bg-purple-500, .bg-purple-600, .bg-purple-700, .bg-purple-800, .bg-orange-600, .bg-amber-700, .bg-amber-800, .bg-cyan-600, .bg-cyan-700, .bg-cyan-800, .bg-sky-600, .bg-sky-700, .bg-blue-500, .bg-yellow-800, .bg-emerald-700),
+.paper :is(.bg-blue-600, .bg-purple-600, .bg-orange-600) * { color: #fff; }
+.paper .bg-cyan-600 { background-color: #0e7490; }
+.paper .bg-orange-600 { background-color: #c2410c; }
+.paper .bg-blue-600\/80 { color: #fff; background-color: #2459cf; }
+.paper .bg-orange-600\/80 { color: #fff; background-color: #c2410c; }
+.paper .bg-green-500.text-white, .paper .bg-red-500.text-white { color: #0e2438; }
+
+.paper .btn-secondary, .paper .seg { color: #0e2438; background: #dfdaca; border-color: transparent; }
+.paper .btn-secondary:hover:not(:disabled), .paper .seg:hover { color: #f4f1e8; background: #0e2438; }
+.paper .seg-on { color: #f4f1e8; background: #0e2438; box-shadow: none; }
+.paper .seg:hover *, .paper .seg-on * { color: inherit; }
+.paper .btn-secondary:disabled { color: #6b7580; background: #e4e0d3; }
+.paper .btn-primary, .paper .btn-secondary { font-family: var(--head); font-weight: 900; }
+.paper .bg-surface-2.rounded-lg, .paper .bg-surface-2.rounded-xl { box-shadow: none; }
+.paper table thead tr, .paper table thead th { color: #f4f1e8; background-color: #143250 !important; }
+.paper h2 { font-family: var(--head); font-weight: 900; }
+
+/* オンラインから借りた表（順位表など） */
+/* 借りた部品の字は、暗い板の上の明るい色が直に書いてあるので、いったん全部紙の上の字にそろえる */
+.home-body.paper .online.online :is(td, th, li, p, div, span, small, b, strong, h2, h3, h4, em, i, dt, dd, button):not(.online-rank, .is-podium-1, .is-podium-2, .is-podium-3) { color: inherit; }
+.home-body.paper .online.online :is(.online-own-text, .is-own) { color: var(--accent); font-weight: 700; }
+.paper .online.online, .paper .online.online .online-card { color: #0e2438; --online-btn-bg: #dfdaca; --online-btn-ink: #0e2438; --online-btn-border: transparent; }
+:root[data-app='solo'] .solo-stage .paper .online-card { background: var(--surface-2); border: 0; }
+.paper .online.online table td, .paper .online.online table th { border-color: rgba(14, 36, 56, 0.14) !important; }
+.paper .online.online table caption { color: #0e2438; }
+.paper .online .online-standings tbody tr:nth-child(even):not(.online-own) { background: #ebe7db; }
+.paper .online .online-standings tbody tr:not(.online-own-text) td.is-win { color: #11683a; }
+.paper .online .online-standings tbody tr:not(.online-own-text) td.is-loss { color: #b3261e; }
+.paper .online .online-standings tbody tr:not(.online-own-text) td.is-best { color: #1c4bb0; }
+.paper .online .online-standings td.online-standings-rate { background-image: linear-gradient(to right, #143250 0 var(--rate, 0%), rgba(14, 36, 56, 0.14) var(--rate, 0%) 100%); }
+.paper .online .online-standings tbody tr:is(.online-own, .online-own-text), .home-body.paper .online.online .online-standings tbody tr:is(.online-own, .online-own-text) :is(td, th, td *, th *):not(.online-rank) { color: var(--on-team); background-color: var(--team); }
+.paper .online .online-own-text .online-owner, .paper .online .online-own-text small { color: inherit !important; }
+
+/* 個人成績の順位の丸 */
+.home-body.paper .online.online :is(.online-leader-rank, .online-rank) { color: #0e2438; }
+
+/* 暦: 今日のマスは球団の色で塗る */
+.paper .cal-score { color: inherit; }
+.paper .cal-grid > * { border-color: transparent; border-radius: 0; }
+.paper .cal-grid [class*='bg-blue-9'] { background-color: color-mix(in srgb, var(--team) 20%, #f4f1e8); }
+.paper .cal-grid .text-red-400 { color: #a3201a; }
+.paper .cal-grid .text-yellow-300 { color: #0e2438; font-weight: 800; }
+.paper .cal-today { background: none; border-color: transparent; }
+.paper .cal-today * { color: var(--on-team) !important; }
+.paper .bg-gray-800\/40, .paper .bg-gray-800\/60, .paper .bg-gray-800\/50 { background-color: #ebe7db; }
+.paper .bg-gray-700\/60 { background-color: #dad5c5; }
+.home-body.paper h2 > span.text-xl { font-size: 28px; }
+
+/* ---- 試合画面 ---- */
+.side-panel { border-radius: 0; }
+.side-panel .side-head { margin: -8px -8px 8px; padding: 8px 14px; min-height: 74px; color: var(--on-team); background: var(--team); }
+.side-panel .side-head > * { color: inherit !important; }
+.side-panel .side-head h3 { font: 900 24px/1.25 var(--head); }
+.side-panel .side-head > span { font: 700 60px/1 var(--num); }
+.side-panel.is-away .side-head { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 12px)); }
+.side-panel.is-home .side-head { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), 0 100%); }
+.side-panel .is-batting { color: #0e2438; background: #ffb020; }
+.side-panel .is-batting [class*='text-']:not([class*='bg-']) { color: inherit; }
+.side-panel :is(.seg, .bg-surface-2.rounded) { background: #ebe7db; }
+
+.duel-side { flex: 1; min-width: 0; padding: 8px 26px 8px 14px; color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.duel-side.is-bat { padding: 8px 14px 8px 26px; clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%); }
+.duel-side.duel-side :is(span, div) { color: inherit; }
+.duel-side .team-chip { padding: 0; font-weight: 900; background: none; }
+.duel-side .duel-name { font: 900 26px/1.25 var(--head); }
+.duel-side .rounded-full.bg-gray-700 { background: color-mix(in srgb, var(--on-team) 26%, transparent); }
+.duel-side .bg-amber-500 { background: var(--on-team); }
+.duel-side.duel-side span[class*='bg-'] { padding: 1px 10px; color: #0e2438; background: #f4f1e8; border-radius: 0; }
+.duel-vs { align-self: center; margin: 0 -14px; font: 700 26px/1 var(--num); color: #0e2438; }
+
+/* 得点板: 電光掲示板の橙をやめ、濃紺に紙の白 */
+:root[data-app='solo'] .led-board { --surface-1: #2a4866; --gray-800: 42 72 102; --gray-700: 62 96 130; padding: 6px 10px; font-family: var(--num); color: #f4f1e8; background: var(--deep); border: 0; border-radius: 0; box-shadow: none; }
+.led-board .bg-black { background: none; }
+.led-board * { text-shadow: none !important; }
+:root[data-app='solo'] .led-board table thead tr, :root[data-app='solo'] .led-board table thead th { background: none; }
+.led-board :is(.text-orange-300, .text-orange-400) { color: #f4f1e8; }
+.led-board .text-red-500 { color: #ff8a7a; }
+.led-board .text-orange-500 { color: #b9c8d6; }
+.led-board table { font-family: inherit; font-size: 17px; }
+.led-board table th:first-child { font: 900 17px/1.3 var(--head); color: #ffb020; }
+.led-board table td:first-child { font: 900 16px/1.3 var(--head); }
+.led-board td.text-2xl { font-size: 34px; }
+/* 場面の熱: 下から上がってくる赤い斜めの面 */
+.game-stage .game-heat { inset: auto 0 0; height: 24vh; opacity: 1; background: #e2402f; clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 100%); transform: translateY(calc((1 - min(1, var(--heat))) * 100%)); transition: transform 0.7s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.led-board .plate-ticker { background: none; border-color: #2a4866; }
+.led-board .plate-ticker p { color: #dbe4ec; font-size: 13px; }
+.led-board .plate-ticker p > i { color: #ffb020; }
+/* 球の図は暗いまま。結果の1行は大きく */
+.duel [class*='border-'][class*='px-3'] { border: 0; border-radius: 0; }
+.duel [class*='px-3'] .text-lg { font: 900 24px/1.35 var(--head); }
+/* 今日の対戦: 自分の試合だけ球団の色 */
+.home-body.paper [class*='from-blue-9'] { background: var(--team); border: 0; box-shadow: none; }
+.home-body.paper [class*='from-blue-9'] :is(div, span) { color: var(--on-team); }
+.home-body.paper [class*='from-blue-4'] { display: none; }
+.duel .btn-primary { font-size: 20px; }
+@media (prefers-reduced-motion: reduce) { .game-stage .game-heat { transition: none; } }
+/* 試合終了 */
+.game-over { font: 900 34px/1.3 var(--head); }
+.final-side { flex: 1; max-width: 260px; padding: 10px 24px; color: var(--on-team); background: var(--team); clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.final-side > :first-child { font-family: var(--head); font-weight: 900; }
+.final-side > :last-child { font: 700 64px/1 var(--num); }
+
+/* スマホ: 3列に並べると中央がつぶれるので、試合・自分たち・相手の順に縦へ */
+@media (max-width: 767px) {
+  .game-cols { grid-template-columns: minmax(0, 1fr) !important; }
+  .game-cols > :nth-child(2) { order: -1; }
+}
+
+/* ---- 編成の表（スタメン・投手起用・ベンチ登録。`motion/BoardStage.jsx`） ---- */
+:root[data-app='solo'] .board-paper.board-paper {
+  .online-card { color: #0e2438; background: var(--surface-2); border: 0; }
+  .online, .solo-bench-name, .solo-bench-title, .online-lineup-help, .online-player-name { color: #0e2438; }
+  .online-player-name, .solo-bench-name { font: 900 15px/1.3 var(--head); }
+  .solo-bench-title { font: 900 22px/1.3 var(--head); }
+  td { border-color: rgba(14, 36, 56, 0.14); }
+  .is-sep { border-left-color: rgba(14, 36, 56, 0.2); }
+  small, .online-lineup-playable, .online-lineup-grip, .online-pitch-form, .solo-bench-mark, .solo-bench-title small, .is-pitcher td, .online-muted { color: #44566a; }
+  .online-lineup-slot button { font: 700 20px/1 var(--num); }
+  .online-lineup-bench .online-lineup-slot button { font: 900 13px/1 var(--head); }
+  .online-lineup-bench-head th { font: 900 17px/1.3 var(--head); color: #0e2438; border-bottom-color: rgba(14, 36, 56, 0.4); }
+  .online-lineup-bench-head small { font: 500 12px/1.4 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
+  .online-lineup-group th { color: #0e2438; background: #e0dccd; }
+  .online-lineup-row:hover { background-color: #e9e5d9; }
+  .online-lineup-row.is-drop { background-color: color-mix(in srgb, var(--team) 22%, transparent); outline-color: var(--team); }
+  .online-lineup-fatigue.is-tired { color: #9c4207; }
+  .online-lineup-fatigue.is-rest, .online-lineup-fitness.is-low, .online-lineup-missing, .online-error-text, .solo-bench-full, .solo-bench-mark.is-out { color: #b3261e; }
+  .online-lineup-fitness.is-good, .solo-bench-mark.is-in { color: #11683a; }
+  .online-lineup-row.is-blocked .solo-bench-mark { color: #44566a !important; }
+  .solo-bench-mark.is-swap { color: var(--accent); }
+  .online-fatigue-warn .online-player-name { color: #7a5000; }
+  .online-fatigue-heavy .online-player-name { color: #b3261e; }
+  .solo-bench-starter { color: #0e2438; background: #ffb020; }
+  .is-pos-pitcher { --pos-soft: #a5152e; } .is-pos-catcher { --pos-soft: #1c4bb0; } .is-pos-infield { --pos-soft: #7a5000; } .is-pos-outfield { --pos-soft: #0d5530; }
+  .online-lineup-pos.is-selected { border-color: #0e2438; box-shadow: 0 0 0 3px #0e2438; }
+  .online-lineup-field-toggle[aria-pressed='true'], .online-lineup-group-toggle[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
+  .online-lineup-field { color: #f4f1e8; }
+  .online-lineup-field small { color: #cbd5e1; }
+  .online-role-chip { color: #fff; background: #0e7490; border-color: transparent; }
+  .online-role-chip:is(.is-relief, .is-auto, .is-add) { color: #0e2438; background: #dfdaca; }
+  .online-role-chip.is-add { background: transparent; border-color: #44566a; }
+  .online-role-chip.is-closer { color: #0e2438; background: #ffb020; }
+  .online-role-chip:hover:enabled, .online-role-chip[aria-expanded='true'] { color: #f4f1e8; background: #0e2438; }
+  .online-role-menu { background: #f4f1e8; border-color: #0e2438; }
+  .online-role-menu p { color: #44566a; }
+  .online-role-menu button:hover:not([aria-pressed='true']) { background: #ffb020; }
+  .online-role-menu button:hover:not([aria-pressed='true']) small { color: #0e2438; }
+  .online-role-menu button[aria-pressed='true'] { background: #0e2438; }
+  .online-role-menu button[aria-pressed='true'] * { color: #f4f1e8; }
+  .online-pitch-table .online-lineup-row.is-role-start td { border-top-color: rgba(14, 36, 56, 0.45); }
+  .solo-bench-counts > div { color: #0e2438; background: var(--surface-2); border: 0; border-top: 4px solid var(--team); border-radius: 0; }
+  .solo-bench-counts b { font: 700 30px/1.1 var(--num); color: #0e2438; }
+  /* 選んだ行 */
+  .online-lineup-row.is-selected { background: linear-gradient(var(--team), var(--team)) no-repeat 0 0 / 100% 100%; box-shadow: none; }
+  .online-lineup-row.is-selected :is(td, small, span:not(.online-lineup-pos), .online-player-name, .online-lineup-slot button) { color: var(--on-team); }
+  .online-lineup-row.is-selected .solo-bench-starter { color: #0e2438; }
+}
