@@ -34,12 +34,12 @@ const SelectShell = ({ kicker, title, sub, children, footer, fitHeight = true, m
   return (
   <div key={title} {...(fitHeight ? { 'data-fit-height': true } : {})}
        className={`tone-${mode} min-h-screen relative overflow-hidden flex justify-center px-6 pt-10 ${decide === undefined ? 'pb-10' : 'pb-36 md:pb-28'} ${fitHeight ? 'items-center' : 'items-start'}`}
-       style={{ backgroundColor: '#0a111a' }}>
+       style={{ backgroundColor: '#1b3a5c' }}>
     {/* 地平線の光。タイトルの照明がこちらまで届いている、という一枚 */}
     <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]"
-         style={{ background: 'linear-gradient(0deg, rgba(44,74,51,0.30) 0%, rgba(27,38,52,0.18) 45%, transparent 100%)' }} />
+         style={{ background: 'linear-gradient(0deg, rgba(74,150,110,0.34) 0%, rgba(60,110,150,0.16) 45%, transparent 100%)' }} />
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[40%]"
-         style={{ background: 'radial-gradient(120% 100% at 50% 0%, rgba(219,234,254,0.07) 0%, transparent 70%)' }} />
+         style={{ background: 'radial-gradient(120% 100% at 50% 0%, rgba(110,185,255,0.42) 0%, transparent 70%)' }} />
 
     <div className="select-decor" aria-hidden="true">
       <i className="select-beam" />

@@ -295,7 +295,7 @@ export default function ManagedGameScreen(props) {
       {gameStarted && (
       <div className={`last-out${lastOut ? ` is-${lastOut}` : ''}`}>
       {lastOut && <p role="status" data-testid="last-out">あと1人</p>}
-      <div className="bg-black rounded-lg p-0.5 font-mono border-2 border-gray-800 shadow-2xl overflow-hidden">
+      <div className="led-board bg-black rounded-lg p-0.5 font-mono border-2 border-gray-800 shadow-2xl overflow-hidden">
         {/* 上段: イニングスコア（電光掲示板風） */}
         <div className="bg-black rounded-t overflow-x-auto p-0.5">
           <table className="w-full text-center text-xs table-fixed">
@@ -608,7 +608,7 @@ export default function ManagedGameScreen(props) {
                 <span key={label} className="flex items-center gap-0.5">
                   <span className="text-xs font-bold text-gray-300 mr-0.5">{label}</span>
                   {Array.from({ length: max }, (_, i) => (
-                    <span key={i} className={`w-2 h-2 rounded-full ${i < n ? on : 'bg-gray-700'}`} />
+                    <span key={i} className={`w-2 h-2 rounded-full ${i < n ? on : 'bg-black/40'}`} />
                   ))}
                 </span>
               ))}

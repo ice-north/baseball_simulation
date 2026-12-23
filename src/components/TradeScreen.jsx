@@ -447,10 +447,10 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
           <thead className="sticky top-0 z-10">
             <tr className="bg-surface-2 border-b border-gray-700/30 text-xs font-medium">
               <th colSpan={3} className="py-0.5 pl-2 text-gray-400">選手情報</th>
-              <th colSpan={2} className="py-0.5 px-1 text-center text-blue-400/60 border-l border-gray-700/30">打撃</th>
-              <th colSpan={3} className="py-0.5 px-1 text-center text-cyan-400/60 border-l border-gray-700/30">フィジカル</th>
-              <th colSpan={3} className="py-0.5 px-1 text-center text-red-400/60 border-l border-gray-700/30">投手</th>
-              <th colSpan={2} className="py-0.5 px-1 text-center text-green-400/60 border-l border-gray-700/30">出場</th>
+              <th colSpan={2} className="py-0.5 px-1 text-center text-blue-400 border-l border-gray-700/30">打撃</th>
+              <th colSpan={3} className="py-0.5 px-1 text-center text-cyan-400 border-l border-gray-700/30">フィジカル</th>
+              <th colSpan={3} className="py-0.5 px-1 text-center text-red-400 border-l border-gray-700/30">投手</th>
+              <th colSpan={2} className="py-0.5 px-1 text-center text-green-400 border-l border-gray-700/30">出場</th>
               <th className="py-0.5 px-1 text-center text-gray-400 border-l border-gray-700/30">総合</th>
             </tr>
             <tr className="bg-surface-2 border-b border-gray-700/50 text-xs text-gray-300">
