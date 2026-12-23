@@ -31,6 +31,7 @@ function PickedSlot({ player, from }) {
 
 /** `groupOf`: 選手の守備位置 → 組、`best`: 組 → いちばん良い候補、`onPick(player, el)`: おすすめを選ぶ（決めるのは下の帯） */
 export function RosterBoard({ existing, picked, groupOf, best, pendingId, canPick, onPick, from }) {
+  // 自分の番でない間も、おすすめは押せないまま置いておく（消すと、下の表が指名のたびに上下する）
   const total = existing.length + picked.length;
   return (
     <div className="roster-board" data-testid="tryout-composition">
@@ -49,8 +50,8 @@ export function RosterBoard({ existing, picked, groupOf, best, pendingId, canPic
                 {now.map((p) => <PickedSlot key={p.id} player={p} from={from} />)}
                 {Array.from({ length: Math.max(0, ideal - n) }, (_, i) => <li key={`e${i}`} className={i < short ? 'is-need' : undefined} aria-hidden="true" />)}
               </ul>
-              {canPick && rec && (
-                <button type="button" data-testid="tryout-recommend" aria-pressed={pendingId === rec.id} onClick={(e) => onPick(rec, e.currentTarget)}>
+              {rec && (
+                <button type="button" data-testid="tryout-recommend" disabled={!canPick} aria-pressed={pendingId === rec.id} onClick={(e) => onPick(rec, e.currentTarget)}>
                   <small>おすすめ</small><b>{rec.name}</b>
                   <span>{POSITION_NAMES[rec.position]} {rec.age}歳 {rec.position === 'pitcher'
                     ? `${rec.pitching?.velocity || 0}km 制球${rec.pitching?.control || 0}` : `ミート${rec.batting?.meet || 0} パワー${rec.batting?.power || 0}`}</span>

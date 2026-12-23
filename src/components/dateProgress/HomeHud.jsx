@@ -15,7 +15,7 @@ const Side = ({ team, own, tone }) => {
   const starter = TEAMS_DATA[team] ? getStartingPitcher(team) : null;
   const p = starter && shownSeason(starter)?.pitching;
   return (
-    <div className={`hud-side${own ? ' is-own' : ''}${team.length > 6 ? ' is-long' : ''}`} style={toneVars(tone)}>
+    <div className={`hud-side${own ? ' is-own' : ''}${team.length > 6 ? ' is-long' : ''}`} style={{ ...toneVars(tone), '--len': team.length }}>
       <strong title={team}>{team}</strong>
       <span>{starter ? <>先発予定 <b>{starter.name}</b>{p?.games > 0 && <i>{p.wins || 0}勝{p.losses || 0}敗 {formatEra(p)}</i>}</> : '先発未定'}</span>
     </div>

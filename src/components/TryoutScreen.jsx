@@ -770,7 +770,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
               {/* ⚠ 狭い幅（lg 未満）だけ枠の中で横に送る。以前は 390幅で表が枠から約800pxはみ出し、ページごと横に動いた。
                   広い幅は送らない（overflow を付けると見出しの sticky がページの送りに付いてこなくなる） */}
               <div className="max-lg:overflow-x-auto">
-              <table className="w-full text-sm text-left">
+              <table className={`w-full text-left ${positionTab === 'all' ? 'text-xs' : 'text-sm'}`}>
                 <thead className="bg-surface-2 text-gray-300 text-xs sticky top-0 border-b border-gray-700/50">
                   <tr>
                     {[
@@ -896,7 +896,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
                               ? 'text-gray-400' : 'text-emerald-400';
                             const full = [sc.potentialHint, sc.talentHint, sc.text].filter(Boolean).join(' ');
                             return (
-                              <span className="block max-w-[16rem] truncate" title={full} data-testid="tryout-scout-comment">
+                              <span className="block max-w-[13.5rem] truncate" title={full} data-testid="tryout-scout-comment">
                                 {sc.potentialHint && <span className={`mr-0.5 ${hintColor}`}>{sc.potentialHint}</span>}
                                 {sc.talentHint && <span className={`mr-0.5 ${talentColor}`}>{sc.talentHint}</span>}
                                 <span className="text-gray-300">{sc.text}</span>

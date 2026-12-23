@@ -73,17 +73,17 @@ export default function AbilityHistoryChart({ player, isPitcher, short = false }
           {[20, 40, 60, 80].map(v => (
             <g key={v}>
               <line x1={padL} y1={ys(v)} x2={W - padR} y2={ys(v)} stroke="rgba(255,255,255,.06)" strokeWidth="1" />
-              <text x={padL - 6} y={ys(v) + 4} textAnchor="end" fill="#64748b" fontSize="12" className="tnum">{v}</text>
+              <text x={padL - 6} y={ys(v) + 4} textAnchor="end" fill="var(--chart-ink, #64748b)" fontSize="12" className="tnum">{v}</text>
             </g>
           ))}
           <line x1={padL} y1={ys(0)} x2={W - padR} y2={ys(0)} stroke="rgba(255,255,255,.18)" strokeWidth="1" />
           {/* x labels */}
           {series.map((p, i) => (
             (n <= 12 || i % 2 === 0 || i === n - 1) && (
-              <text key={i} x={xs(i)} y={H - padB + 17} textAnchor="middle" fill="#64748b" fontSize="12" className="tnum">{xLabel(i)}</text>
+              <text key={i} x={xs(i)} y={H - padB + 17} textAnchor="middle" fill="var(--chart-ink, #64748b)" fontSize="12" className="tnum">{xLabel(i)}</text>
             )
           ))}
-          <text x={padL - 6} y={padT} textAnchor="end" fill="#64748b" fontSize="12">{hasAge ? '歳' : '年'}</text>
+          <text x={padL - 6} y={padT} textAnchor="end" fill="var(--chart-ink, #64748b)" fontSize="12">{hasAge ? '歳' : '年'}</text>
           {/* lines */}
           {lines.map(ln => {
             const d = series.map((p, i) => (i ? 'L' : 'M') + xs(i).toFixed(1) + ' ' + ys(valAt(p, ln)).toFixed(1)).join(' ');

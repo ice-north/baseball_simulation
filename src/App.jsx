@@ -14,6 +14,7 @@ import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, delete
 
 // Season management imports
 import { applyTeamTone } from './season/teamTone.js';
+import { applySky } from './season/monthTurn.js';
 import { createSeasonData, formatDate, initializeStandings } from './season/seasonManager.js';
 import { generateFullSeasonSchedule } from './season/scheduleGenerator.js';
 import { repairLeagueConfig } from './season/nextSeasonRegulations.js';
@@ -88,6 +89,8 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       const inFlow = screenMode === 'start' && IN_TEAM_FLOW.includes(gameFlowState); // 始めた後のトライアウト・キャンプ
       const toneTeam = screenMode === 'start' && !inFlow ? null : userTeamName;
       useEffect(() => { applyTeamTone(toneTeam); }, [toneTeam]);
+      const skyMonth = toneTeam ? seasonData?.currentDate?.month : null;
+      useEffect(() => { applySky(skyMonth); }, [skyMonth]);
       setShownDate(seasonData?.currentDate);   // 画面の今季成績を日付に合わせる（子が描く前に。`shownStats.js`）
       // ⚠ **最新の seasonData を同期的に持つ印**。オートセーブは `TEAMS_DATA`（選手成績）と
       //    一緒に保存するので、日付も「いまの世界」と揃っていないといけない。
