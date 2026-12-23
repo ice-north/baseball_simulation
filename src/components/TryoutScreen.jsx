@@ -1,3 +1,5 @@
+import DataStage from './motion/DataStage.jsx';
+import './motion/year.css';
 import { Roll } from './motion/Roll.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { FlashBand } from './motion/FlashBand.jsx';
@@ -467,6 +469,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
           自分の番になったら候補から1人ずつ指名します。<b className="text-cyan-200">投手・捕手・内野・外野をバランス良く</b>集めましょう（不足があれば警告が出ます）。若くて<b className="text-cyan-200">将来性（伸びしろ）</b>の高い選手を獲ると、育成で化ける可能性があります。候補の ⓘ で詳細能力を確認できます。
         </TutorialHint>
 
+        <DataStage>
         {/* ⚠ 1280×720 で候補の表が画面の外から始まらないよう、上の枠は縦を詰める
             （以前は1人指名すると表の見出しが y=705 まで下がっていた）。途中で保存はピックの数字の右、
             取り消し・指名終了は「あなたの指名順です」の行に並べ、守備位置ごとの枠とおすすめは1つの板にまとめる */}
@@ -737,7 +740,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
         {viewTab === 'draft' && (
           <>
             <div className="flex items-center gap-3 mb-3 flex-wrap">
-              <div className="flex gap-1 bg-surface-2 rounded-xl p-1 border border-gray-700/50">
+              <div className="flex gap-1">
                 {[
                   { key: 'all', label: '全選手' },
                   { key: 'pitcher', label: '投手' },
@@ -747,6 +750,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
                 ].map(tab => (
                   <button
                     key={tab.key}
+                    aria-pressed={positionTab === tab.key}
                     onClick={() => setPositionTab(tab.key)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
                       positionTab === tab.key ? 'seg-on' : 'seg'
@@ -756,7 +760,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
                   </button>
                 ))}
               </div>
-              <div className="text-ink-sub text-sm ml-auto">候補者: {filteredCandidates.length} 人</div>
+              <div className="text-sm ml-auto px-3 py-1.5 bg-surface-2">候補者: {filteredCandidates.length} 人</div>
             </div>
 
             <div className="bg-surface-2 rounded-xl border border-gray-700/50 mb-5">
@@ -924,6 +928,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
             </div>
           </div>
         )}
+        </DataStage>
       </div>
 
       {/* 選んだ候補を決める帯（ConfirmBar）。画面の下に固定して、表をどこまでスクロールしていても押せる */}

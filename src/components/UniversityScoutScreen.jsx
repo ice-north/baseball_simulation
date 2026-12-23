@@ -1,3 +1,4 @@
+import { Stamp } from './motion/YearBoard.jsx';
 import DataStage from './motion/DataStage.jsx';
 import React, { useState, useEffect } from 'react';
 import SortHeader from './SortHeader.jsx';
@@ -399,7 +400,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                       return (
                         <tr key={p.id} className={`border-b border-gray-800/50 hover:bg-gray-700/20 transition ${isPicked ? 'bg-green-950/30' : ''}`}>
                           <td className="py-1.5 px-1 whitespace-nowrap">
-                            {isPicked && <span className="text-green-400 text-xs mr-1">合格</span>}
+                            {isPicked && <span className="mr-2"><Stamp kind="in">合格</Stamp></span>}
                             <span className={`font-bold ${isPicked ? 'text-green-300' : 'text-white'}`}>{p.name}</span>
                           </td>
                           <td className="py-1.5 px-1 text-gray-300 whitespace-nowrap">{POSITION_NAMES[p.position]?.slice(0, 2) || p.position}</td>

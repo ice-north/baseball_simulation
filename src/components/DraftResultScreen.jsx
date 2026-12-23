@@ -1,7 +1,10 @@
-import { Roll } from './motion/Roll.jsx';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { FlashBand } from './motion/FlashBand.jsx';
 import './motion/motion.css';
+import DataStage from './motion/DataStage.jsx';
+import { NextBar, Tally } from './motion/YearBoard.jsx';
+import { ScreenHeader, ScreenShell } from './GameUIComponents.jsx';
+import { useEscapeToClose } from './useEscapeToClose.js';
 import { POSITION_NAMES, getAbilityColor, getPitchTypeName, FORM_SHORT } from '../utils/constants.js';
 
 const NPB_TEAMS_INFO = [
@@ -59,37 +62,18 @@ const sortRoundLabel = (label) => {
   return 999;
 };
 
-const ROUND_STYLES = {
-  'ドラフト1位': { badge: 'bg-red-600 text-white shadow-[0_0_8px_rgba(239,68,68,0.6)]', border: 'border-l-4 border-red-500', glow: 'shadow-[0_2px_16px_rgba(239,68,68,0.18)]' },
-  'ドラフト2位': { badge: 'bg-orange-500 text-white', border: 'border-l-4 border-orange-500', glow: '' },
-};
-const DEFAULT_ROUND_STYLE = { badge: 'bg-yellow-700 text-yellow-200', border: 'border-l-4 border-yellow-600', glow: '' };
-const IKU_ROUND_STYLE = { badge: 'bg-gray-600 text-gray-200', border: 'border-l-4 border-gray-500', glow: '' };
-
-const SOURCE_LABELS = {
-  highschool: { label: '高校', color: 'text-green-400 bg-green-900/40 border-green-600/40' },
-  university: { label: '大学', color: 'text-blue-400 bg-blue-900/40 border-blue-600/40' },
-  corporate:  { label: '社会人', color: 'text-orange-400 bg-orange-900/40 border-orange-600/40' },
-  independent: { label: '独立', color: 'text-purple-400 bg-purple-900/40 border-purple-600/40' },
-  // ⚠ 素の rose-400 はカード（surface-2）の上で 3.2:1。ここだけ rose-300（4.6:1）
-  club: { label: 'クラブ', color: 'text-rose-300 bg-rose-900/40 border-rose-600/40' },
-};
-
 const DRAFT_POSITION_NAMES = {
   pitcher: '投手', catcher: '捕手',
   first: '内野手', second: '内野手', third: '内野手', short: '内野手',
   left: '外野手', center: '外野手', right: '外野手', dh: 'DH',
 };
 
-const COLLISION_STYLES = [
-  { bg: 'bg-pink-100', border: 'border-2 border-pink-300', label: 'text-pink-600' },
-  { bg: 'bg-cyan-100', border: 'border-2 border-cyan-300', label: 'text-cyan-600' },
-  { bg: 'bg-green-100', border: 'border-2 border-green-300', label: 'text-green-600' },
-  { bg: 'bg-yellow-100', border: 'border-2 border-yellow-400', label: 'text-yellow-600' },
-  { bg: 'bg-purple-100', border: 'border-2 border-purple-300', label: 'text-purple-600' },
-];
+// 競合した選手ごとの色（枠と「競合」の札。紙の上で読める濃さ）
+const COLLISION_COLORS = ['#a3261c', '#0b5d73', '#11683a', '#7a5000', '#5a32a3'];
 
 const getTeamInfo = (name) => NPB_TEAMS_INFO.find(t => t.name === name) || { short: name, color: '#666', textColor: '#fff' };
+// 球団の色（見た目は year.css の --c / --ct）。白い字が読めない明るさの灰色だけ濃くする
+const toneOf = (name) => { const t = getTeamInfo(name); return { '--c': t.color === '#808080' ? '#5f6368' : t.color, '--ct': t.textColor }; };
 
 const TeamFlag = ({ teamName, size = 20 }) => {
   const info = NPB_TEAMS_INFO.find(t => t.name === teamName);
@@ -120,18 +104,19 @@ const getLotteryMissHistory = (firstRoundData) => {
   return history;
 };
 
-const PlayerCardContent = ({ name, position, teamName }) => (
-  <div className="w-fit mx-auto">
-    <div className="text-gray-900 font-black text-lg sm:text-2xl leading-tight tracking-wide text-center">
-      {name}
-    </div>
-    <div className="text-gray-600 text-xs sm:text-sm mt-1.5 font-medium text-left">
-      {DRAFT_POSITION_NAMES[position] || position}
-    </div>
-    <div className="text-gray-500 text-xs mt-0.5 text-left">
-      {teamName}
-    </div>
+/** 会議の球団の札。`cover`: 発表まで旗で隠す、`open`: 旗が退いて中身が見える */
+const DraftCard = ({ team, rank, cover, open, className = '', style, children }) => (
+  <div className={`draft-card ${open ? 'is-open' : ''} ${className}`} style={{ ...toneOf(team.name), ...style }}>
+    <header><img src={`/flag/${team.flag}.png`} alt="" /><span>{team.short}</span>{rank && <small>{rank}</small>}</header>
+    <div>{children}</div>
+    {cover && <><div className="draft-wipe" /><div className="draft-cover"><img src={`/flag/${team.flag}.png`} alt={open ? '' : `${team.short}（未発表）`} /></div></>}
   </div>
+);
+const PickedPlayer = ({ name, position, teamName }) => (
+  <>
+    <b className="draft-name">{name}</b>
+    <p>{DRAFT_POSITION_NAMES[position] || position}・{teamName}</p>
+  </>
 );
 
 const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, userTeamName, onComplete }) => {
@@ -379,279 +364,99 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
   if (!currentRound || !currentTeamMap) { onComplete(); return null; }
 
   const renderFirstRoundCard = (team) => {
-    const settledPick = settled[team.name];
-    const phasePick = currentPhase?.picks?.find(p => p.npbTeam === team.name);
-    const isInPhase = !!phasePick;
-    const revealed = phaseRevealed.has(team.name);
     const rank = rankLabels[team.name];
+    const settledPick = settled[team.name];
+    const pick = settledPick || currentPhase?.picks?.find(p => p.npbTeam === team.name);
+    if (!pick) return <DraftCard key={team.name} team={team} rank={rank}><p className="draft-none">—</p></DraftCard>;
     if (settledPick) {
-      return (
-        <div key={team.name} className="relative rounded-lg overflow-hidden shadow-lg flex flex-col" style={{ aspectRatio: '3/2' }}>
-          <div className="flex items-center bg-gray-200 px-1 py-0.5 shrink-0" style={{ minHeight: '24px', maxHeight: '28px' }}>
-            <img src={`/flag/${team.flag}.png`} alt="" className="shrink-0 object-contain" style={{ height: '20px', width: '30px' }} />
-            <div className="flex-1 flex items-center justify-center gap-1 px-1 font-bold text-xs tracking-wide min-w-0">
-              <span className="text-gray-600 truncate">{team.short}</span>
-              {rank && <span className="text-gray-500 text-xs shrink-0">{rank}</span>}
-            </div>
-          </div>
-          <div className="bg-white flex-1 flex flex-col justify-center p-2 min-h-0">
-            <PlayerCardContent name={settledPick.name} position={settledPick.position} teamName={settledPick.teamName} />
-          </div>
-        </div>
-      );
+      return <DraftCard key={team.name} team={team} rank={rank} className={pick.teamName === userTeamName ? 'is-own' : ''}><PickedPlayer {...pick} /></DraftCard>;
     }
-
-    if (isInPhase) {
-      const colorIdx = collisionColors[phasePick.playerId];
-      const hasCollision = colorIdx !== undefined;
-      const cStyle = hasCollision ? COLLISION_STYLES[colorIdx % COLLISION_STYLES.length] : null;
-      const isLoser = hasLottery && currentPhase.lotteryResults.some(r =>
-        r.competitors.includes(team.name) && r.winner !== team.name);
-      const isWinner = hasLottery && currentPhase.lotteryResults.some(r => r.winner === team.name);
-
-      let cardBg = 'bg-white', borderClass = '';
-      if (revealed && hasCollision && cStyle) {
-        if (phaseState !== 'lotteryShown' || isWinner) {
-          cardBg = cStyle.bg;
-          borderClass = cStyle.border;
-        }
-      }
-
-      return (
-        <div key={team.name} className="relative rounded-lg overflow-hidden shadow-lg flex flex-col" style={{ aspectRatio: '3/2' }}>
-          <div className="flex items-center bg-gray-200 px-1 py-0.5 shrink-0" style={{ minHeight: '24px', maxHeight: '28px' }}>
-            {revealed && <img src={`/flag/${team.flag}.png`} alt="" className="shrink-0 object-contain" style={{ height: '20px', width: '30px' }} />}
-            <div className="flex-1 flex items-center justify-center gap-1 px-1 font-bold text-xs tracking-wide min-w-0">
-              <span className="text-gray-600 truncate">{team.short}</span>
-              {rank && <span className="text-gray-500 text-xs shrink-0">{rank}</span>}
-            </div>
-          </div>
-          <div className={`${cardBg} ${borderClass} ${revealed && phasePick.teamName === userTeamName ? 'draft-own' : ''} ${phaseState === 'lotteryShown' && (isLoser || isWinner) ? 'lot-suspense' : ''} flex-1 flex flex-col justify-center p-2 min-h-0`}>
-            {phaseState === 'lotteryShown' && isLoser ? (
-              <div className="text-center">
-                <div className="text-red-400 text-xs font-bold">抽選外れ</div>
-                <div className="text-gray-500 text-xs mt-1">再指名待ち...</div>
-              </div>
-            ) : (
-              <div className={`w-full space-y-1${revealed ? ' draft-pick' : ''}`}>
-                <PlayerCardContent name={phasePick.name} position={phasePick.position} teamName={phasePick.teamName} />
-                {(phaseState === 'revealing' || phaseState === 'allRevealed') && hasCollision && cStyle && (
-                  <div className={`text-center text-xs font-bold mt-1 ${cStyle.label}`}>※ 競合</div>
-                )}
-                {phaseState === 'lotteryShown' && isWinner && (
-                  <div className="text-center text-green-600 text-xs font-bold mt-1">✓ 抽選当選</div>
-                )}
-              </div>
-            )}
-          </div>
-          <div className="absolute inset-0 z-20"
-               style={{ opacity: revealed ? 0 : 1, transition: revealed ? 'opacity 0.8s ease-out' : 'none', pointerEvents: revealed ? 'none' : 'auto' }}>
-            <img src={`/flag/${team.flag}.png`} alt="" className="w-full h-full object-cover" />
-          </div>
-        </div>
-      );
-    }
-
+    const open = phaseRevealed.has(team.name);
+    const colorIdx = collisionColors[pick.playerId];
+    const hit = colorIdx !== undefined ? COLLISION_COLORS[colorIdx % COLLISION_COLORS.length] : null;
+    const drawn = phaseState === 'lotteryShown';
+    const isLoser = hasLottery && currentPhase.lotteryResults.some(r => r.competitors.includes(team.name) && r.winner !== team.name);
+    const isWinner = hasLottery && currentPhase.lotteryResults.some(r => r.winner === team.name);
+    const lost = drawn && isLoser;
     return (
-      <div key={team.name} className="relative rounded-lg overflow-hidden shadow-lg flex flex-col" style={{ aspectRatio: '3/2' }}>
-        <div className="flex items-center bg-gray-200 px-1 py-0.5 shrink-0" style={{ minHeight: '24px', maxHeight: '28px' }}>
-          <img src={`/flag/${team.flag}.png`} alt="" className="shrink-0 object-contain" style={{ height: '20px', width: '30px' }} />
-          <div className="flex-1 flex items-center justify-center gap-1 px-1 font-bold text-xs tracking-wide min-w-0">
-            <span className="text-gray-600 truncate">{team.short}</span>
-            {rank && <span className="text-gray-500 text-xs shrink-0">{rank}</span>}
-          </div>
+      <DraftCard key={`${team.name}-${phaseIdx}`} team={team} rank={rank} cover open={open} style={hit ? { '--hit': hit } : undefined}
+        className={`${lost ? 'is-lost' : open && pick.teamName === userTeamName ? 'is-own' : ''} ${open && hit && (!drawn || isWinner) ? 'is-hit' : ''}`}>
+        <div className={drawn && (isLoser || isWinner) ? 'lot-suspense' : undefined}>
+          {lost ? <p className="draft-none">抽選外れ</p> : (
+            <>
+              <PickedPlayer {...pick} />
+              {!drawn && hit && <em>競合</em>}
+              {drawn && isWinner && <em>抽選当選</em>}
+            </>
+          )}
         </div>
-        <div className="bg-white flex-1 flex flex-col justify-center p-2 min-h-0">
-          <div className="text-gray-200 text-xs text-center">—</div>
-        </div>
-      </div>
+      </DraftCard>
     );
   };
 
   const renderWaiverCard = (team) => {
     const picks = currentTeamMap[team.name] || [];
     const hasPick = picks.length > 0;
-    const revealed = waiverRevealed.has(team.name);
-    const rank = rankLabels[team.name];
     // 初回選択終了はフラッグ開示、2回目以降は即表示（育成ラウンドは育成内での初回を追跡）
     const sc = isIkuRound ? firstIkuSelectionComplete[team.name] : firstSelectionComplete[team.name];
-    const isFirstSC = !hasPick && sc === currentRoundIdx;
-    const needsReveal = hasPick || isFirstSC;
+    const cover = hasPick || sc === currentRoundIdx;
+    const open = waiverRevealed.has(team.name);
     return (
-      <div key={team.name} className="relative rounded-lg overflow-hidden shadow-lg flex flex-col" style={{ aspectRatio: '3/2' }}>
-        <div className="flex items-center bg-gray-200 px-1 py-0.5 shrink-0" style={{ minHeight: '24px', maxHeight: '28px' }}>
-          {(revealed || !needsReveal) && <img src={`/flag/${team.flag}.png`} alt="" className="shrink-0 object-contain" style={{ height: '20px', width: '30px' }} />}
-          <div className="flex-1 flex items-center justify-center gap-1 px-1 font-bold text-xs tracking-wide min-w-0">
-            <span className="text-gray-600 truncate">{team.short}</span>
-            {rank && <span className="text-gray-500 text-xs shrink-0">{rank}</span>}
-          </div>
-        </div>
-        <div className={`bg-white ${revealed && picks.some(p => p.teamName === userTeamName) ? 'draft-own' : ''} flex-1 flex flex-col justify-center p-2 min-h-0`}>
-          {!hasPick ? (
-            <div className="text-gray-900 text-base text-center font-bold">選択終了</div>
-          ) : (
-            <div className={`w-full space-y-1${revealed ? ' draft-pick' : ''}`}>
-              {picks.map((entry, pi) => (
-                <PlayerCardContent key={pi} name={entry.name} position={entry.position} teamName={entry.teamName} />
-              ))}
-            </div>
-          )}
-        </div>
-        {needsReveal && (
-          <div className="absolute inset-0 z-20"
-               style={{ opacity: revealed ? 0 : 1, transition: revealed ? 'opacity 0.8s ease-out' : 'none', pointerEvents: revealed ? 'none' : 'auto' }}>
-            <img src={`/flag/${team.flag}.png`} alt="" className="w-full h-full object-cover" />
-          </div>
-        )}
-      </div>
+      <DraftCard key={`${team.name}-${currentRoundIdx}`} team={team} rank={rankLabels[team.name]} cover={cover} open={open}
+        className={open && picks.some(p => p.teamName === userTeamName) ? 'is-own' : ''}>
+        {hasPick ? picks.map((entry, pi) => <PickedPlayer key={pi} {...entry} />) : <p className="draft-none">選択終了</p>}
+      </DraftCard>
     );
   };
 
+  const skipButton = <button onClick={onComplete} className="is-skip">スキップ</button>;
+  const nextRoundButton = (
+    <button onClick={nextRound} className="is-main">
+      {currentRoundIdx < activeRounds.length - 1 ? `次のラウンドへ → ${activeRounds[currentRoundIdx + 1]}` : '結果一覧へ →'}
+    </button>
+  );
+  const revealButtons = (order, shown) => (
+    <>
+      <button onClick={revealNext} disabled={isRevealing || order.every(n => shown.has(n))} className="is-main">次の指名を発表</button>
+      <button onClick={revealAll}>一斉発表</button>
+    </>
+  );
   const renderButtons = () => {
-    if (isFirstRound) {
-      if (phaseState === 'revealing') {
-        const allDone = phaseRevealOrder.every(n => phaseRevealed.has(n));
-        return (
-          <>
-            <button onClick={revealNext} disabled={isRevealing || allDone}
-              className="bg-red-600 hover:bg-red-500 disabled:bg-gray-700 disabled:text-gray-400 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition-all duration-200 shadow-lg hover:shadow-red-500/30 active:scale-95">
-              次の指名を発表
-            </button>
-            <button onClick={revealAll} className="bg-gray-700 hover:bg-gray-600 text-gray-200 px-4 py-2.5 rounded-lg font-bold text-sm transition active:scale-95">一斉発表</button>
-            <button onClick={onComplete} className="text-gray-400 hover:text-gray-200 text-xs transition underline">スキップ</button>
-          </>
-        );
-      }
-      if (phaseState === 'allRevealed') {
-        return (
-          <>
-            <button onClick={() => setPhaseState('lotteryShown')}
-              className="bg-red-600 hover:bg-red-500 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition-all duration-200 shadow-lg hover:shadow-red-500/30 active:scale-95">
-              抽選を行う
-            </button>
-            <button onClick={onComplete} className="text-gray-400 hover:text-gray-200 text-xs transition underline">スキップ</button>
-          </>
-        );
-      }
-      if (phaseState === 'lotteryShown') {
-        const loserCount = currentPhase.lotteryResults.reduce((sum, lr) => sum + lr.competitors.length - 1, 0);
-        const hasMore = phaseIdx < firstRoundData.phases.length - 1;
-        return (
-          <>
-            <button onClick={() => settleAndAdvance(true)}
-              className="bg-red-600 hover:bg-red-500 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition-all duration-200 shadow-lg hover:shadow-red-500/30 active:scale-95">
-              {hasMore ? `外れ${loserCount}チーム 再指名へ` : '1巡目確定'}
-            </button>
-            <button onClick={onComplete} className="text-gray-400 hover:text-gray-200 text-xs transition underline">スキップ</button>
-          </>
-        );
-      }
-      if (phaseState === 'noLotteryDone') {
-        return (
-          <>
-            <button onClick={() => settleAndAdvance(false)}
-              className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition-all duration-200 shadow-lg hover:shadow-blue-500/30 active:scale-95">
-              確定
-            </button>
-            <button onClick={onComplete} className="text-gray-400 hover:text-gray-200 text-xs transition underline">スキップ</button>
-          </>
-        );
-      }
-      return (
-        <>
-          <button onClick={nextRound}
-            className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-2.5 rounded-lg font-bold text-sm transition-all duration-200 shadow-lg hover:shadow-blue-500/30 active:scale-95">
-            {currentRoundIdx < activeRounds.length - 1 ? `次のラウンドへ → ${activeRounds[currentRoundIdx + 1]}` : '結果一覧へ →'}
-          </button>
-          <button onClick={onComplete} className="text-gray-400 hover:text-gray-200 text-xs transition underline">スキップ</button>
-        </>
-      );
+    if (!isFirstRound) return roundComplete ? nextRoundButton : revealButtons(waiverRevealOrder, waiverRevealed);
+    if (phaseState === 'revealing') return revealButtons(phaseRevealOrder, phaseRevealed);
+    if (phaseState === 'allRevealed') return <button onClick={() => setPhaseState('lotteryShown')} className="is-main">抽選を行う</button>;
+    if (phaseState === 'lotteryShown') {
+      const loserCount = currentPhase.lotteryResults.reduce((sum, lr) => sum + lr.competitors.length - 1, 0);
+      const hasMore = phaseIdx < firstRoundData.phases.length - 1;
+      return <button onClick={() => settleAndAdvance(true)} className="is-main">{hasMore ? `外れ${loserCount}チーム 再指名へ` : '1巡目確定'}</button>;
     }
-    if (!roundComplete) {
-      return (
-        <>
-          <button onClick={revealNext} disabled={isRevealing || waiverRevealOrder.every(n => waiverRevealed.has(n))}
-            className="bg-red-600 hover:bg-red-500 disabled:bg-gray-700 disabled:text-gray-400 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition-all duration-200 shadow-lg hover:shadow-red-500/30 active:scale-95">
-            次の指名を発表
-          </button>
-          <button onClick={revealAll} className="bg-gray-700 hover:bg-gray-600 text-gray-200 px-4 py-2.5 rounded-lg font-bold text-sm transition active:scale-95">一斉発表</button>
-          <button onClick={onComplete} className="text-gray-400 hover:text-gray-200 text-xs transition underline">スキップ</button>
-        </>
-      );
-    }
-    return (
-      <>
-        <button onClick={nextRound}
-          className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-2.5 rounded-lg font-bold text-sm transition-all duration-200 shadow-lg hover:shadow-blue-500/30 active:scale-95">
-          {currentRoundIdx < activeRounds.length - 1 ? `次のラウンドへ → ${activeRounds[currentRoundIdx + 1]}` : '結果一覧へ →'}
-        </button>
-        <button onClick={onComplete} className="text-gray-400 hover:text-gray-200 text-xs transition underline">スキップ</button>
-      </>
-    );
+    if (phaseState === 'noLotteryDone') return <button onClick={() => settleAndAdvance(false)} className="is-main">確定</button>;
+    return nextRoundButton;
   };
 
   const renderLotteryPanel = () => {
-    if (!isFirstRound || !hasLottery) return null;
-    if (phaseState === 'allRevealed') {
-      return (
-        <div className="max-w-3xl mx-auto mb-4">
-          <div className="bg-white/90 rounded-lg p-4 shadow-lg">
-            <h3 className="text-gray-900 font-black text-base mb-3 text-center">競合指名</h3>
-            <div className="space-y-2">
-              {currentPhase.lotteryResults.map((lr, idx) => (
-                <div key={idx} style={{ '--row': idx }} className="lot-entry bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
-                  <span className="text-gray-900 font-black text-sm">{lr.playerName}</span>
-                  <span className="text-gray-500 text-xs">←</span>
-                  {lr.competitors.map(t => {
-                    const ti = getTeamInfo(t);
-                    return <span key={t} className="text-xs font-bold px-2 py-0.5 rounded inline-flex items-center gap-1" style={{ backgroundColor: ti.color, color: ti.textColor }}><TeamFlag teamName={t} size={14} />{ti.short}</span>;
-                  })}
-                  <span className="text-gray-500 text-xs ml-auto">{lr.competitors.length}球団競合</span>
-                </div>
+    if (!isFirstRound || !hasLottery || !['allRevealed', 'lotteryShown'].includes(phaseState)) return null;
+    const drawn = phaseState === 'lotteryShown';
+    return (
+      <div className="lot-panel">
+        <h2>{drawn ? '抽選結果' : '競合指名'}</h2>
+        <ul>
+          {currentPhase.lotteryResults.map((lr, idx) => (
+            <li key={`${drawn}-${idx}`} style={{ '--row': idx, '--n': lr.competitors.length }} className={drawn ? undefined : 'lot-entry'}>
+              <b>{lr.playerName}</b>
+              {/* 競合した球団の札が順に光り、当たった球団だけが残る（motion.css の .lot-*） */}
+              {lr.competitors.map((t, i) => (
+                <span key={t} aria-hidden={drawn || undefined} style={{ '--i': i, ...toneOf(t) }}
+                  className={`lot-tag${drawn ? ` lot-chip${t === lr.winner ? ' is-hit' : ''}` : ''}`}>{getTeamInfo(t).short}</span>
               ))}
-            </div>
-          </div>
-        </div>
-      );
-    }
-    if (phaseState === 'lotteryShown') {
-      return (
-        <div className="max-w-3xl mx-auto mb-4">
-          <div className="bg-white/90 rounded-lg p-4 shadow-lg">
-            <h3 className="text-gray-900 font-black text-base mb-3 text-center">抽選結果</h3>
-            <div className="space-y-2">
-              {currentPhase.lotteryResults.map((lr, idx) => {
-                const winnerInfo = getTeamInfo(lr.winner);
-                return (
-                  <div key={idx} className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap">
-                    <span className="text-gray-900 font-black text-sm">{lr.playerName}</span>
-                    <span className="text-gray-500 text-xs">→</span>
-                    {/* 競合した球団の札が順に光り、当たった球団だけが残る（motion.css の .lot-*） */}
-                    <span className="inline-flex items-center gap-1" aria-hidden="true" style={{ '--n': lr.competitors.length }}>
-                      {lr.competitors.map((t, i) => {
-                        const ti = getTeamInfo(t);
-                        return (
-                          <span key={t} className={`lot-chip${t === lr.winner ? ' is-hit' : ''} text-xs font-bold px-2 py-0.5 rounded`}
-                            style={{ '--i': i, backgroundColor: ti.color, color: ti.textColor }}>{ti.short}</span>
-                        );
-                      })}
-                    </span>
-                    <span className="lot-winner text-xs font-bold px-2 py-0.5 rounded inline-flex items-center gap-1" style={{ backgroundColor: winnerInfo.color, color: winnerInfo.textColor }}>
-                      <TeamFlag teamName={lr.winner} size={14} />
-                      {winnerInfo.short} 当選
-                    </span>
-                    <span className="lot-lost text-gray-500 text-xs ml-2">
-                      ({lr.competitors.filter(t => t !== lr.winner).map(t => getTeamInfo(t).short).join('・')} 外れ)
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return null;
+              {drawn
+                ? <><span aria-hidden="true">→</span><span className="lot-winner lot-tag" style={toneOf(lr.winner)}>{getTeamInfo(lr.winner).short} 当選</span></>
+                : <small>{lr.competitors.length}球団競合</small>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
   };
 
   const statusText = () => {
@@ -669,57 +474,27 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     return `${waiverRevealed.size} / ${waiverRevealOrder.length} 球団発表済み`;
   };
 
-  const roundBadgeLabel = isIkuRound ? currentRound : currentRound;
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-800 via-green-900 to-green-950 p-3 sm:p-6">
+    <div className="draft-hall p-4">
       <FlashBand flash={flash} />
-      <div className="text-center mb-5">
-        <div className="text-green-300/60 text-xs tracking-[0.3em] uppercase mb-0.5">NPB Draft Conference</div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">プロ野球ドラフト会議</h1>
-        <div className="flex items-center justify-center gap-4 mt-2">
-          <div className="h-px w-16 bg-gradient-to-r from-transparent to-red-500/60" />
-          <span key={`${currentRoundIdx}-${phaseIdx}`} className={`draft-round text-sm font-black px-4 py-1.5 rounded-lg ${
-            currentRound === 'ドラフト1位' ? 'bg-red-600 text-white shadow-lg shadow-red-500/30' :
-            isIkuRound ? 'bg-gray-600 text-white' :
-            'bg-amber-500 text-white shadow-lg shadow-amber-500/20'
-          }`}>
-            {roundBadgeLabel}
-            {isFirstRound && phaseIdx > 0 && ` (外れ${'外れ'.repeat(phaseIdx - 1)}1位)`}
-          </span>
-          <div className="h-px w-16 bg-gradient-to-l from-transparent to-red-500/60" />
-        </div>
-        <div className="text-gray-400 text-xs mt-1.5 mb-1">
-          {currentRoundIdx + 1} / {activeRounds.length} ラウンド
-          {isFirstRound && ' (入札制)'}
-          {!isFirstRound && isWaiverRound && ' (ウェーバー制 ← 下位球団から)'}
-          {!isFirstRound && !isWaiverRound && ' (逆ウェーバー制 → 上位球団から)'}
-        </div>
-        <div className="max-w-xs mx-auto flex items-center gap-2">
-          <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{
-                width: `${((currentRoundIdx + 1) / activeRounds.length) * 100}%`,
-                background: `linear-gradient(90deg, #ef4444, #f59e0b ${Math.min(100, ((currentRoundIdx + 1) / activeRounds.length) * 150)}%, #22c55e)`,
-              }}
-            />
+      <ScreenHeader title="プロ野球ドラフト会議" />
+      <div className="draft-bar">
+        <span key={`${currentRoundIdx}-${phaseIdx}`} className={`draft-round${isIkuRound ? ' is-iku' : ''}`}>
+          {currentRound}{isFirstRound && phaseIdx > 0 && `（外れ${'外れ'.repeat(phaseIdx - 1)}1位）`}
+        </span>
+        <div className="draft-note">
+          <b>{statusText()}</b>
+          {currentRoundIdx + 1} / {activeRounds.length} ラウンド{isFirstRound ? '（入札制）' : isWaiverRound ? '（ウェーバー制・下位の球団から）' : '（逆ウェーバー制・上位の球団から）'}
+          <div className="draft-steps" aria-hidden="true">
+            {activeRounds.map((r, i) => <i key={r} className={i < currentRoundIdx ? 'is-done' : i === currentRoundIdx ? 'is-now' : undefined} />)}
           </div>
-          <span className="text-xs text-gray-400 whitespace-nowrap">{Math.round(((currentRoundIdx + 1) / activeRounds.length) * 100)}%</span>
         </div>
+        <div className="draft-go">{renderButtons()}{skipButton}</div>
       </div>
-
-      <div className="max-w-5xl mx-auto grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 mb-5">
+      {renderLotteryPanel()}
+      <div className="draft-grid">
         {gridOrder.map(team => isFirstRound ? renderFirstRoundCard(team) : renderWaiverCard(team))}
       </div>
-
-      {renderLotteryPanel()}
-
-      <div className="max-w-5xl mx-auto flex items-center justify-center gap-3 flex-wrap">
-        {renderButtons()}
-      </div>
-
-      <div className="text-center mt-3 text-gray-400 text-xs">{statusText()}</div>
     </div>
   );
 };
@@ -847,12 +622,13 @@ const DraftPlayerDetail = ({ player }) => {
 };
 
 const DraftPlayerModal = ({ entry, onClose }) => {
+  useEscapeToClose(onClose, !!entry);
   if (!entry) return null;
   return (
     <div className="fx-modal fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/60" />
-      <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="sticky top-0 bg-white rounded-t-2xl px-5 py-3.5 border-b border-gray-200 flex items-center justify-between z-10">
+      <div className="paper relative bg-white shadow-2xl max-w-md w-full max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="sticky top-0 bg-white px-5 py-3.5 border-b border-gray-200 flex items-center justify-between z-10">
           <div className="flex items-center gap-2.5">
             <span className={`text-xs font-bold px-2 py-1 rounded-lg ${
               entry.draftRound === 'ドラフト1位' ? 'bg-red-100 text-red-700' :
@@ -885,75 +661,31 @@ const DraftTeamSummaryScreen = ({ draftedPlayers, firstRoundData, npbStandings, 
   const missHistory = useMemo(() => getLotteryMissHistory(firstRoundData), [firstRoundData]);
   const myCount = draftedPlayers.filter(p => p.teamName === userTeamName).length;
 
-  const sortRound = sortRoundLabel;
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-800 via-green-900 to-green-950 p-3 sm:p-6">
-      <div className="text-center mb-5">
-        <div className="text-green-300/60 text-xs tracking-[0.3em] uppercase mb-0.5">NPB Draft Results</div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">全球団指名一覧</h1>
-        {/* ⚠ 自チームから指名された選手は一覧の中で目立たせる（以前は他と同じ灰色の小さな字で、探さないと見つからなかった） */}
-        {myCount > 0 && (
-          <div className="mt-2 inline-block bg-yellow-300 text-gray-900 text-sm font-bold px-3 py-1 rounded-full">
-            {userTeamName}から {myCount}人 が指名されました（黄色の行）
-          </div>
-        )}
-      </div>
-      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
-        {summaryGrid.map(team => {
+    <div className="draft-hall p-4">
+      <ScreenHeader title="全球団指名一覧" sub={myCount > 0 ? `${userTeamName}から ${myCount}人 が指名されました（琥珀色の行）` : '選手の行を押すと能力が見られます'} />
+      <div className="picks">
+        {summaryGrid.map((team, ti) => {
           const picks = teamPicks[team.name] || [];
           if (picks.length === 0) return null;
-          const sorted = [...picks].sort((a, b) => sortRound(a.draftRound) - sortRound(b.draftRound));
+          const sorted = [...picks].sort((a, b) => sortRoundLabel(a.draftRound) - sortRoundLabel(b.draftRound));
           const misses = missHistory[team.name] || [];
           return (
-            <div key={team.name} className="bg-white rounded-lg shadow-md overflow-hidden">
-              <div className="px-3 py-2 flex items-center gap-1.5 font-bold text-xs sm:text-sm tracking-wide" style={{ backgroundColor: team.color, color: team.textColor }}>
-                <TeamFlag teamName={team.name} size={20} />
-                <span>{team.name} ({picks.length}名)</span>
-              </div>
-              <div className="divide-y divide-gray-200">
-                {sorted.map((entry, idx) => {
-                  const isFirst = entry.draftRound === 'ドラフト1位';
-                  const isMine = entry.teamName === userTeamName;
-                  const displayLabel = entry.draftRound.replace('ドラフト', '');
-                  return (
-                    <div key={idx}>
-                      {isFirst && misses.length > 0 && (
-                        <div className="px-3 py-1.5 bg-red-50">
-                          {misses.map((m, mi) => (
-                            <div key={mi} className="flex items-center gap-1.5 text-red-400 text-xs">
-                              <span className="font-bold">✕ 外れ{mi > 0 ? '外れ'.repeat(mi) : ''}</span>
-                              <span>{m.playerName}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <div className={`px-3 py-2 cursor-pointer transition-colors ${isMine ? 'bg-yellow-200 hover:bg-yellow-100 border-l-4 border-yellow-500' : 'hover:bg-gray-50'}`}
-                           onClick={() => setSelectedEntry(entry)}>
-                        <div className="flex items-baseline gap-1.5 whitespace-nowrap overflow-hidden">
-                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                            isFirst ? 'bg-red-100 text-red-700' :
-                            entry.draftRound.startsWith('育成') ? 'bg-gray-100 text-gray-500' : 'bg-amber-50 text-amber-700'
-                          }`}>{displayLabel}</span>
-                          <span className="text-gray-900 font-bold text-sm shrink-0">{entry.name}</span>
-                          <span className="text-gray-500 text-xs shrink-0">({entry.age})</span>
-                          <span className="text-gray-500 text-xs shrink-0">{DRAFT_POSITION_NAMES[entry.position] || entry.position}</span>
-                          <span className={`text-xs truncate ${isMine ? 'text-gray-900 font-bold' : 'text-gray-500'}`}>{entry.teamName}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <section key={team.name} style={{ '--i': ti, ...toneOf(team.name) }}>
+              <header><TeamFlag teamName={team.name} size={20} /><span>{team.name}</span><b>{picks.length}</b></header>
+              {misses.map((m, mi) => <p key={mi}>外れ{'外れ'.repeat(mi)}1位 {m.playerName}</p>)}
+              {sorted.map((entry, idx) => (
+                <button key={idx} type="button" onClick={() => setSelectedEntry(entry)}
+                  className={`${entry.teamName === userTeamName ? 'is-own' : ''}${entry.draftRound === 'ドラフト1位' ? ' is-first' : ''}`}>
+                  <span>{entry.draftRound.replace('ドラフト', '').replace('巡目', '')}</span><b>{entry.name}</b><span>{entry.age}歳</span>
+                  <span>{DRAFT_POSITION_NAMES[entry.position] || entry.position}</span><span title={entry.teamName}>{entry.teamName}</span>
+                </button>
+              ))}
+            </section>
           );
         })}
       </div>
-      <div className="text-center">
-        <button onClick={onContinue} className="bg-blue-600 hover:bg-blue-500 text-white px-10 py-3 rounded-xl font-bold text-base transition-all duration-200 shadow-lg hover:shadow-blue-500/30 active:scale-95">
-          結果詳細へ →
-        </button>
-      </div>
+      <NextBar><button onClick={onContinue} className="btn-primary">結果詳細へ →</button></NextBar>
       <DraftPlayerModal entry={selectedEntry} onClose={() => setSelectedEntry(null)} />
     </div>
   );
@@ -968,186 +700,84 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
   const sortRound = sortRoundLabel;
 
   return (
-    <div className="p-4 max-w-3xl mx-auto">
-      <style>{`
-        @keyframes slideInUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
-        .draft-card { animation: slideInUp 0.45s cubic-bezier(.22,.68,0,1.2) both; }
-      `}</style>
-
-      {/* ⚠ この画面は地色（明るい紙）の上。見出しは text-ink / text-ink-sub、文字を載せる枠は不透明な
-          bg-surface-2（内側の行は一段暗い bg-surface-1）にする（index.css の「文字色の決まり」）。
-          以前は暗い地を前提にした白い見出しと半透明の枠のままで、「NPB Draft」1.27:1・「ドラフト結果」
-          2.18:1・内訳 3.5〜3.8:1、金色に光らせた球団名も紙の上でほぼ消えていた */}
-      <div className="text-center mb-6">
-        <p className="text-ink-sub text-sm font-semibold tracking-[0.2em] uppercase mb-1">NPB Draft</p>
-        <h1 className="text-4xl font-black text-ink tracking-tight">ドラフト結果</h1>
-        <div className="flex items-center justify-center gap-3 mt-2">
-          <div className="h-px w-20 bg-gradient-to-r from-transparent to-ink-sub" />
-          <span className="text-base font-black text-ink">{userTeamName}</span>
-          <div className="h-px w-20 bg-gradient-to-l from-transparent to-ink-sub" />
-        </div>
-      </div>
-
-      {draftBySource && hasDrafted && (
-        <div className="flex items-center justify-center gap-3 flex-wrap mb-4">
-          {[['highschool', '高校'], ['university', '大学'], ['corporate', '社会人'], ['independent', '独立'], ['club', 'クラブ']].map(([key, label]) => (
-            <div key={key} className="bg-surface-2 rounded-xl px-4 py-2 border border-gray-700/50 text-center min-w-[80px]">
-              <div className="text-xs text-gray-300">{label}</div>
-              <div className={`text-lg font-black ${SOURCE_LABELS[key]?.color?.split(' ')[0] || 'text-white'}`}><Roll value={draftBySource[key] || 0} />名</div>
-            </div>
-          ))}
-          <div className="bg-surface-2 rounded-xl px-4 py-2 border border-yellow-600/60 text-center min-w-[80px]">
-            <div className="text-xs text-yellow-400">全体</div>
-            <div className="text-lg font-black text-yellow-300"><Roll value={draftBySource.total || 0} />名</div>
-          </div>
-        </div>
+    <ScreenShell width="mid">
+      <ScreenHeader title="ドラフト結果" sub={userTeamName} />
+      {hasDrafted && draftBySource && (
+        <Tally items={[
+          { label: '自チームから', value: myTeamDrafted.length, unit: '人', tone: 'warn' },
+          ...[['highschool', '高校'], ['university', '大学'], ['corporate', '社会人'], ['independent', '独立'], ['club', 'クラブ']]
+            .map(([key, label]) => ({ label, value: draftBySource[key] || 0, unit: '人' })),
+          { label: '全体', value: draftBySource.total || 0, unit: '人' },
+        ]} />
       )}
-
-      {myTeamDrafted.length > 0 ? (
-        <div className="bg-surface-2 rounded-2xl border border-gray-700/50 p-4 mb-4">
-          <h2 className="text-base font-black text-yellow-400 mb-3 flex items-center gap-2">
-            自チームからの指名選手
-            <span className="ml-auto text-sm font-bold text-gray-300">{myTeamDrafted.length}名</span>
-          </h2>
-          <div className="space-y-2.5">
+      <DataStage>
+        {myTeamDrafted.length > 0 ? (
+          <>
             {[...myTeamDrafted].sort((a, b) => sortRound(a.draftRound) - sortRound(b.draftRound)).map((entry, idx) => {
-              const style = ROUND_STYLES[entry.draftRound] || (entry.draftRound.startsWith('育成') ? IKU_ROUND_STYLE : DEFAULT_ROUND_STYLE);
               // 能力値そのものの列挙（「守備65」「球速148km」）だけを落とす。
               // ⚠ **数字を伴うものに限ること**。能力名だけで弾くと
               //    一芸指名の「守備のスペシャリスト」まで消える
-              const filteredReasons = entry.reasons.filter(r => !/(ミート|パワー|選球眼|走力|守備|肩力|盗塁|球速|制球力?|スタミナ|俊足|変化球)\d/.test(r));
+              const reasons = entry.reasons.filter(r => !/(ミート|パワー|選球眼|走力|守備|肩力|盗塁|球速|制球力?|スタミナ|俊足|変化球)\d/.test(r));
+              const hand = entry.player?.physical && entry.player?.batting
+                && `${entry.player.physical.throws === 'left' ? '左' : '右'}投${{ left: '左', switch: '両' }[entry.player.batting.bats] || '右'}打`;
               return (
-                <div key={idx} className={`draft-card bg-surface-1 rounded-xl p-3.5 ${style.border} ${style.glow}`} style={{ animationDelay: `${idx * 0.07}s` }}>
-                  <div className="flex flex-wrap md:flex-nowrap items-center gap-x-2.5 gap-y-1 whitespace-nowrap overflow-hidden">
-                    <span className={`font-black text-sm px-2.5 py-1 rounded-lg shrink-0 ${style.badge}`}>{entry.draftRound || '指名'}</span>
-                    <span className="text-yellow-300 font-bold text-base shrink-0 flex items-center gap-1">
-                      <TeamFlag teamName={entry.npbTeam} size={16} />
-                      {entry.npbTeam}
-                    </span>
-                    <span className="text-white font-black text-lg shrink-0">{entry.name}</span>
-                    <span className="text-gray-300 text-sm shrink-0">{entry.age}歳</span>
-                    <span className="text-blue-400 font-semibold text-sm shrink-0">{POSITION_NAMES[entry.position] || entry.position}</span>
-                    {entry.player?.physical && entry.player?.batting && (
-                      <span className="text-sm shrink-0">
-                        <span className={entry.player.physical.throws === 'left' ? 'text-green-400 font-bold' : 'text-gray-300'}>
-                          {entry.player.physical.throws === 'left' ? '左' : '右'}投
-                        </span>
-                        <span className={entry.player.batting.bats === 'left' ? 'text-green-400 font-bold' : entry.player.batting.bats === 'switch' ? 'text-purple-400 font-bold' : 'text-gray-300'}>
-                          {entry.player.batting.bats === 'left' ? '左' : entry.player.batting.bats === 'switch' ? '両' : '右'}打
-                        </span>
-                      </span>
-                    )}
+                <article key={idx} className="my-pick" style={{ '--i': idx, ...toneOf(entry.npbTeam) }}>
+                  <header><b>{entry.draftRound || '指名'}</b><span>{entry.npbTeam}</span></header>
+                  <div>
+                    <h3>{entry.name}<small>{[`${entry.age}歳`, POSITION_NAMES[entry.position] || entry.position, hand].filter(Boolean).join('・')}</small></h3>
+                    {reasons.length > 0 && <p>{reasons.join('　')}</p>}
                   </div>
-                  {filteredReasons.length > 0 && (
-                    <div className="text-sm text-yellow-300/70 mt-2 pl-1 border-t border-gray-600/40 pt-1.5">{filteredReasons.join('  /  ')}</div>
-                  )}
-                </div>
+                </article>
               );
             })}
+            <p className="text-sm mt-3 mb-4 bg-surface-2 px-4 py-2">指名された選手はチームから離脱し、NPBへ移籍しました。</p>
+          </>
+        ) : (
+          <div className="bg-surface-2 p-10 mb-4 text-center">
+            <p className="font-bold text-lg mb-1">今シーズン、自チームからのNPB指名はありませんでした</p>
+            <p className="text-sm">選手がドラフト指名条件に達しませんでした。来シーズンに期待しましょう。</p>
           </div>
-          <p className="text-gray-300 text-sm mt-3">指名された選手はチームから離脱し、NPBへ移籍しました。</p>
-        </div>
-      ) : (
-        <div className="bg-surface-2 rounded-2xl border border-gray-700/50 p-10 mb-4 text-center">
-          <p className="text-gray-100 font-bold text-lg mb-1">今シーズン、自チームからのNPB指名はありませんでした</p>
-          <p className="text-gray-300 text-sm">選手がドラフト指名条件に達しませんでした。来シーズンに期待しましょう。</p>
-        </div>
-      )}
+        )}
 
-      {myTeamProBonus.length > 0 && (
-        <div className="bg-surface-2 rounded-2xl p-4 mb-4 border border-green-600">
-          <h2 className="text-base font-black text-green-400 mb-3">プロ輩出ボーナス</h2>
-          <div className="space-y-2">
-            {myTeamProBonus.map((bonus, idx) => (
-              <div key={idx} className="bg-surface-1 rounded-xl p-3.5">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-white font-bold text-base">{bonus.teamName}</span>
-                  <span className="text-green-400 font-black text-base">+{bonus.reputationGain} 育成評判</span>
-                </div>
-                <div className="text-gray-300 text-sm flex gap-4 flex-wrap">
-                  <span>プロ輩出 {bonus.draftCount}人</span>
-                  {bonus.totalProduced > 0 && <span className="text-yellow-300 font-semibold">通算輩出 {bonus.totalProduced}人</span>}
-                  <span>育成評判 {bonus.currentReputation}pt</span>
-                  {bonus.boostedYoungPlayers > 0 && <span className="text-green-300 font-semibold">若手{bonus.boostedYoungPlayers}人が刺激を受けて成長!</span>}
-                </div>
-              </div>
-            ))}
+        {myTeamProBonus.map((bonus, idx) => (
+          <div key={idx} className="bg-surface-2 px-5 py-4 mb-4">
+            <h2>プロ輩出ボーナス</h2>
+            <p className="budget-left my-1">+{bonus.reputationGain}<small>育成評判（いま {bonus.currentReputation}pt）</small></p>
+            <p className="text-sm">
+              プロ輩出 {bonus.draftCount}人{bonus.totalProduced > 0 && `・通算 ${bonus.totalProduced}人`}
+              {bonus.boostedYoungPlayers > 0 && `・若手${bonus.boostedYoungPlayers}人が刺激を受けて成長`}
+            </p>
           </div>
-        </div>
-      )}
+        ))}
 
-      {myTeamNearMiss.length > 0 && (
-        <div className="bg-surface-2 rounded-2xl border border-gray-700/50 p-4 mb-4">
-          <h2 className="text-base font-black text-gray-300 mb-3">NPB候補に迫る選手</h2>
-          <div className="space-y-1.5">
+        {myTeamNearMiss.length > 0 && (
+          <div className="bg-surface-2 px-5 py-4 mb-4">
+            <h2 className="mb-1">NPB候補に迫る選手</h2>
             {myTeamNearMiss.slice(0, 10).map((entry, idx) => (
-              <div key={idx} className="bg-surface-1 rounded-xl p-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="text-white font-bold text-base">{entry.name}</span>
-                  <span className="text-gray-300 text-sm">{entry.age}歳</span>
-                  <span className="text-blue-400 font-semibold text-sm">{POSITION_NAMES[entry.position] || entry.position}</span>
-                </div>
-                <div className="text-sm text-orange-300/80">{entry.reasons.join(' / ')}</div>
+              <div key={idx} className="flex flex-wrap items-baseline gap-x-4 py-1.5 border-t border-gray-600 text-sm">
+                <b className="text-base">{entry.name}</b><span>{entry.age}歳・{POSITION_NAMES[entry.position] || entry.position}</span>
+                <span className="ml-auto">{entry.reasons.join(' / ')}</span>
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      <div className="text-center pt-2">
-        <button onClick={onContinue}
-          className="btn-primary px-12 py-3.5 rounded-xl font-black text-lg transition-all duration-200 shadow-lg hover:scale-105 active:scale-95">
-          次へ進む →
-        </button>
-      </div>
-    </div>
+        )}
+      </DataStage>
+      <NextBar><button onClick={onContinue} className="btn-primary">次へ進む →</button></NextBar>
+    </ScreenShell>
   );
 };
 
+// 開会の1枚。押すと飛ばせる。放っておいても会議へ進む
 const DraftTitleOverlay = ({ onComplete }) => {
-  const [fading, setFading] = useState(false);
-
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setFading(true), 3000);
+    const timer = setTimeout(leaving ? onComplete : () => setLeaving(true), leaving ? 550 : 2300);
     return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (fading) {
-      const timer = setTimeout(onComplete, 600);
-      return () => clearTimeout(timer);
-    }
-  }, [fading, onComplete]);
-
+  }, [leaving, onComplete]);
   return (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center md:pl-56 cursor-pointer transition-opacity duration-[600ms] ${fading ? 'opacity-0' : 'opacity-100'}`}
-      style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-      onClick={() => setFading(true)}
-    >
-      <style>{`
-        @keyframes draftTitleIn {
-          0% { opacity: 0; letter-spacing: 0.5em; }
-          25% { opacity: 1; letter-spacing: 0.3em; }
-          65% { opacity: 1; letter-spacing: 0.3em; }
-          100% { opacity: 0; letter-spacing: 0.2em; }
-        }
-        @keyframes draftSubIn {
-          0% { opacity: 0; }
-          30% { opacity: 0; }
-          50% { opacity: 0.6; }
-          65% { opacity: 0.6; }
-          100% { opacity: 0; }
-        }
-      `}</style>
-      <div className="text-center">
-        <h1 className="text-4xl sm:text-6xl font-black text-white" style={{ animation: 'draftTitleIn 3s ease-in-out forwards' }}>
-          プロ野球ドラフト会議
-        </h1>
-        <div className="mt-6 text-gray-300 text-sm tracking-[0.4em] uppercase" style={{ animation: 'draftSubIn 3s ease-in-out forwards' }}>
-          NPB Draft Conference
-        </div>
-      </div>
+    <div className={`draft-title${leaving ? ' is-out' : ''}`} onClick={() => setLeaving(true)}>
+      <p>12球団が、来季の新しい選手を選ぶ。</p>
+      <h1 aria-label="プロ野球ドラフト会議">{[...'プロ野球ドラフト会議'].map((c, i) => <span key={i} aria-hidden="true" style={{ '--i': i }}>{c}</span>)}</h1>
     </div>
   );
 };
@@ -1159,7 +789,8 @@ const DraftResultScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftByS
 
   const handleTitleComplete = useCallback(() => {
     setShowTitleOverlay(false);
-    setPhase('conference');
+    // 幕が退く途中でも会議のボタンは押せる。先へ進んでいたら会議へ戻さない
+    setPhase((p) => (p === 'title' ? 'conference' : p));
   }, []);
 
   const conferenceVisible = (phase === 'title' || phase === 'conference') && hasDrafted;

@@ -1,3 +1,6 @@
+import DataStage from './motion/DataStage.jsx';
+import { Stamp, Tally } from './motion/YearBoard.jsx';
+import { ScreenHeader } from './GameUIComponents.jsx';
 import React, { useState, useMemo } from 'react';
 import { TEAMS_DATA, releasedPlayersPool } from '../teams-data.js';
 import { removeFromReleasedPoolById } from '../state/pools.js';
@@ -69,35 +72,29 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
       <div className="p-4">
         {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
         <div className="fx-screen max-w-7xl mx-auto">
-        <h1 className="text-xl font-bold text-ink mb-3">入部受付完了</h1>
-        <div className="mb-4 bg-surface-2 rounded p-3">
-          <div className="text-xs text-gray-300">
-            新規入部: <span className="text-green-400 font-bold">{acceptedCount}名</span>
-          </div>
-          <div className="text-xs text-gray-300 mt-1">
-            来季ロスター: <span className="text-white font-bold">{teamData?.players?.length || 0}名</span>
-          </div>
-        </div>
+        <ScreenHeader title="入部受付完了" />
+        <Tally items={[
+          { label: '新しく入った選手', value: acceptedCount, unit: '人' },
+          { label: '来季の人数', value: teamData?.players?.length || 0, unit: '人' },
+        ]} />
         {acceptedCount > 0 && (
-          <div className="mb-4">
-            <h2 className="text-sm font-bold text-ink mb-2">入部選手</h2>
-            <div className="grid grid-cols-2 gap-1">
+          <DataStage><div className="bg-surface-2 p-4">
+            <h2 className="mb-2">入部選手</h2>
+            <ul className="freshmen fx-list">
               {candidates.filter(c => accepted[c.player.id]).map(c => (
-                <div key={c.player.id} className="text-xs text-gray-300 bg-surface-2 p-1.5 rounded">
-                  <span className="text-yellow-300">{POSITION_NAMES[c.player.position]}</span>
-                  <span className="ml-1 text-white font-bold">{c.player.name}</span>
-                  <span className="text-gray-400 ml-1">({c.player.age}歳)</span>
-                </div>
+                <li key={c.player.id} className="is-scouted"><b>{c.player.name}</b><small>{POSITION_NAMES[c.player.position]}・{c.player.age}歳</small></li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </div></DataStage>
         )}
+        <div className="next-bar">
         <button
           onClick={onComplete}
-          className="btn-primary mt-4 px-6 py-2 rounded"
+          className="btn-primary"
         >
           オフシーズンへ進む
         </button>
+        </div>
       </div>
       </div>
     );
@@ -107,35 +104,26 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
     <div className="p-4">
       {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
       <div className="fx-screen max-w-7xl mx-auto">
-      {/* ⚠ 見出し・説明・人数の行は地色（明るい紙）の上。index.css の「文字色の決まり」の地色の列 */}
-      <div className="screen-head is-plain mb-4">
-      <h1 className="text-xl font-bold text-ink">入部希望者</h1>
-      <p className="text-ink-sub text-xs">
-        プロや企業チームに入れなかった選手たちが入部を希望しています。受け入れる選手を選んでください。
-      </p>
-      </div>
-
-      <div className="mb-3 flex items-center gap-3 text-xs text-ink-sub">
-        <span>現在のロスター: <span className="text-ink font-bold">{currentRoster}名</span></span>
-        <span>入部希望: <span className="text-ink font-bold">{candidates.length}名</span></span>
-        <span>受入予定: <span className="text-ink-accent font-bold">{acceptedCount}名</span></span>
-      </div>
-
+      <ScreenHeader title="入部希望者" sub="プロや企業チームに入れなかった選手たちです。受け入れる選手を押して選びます" />
+      <Tally items={[
+        { label: 'いまの人数', value: currentRoster, unit: '人' },
+        { label: '入部希望', value: candidates.length, unit: '人' },
+        { label: '受け入れる', value: acceptedCount, unit: '人', tone: acceptedCount > 0 ? 'warn' : undefined },
+      ]} />
+      <DataStage>
       {candidates.length === 0 ? (
         <div className="bg-surface-2 rounded-lg p-6 text-center">
           <p className="text-gray-300">今年は入部希望者がいませんでした。</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {candidates.map(({ player }) => {
             const isPitcher = player.position === 'pitcher';
             const isAccepted = accepted[player.id];
             return (
               <div
                 key={player.id}
-                className={`border rounded-lg p-3 transition cursor-pointer ${
-                  isAccepted ? 'bg-green-900 border-green-500' : 'bg-surface-2 border-gray-700 hover:border-gray-500'
-                }`}
+                className={`name-strip transition cursor-pointer ${isAccepted ? 'is-taken' : 'bg-surface-2'}`}
                 onClick={() => setAccepted(prev => ({ ...prev, [player.id]: !prev[player.id] }))}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -147,11 +135,7 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
                       {player.physical?.throws === 'left' ? '左投' : '右投'}{player.batting?.bats === 'left' ? '左打' : player.batting?.bats === 'switch' ? '両打' : '右打'}
                     </span>
                   </div>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                    isAccepted ? 'seg-on' : 'seg'
-                  }`}>
-                    {isAccepted ? '受入' : '見送り'}
-                  </span>
+                  <Stamp key={isAccepted ? 'in' : 'none'} kind={isAccepted ? 'in' : 'none'}>{isAccepted ? '受入' : '見送り'}</Stamp>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-0.5 text-xs text-gray-300">
                   {isPitcher ? (
@@ -181,10 +165,11 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
         </div>
       )}
 
-      <div className="mt-4 flex items-center gap-4">
+      </DataStage>
+      <div className="next-bar">
         <button
           onClick={() => setReviewing(true)}
-          className="btn-primary px-6 py-2 rounded"
+          className="btn-primary"
         >
           {acceptedCount > 0 ? `${acceptedCount}名を受け入れて確定` : '入部なしで確定'}
         </button>

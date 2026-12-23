@@ -17,12 +17,12 @@
 .paper :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-300, .text-emerald-400) { color: #11683a; }
 .paper :is(.text-amber-50, .text-amber-100, .text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-amber-200, .text-amber-300, .text-amber-400) { color: #7a5000; }
 .paper :is(.text-red-200, .text-red-300, .text-red-400, .text-red-500) { color: #b3261e; }
-.paper :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-indigo-400) { color: #1c4bb0; }
-.paper :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500) { color: #9c4207; }
+.paper :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-sky-400, .text-indigo-400) { color: #1c4bb0; }
+.paper :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500, .text-orange-600) { color: #9c4207; }
 .paper :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-teal-400) { color: #0b5d73; }
 .paper :is(.text-purple-200, .text-purple-300, .text-purple-400) { color: #5a32a3; }
 .paper :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: #4a5b6b; }
-.paper .text-pink-400 { color: #9c2a6a; }
+.paper :is(.text-pink-300, .text-pink-400) { color: #9c2a6a; }
 .paper .hover\:text-white:hover, .paper .hover\:text-gray-200:hover { color: #000; }
 
 /* 淡い色の面（bg-blue-900/30 など）は、紙に色を混ぜた明るい面に */
@@ -48,10 +48,13 @@
 .paper .bg-orange-600\/80 { color: #fff; background-color: #c2410c; }
 .paper .bg-green-500.text-white, .paper .bg-red-500.text-white { color: #0e2438; }
 
-.paper .btn-secondary, .paper .seg { color: #0e2438; background: #dfdaca; border-color: transparent; }
-.paper .btn-secondary:hover:not(:disabled), .paper .seg:hover { color: #f4f1e8; background: #0e2438; }
-.paper .seg-on { color: #f4f1e8; background: #0e2438; box-shadow: none; }
+.paper .btn-secondary, .paper.paper .seg { color: #0e2438; background: #dfdaca; border-color: transparent; }
+.paper .btn-secondary:hover:not(:disabled), .paper.paper .seg:hover { color: #f4f1e8; background: #0e2438; }
+.paper.paper .seg-on { color: #f4f1e8; background: #0e2438; box-shadow: none; }
 .paper .seg:hover *, .paper .seg-on * { color: inherit; }
+:root[data-app='solo'] .paper.paper .online-segments.solo-segments { border-color: #0e2438; background: #dfdaca; }
+:root[data-app='solo'] .paper.paper .online-segments.solo-segments button { color: #0e2438; background: none; }
+:root[data-app='solo'] .paper.paper .online-segments.solo-segments button[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
 .paper .btn-secondary:disabled { color: #6b7580; background: #e4e0d3; }
 .paper .btn-primary { font-family: var(--head); font-weight: 900; }
 .paper .btn-secondary { font-weight: 700; }
@@ -161,10 +164,10 @@
 .paper.paper-soft :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-300, .text-emerald-400) { color: #0a4f2a; }
 .paper.paper-soft :is(.text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-amber-200, .text-amber-300, .text-amber-400) { color: #5e3c00; }
 .paper.paper-soft :is(.text-red-200, .text-red-300, .text-red-400, .text-red-500) { color: #951a14; }
-.paper.paper-soft :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-indigo-400) { color: #163c92; }
-.paper.paper-soft :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500) { color: #7f3403; }
+.paper.paper-soft :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-sky-400, .text-indigo-400) { color: #163c92; }
+.paper.paper-soft :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500, .text-orange-600) { color: #7f3403; }
 .paper.paper-soft :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-teal-400) { color: #08485a; }
-.paper.paper-soft .text-pink-400 { color: #851f58; }
+.paper.paper-soft :is(.text-pink-300, .text-pink-400) { color: #851f58; }
 .paper.paper-soft :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: #344454; }
 .paper.paper-soft h2 { font-family: inherit; font-weight: 700; }
 .paper.paper-soft .online.online, .paper.paper-soft .online.online .online-card { --online-btn-bg: var(--soft-btn); }

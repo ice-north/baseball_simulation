@@ -1,4 +1,6 @@
 // キャンプ画面（一人用）: キャンプのまとめ（全クールの伸び）。入口は `src/components/CampScreen.jsx`。
+import DataStage from '../motion/DataStage.jsx';
+import '../motion/year.css';
 import { POSITION_ORDER, POSITION_NAMES } from '../../utils/constants.js';
 import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
 import { growthPicks } from '../../season/growthPicks.js';
@@ -47,6 +49,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
       <div className="screen-head flex items-center justify-between mb-2">
         <h1 className="text-xl font-bold text-ink">{campTitle}成長レポート - {userTeamName}</h1>
       </div>
+      <DataStage>
       <GrowthSpotlight picks={picks} />
       {/* ⚠ 凡例はカードの中に置く。意味色（green/cyan/red-400）は暗いカード用で、
           地色（明るい紙）の上に直に置くと 1.3〜1.6:1 で読めなかった */}
@@ -69,7 +72,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
             </tr>
           </thead>
           <tbody>
-            {currentPlayers.map(player => {
+            {currentPlayers.map((player, row) => {
               const pre = preCampStats[player.id];
               if (!pre) return null;
               let totalGrowth = 0;
@@ -99,9 +102,14 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
                     <span className="text-xs text-gray-400">{POSITION_NAMES[player.position] || player.position}</span>
                   </td>
                   {diffs.map(d => {
-                    const bgClass = d.diff >= 5 ? 'bg-yellow-400/15' : d.diff >= 3 ? 'bg-green-400/10' : d.diff < -2 ? 'bg-red-400/10' : '';
+                    // 伸びた分だけ棒が立つ（10 で満杯。スタミナ・体力は 25）
+                    const wide = d.isStamina || d.stat === 'bodyStamina';
+                    const h = Math.min(1, Math.max(0, d.diff) / (wide ? 25 : 10));
+                    // スタミナ・体力は毎年誰でも大きく伸びるので、目立たせるのはほかの能力だけ
+                    const big = !wide && d.diff >= 5;
                     return (
-                      <td key={d.key} className={`py-1 px-1 text-center font-mono text-xs ${bgClass}`}>
+                      <td key={d.key} style={{ '--h': h, '--row': Math.min(row, 25) }} className={`grow-cell py-1 px-1 text-center font-mono text-xs${big ? ' is-big' : ''}${d.diff < -2 ? ' bg-red-900/20' : ''}`}>
+                        {h > 0 && <i aria-hidden="true" />}
                         {d.diff !== 0 ? (
                           <span>
                             <span className={`font-bold text-xs ${d.diff > 0 ? 'text-green-400' : 'text-red-400'}`}>
@@ -140,10 +148,11 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
           </tbody>
         </table>
       </div>
-      <div className="text-center">
+      </DataStage>
+      <div className="next-bar">
         <button
           onClick={onComplete}
-          className="btn-primary px-10 py-2.5 rounded-lg text-base transition shadow"
+          className="btn-primary"
         >
           {completeLabel}
         </button>

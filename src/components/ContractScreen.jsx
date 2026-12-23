@@ -1,3 +1,6 @@
+import DataStage from './motion/DataStage.jsx';
+import { Stamp, Tally } from './motion/YearBoard.jsx';
+import { ScreenHeader } from './GameUIComponents.jsx';
 import { SendOff } from './motion/SendOff.jsx';
 import { departureSendOff } from '../season/sendOffs.js';
 import { getAIReleaseCandidates } from '../game/contractRules.js';
@@ -189,24 +192,18 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
     <div className="fx-screen p-4">
       {/* ⚠ 見出しは地色（明るい紙）の上なので text-ink。**表と凡例はカードに載せること**。
           以前は表がそのまま地色の上にあり、白や薄い灰色の文字・ランク色がほとんど読めなかった */}
-      <div className="screen-head is-plain mb-3">
-      <h1 className="text-xl font-bold text-ink">契約更改 - {seasonData?.year || 1}年目</h1>
-      <p className="text-ink-sub text-xs">自チームの選手を解雇できます。行を押すと解雇/契約が切り替わります。</p>
-      </div>
+      <ScreenHeader title={`契約更改 - ${seasonData?.year || 1}年目`} sub={confirmed ? userTeamName : '行を押すと、契約と解雇が切り替わります'} />
 
       {!confirmed ? (
         <>
-          <div className="bg-surface-2 rounded-xl border border-gray-700/50 p-3 mb-3">
-          <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mb-2">
-            <span className="text-white font-bold">{userTeamName}</span>
-            <span className="text-gray-300 text-sm">
-              現在 {players.length}人 / 解雇予定 {userReleased.length}人 → 残り {players.length - userReleased.length}人
-            </span>
-            <AbilityLegend className="ml-auto" />
-          </div>
-          {aiReleasedCount > 0 && (
-            <p className="text-yellow-400 text-xs mb-2">ほかのチームは{aiReleasedCount}人の選手を解雇します。</p>
-          )}
+          <Tally items={[
+            { label: 'いまの人数', value: players.length, unit: '人' },
+            { label: '解雇', value: userReleased.length, unit: '人', tone: userReleased.length > 0 ? 'warn' : undefined },
+            { label: '来季に残る', value: players.length - userReleased.length, unit: '人' },
+          ]}>{aiReleasedCount > 0 && <p className="text-sm font-bold">ほかの球団は{aiReleasedCount}人を解雇します</p>}</Tally>
+          <DataStage>
+          <div className="bg-surface-2 p-3 mb-3">
+          <div className="flex mb-2"><AbilityLegend className="ml-auto" /></div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left">
@@ -266,13 +263,14 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
                   return (
                     <tr
                       key={player.id}
-                      className={`border-b border-gray-700/50 cursor-pointer transition ${isReleased ? 'bg-red-900/30 opacity-60' : 'hover:bg-gray-700/50'}`}
+                      data-flip={player.id}
+                      className="border-b border-gray-700/50 cursor-pointer transition"
                       onClick={() => toggleRelease(player.id)}
                     >
                       <td className="py-1 px-1">
                         {isReleased
-                          ? <span className="fx-stamp text-red-400 font-bold text-xs">解雇</span>
-                          : <span className="text-green-400 text-xs">契約</span>
+                          ? <Stamp kind="out">解雇</Stamp>
+                          : <Stamp kind="none">契約</Stamp>
                         }
                       </td>
                       <td className="py-1 px-1 text-sm text-white font-bold">{player.name}</td>
@@ -325,17 +323,18 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
             </table>
           </div>
           </div>
+          </DataStage>
 
-          <div className="flex gap-3">
+          <div className="next-bar flex justify-center gap-3">
             <button
               onClick={() => setReview('release')}
-              className="btn-primary px-5 py-1.5 rounded text-sm"
+              className="btn-primary"
             >
               契約更改を確定する
             </button>
             <button
               onClick={() => setReview('keep')}
-              className="btn-secondary px-4 py-1.5 rounded text-sm"
+              className="btn-secondary px-6 py-2 text-base"
             >
               解雇せずに確定
             </button>
@@ -381,8 +380,9 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
           )}
         </>
       ) : (
-        <div className="text-center py-10 bg-surface-2 rounded-xl border border-gray-700/50 max-w-3xl mx-auto">
-          <p className="fx-stamp is-big text-xl text-green-400 font-bold mb-4">契約更改が完了しました</p>
+        <DataStage className="max-w-3xl mx-auto">
+        <div className="text-center py-12 bg-surface-2">
+          <p className="fx-stamp is-big text-3xl font-bold mb-4">契約更改が完了しました</p>
           {totalReleased > 0 && (
             <p className="text-gray-300 mb-4">{totalReleased}人の選手を解雇しました。（ほかのチーム {aiReleasedCount}人・自チーム {userReleased.length}人）</p>
           )}
@@ -394,6 +394,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
             トライアウトへ進む
           </button>
         </div>
+        </DataStage>
       )}
     </div>
     </>

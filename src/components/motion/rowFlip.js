@@ -50,7 +50,7 @@ function flyPlate(from, to, i) {
   plate.setAttribute('aria-hidden', 'true');
   plate.textContent = to.fly;
   // 降りる先の球団の色（トレードの相手の選手は、相手の球団の色で飛ぶ）
-  const tone = getComputedStyle(to.el);
+  const tone = window.getComputedStyle(to.el);
   for (const v of ['--team', '--on-team']) plate.style.setProperty(v, tone.getPropertyValue(v));
   document.body.append(plate);
   const delay = i * 45;

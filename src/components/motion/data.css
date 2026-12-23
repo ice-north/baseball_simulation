@@ -15,7 +15,7 @@
 .data-paper tbody tr.own-row { background-color: color-mix(in srgb, var(--team) 13%, #e4e1d8); }
 .data-paper tbody tr.own-row > .own-name { background: linear-gradient(105deg, var(--team) calc(100% - 15px), transparent calc(100% - 14px)); }
 .paper.data-paper tbody tr.own-row > .own-name, .paper.data-paper tbody tr.own-row > .own-name :is(span:not([class*='bg-']), button) { color: var(--on-team); }
-.data-paper tbody tr:not(.own-row, .bg-gray-700\/20):hover { background-color: var(--surface-1); }
+.data-paper tbody tr:not(.own-row, .is-picked, .bg-gray-700\/20):hover { background-color: var(--surface-1); }
 .data-paper tbody tr.own-row > .own-name { animation: fx-sweep 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
 .data-paper :is(input, select) { color: #0e2438; background-color: #e4e1d8; border-color: rgba(14, 36, 56, 0.4); }
 .data-paper input::placeholder { color: #4a5b6b; }

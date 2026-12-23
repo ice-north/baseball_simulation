@@ -1,4 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { ScreenHeader } from './GameUIComponents.jsx';
+import './motion/DataStage.jsx';
+import './motion/year.css';
 import { TEAMS_DATA } from '../teams-data.js';
 import { POSITION_NAMES, getPositionSortIndex } from '../utils/constants.js';
 import { OverallBadge, AbilityValue } from './AbilityValue.jsx';
@@ -71,6 +74,10 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
     return m;
   });
 
+  // 背中の図に出す選手（最後に触った・番号を付けた選手）
+  const [shownId, setShownId] = useState(() => players[0]?.id ?? null);
+  const shownPlayer = players.find(p => p.id === shownId);
+
   // ドラッグ中の情報（再レンダリングを起こさないよう ref で保持）
   const dragRef = useRef(null); // { value:number, fromId:string|null }
 
@@ -107,6 +114,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
     if (!drag) return;
     const { value, fromId } = drag;
     if (fromId === targetId) return;
+    setShownId(targetId);
     setNums(prev => {
       const next = { ...prev };
       const targetOld = next[targetId] ?? null;
@@ -166,10 +174,10 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
   };
 
   const groups = [
-    { label: '投手', test: (p) => p.position === 'pitcher', color: 'text-red-300' },
-    { label: '捕手', test: (p) => p.position === 'catcher', color: 'text-cyan-300' },
-    { label: '内野手', test: (p) => ['first', 'second', 'third', 'short'].includes(p.position), color: 'text-yellow-300' },
-    { label: '外野手', test: (p) => ['left', 'center', 'right'].includes(p.position), color: 'text-green-300' },
+    { label: '投手', test: (p) => p.position === 'pitcher' },
+    { label: '捕手', test: (p) => p.position === 'catcher' },
+    { label: '内野手', test: (p) => ['first', 'second', 'third', 'short'].includes(p.position) },
+    { label: '外野手', test: (p) => ['left', 'center', 'right'].includes(p.position) },
   ];
   // 左カラム=投手、右カラム=野手（捕・内・外）で高さを均す
   const pitcherGroups = groups.filter(g => g.label === '投手');
@@ -185,7 +193,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
       <span className="hidden md:block flex-1 min-w-0 max-w-64">主要能力</span>
       <span className="w-7 flex-shrink-0 text-right">現</span>
       <span className="w-3 flex-shrink-0"></span>
-      <span className="w-11 flex-shrink-0 text-center">新</span>
+      <span className="w-[52px] flex-shrink-0 text-center">新</span>
     </div>
   );
 
@@ -202,7 +210,8 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
         onDragEnter={addHi}
         onDragLeave={rmHi}
         onDrop={(e) => onDropPlayer(e, p.id)}
-        className="flex items-center gap-2 py-0.5 rounded px-1"
+        onPointerEnter={() => setShownId(p.id)}
+        className="jersey-row"
       >
         <span className="text-xs text-gray-300 w-6 flex-shrink-0">{POSITION_NAMES[p.position] || ''}</span>
         <div className="w-5 flex-shrink-0"><OverallBadge player={p} /></div>
@@ -220,9 +229,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
         <span className={`text-xs w-3 flex-shrink-0 text-center ${changed ? 'text-cyan-400' : 'text-transparent'}`}>→</span>
         {/* 新番号 */}
         {empty ? (
-          <span className="w-11 h-7 flex-shrink-0 flex items-center justify-center rounded border border-dashed border-gray-600 text-gray-400 text-xs">
-            ―
-          </span>
+          <span className="jersey-none">―</span>
         ) : (
           <span
             key={val}
@@ -232,10 +239,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
             onDragEnd={onChipDragEnd}
             onClick={() => unassign(p.id)}
             title="ドラッグで移動 / クリックで解放"
-            className={`jersey-chip w-11 h-7 flex-shrink-0 flex items-center justify-center rounded text-sm font-bold tabular-nums cursor-grab active:cursor-grabbing ${
-              changed
-                ? 'bg-cyan-800/80 border border-cyan-400 text-white hover:bg-cyan-700/80'
-                : 'bg-cyan-900/60 border border-cyan-600 text-cyan-100 hover:bg-cyan-800/70'}`}
+            className={`jersey-chip tabular-nums active:cursor-grabbing ${changed ? '' : 'is-kept'}`}
           >
             {val}
           </span>
@@ -250,7 +254,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
     if (gp.length === 0) return null;
     return (
       <div key={g.label} className="mb-2">
-        <div className={`text-xs font-bold ${g.color} border-b border-gray-700/60 pb-1 mb-1`}>{g.label}（{gp.length}人）</div>
+        <div className="jersey-group">{g.label}（{gp.length}人）</div>
         {gp.map(renderPlayerRow)}
       </div>
     );
@@ -259,27 +263,18 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
   return (
     // ⚠ md（768px）未満は1画面に収めず縦に積む（選手の一覧 → 番号のトレイ）。以前は PC の
     //    3列のままで、390幅では見出しが1字ずつ縦に折れ、選手名と「内野手（7人）」の見出しが重なっていた
-    <div className="min-h-screen md:h-screen flex flex-col bg-surface-1 text-white p-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2 flex-shrink-0">
-        <h1 className="text-xl font-bold whitespace-nowrap">背番号設定</h1>
-        <span className="text-sm text-gray-300">{seasonData?.year || 1}年目・シーズン開始前</span>
-        <span className="text-xs text-gray-300 ml-1">{userTeamName}</span>
-        <button onClick={fillEmpties} className="ml-auto px-3 py-1.5 rounded text-xs font-bold bg-gray-700 hover:bg-gray-600 border border-gray-600">
-          空きを自動で埋める
-        </button>
-        <button onClick={autoAssign} className="px-3 py-1.5 rounded text-xs font-bold bg-gray-700 hover:bg-gray-600 border border-gray-600">
-          全て自動割り当て
-        </button>
-      </div>
-      <p className="text-xs text-gray-300 mb-2 flex-shrink-0">
-        右のトレイから番号を選手へドラッグして配置します。選手の番号を別の選手にドラッグすると入れ替え、トレイに戻すと解放されます（番号をクリックでも解放）。トレイには空き番号だけが並ぶため重複しません。
-      </p>
+    <div className="min-h-screen md:h-screen flex flex-col p-4">
+      <ScreenHeader title="背番号設定" sub={`${seasonData?.year || 1}年目・${userTeamName}。空き番号を選手へドラッグ。選手どうしは入れ替え、番号を押すと空きに戻ります`}
+        right={<div className="flex gap-2 max-md:flex-col">
+          <button onClick={fillEmpties} className="btn-secondary px-4 py-2 text-sm whitespace-nowrap">空きを自動で埋める</button>
+          <button onClick={autoAssign} className="btn-secondary px-4 py-2 text-sm whitespace-nowrap">全て自動割り当て</button>
+        </div>} />
 
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4">
+      <div className="paper paper-soft data-paper jersey flex-1 min-h-0 flex flex-col md:flex-row gap-4">
         {/* 選手リスト（投手／野手の2カラム）。1280幅では2列が入りきらず、右の列の「現→新」の欄が
             画面の外に出ていた（番号を落とせない）。いまは主要能力の欄だけが縮み、ほかの欄は固定幅のまま。 */}
-        <div className="flex-1 min-w-0 min-h-0 md:overflow-y-auto pr-1">
-          <div className="flex flex-col md:flex-row gap-4 min-[1440px]:gap-8 max-w-[1180px]">
+        <div className="bg-surface-2 flex-1 min-w-0 min-h-0 md:overflow-y-auto p-3">
+          <div className="flex flex-col md:flex-row gap-4 min-[1440px]:gap-8 ">
             {/* 左：投手（主要能力は4つ）。右の野手は6つ並ぶので、幅を 9:10 で分ける */}
             <div className="flex-[9_1_0%] min-w-0">
               <ColumnHeader />
@@ -299,20 +294,26 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
           onDragEnter={addHi}
           onDragLeave={rmHi}
           onDrop={onDropPool}
-          className="w-full md:w-44 min-[1440px]:w-52 flex-shrink-0 flex flex-col rounded-lg bg-gray-800/60 border border-gray-700 p-2"
+          className="w-full md:w-[13.5rem] min-[1440px]:w-64 flex-shrink-0 flex flex-col bg-surface-2 p-3"
         >
+          {shownPlayer && (
+            <div className="jersey-back" aria-hidden="true">
+              <p>{String(shownPlayer.name).split(/[\s　]/)[0]}</p>
+              <b key={`${shownId}-${nums[shownId]}`}>{nums[shownId] ?? '―'}</b>
+            </div>
+          )}
           <div className="text-xs font-bold text-gray-300 mb-1 flex-shrink-0">
             空き番号（{poolNumbers.length}）
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto max-h-60 md:max-h-none">
-            <div className="flex flex-wrap gap-1 content-start">
+            <div className="jersey-pool flex flex-wrap gap-1 content-start">
               {poolNumbers.map(n => (
                 <span
                   key={n}
                   draggable
                   onDragStart={(e) => onChipDragStart(e, n, null)}
                   onDragEnd={onChipDragEnd}
-                  className="w-9 h-7 flex items-center justify-center rounded bg-gray-700 border border-gray-600 text-gray-100 text-sm font-bold tabular-nums cursor-grab active:cursor-grabbing hover:bg-gray-600 hover:border-cyan-500"
+                  className="tabular-nums active:cursor-grabbing"
                 >
                   {n}
                 </span>
@@ -325,17 +326,16 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
         </div>
       </div>
 
-      <div className="flex items-center gap-3 mt-2 flex-shrink-0">
+      <div className="flex items-center gap-4 mt-3 flex-shrink-0">
         {!allAssigned && (
-          <span className="text-xs text-yellow-400 font-bold">
+          <span className="text-sm text-ink font-bold ml-auto">
             背番号が未設定の選手が {players.length - assignedCount} 人います。
           </span>
         )}
         <button
           onClick={confirm}
           disabled={!allAssigned}
-          className={`ml-auto px-6 py-2 rounded-lg font-bold text-sm transition ${
-            'btn-primary'}`}
+          className={`btn-primary px-10 py-3 text-lg${allAssigned ? ' ml-auto' : ''}`}
         >
           確定してシーズン開始 →
         </button>
