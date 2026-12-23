@@ -1,4 +1,5 @@
 import React from 'react';
+import { teamTone, toneVars } from '../../season/teamTone.js';
 import './select.css';
 
 // 就任の1枚。世界を作っている間（画面が止まる時間）に出す。
@@ -8,7 +9,7 @@ export const APPOINTMENT_MS = 1000;
 
 export default function Appointment({ kicker = '監督就任', name, league, note, mode }) {
   return (
-    <div className={`appointment tone-${mode}`} role="status">
+    <div className={`appointment tone-${mode}`} role="status" style={toneVars(teamTone(name))}>
       <i className="appoint-band" aria-hidden="true" /><i className="appoint-band" aria-hidden="true" />
       <div>
         <p className="appoint-kicker">{kicker}</p>

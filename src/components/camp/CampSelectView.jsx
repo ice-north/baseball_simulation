@@ -2,7 +2,7 @@
 import { getTeamStaffBonus } from '../../corporate/staffData.js';
 import { DIRECTIONS, PHASES, describeMood, playerWish, policyForMenu } from '../../season/trainingPolicy.js';
 import { TRAINING_MENUS, DISPATCH_DESTINATIONS, getAvailableDispatchKeys, FORM_PITCH_AFFINITY, getPitchTypeName, SUB_TRAINING_MENUS, checkDispatchEligibility } from '../../season/yearProgressionSystem.js';
-import { POSITION_GROUP_COLORS, POSITION_NAMES, FORM_SHORT } from '../../utils/constants.js';
+import { POSITION_NAMES, FORM_SHORT } from '../../utils/constants.js';
 import { naturalGrowthOf, naturalGrowthColor, naturalGrowthTitle, naturalGrowthText } from '../../utils/naturalGrowth.js';
 import { formatEra } from '../../utils/pitchingRates.js';
 import { BATTING_STANCES, battingStanceOf } from '../../game/batterZone.js';
@@ -56,40 +56,41 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                 個別に上書きもできる。⚠ 旧プリセット5種はこの2軸を平らに潰した
                 部分集合だった（弱点克服=短所 / 長所強化=長所 / フィジカル・技術=フェーズ）
                 ので、二重にせずこちらへ集約してある。 */}
-            <div className="flex items-center gap-1.5 mb-2 flex-wrap">
-              <span className="text-ink text-xs font-bold" title="選手の希望と噛み合うとやる気が上がります">育成方針:</span>
+            <div className="camp-policy">
+              <span className="camp-policy-label" title="選手の希望と噛み合うとやる気が上がります">育成方針</span>
               {Object.values(DIRECTIONS).map(d => (
                 <button
                   key={d.key}
                   onClick={() => applyPolicy(d.key, policyPhase)}
                   title={d.description}
-                  className={`rounded px-2 py-0.5 text-xs transition ${policyDir === d.key ? 'seg seg-on' : 'seg'}`}
+                  className={`transition ${policyDir === d.key ? 'seg seg-on' : 'seg'}`}
                 >
-                  {d.icon} {d.name}
+                  {d.name}
                 </button>
               ))}
-              <span className="text-ink-sub mx-0.5">×</span>
+              <span aria-hidden="true">×</span>
               {Object.values(PHASES).map(ph => (
                 <button
                   key={ph.key}
                   onClick={() => applyPolicy(policyDir === WISH_KEY ? 'balanced' : policyDir, ph.key)}
                   title={ph.description}
-                  className={`rounded px-2 py-0.5 text-xs transition ${policyDir !== WISH_KEY && policyPhase === ph.key ? 'seg seg-on' : 'seg'}`}
+                  className={`transition ${policyDir !== WISH_KEY && policyPhase === ph.key ? 'seg seg-on' : 'seg'}`}
                 >
-                  {ph.icon} {ph.name}
+                  {ph.name}
                 </button>
               ))}
-              <span className="text-ink-sub mx-1">|</span>
+              <span aria-hidden="true">か</span>
               {/* 2軸とは別枠。選手ごとに本人の希望を採るので、方向もフェーズも選手ごとに変わる */}
               <button
                 onClick={() => applyPolicy(WISH_KEY, policyPhase)}
                 title="選手ごとに本人がやりたい練習を割り当てます。やる気が必ず最大（意欲的 ×1.15）になりますが、希望どおりが正解とは限りません"
-                className={`rounded px-2 py-0.5 text-xs transition ${policyDir === WISH_KEY ? 'seg seg-on' : 'seg'}`}
+                className={`transition ${policyDir === WISH_KEY ? 'seg seg-on' : 'seg'}`}
               >
-                🙂 やりたい練習
+                やりたい練習
               </button>
-              <span className="text-ink-sub mx-1">|</span>
-              <span className="text-ink text-xs font-bold" title="タブに関係なく全選手に適用します">全員に一括:</span>
+            </div>
+            <div className="camp-policy">
+              <span className="camp-policy-label" title="タブに関係なく全選手に適用します">全員に一括</span>
               {Object.entries(TRAINING_MENUS).filter(([k, m]) => !['newpitch'].includes(k) && !m.intensive).map(([key, menu]) => (
                 <button
                   key={key}
@@ -100,9 +101,9 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                     });
                     setAssignments(updated);
                   }}
-                  className="btn-secondary px-2 py-0.5 text-xs rounded transition"
+                  className="seg transition"
                 >
-                  {menu.icon} {menu.name}
+                  {menu.name}
                 </button>
               ))}
             </div>
@@ -119,7 +120,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                     return (
                       <div key={idx} className="flex items-center gap-1 bg-gray-700/50 rounded px-2 py-0.5">
                         <span className={`font-bold text-xs ${p.position === 'pitcher' ? 'text-red-400' : 'text-blue-300'}`}>{p.name}</span>
-                        <span className="text-gray-400 text-xs">{dest?.icon} {uniName || dest?.name}</span>
+                        <span className="text-gray-400 text-xs">{uniName || dest?.name}</span>
                         <span className="text-orange-400 text-xs">（結果はキャンプ終了時）</span>
                       </div>
                     );
@@ -134,8 +135,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                 const n = allActivePlayers.filter(pl => tabOf(pl) === t.key).length;
                 return (
                   <button key={t.key} onClick={() => setCampTab(t.key)}
-                    className={`px-3 py-1 rounded border text-xs font-semibold transition ${
-                      POSITION_GROUP_COLORS[t.key][campTab === t.key ? 'on' : 'off']}`}>
+                    className={`px-4 py-1.5 text-sm font-bold transition ${campTab === t.key ? 'seg-on' : 'seg'}`}>
                     {t.label} <span className="opacity-60 tabular-nums">{n}</span>
                   </button>
                 );
@@ -149,7 +149,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
 
             {/* 選手テーブル */}
             <div className="bg-surface-2 rounded-lg overflow-hidden overflow-x-auto">
-              <table ref={campTableRef} className="w-full text-xs">
+              <table ref={campTableRef} className="camp-table w-full text-xs">
                 <thead>
                   <tr className="bg-gray-700/80 text-gray-300 text-xs">
                     {(() => {

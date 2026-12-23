@@ -31,7 +31,7 @@
 .reel-side + .reel-side { margin-top: 8px; }
 .reel-side.is-own { color: #fff; }
 .reel-side b { width: 5.5em; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.reel-side.is-own b { box-shadow: inset 4px 0 0 var(--tone); padding-left: 12px; margin-left: -12px; box-sizing: content-box; }
+.reel-side b { box-sizing: content-box; padding: 5px 12px; color: var(--on-team); background: var(--team); }
 .reel-side ol { display: flex; gap: 3px; }
 .reel-side li {
   width: 26px; height: 30px; display: grid; place-items: center; border-radius: 4px;

@@ -756,7 +756,7 @@ const BenchList = ({ team, side, selectedSubstitute, handleSubstituteClick, getP
             <div className="grid grid-cols-3 gap-1 text-xs ml-6 text-gray-300 tabular-nums">
               <span>M{player.batting.meet}</span>
               <span>P{player.batting.power}</span>
-              <span className="text-blue-300">{isPitcher ? `⚡${player.pitching.velocity}` : ''}</span>
+              <span className="text-blue-300">{isPitcher ? `${player.pitching.velocity}km` : ''}</span>
             </div>
           </div>
         );
@@ -768,10 +768,10 @@ export const TeamMemberPanel = ({
   side, team, score, isBatting, gameStarted, gameOver,
   selectedBatter, selectedPosition, selectedSubstitute, showBench, setShowBench,
   handleBatterClick, handlePositionClick, handleSubstituteClick,
-  getPositionColor, getPositionColorHighlighted,
+  getPositionColor, getPositionColorHighlighted, tone,
   locked = false,   // 試合中の相手の球団（選手交代は相手のベンチが決めるので押せない）
 }) => (
-  <div className="bg-surface-1 rounded-lg p-2 text-white min-w-0 overflow-hidden">
+  <div className="bg-surface-1 rounded-lg p-2 text-white min-w-0 overflow-hidden" style={tone && { borderTop: `5px solid ${tone.solid}` }}>
     {/* 長いチーム名で2行にならないよう truncate。チーム色分けは使わない
         （表と裏で色の意味が反転するため）。左右で得点とチーム名の並びだけ鏡像にする */}
     <div className="flex justify-between items-center mb-2 pb-2 border-b border-gray-700">
@@ -958,8 +958,7 @@ export const TeamMemberPanel = ({
                 <span className={`text-xs shrink-0 ${isCurrentBatter ? 'text-yellow-800' : isSelected ? 'text-blue-200' : 'text-gray-300'}`}>{throwHand}{batHand}</span>
                 <span className="flex-1"></span>
                 {isSubbedOut && <span className="text-red-400 text-xs shrink-0">交代済</span>}
-                {isCurrentBatter && <span className="shrink-0">⚾</span>}
-                {isSubSelected && <span className="text-orange-300 shrink-0">⚡</span>}
+                                {isSubSelected && <span className="text-orange-300 shrink-0">⚡</span>}
                 {isSelected && <span className="shrink-0">👆</span>}
                 {isPositionSelected && <span className="shrink-0">🔄</span>}
               </div>
@@ -1014,7 +1013,7 @@ export const TeamMemberPanel = ({
                     <span>P{player.batting.power}</span>
                     <span>E{player.batting.eye}</span>
                     <span className={isSelected ? 'text-blue-200' : 'text-blue-300'}>
-                      {isPitcher ? `⚡${player.pitching.velocity}` : ''}
+                      {isPitcher ? `${player.pitching.velocity}km` : ''}
                     </span>
                   </div>
                   <div className={`text-xs ml-6 mt-0.5 ${
@@ -1039,7 +1038,7 @@ export const TeamMemberPanel = ({
           onClick={() => setShowBench(!showBench)}
           className="w-full p-2 bg-surface-2 hover:bg-gray-700 rounded text-sm text-orange-400 font-semibold transition flex items-center justify-between"
         >
-          <span>⚡ 選手交代</span>
+          <span>選手交代</span>
           <span>{showBench ? '▼' : '▶'}</span>
         </button>
 

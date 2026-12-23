@@ -5,6 +5,7 @@
 import { useEffect, useMemo } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { matchStory, tournamentStory } from '../../season/dayStory.js';
+import { toneVars, versusTones } from '../../season/teamTone.js';
 import { useKeyAction } from '../useKeyAction.js';
 import '../motion/motion.css';
 import '../motion/matchReel.css';
@@ -47,8 +48,9 @@ export function MatchReel({ seasonData, rows, userTeamName, gameId, orderBefore,
   const verdictAt = START_MS + innings * INNING_MS + 250;
   const ranksAt = verdictAt + 650;
   const d = game.result.decisions;
+  const [awayTone, homeTone] = versusTones(game.away, game.home, userTeamName);
   const side = (key, team, score) => (
-    <div className={`reel-side${team === userTeamName ? ' is-own' : ''}`}>
+    <div className={`reel-side${team === userTeamName ? ' is-own' : ''}`} style={toneVars(key === 'away' ? awayTone : homeTone)}>
       <b title={team}>{getTeamAbbreviation(team)}</b>
       {innings > 0 && (
         <ol>

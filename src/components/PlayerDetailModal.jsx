@@ -17,6 +17,8 @@ import { plateAppearances } from '../season/seasonManager.js';
 import { formatEra } from '../utils/pitchingRates.js';
 import { slotLinesOf, SLOT_NOTE } from '../online/playerInfo.js';
 import { sumSlots } from '../game/gameSlots.js';
+import { teamTone, toneVars } from '../season/teamTone.js';
+import './motion/playerCard.css';
 import { shownSeason } from '../season/shownStats.js';
 
 // コース適性のヒートマップ（5×5）。内側の3×3がストライクゾーン。
@@ -159,6 +161,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
   const positionFit = player.positionFitness || {};
   // 自然成長は所属球団の区分・格で決まる（`naturalGrowthOf`）。一覧から渡る選手は写しのことがあるので id で引く
   const ownTeam = teamOfPlayer(player);
+  const hasNumber = player.number != null && player.number <= 99;
   const naturalGrowth = naturalGrowthOf(player, ownTeam);
 
   const StatBar = ({ label, value, max = 99, isVel = false, isSta = false }) => {
@@ -195,14 +198,16 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
 
   return (
     <div className="fx-modal fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-surface-2 rounded-lg p-6 max-w-5xl w-full mx-4 h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-4 flex-shrink-0">
-          <h2 className="text-2xl font-bold text-white">
-            {player.number != null && player.number <= 99 && <span className="text-gray-300 text-lg font-bold mr-1.5 tabular-nums">#{player.number}</span>}
-            {player.name}
-          </h2>
-          <button onClick={onClose} className="text-gray-300 hover:text-white text-xl">✕</button>
-        </div>
+      <div className="player-card bg-surface-2 rounded-lg px-6 pb-6 max-w-5xl w-full mx-4 h-[92vh] flex flex-col" style={toneVars(teamTone(ownTeam?.name))} onClick={e => e.stopPropagation()}>
+        {/* 名札: 球団の色の板に背番号（無ければ守備位置）、大きい名前 */}
+        <header className="player-plate">
+          <b aria-hidden="true">{hasNumber ? player.number : (POSITION_NAMES[player.position] || '')[0]}</b>
+          <div>
+            <p>{ownTeam?.name || '所属なし'}</p>
+            <h2>{hasNumber && <span className="sr-only">#{player.number} </span>}{player.name}</h2>
+          </div>
+          <button onClick={onClose} aria-label="閉じる">✕</button>
+        </header>
 
         <div className="grid grid-cols-4 gap-2 text-sm text-gray-300 mb-4 flex-shrink-0">
           <div>守備: <span className="text-white">{POSITION_NAMES[player.position] || player.position}</span></div>
@@ -295,13 +300,13 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
         <div className="flex-1 overflow-y-auto min-h-0">
 
           {detailTab === 'ability' && (<>
-            {/* 将来性（ポテンシャル）評価 */}
-            <div className="mb-3">
-              <PotentialBadge player={player} scoutAccuracy={scoutAccuracy} />
-            </div>
-            {/* 能力レーダー（能力バランスを一目で） */}
-            <div className="flex justify-center mb-3">
-              <AbilityRadar axes={playerRadarAxes(player)} size={220} />
+            {/* 能力の形（中心から広がる）と、将来性・これまでの伸び（左から引かれる線） */}
+            <div className="player-summary">
+              <AbilityRadar axes={playerRadarAxes(player)} size={250} accent="var(--team-ink)" />
+              <div>
+                <PotentialBadge player={player} scoutAccuracy={scoutAccuracy} />
+                <AbilityHistoryChart player={player} isPitcher={isPitcher} short />
+              </div>
             </div>
             <div className="grid grid-cols-3 gap-4 mb-4">
               {/* フィジカル系 */}

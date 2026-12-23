@@ -11,6 +11,7 @@ import { useEscapeToClose } from '../useEscapeToClose.js';
 import { getAutoManagerPref } from '../../game/managedGamePrefs.js';
 import { formatEra } from '../../utils/pitchingRates.js';
 import { shownSeason } from '../../season/shownStats.js';
+import { toneVars, versusTones } from '../../season/teamTone.js';
 
 // 行の列幅は1箇所で決める。⚠ **表を二重に作らないこと**——ここを直せば
 // スタメン・控え・先発投手選択・相手控え投手の4種の行が同時に揃う。
@@ -321,6 +322,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   //      直したつもりで元に戻る（CLAUDE.md「flex内スクロール領域には必ず付ける」）。
   //    ⚠ この画面には自動フィットの zoom が掛からない（`data-fit-height` を持たない）ので、
   //      高さは自前で閉じること。
+  const [ownTone, otherTone] = versusTones(userTeamName, opponentName, userTeamName);
   return (
     <div className="fx-modal fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
       {/* ⚠ `tabular-nums` はカードの根に1つだけ置く。継承するので全ての数字が揃い、
@@ -339,9 +341,9 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
           {/* ⚠ チーム名だけを伸縮させる（`truncate min-w-0`）。長い名前に押されて
               VS が折り返すと、ヘッダーが2段になって本文の高さを食う。 */}
           <div className="flex items-center gap-3 min-w-0 flex-1 justify-center order-last basis-full md:order-none md:basis-auto">
-            <span className={`vs-left font-bold truncate min-w-0 text-right ${isHome ? 'text-blue-400' : 'text-red-400'}`}><small className="text-xs text-gray-300 mr-1.5">{isHome ? 'ホーム' : 'ビジター'}</small>{userTeamName}</span>
+            <span style={toneVars(ownTone)} className="vs-left vs-slab font-bold truncate min-w-0 text-right"><small className="text-xs mr-1.5">{isHome ? 'ホーム' : 'ビジター'}</small>{userTeamName}</span>
             <span className="vs-mark text-xl text-gray-400 font-bold shrink-0">VS</span>
-            <span className={`vs-right font-bold truncate min-w-0 ${!isHome ? 'text-blue-400' : 'text-red-400'}`}>{opponentName}<small className="text-xs text-gray-300 ml-1.5">{!isHome ? 'ホーム' : 'ビジター'}</small></span>
+            <span style={toneVars(otherTone)} className="vs-right vs-slab font-bold truncate min-w-0">{opponentName}<small className="text-xs ml-1.5">{!isHome ? 'ホーム' : 'ビジター'}</small></span>
           </div>
           <button onClick={() => setShowGameChoiceModal(false)} className="text-gray-400 hover:text-white text-lg px-2 shrink-0">✕</button>
         </div>

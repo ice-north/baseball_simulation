@@ -1,0 +1,28 @@
+/* 選手の画面の名札と、能力の形・伸びの線（一人用）。どの @keyframes も from だけ */
+.player-card { overflow: hidden; }
+.player-plate { position: relative; flex: none; display: flex; align-items: stretch; min-height: 104px; margin: 0 -24px 14px; overflow: hidden; background: #183450; border-bottom: 3px solid var(--team); }
+.player-plate > b {
+  flex: none; display: grid; place-items: center; min-width: 168px; padding: 0 48px 0 24px; font: 700 84px/1 'Solo Num', 'Barlow Semi Condensed', 'Arial Narrow', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); animation: fx-from-far-left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.player-plate > div { flex: 1; min-width: 0; align-self: center; padding: 8px 12px; }
+.player-plate p { font-size: 14px; font-weight: 700; color: var(--team-ink); animation: fx-rise 0.25s ease-out 0.08s backwards; }
+.player-plate h2 { font-size: 42px; font-weight: 900; line-height: 1.2; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: fx-from-right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s backwards; }
+.player-plate button { flex: none; align-self: flex-start; padding: 10px 20px; font-size: 20px; color: #cbd5e1; }
+.player-plate button:hover { color: #fff; }
+.player-summary { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 14px; }
+.player-summary > svg { justify-self: center; }
+.player-summary > div { display: grid; gap: 10px; min-width: 0; }
+
+/* 伸びの線は左から引かれ、年の点が追いかけて付く */
+.grow-line { stroke-dasharray: 1; animation: grow-line 0.8s cubic-bezier(0.3, 0.4, 0.3, 1) 0.15s backwards; }
+.grow-dot { animation: fx-fade 0.12s linear calc(0.15s + var(--at) * 0.65s) backwards; }
+@keyframes grow-line { from { stroke-dashoffset: 1; } }
+
+@media (max-width: 767px) {
+  .player-plate { min-height: 76px; }
+  .player-plate > b { min-width: 92px; padding: 0 28px 0 12px; font-size: 52px; }
+  .player-plate h2 { font-size: 26px; }
+  .player-summary { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .player-plate *, .grow-line, .grow-dot { animation: none !important; } }
