@@ -17,7 +17,7 @@ import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
 const STAGE = Array.from({ length: 9 }, (_, i) => i);
 
-const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
+const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
   const [showSlotSelect, setShowSlotSelect] = useState(false);
   const [showEditSlotSelect, setShowEditSlotSelect] = useState(false);
   const [emergencyInfo, setEmergencyInfo] = useState(null);
@@ -151,6 +151,10 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
               <button type="button" onClick={onEditNames} className="title-slot">
                 <b>チーム名</b>
                 <span>実名とオリジナル名を切り替える・自分で名前を付ける</span>
+              </button>
+              <button type="button" onClick={onEditLogos} className="title-slot">
+                <b>ロゴ</b>
+                <span>球団のロゴを作る（作らない球団は頭文字のまま）</span>
               </button>
               <button type="button" onClick={onEditCorporateNames} className="title-slot">
                 <b>社会人チーム設定</b>

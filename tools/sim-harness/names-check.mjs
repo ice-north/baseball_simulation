@@ -117,4 +117,32 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   assert.deepEqual(book.currentNames(), real);
 }
 
+// ⑧ ロゴ（teamLogos.js）: 付けない球団は頭文字・名前を変えても付いたまま・おまかせはどの球団も作れる・ファイルで戻せる
+{
+  const L = await import('../../src/names/teamLogos.js');
+  const corp = await import('../../src/corporate/corporateTeamsData.js');
+  const name = real['uni.1'];
+  assert.equal(L.logoOf(name), null);
+  assert.equal(L.saveLogos({ 'uni.1': { layers: [{ k: 'text', t: '甲', c: 1 }] }, 'uni.2': L.AUTO }).ok, true);
+  assert.equal(L.logoOf(name).layers[0].t, '甲');
+  book.applyNames({ 'uni.1': '甲大学' });
+  assert.equal(L.logoOf('甲大学').layers[0].t, '甲', '名前を変えたらロゴが外れた');
+  assert.equal(L.logoOf(name), null, '前の名前でロゴが出る');
+  book.applyNames(null);
+  const first = CORPORATE_TEAMS[0];
+  corp.setTeamDisplayName(first.id, '付け直した名前');
+  assert.equal(L.logoKeyOf('付け直した名前'), `corp.${first.id}`);
+  corp.resetTeamDisplayName(first.id);
+  assert.equal(L.logoKeyOf('わたしの球団'), 'name.わたしの球団');
+  const text = L.logoFileText();
+  L.saveLogos(Object.fromEntries(teams.map((k) => [k, L.AUTO])));
+  assert.deepEqual(teams.filter((k) => !L.logoOf(real[k])?.layers?.length), [], 'おまかせのロゴを作れない球団');
+  L.saveLogos(Object.fromEntries(teams.map((k) => [k, null])));
+  assert.equal(L.logoOf(name), null);
+  const read = L.readLogoFile(text);
+  assert.equal(Object.keys(read.logos).length, 2);
+  assert.equal(L.readLogoFile('{}').ok, false);
+  assert.equal(L.readLogoFile(JSON.stringify({ format: L.LOGO_FILE_FORMAT, logos: { 'uni.1': { layers: [{ k: '無い' }] } } })).ok, false);
+}
+
 console.log(`names-check PASS（球団 ${teams.length}・名前 ${keys.length}）`);

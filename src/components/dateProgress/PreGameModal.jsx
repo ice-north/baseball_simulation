@@ -1,3 +1,4 @@
+import TeamCrest from '../names/TeamCrest.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../../teams-data.js';
 import { ensureCompleteLineup } from '../../game/lineup.js';
@@ -311,9 +312,9 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
             <button type="button" onClick={() => setShowGameChoiceModal(false)} aria-label="閉じる">✕</button>
           </p>
           <div className="pg-versus">
-            <h2 style={toneVars(ownTone)} className="vs-left"><small>{isHome ? 'ホーム' : 'ビジター'}　{recordOf(userTeamName)}</small>{userTeamName}</h2>
+            <h2 style={toneVars(ownTone)} className="vs-left"><TeamCrest name={userTeamName} size={58} /><small>{isHome ? 'ホーム' : 'ビジター'}　{recordOf(userTeamName)}</small>{userTeamName}</h2>
             <span className="vs-mark">VS</span>
-            <h2 style={toneVars(otherTone)} className="vs-right"><small>{!isHome ? 'ホーム' : 'ビジター'}　{recordOf(opponentName)}</small>{opponentName}</h2>
+            <h2 style={toneVars(otherTone)} className="vs-right"><TeamCrest name={opponentName} size={58} /><small>{!isHome ? 'ホーム' : 'ビジター'}　{recordOf(opponentName)}</small>{opponentName}</h2>
           </div>
         </header>
 

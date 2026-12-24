@@ -22,6 +22,9 @@
 .names :is(.names-all, .names-file, .names-list header) button:hover:not(:disabled) { color: #f4f1e8; background: #143250; }
 .names .names-all button:disabled { color: #56636f; background: #d9d6cc; cursor: default; }
 
+.names .is-none-yet { --m: #8b9299; } .names-mix i.is-none { background: #b9b6ab; }
+.names-now strong > small { display: inline; font: 700 16px/1 var(--num); }
+
 .names-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .names-tabs > div { display: flex; flex-wrap: wrap; gap: 4px; }
 .names-tabs button { padding: 9px 22px; font-size: 16px; color: #f4f1e8; background: #143250; }
@@ -85,3 +88,49 @@
   .name-line p { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .names-list li, .names-now strong { animation: none; } }
+
+/* ---- ロゴ（TeamLogosScreen.jsx・TeamCrest.jsx） ---- */
+.names-list .logo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 4px 12px 12px; }
+.names-list .logo-tiles li { padding: 0; border: 0; }
+.logo-tiles button { display: flex; flex-direction: column; width: 100%; height: 100%; background: #f4f1e8; transition: background 0.15s; }
+.logo-tiles i { display: grid; place-items: center; width: 100%; height: 108px; font: 900 56px/1 var(--head); color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), 0 100%); }
+.logo-tiles svg { width: 88px; height: 88px; }
+.logo-tiles i > svg { transition: transform 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.logo-tiles button:hover svg { transform: scale(1.1); }
+.logo-tiles span { flex: 1; display: grid; place-items: center; width: 100%; padding: 6px 8px 8px; font-size: 14px; line-height: 1.35; }
+.logo-tiles button:hover { background: #ffb020; }
+/* 球団の色の面に載っても形が見えるように、白い縁のワッペンにする */
+.solo-crest { flex: none; overflow: visible; filter: drop-shadow(0 0 0.8px #fff) drop-shadow(0 0 0.8px #fff) drop-shadow(0 0 0.8px #fff); }
+.team-crest > .solo-crest { width: 80%; height: auto; max-height: 100px; }
+.appoint-crest { width: min(22vh, 200px); height: min(22vh, 200px); display: block; margin: 0 auto 14px; animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) 0.2s backwards; }
+.solo-menu-head > .solo-crest { display: block; margin-bottom: 8px; }
+.pregame .pg-versus .solo-crest { float: left; margin: 2px 12px 0 0; }
+.pregame .pg-versus .vs-right .solo-crest { float: right; margin: 2px 0 0 12px; }
+.online-standings .solo-crest { display: inline-block; margin-right: 5px; vertical-align: -5px; filter: none; }
+@media (max-width: 767px) {
+  .names-list .logo-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+  .pregame .pg-versus .solo-crest { width: 32px; height: 32px; }
+}
+
+/* ロゴを作る小窓（オンラインの LogoEditor）を、紙の白に濃紺の字にする */
+.online.logo-paper {
+  --surface-2: #e4e1d8; --ink: #0e2438; --accent: #0e2438; --accent-strong: #ffb020; --accent-soft: #ffb020;
+  --online-btn-bg: #cbc7bb; --online-btn-border: transparent; --online-btn-ink: #0e2438; --online-btn-hover: #b9b4a5;
+  font-family: var(--sans);
+}
+.logo-paper .online-player-dialog { color: #0e2438; border: 0; border-top: 10px solid #ffb020; border-radius: 0; }
+.logo-paper .online-logo-dialog :is(button, input, select, .online-logo-stage, .online-logo-picker, .online-logo-controls) { border-radius: 0; }
+.logo-paper .online-logo-dialog h2 { font: 900 24px/1.3 var(--head); }
+.logo-paper .online-logo-dialog :is(.online-muted, small, output, label, span) { color: #283848; }
+.logo-paper .online-logo-dialog :is(input:not([type='range'], [type='color']), select) { color: #0e2438; background: #f4f1e8; border: 1px solid rgba(14, 36, 56, 0.45); }
+.logo-paper .online-logo-dialog .online-segments { gap: 3px; padding: 0; background: none; border: 0; border-radius: 0; }
+.logo-paper .online-logo-dialog .online-segments button { min-height: 38px; padding: 6px 20px; font-size: 15px; font-weight: 700; color: #0e2438; background: #cbc7bb; }
+.logo-paper .online-logo-dialog .online-segments button:hover:enabled:not([aria-pressed='true']) { color: #0e2438; background: #b9b4a5; }
+.logo-paper .online-logo-dialog .online-segments button[aria-pressed='true']:enabled { color: #f4f1e8; background: #0e2438; box-shadow: none; }
+.logo-paper .online-logo-dialog :is(.online-logo-picker, .online-logo-controls) { background: #d4d1c8; }
+.logo-paper .online-logo-dialog .online-logo-chips button { border-color: rgba(14, 36, 56, 0.5); }
+.logo-paper .online-logo-dialog .online-error-text { padding: 4px 12px; color: #fff; background: #951a14; }
+.logo-paper .online-logo-dialog .online-logo-foot { border-top-color: rgba(14, 36, 56, 0.25); }
+.logo-paper .online-logo-dialog button.online-primary { min-height: 42px; padding: 8px 26px; font-size: 16px; color: #0e2438; background: #ffb020; }
+.logo-paper .online-logo-dialog button.online-primary:hover:enabled { color: #f4f1e8; background: #0e2438; }
+@media (max-width: 767px) { .logo-paper .online-logo-dialog .online-segments button { padding: 6px 12px; font-size: 14px; } }

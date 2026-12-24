@@ -196,11 +196,15 @@ const knobToArc = (knob) => (knob === 0 ? 0 : Math.sign(knob) * (Math.abs(knob) 
 /** 保存してある重ねが、型から作ったままか（保存の形に直して比べる） */
 const sameAsBuilt = (savedLayers, built) => JSON.stringify(cleanLogo({ layers: built })?.layers) === JSON.stringify(savedLayers);
 
-export function LogoEditor({ view, busy, run, command, close }) {
+/** 一人用（`components/names/TeamLogosScreen.jsx`）は `look`（球団の色と頭文字）と、見出し・戻すボタン・注の文を渡す */
+export function LogoEditor({
+  view, busy, run, command, close,
+  look: givenLook = null, title = '球団ロゴを作る', resetLabel = '自動のロゴに戻す', canReset, note = 'ロゴはほかのオーナーにも見えます。',
+}) {
   const dialog = useRef(null);
   const name = view.teamName;
   const labels = view.teamLabels?.[name] || {};
-  const look = teamLook(name);
+  const [look] = useState(() => givenLook || teamLook(name));
   const saved = labels.logo && !labels.logo.auto ? labels.logo : null;
   const start = labels.logo || null;
   const icons = useLogoIcons(true);
@@ -302,7 +306,7 @@ export function LogoEditor({ view, busy, run, command, close }) {
       }}
     >
       <header>
-        <h2 id="online-logo-title">球団ロゴを作る</h2>
+        <h2 id="online-logo-title">{title}</h2>
         <button onClick={close}>閉じる</button>
       </header>
       <div className="online-logo-editor">
@@ -522,14 +526,14 @@ export function LogoEditor({ view, busy, run, command, close }) {
         <button type="button" className="online-primary" disabled={busy || !!colorProblem} onClick={submit}>
           このロゴを保存する
         </button>
-        {saved && (
+        {(canReset ?? !!saved) && (
           <button type="button" disabled={busy} onClick={() => save(null)}>
-            自動のロゴに戻す
+            {resetLabel}
           </button>
         )}
         {/* ⚠ 作者の表示は消さない（絵の素材の利用条件。`public/look/LICENSE-game-icons.txt`） */}
         <small className="online-muted">
-          絵の素材: game-icons.net（Lorc、Delapouite ほか。CC BY 3.0）。ロゴはほかのオーナーにも見えます。
+          絵の素材: game-icons.net（Lorc、Delapouite ほか。CC BY 3.0）。{note}
         </small>
       </footer>
     </dialog>

@@ -1,3 +1,4 @@
+import TeamCrest from './names/TeamCrest.jsx';
 import { Roll } from './motion/Roll.jsx';
 import './shell/soloShell.css';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
@@ -516,6 +517,7 @@ export const Sidebar = ({
   <div className={`solo-menu text-white fixed left-0 top-0 bottom-0 flex-col z-50 md:z-30 md:flex ${open ? 'flex' : 'hidden'}`}>
     {/* 球団名と日付 */}
     <div className="solo-menu-head">
+      <TeamCrest name={userTeamName} size={64} />
       <h2 className={`${gameMode === 'sandbox' ? 'text-orange-400' : 'text-[var(--accent)]'}`}>{userTeamName}</h2>
       <div className="flex items-center gap-1.5 flex-wrap">
         {gameMode === 'sandbox' && <span className="text-orange-300 bg-orange-400/10 px-1.5 rounded font-bold">箱庭</span>}

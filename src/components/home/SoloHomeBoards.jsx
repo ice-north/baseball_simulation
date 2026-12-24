@@ -1,4 +1,5 @@
 import React from 'react';
+import TeamCrest from '../names/TeamCrest.jsx';
 import { TEAMS_DATA, getTeamAbbreviation } from '../../teams-data.js';
 import '../../online/online.css';
 import { eraValue } from '../../utils/pitchingRates.js';
@@ -75,7 +76,7 @@ export function SoloStandings({ title, rows, userTeamName, gapOf, tagOf = () => 
                 {/* ⚠ 順位表は略称（レギュレーションの「略称はカレンダー・順位表で使用」）。正式名は title で読める */}
                 <th title={s.team}>
                   <span className={`online-rank${i < 3 ? ` is-podium is-podium-${i + 1}` : ''}`}>{i + 1}</span>
-                  {getTeamAbbreviation(s.team)}
+                  <TeamCrest name={s.team} size={20} />{getTeamAbbreviation(s.team)}
                   {own && <small className="online-owner">（あなた）</small>}
                   {tag && <small className="online-move is-race">{tag}</small>}
                 </th>
