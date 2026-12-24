@@ -37,11 +37,7 @@
 }
 @media (max-width: 900px) { .roster-board > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* キャンプ: 方針の段と、伸びた能力の札 */
-.camp-policy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; color: var(--ink-sub); }
-.camp-policy-label { width: 6em; font-size: 14px; font-weight: 700; color: var(--ink); }
-.camp-policy button { padding: 5px 14px; font-size: 14px; }
-.camp-policy > span[aria-hidden] { margin: 0 6px; }
+/* キャンプ: 伸びた能力の札（方針・道のりは camp/camp.css） */
 .camp-table td { font-size: 13px; }
 .gain { position: relative; display: inline-flex; align-items: baseline; gap: 5px; min-width: 92px; padding: 2px 8px 6px; font-size: 13px; line-height: 1.3; color: #c4d1e2; }
 .gain b { margin-left: auto; font-weight: 700; }

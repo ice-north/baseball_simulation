@@ -19,6 +19,7 @@ import {
   getMaxApproaches,
   getRivalInfo,
 } from '../university/universityScout.js';
+import ScoutTrip from './university/ScoutTrip.jsx';
 import { addToWatchList, removeFromWatchList } from '../game/watchList.js';
 import { highSchoolPool } from '../state/schoolPools.js';
 import { WORLD_DATA } from '../corporate/worldData.js';
@@ -549,10 +550,12 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
           </div>
         )}
 
+        {highSchoolPool.players?.length > 0 && <ScoutTrip scout={WORLD_DATA._universityScout} rank={rank} date={seasonData?.currentDate} />}
+
         {candidates.length === 0 ? (
           <div className="bg-surface-2 text-center py-12">
             <p className="text-gray-300 text-lg mb-4">
-              {highSchoolPool.players?.length > 0 ? 'スカウト候補が見つかりませんでした' : '高校生プールがまだ生成されていません (4月以降)'}
+              {highSchoolPool.players?.length > 0 ? 'スカウト候補が見つかりませんでした' : '高校生の名簿は4月2日に届きます。日程進行で1日進めると、最初の候補が並び、選手を探しに行けるようになります'}
             </p>
             {onComplete && (
               <button onClick={() => setPending({ type: 'close' })} className="btn-primary px-6 py-2 rounded-xl">
@@ -562,6 +565,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
           </div>
         ) : (
           <div className="bg-surface-2 rounded-xl border border-gray-700 overflow-hidden">
+            <h2 className="scout-known">いま分かっている候補<b>{candidates.length}</b>人</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
@@ -615,6 +619,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                           <div className="flex items-center gap-1">
                             {p._watching && <span className="text-yellow-400 text-xs" title="注目中">★</span>}
                             <span className="text-white font-bold">{p.name}</span>
+                            {p._foundOn && p._foundOn === WORLD_DATA._universityScout?._lastFoundOn && <span className="scout-new">新</span>}
                           </div>
                         </td>
                         <td className="py-1.5 px-1 text-gray-300 whitespace-nowrap">{POSITION_NAMES[p.position]?.slice(0, 2) || p.position}</td>

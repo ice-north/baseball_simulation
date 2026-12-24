@@ -241,3 +241,7 @@
 /* 一人用の表の細かい字は 12px から（オンラインは列が多いので 11px のまま） */
 :root[data-app='solo'] .paper .online :is(.online-standings th, .online-rank, .online-owner, .online-leader-team, .online-team-role, .online-pitch-form, .online-pitch-next, .online-lineup-group small, .solo-bench-starter, .online-lineup-fitness small, .is-pitcher small, .online-lineup-group-toggle),
 :root[data-app='solo'] .paper .solo-team-analysis.online :is(th, th *, td small, td span) { font-size: 12px; }
+
+/* ヒント（TutorialHint.jsx）: 紙の札。左の琥珀が目印 */
+.hint-board { display: flex; padding: 12px 20px 14px; color: #0e2438; background: #f4f1e8; border-left: 10px solid #ffb020; }
+.hint-title { margin-bottom: 2px; font: 900 20px/1.4 var(--head); }

@@ -49,20 +49,32 @@ assert.equal(matchStory([game(9, 'A', 'B', 0, 0, { result: { cancelled: true } }
 assert.equal(matchStory(all, after, 999, 'A', before), null);
 assert.equal(gamesBetween({ wins: 5, losses: 3 }, { wins: 4, losses: 3 }), 0.5);
 
-// --- 伸びた選手の目玉: 1人1つ・覚醒が先・下がった能力と球種の習得は入れない ---
-const { growthPicks } = await import('../../src/season/growthPicks.js');
-const g = (stat, before, after, isAwakening = false) => ({ stat, statName: stat, before, after, growth: after - before, isAwakening });
-const picks = growthPicks([
-  { player: { id: 1, name: 'a' }, growths: [g('meet', 40, 43), g('power', 40, 47)] },
-  { player: { id: 2, name: 'b' }, growths: [g('meet', 40, 44, true), g('power', 40, 45)] },
-  { player: { id: 3, name: 'c' }, growths: [g('newpitch', 0, 30), g('eye', 50, 48)] },
-  { player: { id: 4, name: 'd' }, growths: [g('speed', 50, 51)] },
-  { player: { id: 5, name: 'e' }, growths: [g('speed', 50, 52)] },
-]);
-assert.deepEqual(picks.map((p) => [p.name, p.stat]), [['b', 'meet'], ['a', 'power'], ['e', 'speed']]);
-assert.equal(growthPicks([{ player: { id: 1, name: 'a' }, growths: [g('bodyStamina', 40, 45), g('meet', 40, 43)] }])[0].stat, 'meet', '体力ばかりが目玉になる');
-assert.equal(growthPicks([{ player: { id: 1, name: 'a' }, growths: [{ statName: '体力', before: 40, after: 44, growth: 4 }, g('meet', 40, 41)] }])[0].stat, 'meet', 'サブ練習の体力（stat が無い）が目玉になる');
-assert.deepEqual(growthPicks([]), []);
+// --- 目立った選手: 覚醒 → 新しい球種 → 1つの能力の1番 → 合計の上位。1人1回で、札の理由が本当のこと ---
+const { growthPicks, growthTotals } = await import('../../src/season/growthPicks.js');
+{
+  const g = (stat, before, after, isAwakening = false) => ({ stat, statName: stat, before, after, growth: after - before, isAwakening });
+  const man = (id, ...growths) => ({ player: { id, name: id, position: 'short' }, growths });
+  const kinds = (list) => growthPicks(list).map((p) => `${p.name}:${p.kind}`);
+  const squad = [
+    man('a', g('meet', 40, 43), g('power', 40, 47)), man('b', g('meet', 40, 44, true), g('power', 40, 45)),
+    man('c', g('newpitch', 0, 30), g('eye', 50, 48)), man('d', g('speed', 50, 51)),
+  ];
+  assert.deepEqual(kinds(squad), ['b:awake', 'c:pitch', 'a:total']);
+  assert.deepEqual(kinds([man('a', g('meet', 40, 43)), man('b', g('meet', 40, 45)), man('d', g('bodyStamina', 40, 49))]), ['b:stat', 'd:total', 'a:total']);
+  assert.equal(growthPicks([man('a', g('meet', 40, 43)), man('b', g('meet', 40, 45))])[0].reason, 'meetの伸びがチーム1番');
+  // +1 どうしは「1番」と言わず、合計で選ぶ。同じ合計なら同じ順位
+  const small = growthPicks([man('a', g('meet', 40, 41)), man('b', g('meet', 40, 41)), man('c', g('meet', 40, 41), g('体力', 40, 44))]);
+  assert.deepEqual(small.map((p) => p.reason), ['伸びの合計がチーム1番', '伸びの合計がチーム2番タイ', '伸びの合計がチーム2番タイ']);
+  // サブ練習の球種は statName だけ。失敗は数えない。フォームの変更は覚醒に数えない
+  const sub = (after, isAwakening = false) => ({ statName: '新球種', before: '-', after, growth: 0, isAwakening });
+  assert.deepEqual(kinds([man('a', sub('習得失敗')), man('b', sub('カーブLv32(成功)'))]), ['b:pitch']);
+  assert.deepEqual(growthTotals([man('a', sub('カーブLv32'), g('meet', 40, 42)), man('b', { statName: '打席', before: '右', after: '両', growth: 0, isAwakening: true })]),
+    { people: 1, total: 2, awake: 0, pitches: 1 });
+  // メインとサブで同じ能力が伸びたら、足して1つに
+  const both = growthPicks([man('a', g('meet', 40, 42), g('meet', 42, 43)), man('b', g('meet', 40, 42))])[0];
+  assert.deepEqual([both.name, both.before, both.after, both.growth], ['a', 40, 43, 3]);
+  assert.deepEqual(growthPicks([]), []);
+}
 
 // --- 采配の試合の帯 ---
 const { playFlash } = await import('../../src/game/managed/playFlash.js');

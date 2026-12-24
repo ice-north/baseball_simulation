@@ -6,6 +6,7 @@
 //   社会人: ⑤ スカウトした選手は、いまの本人（成績・成長つき）が入団し、元の居場所に残らない
 //           ⑥ 赤字の翌年は巡回の候補が減る  ⑦ 移籍した年に企業の戦力外を2度しない
 //   独立: ⑧ 同じリーグの中の移籍で、球団の顔ぶれと規定が変わらない
+//   大学のスカウト: ⑪ 選手を探しに出すと、10日後に狙った守備位置の候補が名簿に加わる（1組だけ・10月まで）
 //           ⑨ 始まりの補充が企業にも回る  ⑩ プロ指名で抜けた先発・抑えの空きは、その日のうちに埋まる
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
@@ -22,6 +23,7 @@ import { cleanupPlayerReferences } from '../../src/season/yearEnd/playerSeason.j
 import { refillAfterDraft } from '../../src/game/lineupGenerator.js';
 import { processNPBDraft } from '../../src/season/npbDraft.js';
 import { transferManagerTo } from '../../src/game/managerTransfer.js';
+import * as uniScout from '../../src/university/universityScout.js';
 import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS } from '../../src/university/universityTeamsData.js';
 import { initializeUniversityGame, getUniversityLeagueStandings } from '../../src/university/universityInit.js';
 import { CORPORATE_TEAMS } from '../../src/corporate/corporateTeamsData.js';
@@ -51,6 +53,28 @@ quiet(() => withSeededRandom(31, () => {
   sd.standings = getUniversityLeagueStandings(region.id, started.allTeamNames);
   openSoloSeason({ userTeamName: user, year: 1 });
   generateAprilHighSchoolClass(1);
+
+  // ⑪ 選手を探しに行く
+  {
+    const scout = { candidates: [], recruited: [], initialized: true };
+    WORLD_DATA._universityScout = scout;
+    const on = (month, day) => ({ year: 2024, month, day });
+    assert.equal(uniScout.canStartScoutTrip(scout, on(11, 1)), false, '⑪ 11月にも出せる');
+    assert.ok(uniScout.startScoutTrip(scout, 'catcher', on(4, 25)));
+    assert.equal(uniScout.startScoutTrip(scout, 'any', on(4, 26)), false, '⑪ 2組目が出た');
+    const day = (d) => uniScout.processUniversityScoutDay(scout.candidates, d, 'B', 40);
+    day(on(4, 30)); day(on(5, 1));
+    const monthly = scout.candidates.length;
+    day(on(5, 4));
+    assert.equal(scout.candidates.length, monthly, '⑪ 戻る前に候補が増えた');
+    day(on(5, 5));
+    const found = scout.candidates.slice(monthly);
+    assert.equal(found.length, uniScout.scoutTripFinds('B'), '⑪ 戻っても候補が増えない');
+    assert.ok(found.every((p) => p.position === 'catcher'), '⑪ 狙った守備位置でない選手が来た');
+    assert.equal(new Set(scout.candidates.map((p) => p.id)).size, scout.candidates.length, '⑪ 同じ選手が2度載った');
+    assert.equal(scout._newDiscoveries, scout.candidates.length, '⑪ 月初の発見と帰りの発見が足し合わさっていない');
+    assert.ok(uniScout.canStartScoutTrip(scout, on(5, 5)), '⑪ 戻った後にまた出せない');
+  }
 
   // ② いちばん上の高校生を確保しておくと、ドラフトで指名される
   const best = [...highSchoolPool.players].sort((a, b) => (b.fame || 0) - (a.fame || 0)).slice(0, 60);

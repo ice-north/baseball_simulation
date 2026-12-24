@@ -206,6 +206,7 @@ const ManagementScreen = ({
     setSeasonData={setSeasonData}
     onSetupManagedGame={setupManagedGame}
     onOpenRoster={() => setManagementView('roster')}
+    onOpen={setManagementView}
     onForceEvent={(eventType) => {
       // 済んでいない年度末の手続きの印。⚠ 画面を持つ手続きは、画面を開いたときでなく終えたとき（各 onComplete）に消す。
       //    以前は開いたときに消していて、契約更改などの途中で閉じて読み直すと、その年の手続きが飛んだ（監査 2026-12-22）

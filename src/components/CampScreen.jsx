@@ -1,4 +1,5 @@
 import './rosterBoard.css';
+import './camp/camp.css';
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import TutorialHint from './TutorialHint.jsx';
 import ConfirmBar from './ConfirmBar.jsx';
@@ -500,22 +501,23 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
               <span className="text-ink-accent text-xs font-bold">派遣中: {dispatchedPlayers.length}人</span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <ol className="camp-road" aria-label={`${MAX_CAMP_ROUNDS}クールのうち${currentRound}`}>
             {Array.from({ length: MAX_CAMP_ROUNDS }, (_, i) => i + 1).map(r => (
-              <div key={r} className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${
-                r < currentRound ? 'bg-green-600 text-white'
-                  : r === currentRound ? 'seg-on ring-2' : 'seg'
-              }`}>{r}</div>
+              <li key={r} aria-current={r === currentRound ? 'step' : undefined} className={r < currentRound ? 'is-done' : r === currentRound ? 'is-now' : undefined}><b>{r}</b>クール</li>
             ))}
-            <span className="text-ink-sub text-xs ml-1">{currentRound}/{MAX_CAMP_ROUNDS}</span>
-          </div>
+          </ol>
         </div>
         )}
 
-        <TutorialHint id="camp-intro" title="キャンプで選手を育てる">
+        {/* クールの切り替わりと、練習の結果が出たところで面が走る（キャンプのまとめは見出しの線だけ） */}
+        {(viewMode === 'results' || (viewMode === 'select' && currentRound > 1)) && (
+          <div key={`${viewMode}${currentRound}`} className="camp-wipe" aria-hidden="true"><b>第{currentRound}クール{viewMode === 'results' ? 'の成果' : ''}</b></div>
+        )}
+
+        {viewMode === 'select' && <TutorialHint id="camp-intro" title="キャンプで選手を育てる">
           各クールごとに選手へ<b className="text-cyan-200">メイン練習＋サブ練習</b>を割り当てて能力を伸ばします。<b className="text-cyan-200">若い選手ほど伸びやすく</b>（19歳の伸びは25歳の2倍以上）、<b className="text-cyan-200">精神</b>グレードが高いほど練習が身につきます。
-          <br />選手が伸びるのは練習だけではありません。<b className="text-cyan-200">シーズン中に試合へ出た量も同じくらい効きます</b>——1年フル出場した若手は、出番の無かった選手の2倍以上成長します。体力を鍛えると疲労に強く選手寿命が延びます。Year2以降は有望株を<b className="text-cyan-200">派遣</b>に出して大きく伸ばすこともできます。
-        </TutorialHint>
+          <br />選手が伸びるのは練習だけではありません。<b className="text-cyan-200">シーズン中に試合へ出た量も同じくらい効きます</b>——1年フル出場した若手は、出番の無かった選手の2倍以上成長します。体力を鍛えると疲労に強く選手寿命が延びます。2年目以降は有望株を<b className="text-cyan-200">派遣</b>に出して大きく伸ばすこともできます。
+        </TutorialHint>}
 
         {/* ランク変動通知。⚠ ここから下のお知らせの枠は地色の上に置くので不透明（bg-surface-2）にし、
             良し悪しの色は枠が持つ（半透明の bg-green-900/30 だと紙が透けて、中の文字が消えていた） */}
@@ -527,7 +529,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
           //    ランク付けの点数で別物）、以前は userChange.reputation を読んで「注目度: NaN」と出ていた
           const reputation = userTeam?.corporateData?.reputation ?? userTeam?.universityData?.reputation;
           return (
-            <div className={`mb-2 p-3 rounded-xl border text-center bg-surface-2 ${isUp ? 'border-green-500/60' : 'border-red-500/60'}`}>
+            <div className="paper camp-news">
               <span className={`font-black text-lg ${isUp ? 'text-green-400' : 'text-red-400'}`}>
                 {isUp ? '↑' : '↓'} ランク{isUp ? '昇格' : '降格'}: {userChange.from} → {userChange.to}
               </span>
@@ -544,7 +546,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
           if (!userPromo) return null;
           const isPromoted = userPromo.promoted.team === userTeamName;
           return (
-            <div className={`mb-2 p-3 rounded-xl border text-center bg-surface-2 ${isPromoted ? 'border-green-500/60' : 'border-red-500/60'}`}>
+            <div className="paper camp-news">
               <span className={`font-black text-lg ${isPromoted ? 'text-green-400' : 'text-red-400'}`}>
                 {isPromoted ? '↑' : '↓'} {isPromoted ? '昇格' : '降格'}: {isPromoted ? userPromo.promoted.from : userPromo.relegated.from} → {isPromoted ? userPromo.promoted.to : userPromo.relegated.to}
               </span>
@@ -555,7 +557,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
 
         {/* スタッフ退職通知 */}
         {currentRound === 1 && seasonData?.staffRetirements?.length > 0 && (
-          <div className="mb-2 p-3 rounded-xl border bg-surface-2 border-gray-600/40">
+          <div className="paper camp-news">
             <div className="text-sm font-bold text-gray-300 mb-1">スタッフ退職のお知らせ</div>
             <div className="space-y-0.5">
               {seasonData.staffRetirements.map((s, idx) => {
@@ -575,7 +577,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
 
         {/* 赤字ペナルティ通知 */}
         {currentRound === 1 && seasonData?.deficitPenalties?.length > 0 && (
-          <div className="mb-2 p-3 rounded-xl border bg-surface-2 border-red-500/60">
+          <div className="paper camp-news">
             <div className="text-sm font-bold text-red-400 mb-1">予算超過ペナルティ</div>
             <div className="space-y-0.5">
               {seasonData.deficitPenalties.map((p, idx) => (

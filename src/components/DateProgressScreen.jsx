@@ -45,7 +45,7 @@ import TournamentMatchModal from './dateProgress/TournamentMatchModal.jsx';
 //    → 大会が終わったら畳む → キー操作）に合わせてある。並べ替えないこと
 const HOME_TABS = [['table', '順位'], ['news', 'ニュース'], ['leaders', '個人成績'], ['worlds', 'ほかの球界']];
 
-const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupManagedGame, onOpenRoster }) => {
+const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupManagedGame, onOpenRoster, onOpen }) => {
   const [selectedMonth, setSelectedMonth] = useState(seasonData?.currentDate?.month || 4);
   const [isSimulating, setIsSimulating] = useState(false);
   const [showGameChoiceModal, setShowGameChoiceModal] = useState(false);  // 試合選択モーダル
@@ -225,7 +225,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
             league2Teams={league2Teams}
           />
 
-          <AttentionNotes notes={attentionNotes} onOpenRoster={onOpenRoster} />
+          <AttentionNotes notes={attentionNotes} onOpenRoster={onOpenRoster} onOpen={onOpen} />
 
           {/* 本日の対戦（無い日は出さない。次の試合は上の帯に出る） */}
           {todaysGames.length + todaysTournamentMatches.length > 0 && <TodaysGames

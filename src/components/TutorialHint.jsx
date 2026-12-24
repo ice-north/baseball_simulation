@@ -26,14 +26,14 @@ export default function TutorialHint({ id, title, children, className = '' }) {
 
   if (!visible) return null;
 
-  // ⚠ 枠は不透明（bg-surface-2）にして、中はカードの語彙（index.css の「文字色の決まり」）で書く。
+  // ⚠ 枠は不透明な紙（`shell/paper.css` の `.hint-board`）。中の text-cyan-200 などは紙の上の色に読み替わる。
   //    ヒントはほとんど地色（明るい紙）の上に置かれる。以前の半透明の bg-cyan-950/40 は紙が透けて、
   //    本文が 3.1:1、「ヒントを今後表示しない」が 2.47:1 だった（7つの画面が使う）
   return (
-    <div className={`relative flex items-start gap-2.5 rounded-lg border border-cyan-500 bg-surface-2 px-3 py-2.5 mb-3 ${className}`}>
+    <div className={`paper hint-board mb-3 ${className}`}>
       <div className="flex-1 min-w-0">
-        {title && <div className="text-sm font-bold text-cyan-200 mb-0.5">{title}</div>}
-        <div className="text-xs text-gray-100 leading-relaxed">{children}</div>
+        {title && <div className="hint-title">{title}</div>}
+        <div className="text-sm text-gray-100 leading-relaxed">{children}</div>
         <div className="mt-2 flex items-center gap-3">
           <button
             onClick={() => { markHintSeen(id); setVisible(false); }}

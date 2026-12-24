@@ -31,7 +31,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                 return m >= 1.0 ? `×${m.toFixed(2)}` : `×${m.toFixed(2)}`;
               };
               return (
-                <div className="mb-2 flex items-center gap-3 bg-surface-2 rounded px-3 py-1.5 text-xs flex-wrap">
+                <div className="paper paper-soft camp-coach">
                   <span className="text-gray-300 font-bold">コーチ効果:</span>
                   {items.map(it => (
                     <span key={it.label} className="text-gray-300">
@@ -58,62 +58,64 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                 個別に上書きもできる。⚠ 旧プリセット5種はこの2軸を平らに潰した
                 部分集合だった（弱点克服=短所 / 長所強化=長所 / フィジカル・技術=フェーズ）
                 ので、二重にせずこちらへ集約してある。 */}
-            <div className="camp-policy">
-              <span className="camp-policy-label" title="選手の希望と噛み合うとやる気が上がります">育成方針</span>
-              {Object.values(DIRECTIONS).map(d => (
-                <button
-                  key={d.key}
-                  onClick={() => applyPolicy(d.key, policyPhase)}
-                  title={d.description}
-                  className={`transition ${policyDir === d.key ? 'seg seg-on' : 'seg'}`}
-                >
-                  {d.name}
-                </button>
-              ))}
-              <span aria-hidden="true">×</span>
-              {Object.values(PHASES).map(ph => (
-                <button
-                  key={ph.key}
-                  onClick={() => applyPolicy(policyDir === WISH_KEY ? 'balanced' : policyDir, ph.key)}
-                  title={ph.description}
-                  className={`transition ${policyDir !== WISH_KEY && policyPhase === ph.key ? 'seg seg-on' : 'seg'}`}
-                >
-                  {ph.name}
-                </button>
-              ))}
-              <span aria-hidden="true">か</span>
-              {/* 2軸とは別枠。選手ごとに本人の希望を採るので、方向もフェーズも選手ごとに変わる */}
-              <button
-                onClick={() => applyPolicy(WISH_KEY, policyPhase)}
-                title="選手ごとに本人がやりたい練習を割り当てます。やる気が必ず最大（意欲的 ×1.15）になりますが、希望どおりが正解とは限りません"
-                className={`transition ${policyDir === WISH_KEY ? 'seg seg-on' : 'seg'}`}
-              >
-                やりたい練習
-              </button>
-            </div>
-            <div className="camp-policy">
-              <span className="camp-policy-label" title="タブに関係なく全選手に適用します">全員に一括</span>
-              {Object.entries(TRAINING_MENUS).filter(([k, m]) => !['newpitch'].includes(k) && !m.intensive).map(([key, menu]) => (
-                <button
-                  key={key}
-                  onClick={() => {
-                    const updated = {};
-                    userTeam?.players?.forEach(p => {
-                      updated[p.id] = TRAINING_MENUS[key] ? key : (assignments[p.id] || (isPitcher(p) ? 'control' : 'batting'));
-                    });
-                    setAssignments(updated);
-                  }}
-                  className="seg transition"
-                >
-                  {menu.name}
-                </button>
-              ))}
-            </div>
-
+            <section className="paper paper-soft camp-plan" aria-label="育成方針">
+              <div>
+                <div className="camp-axis">
+                  <h3><b>1</b>どこを伸ばす</h3>
+                  <div>
+                    {Object.values(DIRECTIONS).map(d => (
+                      <button key={d.key} type="button" onClick={() => applyPolicy(d.key, policyPhase)} title={d.description}
+                        aria-pressed={policyDir === d.key} className="camp-pick">{d.name}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className="camp-axis">
+                  <h3><b>2</b>何を鍛える</h3>
+                  <div>
+                    {Object.values(PHASES).map(ph => (
+                      <button key={ph.key} type="button" onClick={() => applyPolicy(policyDir === WISH_KEY ? 'balanced' : policyDir, ph.key)} title={ph.description}
+                        aria-pressed={policyDir !== WISH_KEY && policyPhase === ph.key} className="camp-pick">{ph.name}</button>
+                    ))}
+                  </div>
+                </div>
+                {/* 2軸とは別枠。選手ごとに本人の希望を採るので、方向もフェーズも選手ごとに変わる */}
+                <div className="camp-axis is-wish">
+                  <h3>または本人の希望どおり</h3>
+                  <div>
+                    <button type="button" onClick={() => applyPolicy(WISH_KEY, policyPhase)}
+                      title="選手ごとに本人がやりたい練習を割り当てます。やる気が必ず最大（意欲的 ×1.15）になりますが、希望どおりが正解とは限りません"
+                      aria-pressed={policyDir === WISH_KEY} className="camp-pick">やりたい練習</button>
+                  </div>
+                </div>
+              </div>
+              <p className="camp-say" role="status">
+                <b>いまの方針</b>
+                {policyDir === WISH_KEY ? '選手がやりたい練習を割り当てる。やる気は最大だが、正解とは限らない'
+                  : `${DIRECTIONS[policyDir]?.description}。${PHASES[policyPhase]?.description}`}
+              </p>
+              <div className="camp-all">
+                <span title="タブに関係なく全選手に適用します">全員を同じ練習に</span>
+                {Object.entries(TRAINING_MENUS).filter(([k, m]) => !['newpitch'].includes(k) && !m.intensive).map(([key, menu]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      const updated = {};
+                      userTeam?.players?.forEach(p => {
+                        updated[p.id] = TRAINING_MENUS[key] ? key : (assignments[p.id] || (isPitcher(p) ? 'control' : 'batting'));
+                      });
+                      setAssignments(updated);
+                    }}
+                  >
+                    {menu.name}
+                  </button>
+                ))}
+              </div>
+            </section>
 
             {/* 派遣中の選手 */}
             {dispatchedPlayers.length > 0 && (
-              <div className="bg-surface-2 rounded-lg p-2 mb-2">
+              <div className="paper paper-soft camp-coach">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-orange-400 text-xs font-bold">派遣中:</span>
                   {dispatchedPlayers.map((p, idx) => {
@@ -132,18 +134,18 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
             )}
 
             {/* ポジション別タブ。列を投手系／野手系で出し分けて表を1画面に収める */}
-            <div className="flex items-center gap-1.5 mb-2">
+            <div className="camp-tabs">
               {CAMP_TABS.map(t => {
                 const n = allActivePlayers.filter(pl => tabOf(pl) === t.key).length;
                 return (
                   <button key={t.key} onClick={() => setCampTab(t.key)}
-                    className={`px-4 py-1.5 text-sm font-bold transition ${campTab === t.key ? 'seg-on' : 'seg'}`}>
-                    {t.label} <span className="opacity-60 tabular-nums">{n}</span>
+                    aria-pressed={campTab === t.key} className={`transition ${campTab === t.key ? 'seg-on' : 'seg'}`}>
+                    {t.label} <b>{n}</b>
                   </button>
                 );
               })}
               {/* ⚠ 地色の上に直に載る注記。text-gray-400 は紙の上でコントラスト約1.1で読めなかった */}
-              <span className="text-ink-sub text-xs ml-2">
+              <span className="text-ink-sub">
                 {isPitchTab ? '投球系の能力を表示中。打撃練習をさせたい投手は「野手へ…」で行き先のタブを選んで移せます'
                             : '打撃・守備系の能力を表示中。投球練習をさせたい選手は「投手へ」で移せます'}
               </span>

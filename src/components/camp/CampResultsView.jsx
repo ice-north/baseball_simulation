@@ -4,7 +4,8 @@ import '../motion/year.css';
 import { POSITION_ORDER } from '../../utils/constants.js';
 import { getCampCoachComment } from './campScreenData.js';
 import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
-import { growthPicks } from '../../season/growthPicks.js';
+import { Tally } from '../motion/YearBoard.jsx';
+import { growthPicks, growthTotals } from '../../season/growthPicks.js';
 import { TRAINING_MENUS, SUB_TRAINING_MENUS } from '../../season/yearProgressionSystem.js';
 
 // 伸びた能力の札: 名前・今の値・伸びと、その場で伸びる棒。伸びなかった能力は値だけを薄く出す
@@ -27,16 +28,22 @@ const Gain = ({ g, sub }) => {
 };
 
 export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleNextRound, isPitcher, roundResults, setShowCampReview }) {
+  const entries = (roundResults || []).map((r) => ({ player: r.player, growths: [...r.growthReport, ...(r.subGrowthReport || [])] }));
+  const sum = growthTotals(entries);
   return (
     <>
             <DataStage>
-            {/* 練習結果。先に目玉の3人を動きで見せ、全員分は下の表 */}
-            <GrowthSpotlight key={currentRound} picks={growthPicks((roundResults || []).map((r) => ({
-              player: r.player, growths: [...r.growthReport, ...(r.subGrowthReport || [])],
-            })))} />
+            {/* 練習結果。チーム全体の数 → 目立った選手（なぜ選ばれたかの札つき）→ 全員分の表 */}
+            <Tally key={`t${currentRound}`} items={[
+              { label: '伸びた選手', value: sum.people, unit: '人' },
+              { label: '伸びの合計', value: sum.total },
+              { label: '覚醒', value: sum.awake, unit: '回', tone: sum.awake > 0 ? 'warn' : undefined },
+              { label: '新しい球種', value: sum.pitches, unit: '個' },
+            ]} />
+            <GrowthSpotlight key={currentRound} title={`第${currentRound}クールで目立った選手`} picks={growthPicks(entries)} />
             <div className="bg-surface-2 rounded-lg overflow-hidden mb-3">
               <div className="px-3 py-2">
-                <h2>第{currentRound}クール 練習結果</h2>
+                <h2>第{currentRound}クール 練習結果（全員）</h2>
               </div>
               <table className="w-full text-xs">
                 <thead>
