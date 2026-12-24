@@ -73,4 +73,20 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   assert.equal(uni.name, real['uni.1'], '次に始めるゲームに、前の保存の名前が残った');
 }
 
+// ⑥ オリジナル名の案（tools/names/original-names.json）: 全部そろい、実名と同じ球団・リーグが無く、大学は「大学」で終わる
+{
+  const { readFileSync } = await import('node:fs');
+  const original = book.readNameFile(readFileSync(new URL('../names/original-names.json', import.meta.url), 'utf8'));
+  assert.equal(original.ok, true, original.error);
+  assert.deepEqual(keys.filter((k) => !original.names[k]), [], 'オリジナル名が足りない');
+  assert.deepEqual(keys.filter((k) => k.startsWith('uni.') && !original.names[k].endsWith('大学')), []);
+  book.applyNames(original.names);
+  const { generateLeagueAbbreviations } = await import('../../src/university/universityTeamsData.js');
+  for (const r of UNIVERSITY_REGIONS) {
+    const names = UNIVERSITY_TEAMS.filter((t) => t.region === r.id).map((t) => t.name);
+    assert.equal(new Set(Object.values(generateLeagueAbbreviations(names))).size, names.length, `${r.name} の略称が重なる`);
+  }
+  book.applyNames(null);
+}
+
 console.log(`names-check PASS（球団 ${teams.length}・名前 ${keys.length}）`);
