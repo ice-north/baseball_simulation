@@ -126,7 +126,7 @@ body {
   .btn-secondary:hover:not(:disabled) { background-color: #374151; color: #fff; }
 
   .btn-danger { background-color: #dc2626; color: #fff; font-weight: 700; }
-  .btn-danger:hover:not(:disabled) { background-color: #ef4444; }
+  .btn-danger:hover:not(:disabled) { background-color: #b91c1c; }
 
   /* ⚠ 文字は濃い色（.btn-primary と同じ考え方）。白だと #d97706 の上で 3.19:1、明るくなる
      hover では 2.15:1 で読みにくかった（一人用の見回り）。濃い文字なら 5.8:1 以上 */

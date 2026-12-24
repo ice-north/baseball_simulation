@@ -3,7 +3,7 @@ import { TEAMS_DATA, LEAGUE_SETTINGS } from '../../teams-data.js';
 import { ensureCompleteLineup } from '../../game/lineup.js';
 import { getScheduleByDate } from '../../season/scheduleGenerator.js';
 import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../../game/condition.js';
-import { POSITION_NAMES, getAbilityColor, FORM_SHORT } from '../../utils/constants.js';
+import { POSITION_COLORS, POSITION_NAMES, getAbilityColor, FORM_SHORT } from '../../utils/constants.js';
 import { getPitchTypeName } from '../../season/yearProgressionSystem.js';
 import { AbilityRadar, teamRadarAxes } from '../AbilityRadar.jsx';
 import { overallRating } from '../AbilityValue.jsx';
@@ -177,13 +177,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   };
 
   const PosBadge = ({ pos }) => (
-    <span className={`text-xs px-1 py-0.5 rounded shrink-0 w-7 text-center ${
-      pos === 'pitcher' ? 'bg-red-800 text-red-200' :
-      pos === 'catcher' ? 'bg-blue-800 text-blue-200' :
-      ['left','center','right'].includes(pos) ? 'bg-green-800 text-green-200' :
-      pos === 'dh' ? 'bg-purple-800 text-purple-200' :
-      'bg-yellow-800 text-yellow-200'
-    }`}>{POSITION_NAMES[pos] || pos}</span>
+    <span className={`text-xs font-bold px-1 py-0.5 rounded shrink-0 w-7 text-center ${POSITION_COLORS[pos] || 'bg-gray-700'}`}>{POSITION_NAMES[pos] || pos}</span>
   );
 
   const BatsLabel = ({ bats }) => {

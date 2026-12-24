@@ -57,7 +57,7 @@
   position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; min-height: 132px; margin: -16px -16px 16px;
   color: #fff; background: #143250; border-bottom: 6px solid var(--deep);
 }
-.hud-date { flex: none; display: flex; flex-direction: column; justify-content: center; padding: 0 44px 0 24px; font-size: 14px; font-weight: 700; color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
+.hud-date { flex: none; display: flex; flex-direction: column; justify-content: center; margin-left: -24px; padding: 0 44px; font-size: 14px; font-weight: 700; color: var(--on-team); background: var(--team); clip-path: polygon(30px 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
 .hud-date b { font: 700 70px/0.95 var(--num); font-variant-numeric: tabular-nums; animation: fx-rise 0.25s ease-out backwards; }
 .hud-date b i { font-style: normal; opacity: 0.6; margin: 0 2px; }
 .hud-date .is-sun, .hud-date .is-sat { align-self: flex-start; padding: 0 8px; background: #143250; }
@@ -83,8 +83,8 @@
 .home-hud .standing-headline { flex: none; margin: 0; padding: 0 20px; border-radius: 0; background: none; }
 .home-hud .standing-headline > strong { font: 700 74px/1 var(--num); }
 .home-hud .standing-headline p { font-size: 15px; }
-.hud-actions { flex: none; width: 236px; display: flex; flex-direction: column; clip-path: polygon(30px 0, 100% 0, 100% 100%, 0 100%); }
-.hud-actions button { padding-left: 24px; font-family: var(--head); font-weight: 900; transition: filter 0.15s, background 0.15s; }
+.hud-actions { flex: none; width: 236px; display: flex; flex-direction: column; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
+.hud-actions button { padding-right: 24px; font-family: var(--head); font-weight: 900; transition: filter 0.15s, background 0.15s; }
 .hud-go { flex: 1.9; font-size: 27px; line-height: 1.2; color: var(--deep); background: var(--paper); }
 .hud-go:hover:not(:disabled) { color: var(--on-team); background: var(--team); }
 .hud-go kbd { display: block; margin-top: 2px; font: 700 13px/1 var(--num); opacity: 0.7; }
@@ -121,7 +121,7 @@
 .home-panel > :first-child { margin-top: 0; }
 
 @media (max-width: 1180px) {
-  .hud-date { padding: 0 30px 0 16px; }
+  .hud-date { padding: 0 36px; }
   .hud-date b, .home-hud .standing-headline > strong { font-size: 44px; }
   .home-hud .standing-headline p { font-size: 13px; }
   .home-hud .standing-headline { padding: 0 12px; gap: 10px; }
@@ -132,10 +132,13 @@
 }
 @media (max-width: 767px) {
   .home-hud { position: static; flex-wrap: wrap; min-height: 0; margin: 0 -16px 12px; }
-  .hud-date { flex: 1; padding: 10px 30px 10px 16px; }
+  .hud-date { flex: 1; margin-left: 0; padding: 10px 30px 10px 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
   .hud-next { order: 3; flex-basis: 100%; padding: 12px; }
   .home-hud .standing-headline { flex: none; }
-  .hud-actions { order: 4; width: 100%; flex-direction: row; min-height: 56px; position: sticky; bottom: 0; }
+  /* 狭い幅では画面の下の端に残す（下へ送ったまま、親指で押せる）。本文の終わりが隠れないよう、同じ高さを空ける */
+  .hud-actions { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; width: auto; flex-direction: row; height: 58px; clip-path: none; animation: none; border-top: 4px solid var(--deep); }
+  .hud-actions button { padding-right: 0; }
+  .home-body { padding-bottom: 64px; }
   .hud-go { font-size: 18px; }
   .hud-go kbd { display: none; }
   .home-body { grid-template-columns: minmax(0, 1fr); }
@@ -187,8 +190,8 @@
 /* 小さい切り替え（絞り込み・並べ替え）: 丸い札をやめ、角の立った1本の帯に */
 :root[data-app='solo'] .online-desktop .online-segments.solo-segments { gap: 0; padding: 0; border-radius: 3px; border-color: #527799; background: #264869; overflow: hidden; }
 :root[data-app='solo'] .online-desktop .online-segments.solo-segments button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 0; font-size: 13px; }
-:root[data-app='solo'] .online-desktop .online-segments.solo-segments button[aria-pressed='true'] { color: #fff; background: #2b6c94; box-shadow: inset 0 -3px var(--accent); }
-.solo-stage .seg-on { color: #fff; background: #2b6c94; box-shadow: inset 0 -3px var(--accent); }
+:root[data-app='solo'] .online-desktop .online-segments.solo-segments button[aria-pressed='true'] { color: var(--deep); background: var(--paper); box-shadow: none; }
+.solo-stage .seg-on { color: var(--deep); background: var(--paper); box-shadow: none; }
 .solo-stage .seg { background: #2f587f; }
 
 /* 表: 見出しの行は帯と同じ濃い地、行の線は細く */

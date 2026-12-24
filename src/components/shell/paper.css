@@ -14,12 +14,12 @@
   color: var(--deep);
 }
 .paper :is(.text-white, .text-gray-100, .text-gray-200, .text-gray-700, .text-gray-600, .text-gray-500) { color: #0e2438; }
-.paper :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-300, .text-emerald-400) { color: #11683a; }
+.paper :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-200, .text-emerald-300, .text-emerald-400, .text-lime-400) { color: #11683a; }
 .paper :is(.text-amber-50, .text-amber-100, .text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-amber-200, .text-amber-300, .text-amber-400) { color: #7a5000; }
 .paper :is(.text-red-200, .text-red-300, .text-red-400, .text-red-500) { color: #b3261e; }
-.paper :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-sky-400, .text-indigo-400) { color: #1c4bb0; }
+.paper :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-sky-200, .text-sky-300, .text-sky-400, .text-indigo-400) { color: #1c4bb0; }
 .paper :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500, .text-orange-600) { color: #9c4207; }
-.paper :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-teal-400) { color: #0b5d73; }
+.paper :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-cyan-600, .text-teal-300, .text-teal-400) { color: #0b5d73; }
 .paper :is(.text-purple-200, .text-purple-300, .text-purple-400) { color: #5a32a3; }
 .paper :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: #4a5b6b; }
 .paper :is(.text-pink-300, .text-pink-400) { color: #9c2a6a; }
@@ -28,12 +28,12 @@
 /* 淡い色の面（bg-blue-900/30 など）は、紙に色を混ぜた明るい面に */
 .paper [class*='from-gray-'] { background-image: none; background-color: var(--surface-2); }
 .paper [class*='from-gray-7'] { background-color: var(--surface-1); }
-.paper :is([class*='bg-blue-9'], [class*='from-blue-9']) { background-image: none; background-color: #dbe6f7; }
-.paper :is([class*='bg-green-9'], [class*='from-green-9']) { background-image: none; background-color: #d5ebda; }
-.paper :is([class*='bg-red-9'], [class*='from-red-9']) { background-image: none; background-color: #f7dbd4; }
+.paper :is([class*='bg-blue-9'], [class*='bg-sky-9'], [class*='bg-indigo-9'], [class*='from-blue-9']) { background-image: none; background-color: #dbe6f7; }
+.paper :is([class*='bg-green-9'], [class*='bg-emerald-9'], [class*='bg-lime-9'], [class*='from-green-9']) { background-image: none; background-color: #d5ebda; }
+.paper :is([class*='bg-pink-9'], [class*='bg-red-9'], [class*='from-red-9']) { background-image: none; background-color: #f7dbd4; }
 .paper :is([class*='bg-yellow-9'], [class*='bg-yellow-600/'], [class*='from-yellow-'], [class*='bg-amber-9']) { background-image: none; background-color: #ffe39c; }
 .paper :is([class*='bg-orange-9'], [class*='from-orange-9']) { background-image: none; background-color: #fbdcc0; }
-.paper :is([class*='bg-cyan-9']) { background-image: none; background-color: #d0e8ec; }
+.paper :is([class*='bg-cyan-9'], [class*='bg-teal-9']) { background-image: none; background-color: #d0e8ec; }
 .paper :is([class*='bg-purple-9'], [class*='from-purple-9']) { background-image: none; background-color: #e5dcf5; }
 /* 球種・調子の小さい札 */
 .paper span.bg-gray-700 { background-color: #e0dccd; }
@@ -161,16 +161,21 @@
   --gray-900: 200 196 183; --gray-800: 211 207 195; --gray-700: 189 184 169; --gray-600: 158 153 139;
   --gray-300: 40 56 74; --gray-400: 52 68 84;
 }
-.paper.paper-soft :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-300, .text-emerald-400) { color: #0a4f2a; }
+.paper.paper-soft :is(.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-200, .text-emerald-300, .text-emerald-400, .text-lime-400) { color: #0a4f2a; }
 .paper.paper-soft :is(.text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-amber-200, .text-amber-300, .text-amber-400) { color: #5e3c00; }
 .paper.paper-soft :is(.text-red-200, .text-red-300, .text-red-400, .text-red-500) { color: #951a14; }
-.paper.paper-soft :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-sky-300, .text-sky-400, .text-indigo-400) { color: #163c92; }
+.paper.paper-soft :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-sky-200, .text-sky-300, .text-sky-400, .text-indigo-400) { color: #163c92; }
 .paper.paper-soft :is(.text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500, .text-orange-600) { color: #7f3403; }
-.paper.paper-soft :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-teal-400) { color: #08485a; }
+.paper.paper-soft :is(.text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-cyan-600, .text-teal-300, .text-teal-400) { color: #08485a; }
 .paper.paper-soft :is(.text-pink-300, .text-pink-400) { color: #851f58; }
 .paper.paper-soft :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: #344454; }
 .paper.paper-soft h2 { font-family: inherit; font-weight: 700; }
 .paper.paper-soft .online.online, .paper.paper-soft .online.online .online-card { --online-btn-bg: var(--soft-btn); }
+/* オンラインから借りたボタンに乗せたとき（借り元は暗い地に変わるので、濃紺の字が消えていた。監査 2026-12-24） */
+.paper .online.online { --online-btn-hover: #ffb020; --trend-own: #0e2438; }
+.paper.paper.paper .online button:hover:enabled:not([aria-pressed='true'], .has-pos, .online-role-chip) { color: #0e2438; }
+.paper.paper.paper .online button[aria-pressed='true']:hover:enabled:not(.has-pos) { color: #f4f1e8; background: #0e2438; }
+.paper.paper-soft :is(.bg-cyan-600, .bg-cyan-700) { background-color: #143250; border-color: transparent; }
 .paper.paper-soft .btn-secondary { background: var(--soft-btn); }
 .paper.paper-soft .btn-secondary:hover:not(:disabled) { background: #0e2438; }
 
@@ -209,7 +214,7 @@
   .online-lineup-field-toggle[aria-pressed='true'], .online-lineup-group-toggle[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
   .online-lineup-field { color: #f4f1e8; }
   .online-lineup-field small { color: #cbd5e1; }
-  .online-role-chip { color: #fff; background: #0e7490; border-color: transparent; }
+  .online-role-chip { color: #fff; background: #143250; border-color: transparent; }
   .online-role-chip:is(.is-relief, .is-auto, .is-add) { color: #0e2438; background: var(--soft-btn); }
   .online-role-chip.is-add { background: transparent; border-color: #344454; }
   .online-role-chip.is-closer { color: #0e2438; background: #ffb020; }
@@ -228,3 +233,11 @@
   .online-lineup-row.is-selected :is(td, small, span:not(.online-lineup-pos), .online-player-name, .online-lineup-slot button) { color: var(--on-team); }
   .online-lineup-row.is-selected .solo-bench-starter { color: #0e2438; }
 }
+
+/* 窓と確認の帯: 紙の板に、上の端だけ球団の色 */
+.solo-window.solo-window { color: #0e2438; border: 0; border-top: 6px solid var(--team, #ffb020); border-radius: 0; box-shadow: 0 18px 50px rgba(4, 14, 26, 0.45); }
+.solo-window h3.text-lg { font: 900 22px/1.35 var(--head); }
+
+/* 一人用の表の細かい字は 12px から（オンラインは列が多いので 11px のまま） */
+:root[data-app='solo'] .paper .online :is(.online-standings th, .online-rank, .online-owner, .online-leader-team, .online-team-role, .online-pitch-form, .online-pitch-next, .online-lineup-group small, .solo-bench-starter, .online-lineup-fitness small, .is-pitcher small, .online-lineup-group-toggle),
+:root[data-app='solo'] .paper .solo-team-analysis.online :is(th, th *, td small, td span) { font-size: 12px; }

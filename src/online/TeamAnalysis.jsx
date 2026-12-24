@@ -90,7 +90,7 @@ const pointAt = (i, r) => {
 const polygon = (scales, values) =>
   RATING_AXES.map((axis, i) => pointAt(i, radiusOf(scales, axis.key, values?.[axis.key])).join(',')).join(' ');
 
-export function TeamRadar({ ratings, average, ranks, label, league = [] }) {
+export function TeamRadar({ ratings, average, ranks, label, league = [], group = '部' }) {
   const scales = scalesOf([...league, ratings]);
   const [active, setActive] = useState(null);
   if (!ratings) return <p className="online-muted">起用がまだ無いので、チーム能力値を出せません。</p>;
@@ -101,7 +101,7 @@ export function TeamRadar({ ratings, average, ranks, label, league = [] }) {
           <i /> {label}
         </span>
         <span className="is-average">
-          <i /> 部の平均
+          <i /> {group}の平均
         </span>
       </div>
       <svg viewBox="0 0 400 290" role="img" aria-label={`チーム能力値。${RATING_AXES.map((a) => `${a.label}${ratings[a.key] ?? '—'}`).join('、')}`}>
@@ -154,8 +154,8 @@ export function TeamRadar({ ratings, average, ranks, label, league = [] }) {
           <tr>
             <th>項目</th>
             <th>値</th>
-            <th>部の平均</th>
-            <th>部の順位</th>
+            <th>{group}の平均</th>
+            <th>{group}の順位</th>
           </tr>
         </thead>
         <tbody>
@@ -225,7 +225,8 @@ export function TeamPolicy({ policy }) {
   );
 }
 
-export function Overview({ view, shown, setTab }) {
+/** @param group 比べる相手のまとまりの名前（一人用はリーグ、社会人は地区） */
+export function Overview({ view, shown, setTab, group = '部' }) {
   const own = shown.teamName === view.teamName;
   const rivals = rivalsOf(view, shown.teamName);
   const ratings = ratingsOf(view, shown);
@@ -247,7 +248,7 @@ export function Overview({ view, shown, setTab }) {
   const roster = shown.roster || [];
   const chances = sumOf(roster, 'batting', 'fieldingChances');
   const errors = sumOf(roster, 'batting', 'errors');
-  const league = leagueNameOf(view, shown.teamName);
+  const league = group === '部' ? leagueNameOf(view, shown.teamName) : group;
   const tiles = [
     ['チーム打率', rate3(stats.average), avgRank && league, avgRank],
     ['チーム防御率', stats.era != null ? stats.era.toFixed(2) : '—', eraRank && league, eraRank],
@@ -261,13 +262,14 @@ export function Overview({ view, shown, setTab }) {
       <section className="online-card">
         <h2>チーム能力値</h2>
         <p className="online-muted">
-          いまの起用（スタメン・先発ローテ・リリーフ・控え）に就いている選手の能力の平均です（0〜100）。図は項目ごとにリーグ全球団の中で比べた位置で、外ほど上です。起用を変えると値も変わります。目安で、試合の強さを直接決める数字ではありません。
+          いまの起用（スタメン・先発ローテ・リリーフ・控え）に就いている選手の能力の平均です（0〜100）。図は項目ごとに{group === '地区' ? '同じ地区の' : 'リーグ全'}球団の中で比べた位置で、外ほど上です。起用を変えると値も変わります。目安で、試合の強さを直接決める数字ではありません。
         </p>
         <TeamRadar
           ratings={ratings}
           average={average}
           ranks={ranks}
           label={teamLabel(shown.teamName)}
+          group={group}
           league={Object.values(view.teamRatings || {}).filter(Boolean)}
         />
       </section>
@@ -288,7 +290,7 @@ export function Overview({ view, shown, setTab }) {
             </div>
           ))}
         </div>
-        <p className="online-muted">順位は同じ部の中で比べています。</p>
+        <p className="online-muted">順位は同じ{group}の中で比べています。</p>
       </section>
       {own && <TeamDiagnosis diagnosis={view.diagnosis} open={setTab} />}
       {own && <StaffReport report={view.staffReport} open={setTab} />}

@@ -985,7 +985,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
         const career = p.careerHistory || [];
         return (
           <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setDetailCandidate(null)}>
-            <div className="bg-surface-2 rounded-xl border border-gray-600 max-w-2xl w-full max-h-[85vh] overflow-y-auto p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="paper paper-soft solo-window bg-surface-2 rounded-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-4" onClick={e => e.stopPropagation()}>
               <div className="flex items-center gap-2 flex-wrap mb-3">
                 <span className="text-white font-bold text-lg">{p.name}</span>
                 <span className={`text-xs font-bold rounded px-1.5 py-0.5 ${srcBadge.c}`}>{srcBadge.t}</span>

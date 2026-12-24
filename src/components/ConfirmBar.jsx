@@ -43,7 +43,7 @@ const ConfirmBar = ({
     <>
       <div aria-hidden="true" data-testid="confirm-bar-spacer" style={{ height: spacer }} />
       <div ref={barRef} role="dialog" aria-label={title} data-testid="confirm-bar"
-        className="confirm-rise fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(40rem,calc(100vw-2rem))] bg-surface-2 border border-cyan-500 rounded-xl shadow-2xl px-4 py-3">
+        className="confirm-rise paper solo-window fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(40rem,calc(100vw-2rem))] bg-surface-2 rounded-xl px-4 py-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <div className="min-w-0 flex-1 text-sm">
             <div className="text-white font-bold" data-testid="confirm-bar-title">{title}</div>

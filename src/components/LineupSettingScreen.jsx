@@ -413,7 +413,7 @@ const LineupSettingContent = ({
 
     return (
       <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
-        <div className="bg-surface-2 rounded-xl shadow-2xl border border-gray-700 max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="paper paper-soft solo-window bg-surface-2 rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
           {/* ヘッダー */}
           <div className="border-b border-gray-700 px-4 py-3">
             <div className="flex items-center justify-between">
@@ -650,7 +650,7 @@ const LineupSettingContent = ({
     if (!player) return null;
     return (
       <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
-        <div className="bg-surface-2 rounded-xl shadow-2xl border border-gray-700 max-w-sm w-full" onClick={e => e.stopPropagation()}>
+        <div className="paper paper-soft solo-window bg-surface-2 rounded-xl max-w-sm w-full" onClick={e => e.stopPropagation()}>
           <div className="border-b border-gray-700 px-4 py-3 rounded-t-xl">
             <div className="flex items-center justify-between">
               <div>

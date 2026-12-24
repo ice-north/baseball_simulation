@@ -7,9 +7,13 @@
 }
 .player-plate > div { flex: 1; min-width: 0; align-self: center; padding: 8px 12px; }
 .player-plate p { font-size: 14px; font-weight: 700; color: var(--team-ink); animation: fx-rise 0.25s ease-out 0.08s backwards; }
-.player-plate h2 { font-size: 42px; font-weight: 900; line-height: 1.2; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: fx-from-right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s backwards; }
+.player-plate.player-plate.player-plate h2 { font: 900 42px/1.2 var(--head); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: fx-from-right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s backwards; }
 .player-plate button { flex: none; align-self: flex-start; padding: 10px 20px; font-size: 20px; color: #cbd5e1; }
 .player-plate button:hover { color: #fff; }
+.player-tabs { flex: none; display: flex; gap: 3px; margin: 0 6px 14px; }
+.player-tab { padding: 8px 20px; font: 900 15px/1.3 var(--head); color: #0e2438; background: var(--surface-0); transform: skewX(-12deg); transition: background 0.15s; }
+.player-tab:hover { background: #ffb020; }
+.player-tab[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
 .player-summary { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 14px; }
 .player-summary > svg { justify-self: center; }
 .player-summary > div { display: grid; gap: 10px; min-width: 0; }
@@ -22,7 +26,7 @@
 @media (max-width: 767px) {
   .player-plate { min-height: 76px; }
   .player-plate > b { min-width: 92px; padding: 0 28px 0 12px; font-size: 52px; }
-  .player-plate h2 { font-size: 26px; }
+  .player-plate.player-plate.player-plate h2 { font-size: 26px; }
   .player-summary { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .player-plate *, .grow-line, .grow-dot { animation: none !important; } }
