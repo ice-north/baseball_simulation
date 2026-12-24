@@ -63,6 +63,27 @@ assert.deepEqual(book.currentNames(), real, '配布の名前に戻らない');
   assert.equal(new Set(CUPS.map((c) => c.id)).size, CUPS.length);
 }
 
+// ②の3 高校の名前: 番号と校名が重ならない・県と格がそろう・替えた名前で選手が作られる・オリジナル名は1つも実名と重ならない
+{
+  const { readFileSync } = await import('node:fs');
+  const { HIGH_SCHOOLS, assignHighSchool } = await import('../../src/data/highSchoolData.js');
+  const { PREF_BLOCK } = await import('../../src/data/regions.js');
+  assert.equal(new Set(HIGH_SCHOOLS.map((s) => s[0])).size, HIGH_SCHOOLS.length, '高校の番号が重なっている');
+  assert.deepEqual(HIGH_SCHOOLS.filter((s) => !PREF_BLOCK[s[3]] || !'SABCDEF'.includes(s[2])), []);
+  const names = new Set(HIGH_SCHOOLS.map((s) => s[1]));
+  assert.equal(names.size, HIGH_SCHOOLS.length, '高校の名前が重なっている');
+  const made = JSON.parse(readFileSync(new URL('../../src/names/original-names.json', import.meta.url), 'utf8')).names;
+  const plan = HIGH_SCHOOLS.map((s) => made[`hs.${s[0]}`]);
+  assert.equal(new Set(plan).size, plan.length, 'オリジナルの高校名が重なっている');
+  // 公開で名簿をオリジナル名に書き換えた後は、2つは同じになる
+  if (plan.some((n, i) => n !== HIGH_SCHOOLS[i][1])) assert.deepEqual(plan.filter((n) => names.has(n)), [], '実名と同じオリジナルの高校名');
+  book.applyNames(made);
+  const all = new Set(plan);
+  for (let i = 0; i < 300; i += 1) assert.ok(all.has(assignHighSchool('SABCDE'[i % 6]).name), '替える前の高校名で選手が作られた');
+  book.applyNames(null);
+  assert.equal(book.readNameFile(JSON.stringify({ format: book.NAME_FILE_FORMAT, names: { 'hs.1': HIGH_SCHOOLS[1][1] } })).ok, false, '2つの高校に同じ名前を付けられる');
+}
+
 // ③ 名前ファイル: 書いて読める。壊れたもの・重なる名前・長すぎる名前は使わない
 const text = book.nameFileText('実名');
 assert.deepEqual(book.readNameFile(text).names, real);

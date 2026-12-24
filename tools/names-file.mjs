@@ -1,4 +1,4 @@
-// 球団・リーグ・プロの球団の名前（src/names/nameBook.js）を、名前ファイルに書き出す・名簿へ書き込む。
+// 球団・リーグ・プロの球団・大会・高校の名前（src/names/nameBook.js）を、名前ファイルに書き出す・名簿へ書き込む。
 //   node tools/names-file.mjs export <出力.json> [題]   いまの名簿の名前を名前ファイルにする
 //   node tools/names-file.mjs check <名前.json>         名前ファイルを確かめ、足りない名前の数を出す
 //   node tools/names-file.mjs bake <名前.json>          名簿のソースを、その名前に書き換える（公開のとき。先に export しておく）
@@ -27,7 +27,7 @@ if (mode === 'export') {
   if (mode === 'bake') {
     if (missing.length) die('足りない名前があるので書き換えない');
     const src = (p) => fileURLToPath(new URL(`../src/${p}`, import.meta.url));
-    const files = ['university/universityTeamsData.js', 'corporate/corporateTeamsData.js', 'corporate/independentLeagueData.js', 'season/regulationSettings.js', 'season/npbTeams.js', 'season/cupNames.js'];
+    const files = ['university/universityTeamsData.js', 'corporate/corporateTeamsData.js', 'corporate/independentLeagueData.js', 'season/regulationSettings.js', 'season/npbTeams.js', 'season/cupNames.js', 'data/highSchoolData.js'];
     const quote = (name) => `'${name.replace(/[\\']/g, '\\$&')}'`;
     const to = new Map(Object.keys(shipped).map((key) => [quote(shipped[key]), quote(file.names[key])]));
     // 名前は引用符ごと丸ごと一致したものだけ替える。注記（// の行）は触らないので、残った実名は最後に目で消す。
@@ -41,6 +41,8 @@ if (mode === 'export') {
         if (pro && f.endsWith('npbTeams.js')) return `  { flag: '${pro}', name: ${quote(file.names[`pro.${pro}`])}, short: ${quote(file.names[`proShort.${pro}`])}, scout: ${quote(file.names[`proScout.${pro}`])} },`;
         const cup = line.match(/^ {2}\{ id: '(\w+)', name: /)?.[1];
         if (cup && f.endsWith('cupNames.js')) return `  { id: '${cup}', name: ${quote(file.names[`cup.${cup}`])}, short: ${quote(file.names[`cupShort.${cup}`])} },`;
+        const school = line.match(/^ {2}\[(\d+), '/)?.[1];
+        if (school && f.endsWith('highSchoolData.js')) return line.replace(/'[^']*'/, () => quote(file.names[`hs.${school}`]));
         let next = line.replace(/\bname: ('(?:[^'\\]|\\.)*')/g, (all, q) => (to.has(q) ? `name: ${to.get(q)}` : all));
         next = next.replace(/\babbreviation: '[^']*'/g, (all) => (f.endsWith('independentLeagueData.js') ? `abbreviation: ${quote(file.names[abbrKeys[abbr++]])}` : all));
         if (/leagueNames: \[/.test(next)) next = next.replace(/'[^']*'/g, (q) => to.get(q) ?? q);
