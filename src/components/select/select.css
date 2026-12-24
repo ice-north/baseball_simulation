@@ -6,7 +6,7 @@
 .tone-corporate { --tone: #7cbcff; }
 .tone-independent { --tone: #34d399; }
 
-.pick { position: relative; min-height: 100vh; overflow: hidden; color: var(--deep); background: var(--tone); }
+.pick { position: relative; min-height: 100vh; overflow: hidden; overflow: clip; color: var(--deep); background: var(--tone); }
 .pick.tone-none { color: var(--paper); background: #143250; }
 /* 後ろを流れる、球界の名前の輪郭 */
 .pick-words { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

@@ -69,7 +69,7 @@ export function readNameFile(text) {
   // 球団は名前で引くので、同じ名前が2つあると始められない。足りない分は配布の名前で見る
   const seen = new Set();
   for (const key of slots.keys()) {
-    if (!isTeamKey(key)) continue;
+    if (!isTeamKey(key) && !key.startsWith('pro.')) continue;
     const name = names[key] ?? SHIPPED[key];
     if (seen.has(name)) return { ok: false, error: `「${name}」が2つあります` };
     seen.add(name);

@@ -73,10 +73,10 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   assert.equal(uni.name, real['uni.1'], '次に始めるゲームに、前の保存の名前が残った');
 }
 
-// ⑥ オリジナル名の案（tools/names/original-names.json）: 全部そろい、実名と同じ球団・リーグが無く、大学は「大学」で終わる
+// ⑥ オリジナル名の案（src/names/original-names.json）: 全部そろい、実名と同じ球団・リーグが無く、大学は「大学」で終わる
 {
   const { readFileSync } = await import('node:fs');
-  const original = book.readNameFile(readFileSync(new URL('../names/original-names.json', import.meta.url), 'utf8'));
+  const original = book.readNameFile(readFileSync(new URL('../../src/names/original-names.json', import.meta.url), 'utf8'));
   assert.equal(original.ok, true, original.error);
   assert.deepEqual(keys.filter((k) => !original.names[k]), [], 'オリジナル名が足りない');
   assert.deepEqual(keys.filter((k) => k.startsWith('uni.') && !original.names[k].endsWith('大学')), []);
@@ -87,6 +87,34 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
     assert.equal(new Set(Object.values(generateLeagueAbbreviations(names))).size, names.length, `${r.name} の略称が重なる`);
   }
   book.applyNames(null);
+}
+
+// ⑦ エディット画面の中身（nameEdit.js）: 全部の名前が1回ずつ並ぶ・まとめて替えて戻せる・社会人チーム設定で付けた名前と食い違わない
+{
+  const { readFileSync } = await import('node:fs');
+  const edit = await import('../../src/names/nameEdit.js');
+  const corp = await import('../../src/corporate/corporateTeamsData.js');
+  const original = JSON.parse(readFileSync(new URL('../../src/names/original-names.json', import.meta.url), 'utf8')).names;
+  const listed = edit.nameSections().flatMap((s) => s.parts.flatMap((p) => p.rows.flatMap(edit.keysOfRow)));
+  assert.deepEqual([...listed].sort(), [...keys].sort(), '画面に並ばない名前がある（または2回並ぶ）');
+  const first = CORPORATE_TEAMS[0], key = `corp.${first.id}`;
+  const shown = () => corp.getAllMasterTeamsEffective().find((t) => t.id === first.id).name;
+  corp.setTeamDisplayName(first.id, '前に付けた名前');
+  corp.setTeamOverride(first.id, 'rank', first.rank === 'S' ? 'A' : 'S');
+  assert.equal(edit.namesInUse()[key], '前に付けた名前');
+  assert.equal(edit.saveNames({ ...edit.namesInUse(), 'uni.1': '甲大学' }).ok, true);
+  assert.equal(shown(), '前に付けた名前', '前に付けた名前が消えた');
+  assert.equal(edit.saveNames({ ...real, ...original }).ok, true);
+  assert.equal(shown(), original[key], 'オリジナル名にしても、社会人チーム設定の名前が残る');
+  assert.notEqual(corp.getTeamOverride(first.id, 'rank'), null, '名前のほかの設定まで消えた');
+  const n = edit.countKinds(keys, edit.namesInUse(), original);
+  assert.equal(n.real + n.own, 0);
+  corp.addCustomTeam({ name: '乙クラブ', city: '東京', region: 'tokyo' });
+  assert.equal(edit.saveNames({ ...real, 'uni.1': '乙クラブ' }).ok, false, '足したチームと同じ名前を付けられる');
+  assert.equal(edit.saveNames({ ...real, 'pro.giants': real['pro.tigers'] }).ok, false, 'プロの球団に同じ名前を付けられる');
+  assert.equal(edit.saveNames(real).ok, true);
+  assert.equal(book.chosenNames(), null, '全部実名なら、選んだ名前は無いことにする');
+  assert.deepEqual(book.currentNames(), real);
 }
 
 console.log(`names-check PASS（球団 ${teams.length}・名前 ${keys.length}）`);

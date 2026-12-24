@@ -6,6 +6,7 @@ import { calmMotion, isFirstVisit, Opening } from './opening/Opening.jsx';
 import { forgetMoments } from './dateProgress/seenMoments.js';
 import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveSystem.js';
 import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '../game/tutorial.js';
+import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import { getUiScale, cycleUiScale, UI_SCALE_LABEL } from '../game/uiSettings.js';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
@@ -16,7 +17,7 @@ import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
 const STAGE = Array.from({ length: 9 }, (_, i) => i);
 
-const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
+const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
   const [showSlotSelect, setShowSlotSelect] = useState(false);
   const [showEditSlotSelect, setShowEditSlotSelect] = useState(false);
   const [emergencyInfo, setEmergencyInfo] = useState(null);
@@ -146,12 +147,17 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
             </>
           ) : showEditSlotSelect ? (
             <>
-              <h2>編集するデータ</h2>
-              {saveSlots.map((slot, index) => slotRow(slot, index, onEdit))}
+              <h2>エディット</h2>
+              <button type="button" onClick={onEditNames} className="title-slot">
+                <b>チーム名</b>
+                <span>実名とオリジナル名を切り替える・自分で名前を付ける</span>
+              </button>
               <button type="button" onClick={onEditCorporateNames} className="title-slot">
                 <b>社会人チーム設定</b>
-                <span>地域・強さ・種別・名前を編集（全セーブ共通）</span>
+                <span>地域・強さ・種別の編集、チームの追加と削除（全セーブ共通）</span>
               </button>
+              {/* 選手の能力を直す画面は開発用（devTools.js） */}
+              {isDevToolsEnabled() && saveSlots.map((slot, index) => slotRow(slot, index, onEdit))}
               <button type="button" onClick={() => setShowEditSlotSelect(false)} className="pick-back">← 戻る</button>
             </>
           ) : (
