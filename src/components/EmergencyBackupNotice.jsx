@@ -1,3 +1,5 @@
+import { ask } from './shell/ask.js';
+import './shell/ask.css';
 import React from 'react';
 
 // 緊急バックアップ（前回アプリが途中で止まったときの保存）を戻す欄。
@@ -9,8 +11,7 @@ import React from 'react';
 //   - 復元先のスロットにいま何が入っていて、何を上書きするのかが出ない
 //   - 「破棄」が確認なしで、押すとその場で消えて戻せない
 //   言葉と確認の出し方をそろえるため、1つの部品にしてある。
-// ⚠ 地の色は呼ぶ側で決める（`className`）。タイトル画面は夜の球場の上、
-//   セーブ＆ロードは明るい地色の上なので、同じ半透明では片方で文字が読めなくなる。
+// 見た目は `shell/ask.css` の `.rescue`（紙の札なので、どの地色の上でも読める）。`className` は余白だけ。
 
 const MODE_LABEL = {
   normal: '独立リーグ',
@@ -41,43 +42,42 @@ const EmergencyBackupNotice = ({ info, saveSlots = [], onRestore, onDiscard, cla
   ].filter(Boolean).join('・');
   const when = fmtTime(info.timestamp);
 
-  const restore = (i) => {
+  const restore = async (i) => {
     const slot = saveSlots[i];
-    const msg = slot
-      ? `スロット${i + 1}（いまは ${slotSummary(slot)}）を緊急バックアップで上書きして、続きから遊びます。\n上書きする前の内容は、セーブ＆ロードの「1つ前のセーブに戻す」で戻せます。よろしいですか？`
-      : `緊急バックアップを空いているスロット${i + 1}に入れて、続きから遊びます。よろしいですか？`;
-    if (!window.confirm(msg)) return;
+    const yes = await ask({
+      title: slot ? `スロット${i + 1}を上書きして、続きから遊びますか？` : `スロット${i + 1}に入れて、続きから遊びますか？`,
+      detail: slot ? `いまの中身: ${slotSummary(slot)}\n上書きする前の内容は、セーブ＆ロードの「1つ前のセーブに戻す」で戻せます。` : '',
+      yes: '続きから遊ぶ',
+    });
+    if (!yes) return;
     onRestore(i);
   };
-  const discard = () => {
-    if (!window.confirm('緊急バックアップを捨てます。捨てたものは戻せません。よろしいですか？')) return;
+  const discard = async () => {
+    if (!await ask({ title: '緊急バックアップを捨てますか？', detail: '捨てたものは戻せません。', yes: '捨てる', danger: true })) return;
     onDiscard();
   };
 
   return (
-    <div className={`p-3 rounded-xl border border-amber-600/60 text-left ${className}`}>
-      <div className="text-amber-300 font-bold text-sm mb-1">緊急バックアップが見つかりました</div>
-      <p className="text-xs text-gray-300 mb-2">
+    <section className={`rescue ${className}`}>
+      <h2>緊急バックアップが見つかりました</h2>
+      <p>
         前回アプリが途中で止まったときの進行データです。
-        {what && <><br /><span className="text-gray-100 font-bold">{what}</span></>}
+        {what && <><br /><b>{what}</b></>}
         {when && <span className="tabular-nums">（{when} に保存）</span>}
       </p>
-      <p className="text-xs text-gray-300 mb-1.5">戻す先のスロットを選んでください。</p>
-      <div className="grid gap-1.5">
+      <p>戻す先のスロットを選んでください。</p>
+      <ul>
         {[0, 1, 2].map(i => (
-          <button key={i} onClick={() => restore(i)}
-            className="btn-warn px-3 py-1.5 rounded text-xs flex items-baseline justify-between gap-3 text-left">
-            <span className="whitespace-nowrap">スロット{i + 1}へ復元</span>
-            <span className="font-normal truncate min-w-0">
-              {saveSlots[i] ? `上書き: ${slotSummary(saveSlots[i])}` : '空き'}
-            </span>
-          </button>
+          <li key={i}>
+            <button type="button" onClick={() => restore(i)}>
+              <b>スロット{i + 1}へ復元</b>
+              <span>{saveSlots[i] ? `上書き: ${slotSummary(saveSlots[i])}` : '空き'}</span>
+            </button>
+          </li>
         ))}
-      </div>
-      <div className="mt-2 flex justify-end">
-        <button onClick={discard} className="btn-secondary px-3 py-1 rounded text-xs">捨てる</button>
-      </div>
-    </div>
+      </ul>
+      <button type="button" onClick={discard} className="rescue-drop">捨てる</button>
+    </section>
   );
 };
 

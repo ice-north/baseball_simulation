@@ -1,3 +1,4 @@
+import { tell } from './shell/ask.js';
 import React, { useState, useEffect, useRef } from 'react';
 import { SpinBall } from './opening/SpinBall.jsx';
 import './opening/title.css';
@@ -54,7 +55,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
         setEmergencyInfo(null);
       }
     } else {
-      alert(r.error || '復元に失敗しました');
+      tell('復元できませんでした', r.error);
     }
   };
 
@@ -128,7 +129,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditCorporate
               saveSlots={saveSlots}
               onRestore={handleRestoreEmergency}
               onDiscard={() => { clearEmergencySave(); setEmergencyInfo(null); }}
-              className="w-full mb-3 bg-[#143250]"
+              className="w-full mb-3"
             />
           )}
           {showSlotSelect ? (

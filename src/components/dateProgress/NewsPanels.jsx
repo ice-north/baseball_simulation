@@ -2,13 +2,16 @@
 // DateProgressScreen.jsx から切り出した。中身を作るのは newsFeed.js。
 
 const NewsPanels = ({ seasonData, newsFeed, setShowNewspaper }) => {
+  if (newsFeed.length === 0 && !seasonData.results?.length) {
+    return <div className="home-blank"><b>まだニュースはありません</b><p>試合が始まると、チームの状況やリーグの話題が並びます。</p></div>;
+  }
   return (
     <>
       {/* スポーツ新聞ボタン（ニュースが無い時のフォールバック） */}
       {newsFeed.length === 0 && (seasonData.results?.length || 0) > 0 && (
         <div className="mt-3 text-center">
           <button onClick={() => setShowNewspaper(true)} className="btn-warn text-xs px-4 py-1.5 rounded-lg border transition-colors">
-            📰 スポーツ新聞を読む
+            スポーツ新聞を読む
           </button>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { ask, tell } from './shell/ask.js';
 import DataStage from './motion/DataStage.jsx';
 import './motion/year.css';
 import { Roll } from './motion/Roll.jsx';
@@ -121,7 +122,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
 
   const handleSelectPlayer = (player) => {
     if (currentPick >= draftOrder.length) {
-      alert('ドラフトは終了しました');
+      tell('指名は終わっています');
       return;
     }
     const currentTeam = draftOrder[currentPick].team;
@@ -268,7 +269,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
   // ⚠ 名簿へ書き終えたあとは保存しない（書き終えた名簿と「途中」の写しが食い違う）
   const saveMidway = async (slotIndex) => {
     if (!onSave || saving || draftFinalizedRef.current) return;
-    if (saveSlots?.[slotIndex] && !window.confirm(`スロット${slotIndex + 1}を上書きします。よろしいですか？（上書き前のデータは「1つ前のセーブに戻す」で戻せます）`)) return;
+    if (saveSlots?.[slotIndex] && !await ask({ title: `スロット${slotIndex + 1}を上書きしますか？`, detail: '上書き前のデータは「1つ前のセーブに戻す」で戻せます。', yes: '上書きする' })) return;
     setSaving(true);
     setSaveNote(null);
     try {
@@ -307,9 +308,11 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
       const totalPlayers = existingPlayers.length + userDrafted.length;
       if (totalPlayers < 9) {
         if (tryoutCandidates.length === 0) {
-          if (!window.confirm(`チームの合計人数が${totalPlayers}人です（最低9人必要）。\n候補選手がいないため、このまま続行します。`)) return;
+          ask({ title: `選手が${totalPlayers}人のまま進みますか？`, detail: '試合には9人が必要ですが、候補の選手がもういません。', yes: 'このまま進む' })
+            .then((yes) => { if (yes) finalizeDraft(true); });
+          return;
         } else {
-          alert(`チームの合計人数が${totalPlayers}人です。試合に必要な最低9人になるまで指名を続けてください。`);
+          tell(`選手がまだ${totalPlayers}人です`, '試合に必要な9人になるまで、指名を続けてください。');
           return;
         }
       }

@@ -76,6 +76,22 @@ const { growthPicks, growthTotals } = await import('../../src/season/growthPicks
   assert.deepEqual(growthPicks([]), []);
 }
 
+// --- 確認の窓: 1枚ずつ出す。同じ問いは二重に出さず、答えは頼んだ側へ返る ---
+{
+  const { ask, tell, currentAsk, answerAsk, subscribeAsk } = await import('../../src/components/shell/ask.js');
+  const off = subscribeAsk(() => {});
+  const a = ask({ title: '消しますか？' }), again = ask({ title: '消しますか？' }), b = tell('済みました', ['一', '二']);
+  assert.equal(a, again);
+  assert.equal(currentAsk().title, '消しますか？');
+  answerAsk(currentAsk(), false);
+  assert.equal(await a, false);
+  assert.deepEqual([currentAsk().kind, currentAsk().detail], ['tell', '一\n二']);
+  answerAsk(currentAsk(), true);
+  assert.equal(await b, true);
+  assert.equal(currentAsk(), null);
+  off();
+}
+
 // --- 采配の試合の帯 ---
 const { playFlash } = await import('../../src/game/managed/playFlash.js');
 const flash = (resultType, before, after, extra = {}) => playFlash({

@@ -1,3 +1,4 @@
+import { tell } from '../components/shell/ask.js';
 import { compressDataAsync, decompressDataAsync, getLocalStorageUsage } from '../utils/compression.js';
 import { TEAMS_DATA, releasedPlayersPool, clearReleasedPlayersPool } from '../teams-data.js';
 import { addManyToReleasedPool } from '../state/pools.js';
@@ -767,7 +768,7 @@ export async function getStorageUsage() {
 // ドラフト指名選手をJSONファイルとしてエクスポート
 export const exportDraftedPlayers = (draftedPlayers) => {
   if (!draftedPlayers || draftedPlayers.length === 0) {
-    alert('エクスポートするドラフト指名選手がいません');
+    tell('書き出すドラフト指名選手がいません');
     return;
   }
   const exportData = {
@@ -808,12 +809,12 @@ export const importDraftedPlayers = (onImported) => {
       try {
         const data = JSON.parse(ev.target.result);
         if (data.type !== 'drafted_players' || !data.players || !Array.isArray(data.players)) {
-          alert('ドラフト指名選手データではありません');
+          tell('読み込めませんでした', 'ドラフト指名選手のファイルではありません。');
           return;
         }
         if (onImported) onImported(data.players);
       } catch (err) {
-        alert('インポートに失敗しました: ' + err.message);
+        tell('読み込めませんでした', err.message);
       }
     };
     reader.readAsText(file);

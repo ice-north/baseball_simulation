@@ -43,7 +43,14 @@ export async function startPreview() {
 export { launchBrowser } from './browser.mjs';
 
 // 画面の操作。押せるボタンの名前で探す（文言が変わったらここを直す）。
-export function driver(page) {
+// 確認と知らせの窓（`shell/AskHost.jsx`）は、次の操作の邪魔になったときに「はい」で閉じる。`onTell` は知らせの窓の文を受ける
+export function driver(page, { onTell } = {}) {
+  const askBox = page.getByTestId('ask');
+  const answer = async () => {
+    if (onTell && await askBox.getAttribute('data-kind') === 'tell') onTell(await askBox.innerText());
+    await askBox.locator('.ask-yes').click();
+  };
+  page.addLocatorHandler(askBox, answer).catch(() => { /* 閉じた画面 */ });
   const btn = (name) => page.getByRole('button', { name: typeof name === 'string' ? new RegExp(name) : name });
   const visible = async (name) => (await btn(name).count()) > 0;
   const dismissHint = async () => {
@@ -158,6 +165,8 @@ export function driver(page) {
     async saveToSlot1() {
       await click('セーブ＆ロード');
       await btn(/新規保存|上書き保存/).first().click();
+      await page.waitForTimeout(200);
+      if (await askBox.count()) await answer();
       await page.waitForFunction(() => !document.body.innerText.includes('セーブ中'), null, { timeout: 120000 });
       await click('日程進行');
     },

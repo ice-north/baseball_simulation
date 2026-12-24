@@ -33,6 +33,7 @@ export const CONDITION_COLORS = {
 };
 
 
+// アプリ（`mobile/tools/gen-tables.mjs`）が読む。一人用の画面は色の丸と矢印（`components/CondMark.jsx`）
 export const CONDITION_ICONS = {
   [CONDITION_LEVELS.BEST]: '🔥',
   [CONDITION_LEVELS.GOOD]: '😊',

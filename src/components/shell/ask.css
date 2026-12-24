@@ -1,0 +1,44 @@
+/* 確認と知らせの窓（AskHost.jsx）と、エラーの画面・緊急バックアップの札 */
+.ask-back { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(6, 18, 30, 0.72); }
+.paper.ask { width: min(520px, 100%); max-height: 100%; overflow: hidden auto; background: #f4f1e8; }
+.ask h2 { padding: 22px 26px 4px; font: 900 24px/1.4 var(--head); }
+.ask > p { max-height: 50vh; overflow-y: auto; padding: 4px 26px 0; font-size: 15px; line-height: 1.75; white-space: pre-line; }
+.ask-buttons { display: flex; margin-top: 22px; }
+.ask-buttons button { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-height: 60px; padding: 8px 20px; font: 900 20px/1.3 var(--head); transition: color 0.15s; }
+.ask-buttons button::before { content: ''; position: absolute; z-index: -1; inset: 0 -30px; background: #ffb020; transform: translateX(-112%) skewX(-14deg); transition: transform 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.ask-buttons button:is(:hover, :focus-visible) { color: #0e2438; outline: none; }
+.ask-buttons button:is(:hover, :focus-visible)::before { transform: skewX(-14deg); }
+.ask-no { color: #0e2438; background: #d4d1c8; }
+.ask-yes { color: var(--on-team, #0e2438); background: var(--team, #ffb020); }
+.ask-no + .ask-yes { flex: 1.5; margin-left: -18px; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
+.ask.is-danger .ask-yes { color: #fff; background: #b3261e; }
+.ask.is-danger { border-top-color: #b3261e; }
+
+/* エラーの画面（AppErrorBoundary.jsx） */
+.crash { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: linear-gradient(105deg, #0e2438 62%, #b3261e 62.1%); }
+.crash > div { width: min(640px, 100%); padding: 30px 34px 34px; color: #0e2438; background: #f4f1e8; border-left: 12px solid #ffb020; }
+.crash h1 { margin-bottom: 10px; font: 900 32px/1.35 var(--head); }
+.crash p { font-size: 15px; line-height: 1.8; }
+.crash .crash-note { margin: 14px 0 22px; padding: 10px 16px; font-weight: 700; background: #d4d1c8; }
+.crash .crash-note.is-ok { background: #cfe6d3; }
+.crash button { margin: 0 8px 6px 0; padding: 12px 26px; font: 900 18px/1.3 var(--head); color: #0e2438; background: #ffb020; }
+.crash button + button { background: #d4d1c8; }
+.crash button:is(:hover, :focus-visible) { color: #f4f1e8; background: #0e2438; outline: none; }
+.crash pre { max-height: 200px; margin-top: 16px; padding: 12px; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-word; color: #f4f1e8; background: #0e2438; }
+
+/* 緊急バックアップの札（EmergencyBackupNotice.jsx） */
+.rescue { padding: 14px 18px 16px; text-align: left; color: #0e2438; background: #f4f1e8; border-left: 10px solid #b3261e; }
+.rescue.rescue h2 { margin-bottom: 2px; font: 900 20px/1.4 var(--head); }
+.rescue p { font-size: 13px; line-height: 1.7; }
+.rescue ul { display: grid; gap: 3px; margin: 8px 0; }
+.rescue li button { display: flex; align-items: baseline; gap: 14px; width: 100%; padding: 8px 14px; text-align: left; font-size: 13px; color: #0e2438; background: #d4d1c8; }
+.rescue li b { font: 900 16px/1.3 var(--head); white-space: nowrap; }
+.rescue li span { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rescue li button:is(:hover, :focus-visible) { background: #ffb020; outline: none; }
+.rescue .rescue-drop { font-size: 13px; font-weight: 700; text-decoration: underline; color: #951a14; }
+
+/* まだ中身の無い欄（日程画面の「ニュース」「個人成績」） */
+.home-blank { margin-top: 12px; padding: 26px 22px; background: #f4f1e8; border-left: 8px solid var(--team); }
+.home-blank b { display: block; font: 900 22px/1.4 var(--head); }
+.home-blank p { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .ask-buttons button::before { transition: none; } }

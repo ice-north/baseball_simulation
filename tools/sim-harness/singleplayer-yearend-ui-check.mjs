@@ -52,8 +52,8 @@ const modes = picked.length ? picked : Object.keys(MODES);
 // ------------------------------------------------------------
 // モードに依らない操作
 // ------------------------------------------------------------
-function tools(page, context, log) {
-  const ui = driver(page);
+function tools(page, context, log, errors) {
+  const ui = driver(page, { onTell: (text) => errors.push(`知らせの窓: ${text}`) });
   const button = (name) => page.getByRole('button', { name });
   const shown = async (name) => (await button(name).count()) > 0;
   // 押したら次の画面（`next` のボタンか文字）が出るまで待つ。出なければ「どこで止まったか」を落とす
@@ -676,7 +676,7 @@ async function runMode(browser, key) {
     await d.accept();
   });
   const started = Date.now();
-  const t = tools(page, context, log);
+  const t = tools(page, context, log, errors);
   let failure = null;
   try {
     await run(page, t);

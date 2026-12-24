@@ -1,3 +1,4 @@
+import { ask } from './shell/ask.js';
 import React, { useState, useEffect } from 'react';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import { PHASE_INFO } from '../season/seasonManager.js';
@@ -44,7 +45,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
 
   const handleLoadAutosave = async () => {
     if (!onLoadAutosave || busyRef.current) return;
-    if (!window.confirm('オートセーブをロードします。現在の進行データは失われます。よろしいですか？')) return;
+    if (!await ask({ title: 'オートセーブをロードしますか？', detail: 'セーブしていない今の進行は失われます。', yes: 'ロードする' })) return;
     setSaveStatus({ type: 'loading' });
     const result = await runExclusive(() => onLoadAutosave());
     setSaveStatus(result?.success ? { type: 'loaded' } : { type: 'error', message: result?.error || 'ロードに失敗しました' });
@@ -66,7 +67,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
 
   const handleLoad = async (slotIndex, skipConfirm = false) => {
     if (busyRef.current) return undefined;
-    if (skipConfirm || window.confirm('現在の進行データは失われます。ロードしますか？')) {
+    if (skipConfirm || await ask({ title: `スロット${slotIndex + 1}をロードしますか？`, detail: 'セーブしていない今の進行は失われます。', yes: 'ロードする' })) {
       setSaveStatus({ type: 'loading' });
       const result = await runExclusive(() => onLoad(slotIndex));
       if (result?.success) {
@@ -94,7 +95,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
     input.onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      if (saveSlots[slotIndex] && !window.confirm(`スロット${slotIndex + 1}を上書きします。よろしいですか？（上書き前のデータは「1つ前のセーブに戻す」で戻せます）`)) return;
+      if (saveSlots[slotIndex] && !await ask({ title: `スロット${slotIndex + 1}を上書きしますか？`, detail: '上書き前のデータは「1つ前のセーブに戻す」で戻せます。', yes: '上書きする' })) return;
       setSaveStatus({ type: 'loading' });
       const r = await importSaveFileToSlot(slotIndex, file);
       setSaveStatus(r.success ? { type: 'imported' } : { type: 'error', message: r.error });
@@ -124,7 +125,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
 
   // 1世代前のバックアップへ戻してロード
   const handleRestoreBackup = async (slotIndex) => {
-    if (!window.confirm(`スロット${slotIndex + 1}を1つ前のバックアップに戻してプレイします。現在のスロット内容は上書きされます。よろしいですか？`)) return;
+    if (!await ask({ title: `スロット${slotIndex + 1}を1つ前のセーブに戻しますか？`, detail: 'いまのスロットの中身は上書きされ、戻したところから続きます。', yes: '戻して始める' })) return;
     const r = await restoreBackup(slotIndex);
     if (r.success) {
       await handleLoad(slotIndex, true);
@@ -141,10 +142,9 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
     const info = saveSlots[slotIndex];
     const backup = backupInfos[slotIndex];
     const what = info ? `（${info.year}年目 ${info.date?.month}月${info.date?.day}日${info.teamName ? ` ${info.teamName}` : ''}）` : '';
-    const msg = `スロット${slotIndex + 1}のセーブ${what}を削除します。削除したセーブは戻せません。`
-      + (backup ? `\nその前のセーブ（${formatTimestamp(backup.timestamp)} 時点）は残り、「1つ前のセーブに戻す」で呼び出せます。` : '')
-      + '\nよろしいですか？';
-    if (window.confirm(msg)) {
+    const detail = `${what ? `${what}\n` : ''}削除したセーブは戻せません。`
+      + (backup ? `\nその前のセーブ（${formatTimestamp(backup.timestamp)} 時点）は残り、「1つ前のセーブに戻す」で呼び出せます。` : '');
+    if (await ask({ title: `スロット${slotIndex + 1}のセーブを削除しますか？`, detail, yes: '削除する', danger: true })) {
       const success = await onDelete(slotIndex);
       setSaveStatus(success ? { type: 'deleted' } : { type: 'error', message: '削除に失敗しました' });
       setTimeout(() => setSaveStatus(null), 4000);
@@ -170,8 +170,8 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
           : 'ゲームが開始されていません'}
         right={(
           <button
-            onClick={() => {
-              if (window.confirm('タイトル画面に戻りますか？セーブしていない進行データは失われます。')) {
+            onClick={async () => {
+              if (await ask({ title: 'タイトル画面に戻りますか？', detail: 'セーブしていない今の進行は失われます。', yes: 'タイトルへ戻る', no: '続ける' })) {
                 onReturnToTitle();
               }
             }}
@@ -199,7 +199,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
           saveSlots={saveSlots}
           onRestore={handleRestoreEmergency}
           onDiscard={() => { clearEmergencySave(); setEmergencyInfo(null); }}
-          className="bg-surface-2"
+          className="mb-3"
         />
       )}
 

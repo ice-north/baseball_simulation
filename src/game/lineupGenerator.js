@@ -1,3 +1,4 @@
+import { tell } from '../components/shell/ask.js';
 import { humanTeamNames } from './teamControl.js';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
 import { autoStarterRole, isPitcherPlayer } from '../utils/constants.js';
@@ -515,7 +516,7 @@ export const generateAllTeamsLineup = (allTeams) => {
     generateOptimalLineup(teamName);
     generatePitchingRotation(teamName);
   });
-  alert('全チームのオーダーと投手ローテーションを自動で組みました');
+  tell('全チームのオーダーと投手ローテーションを自動で組みました');
 };
 
 // 投手ローテーション生成関数（AI監督用）

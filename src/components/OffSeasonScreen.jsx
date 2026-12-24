@@ -1,3 +1,4 @@
+import { ask, tell } from './shell/ask.js';
 import { SendOff } from './motion/SendOff.jsx';
 import { graduationSendOff } from '../season/sendOffs.js';
 import { SeasonRace } from './motion/SeasonRace.jsx';
@@ -45,14 +46,13 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
     [showTransfer, myTeamName]
   );
 
-  const handleTransfer = (teamName) => {
+  const handleTransfer = async (teamName) => {
     const label = CATEGORY_LABEL[getTeamCategory(teamName)] || '';
-    if (!window.confirm(
-      `「${teamName}」（${label}）の監督に就任します。\n\n`
+    if (!await ask({ title: `「${teamName}」の監督に就任しますか？`, yes: '就任する', detail: `${label}\n`
       + `・${myTeamName || '現チーム'} の指揮官を退任します\n`
       + `・翌シーズンから新チームで開始します\n`
-      + `・選手や世界はそのまま引き継がれます\n\nよろしいですか？`
-    )) return;
+      + `・選手や世界はそのまま引き継がれます`,
+    })) return;
     const r = transferManagerTo(teamName, {
       seasonData, setSeasonData, setLeagueConfig, setGameMode, setSelectedMonth,
     });
@@ -112,7 +112,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       return;
     }
     if (!advanceToNextYear) {
-      alert('年間進行システムが読み込まれていません');
+      tell('年間進行システムが読み込まれていません');
       return;
     }
     setProcessing(true);
@@ -245,7 +245,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
       if (onStartNextSeason) onStartNextSeason(result.newSeasonData);
     } catch (error) {
       console.error('年度進行エラー:', error);
-      alert('年度進行中にエラーが発生しました');
+      tell('年度を進められませんでした', 'エラーが起きました。もう一度押しても進まないときは、セーブしてから読み直してください。');
       setProcessing(false);
     }
   };

@@ -7,6 +7,7 @@
 //           ⑥ 赤字の翌年は巡回の候補が減る  ⑦ 移籍した年に企業の戦力外を2度しない
 //   独立: ⑧ 同じリーグの中の移籍で、球団の顔ぶれと規定が変わらない
 //   大学のスカウト: ⑪ 選手を探しに出すと、10日後に狙った守備位置の候補が名簿に加わる（1組だけ・10月まで）
+//   大学の始まり: ⑫ 打順はベンチ登録の選手から組む
 //           ⑨ 始まりの補充が企業にも回る  ⑩ プロ指名で抜けた先発・抑えの空きは、その日のうちに埋まる
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
@@ -53,6 +54,12 @@ quiet(() => withSeededRandom(31, () => {
   sd.standings = getUniversityLeagueStandings(region.id, started.allTeamNames);
   openSoloSeason({ userTeamName: user, year: 1 });
   generateAprilHighSchoolClass(1);
+  // ⑫ 始めた直後の打順は、ベンチ登録の25人から組む（前はベンチ外の選手が入り、日程画面に赤い知らせが出た）
+  {
+    const team = TEAMS_DATA[user], on = new Set(team.players.filter(p => p.isActive).map(p => p.id));
+    assert.equal(on.size, 25, '⑫ 前提: 25人が登録されている');
+    assert.deepEqual(team.lineupSettings.battingOrder.filter(e => !on.has(e.playerId)), [], '⑫ ベンチ外の選手が打順に入っている');
+  }
 
   // ⑪ 選手を探しに行く
   {

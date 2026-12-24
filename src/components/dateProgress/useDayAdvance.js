@@ -2,6 +2,7 @@
 // 采配した試合の後の再開）。DateProgressScreen.jsx から切り出したフック。
 // ⚠ 日をまとめて進める導線（次の試合まで・開発用の早送り）は、ここの `handleProgressDate(1)` を繰り返す。
 //    止まる条件は `handleProgressDate` の戻り値が唯一の正本（CLAUDE.md の不変条件）。
+import { tell } from '../shell/ask.js';
 import { useRef, useEffect } from 'react';
 import { simulateScheduledGamesOnDate } from '../../game/daySimulation.js';
 import { advanceBackgroundTournaments } from '../../game/backgroundProgression.js';
@@ -56,7 +57,7 @@ export function useDayAdvance({
       return false;
     }
     if ((currentPhase === SEASON_PHASES.REGULAR_SEASON || currentPhase === SEASON_PHASES.PLAYOFFS) && !autoFillLineup()) {
-      alert('スタメンを自動補完できませんでした。編成で打順を設定してください。');
+      tell('スタメンを組めませんでした', '編成で打順を設定してください。');
       return false;
     }
 

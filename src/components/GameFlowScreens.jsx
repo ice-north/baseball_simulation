@@ -1,3 +1,4 @@
+import { tell } from './shell/ask.js';
 import React from 'react';
 import { RANK_LABELS } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
@@ -72,7 +73,7 @@ const GameFlowScreens = ({
       onSandbox={() => { setGameMode('sandbox'); setGameFlowState('sandbox_regulations'); }}
       onContinue={async (slotIndex) => {
         const result = await loadGame(slotIndex);
-        if (!result?.success) alert(result?.error || 'ロードに失敗しました');
+        if (!result?.success) tell('ロードできませんでした', result?.error);
         return result;
       }}
       onEdit={async (slotIndex) => {
@@ -80,14 +81,14 @@ const GameFlowScreens = ({
         if (result?.success) {
           setManagementView('edit');
         } else {
-          alert(result?.error || 'ロードに失敗しました');
+          tell('ロードできませんでした', result?.error);
         }
       }}
       onEditCorporateNames={() => setGameFlowState('edit_corporate_names')}
       onManual={() => setGameFlowState('manual')}
       onContinueAutosave={async () => {
         const result = await loadAutosave();
-        if (!result?.success) alert(result?.error || 'オートセーブのロードに失敗しました');
+        if (!result?.success) tell('オートセーブをロードできませんでした', result?.error);
       }}
       hasSaveData={hasSaveData}
       saveSlots={saveSlots}

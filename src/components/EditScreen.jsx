@@ -1,3 +1,4 @@
+import { tell } from './shell/ask.js';
 import React, { useState } from 'react';
 import { ScreenShell } from './GameUIComponents.jsx';
 import NumberInput from './NumberInput.jsx';
@@ -77,7 +78,7 @@ const EditScreen = ({ generateOptimalLineup, generatePitchingRotation, generateA
     if (playerIndex !== -1) {
       TEAMS_DATA[editingTeam].players[playerIndex] = editFormData;
       cancelEdit();
-      alert(`${editFormData.name}の能力値を保存しました！`);
+      tell(`${editFormData.name}の能力値を保存しました`);
     }
   };
 
@@ -134,7 +135,7 @@ const EditScreen = ({ generateOptimalLineup, generatePitchingRotation, generateA
             onClick={() => {
               generateOptimalLineup(editingTeam);
               generatePitchingRotation(editingTeam);
-              alert(`${editingTeam}のオーダーと投手ローテーションを自動で組みました`);
+              tell(`${editingTeam}のオーダーと投手ローテーションを自動で組みました`);
             }}
             className="btn-secondary px-4 py-2 rounded transition"
           >

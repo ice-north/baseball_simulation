@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
 import { POSITION_NAMES, getAbilityRank, getRankColor, FORM_SHORT } from '../utils/constants.js';
 import { getPitchTypeName } from '../season/yearProgressionSystem.js';
-import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../game/condition.js';
+import { CondMark } from './CondMark.jsx';
 import { generateOptimalLineup, REST_POLICIES, DEFAULT_REST_POLICY } from '../game/lineupGenerator.js';
 
 /** 「疲労を見る」の4段の説明（実測の目安。`solo-lineup-board-check` で固定） */
@@ -420,9 +420,7 @@ const LineupSettingContent = ({
               <div className="flex items-center gap-2">
                 {player.number != null && player.number <= 99 && <span className="text-gray-300 font-bold tabular-nums">#{player.number}</span>}
                 <span className="text-white font-black text-lg">{player.name}</span>
-                <span className={`text-sm ${CONDITION_COLORS[player.condition ?? CONDITION_LEVELS.NORMAL]}`}>
-                  {CONDITION_ICONS[player.condition ?? CONDITION_LEVELS.NORMAL]}
-                </span>
+                <CondMark level={player.condition} />
                 {roleInfo && (
                   <span className={`text-xs px-1.5 py-0.5 rounded font-bold ${roleInfo.color} ${roleInfo.textColor}`}>
                     {roleInfo.label}

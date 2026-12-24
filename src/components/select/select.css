@@ -1,6 +1,6 @@
 /* はじめ方を選ぶ画面と就任の1枚（2026-12-23 に、オープニングと同じ見た目へ作り直し）。決まりは motion/motion.css の頭と同じ
    （from だけ・操作を止めない）。球界ごとの色（--tone）を画面いっぱいに敷き、紙の白のカードと濃紺の字だけで組む */
-:root { --deep: #0e2438; --paper: #f4f1e8; --head: 'Opening Head', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
+:root { --deep: #0e2438; --paper: #f4f1e8; --sans: 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; --head: 'Opening Head', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; }
 .tone-none { --tone: #7cbcff; }
 .tone-university { --tone: #ffb020; }
 .tone-corporate { --tone: #7cbcff; }

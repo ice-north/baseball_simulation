@@ -77,6 +77,18 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
   // 背中の図に出す選手（最後に触った・番号を付けた選手）
   const [shownId, setShownId] = useState(() => players[0]?.id ?? null);
   const shownPlayer = players.find(p => p.id === shownId);
+  // 押して決める: 選手を押す → 空き番号を押す。決まったら、番号の無い次の選手へ進む（スマホはドラッグできない）
+  const [targetId, setTargetId] = useState(() => players.find(p => p.number == null)?.id ?? null);
+  const pickPlayer = (id) => { setTargetId(id); setShownId(id); };
+  const giveNumber = (n) => {
+    if (targetId == null) return;
+    setNums(prev => ({ ...prev, [targetId]: n }));
+    setShownId(targetId);
+    const from = players.findIndex(p => p.id === targetId);
+    const rest = [...players.slice(from + 1), ...players.slice(0, from)];
+    setTargetId(rest.find(p => nums[p.id] == null)?.id ?? null);
+  };
+  const onKeyPress = (f) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } };
 
   // ドラッグ中の情報（再レンダリングを起こさないよう ref で保持）
   const dragRef = useRef(null); // { value:number, fromId:string|null }
@@ -210,7 +222,8 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
         onDragEnter={addHi}
         onDragLeave={rmHi}
         onDrop={(e) => onDropPlayer(e, p.id)}
-        onPointerEnter={() => setShownId(p.id)}
+        onClick={() => pickPlayer(p.id)}
+        role="button" tabIndex={0} aria-pressed={targetId === p.id} onKeyDown={onKeyPress(() => pickPlayer(p.id))}
         className="jersey-row"
       >
         <span className="text-xs text-gray-300 w-6 flex-shrink-0">{POSITION_NAMES[p.position] || ''}</span>
@@ -237,8 +250,8 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
             draggable
             onDragStart={(e) => onChipDragStart(e, val, p.id)}
             onDragEnd={onChipDragEnd}
-            onClick={() => unassign(p.id)}
-            title="ドラッグで移動 / クリックで解放"
+            onClick={(e) => { e.stopPropagation(); unassign(p.id); pickPlayer(p.id); }}
+            title="押すと空きに戻す・ドラッグで入れ替え"
             className={`jersey-chip tabular-nums active:cursor-grabbing ${changed ? '' : 'is-kept'}`}
           >
             {val}
@@ -264,7 +277,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
     // ⚠ md（768px）未満は1画面に収めず縦に積む（選手の一覧 → 番号のトレイ）。以前は PC の
     //    3列のままで、390幅では見出しが1字ずつ縦に折れ、選手名と「内野手（7人）」の見出しが重なっていた
     <div className="min-h-screen md:h-screen flex flex-col p-4">
-      <ScreenHeader title="背番号設定" sub={`${seasonData?.year || 1}年目・${userTeamName}。空き番号を選手へドラッグ。選手どうしは入れ替え、番号を押すと空きに戻ります`}
+      <ScreenHeader title="背番号設定" sub={`${seasonData?.year || 1}年目・${userTeamName}。選手を押して、右の空き番号を押すと決まります。番号のドラッグで選手どうしの入れ替え`}
         right={<div className="flex gap-2 max-md:flex-col">
           <button onClick={fillEmpties} className="btn-secondary px-4 py-2 text-sm whitespace-nowrap">空きを自動で埋める</button>
           <button onClick={autoAssign} className="btn-secondary px-4 py-2 text-sm whitespace-nowrap">全て自動割り当て</button>
@@ -303,7 +316,7 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
             </div>
           )}
           <div className="text-xs font-bold text-gray-300 mb-1 flex-shrink-0">
-            空き番号（{poolNumbers.length}）
+            {targetId != null ? `${players.find(p => p.id === targetId)?.name}の番号を選ぶ` : '空き番号'}（{poolNumbers.length}）
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto max-h-60 md:max-h-none">
             <div className="jersey-pool flex flex-wrap gap-1 content-start">
@@ -313,6 +326,8 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
                   draggable
                   onDragStart={(e) => onChipDragStart(e, n, null)}
                   onDragEnd={onChipDragEnd}
+                  onClick={() => giveNumber(n)}
+                  role="button" tabIndex={0} aria-label={`${n}番`} onKeyDown={onKeyPress(() => giveNumber(n))}
                   className="tabular-nums active:cursor-grabbing"
                 >
                   {n}

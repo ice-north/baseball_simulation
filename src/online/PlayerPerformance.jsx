@@ -28,7 +28,7 @@ import {
   statRank,
   isCatchingGroup,
 } from './statsView.js';
-import { CONDITION_ICONS } from '../game/condition.js';
+import { CondMark } from '../components/CondMark.jsx';
 import { useLook } from './look/LookContext.jsx';
 import { ConditionFace, PlayerFace } from './look/Art.jsx';
 import { leagueBaseline, statGrade } from './look/statGrade.js';
@@ -198,11 +198,11 @@ function Category({ value, setValue }) {
     </div>
   );
 }
-// 調子。⚠ **一人用と同じ顔の印にする**（`CONDITION_ICONS`）。
+// 調子。⚠ 切（一人用）は、一人用のほかの画面と同じ色の丸と矢印（`CondMark.jsx`）。
 //    以前はオンラインの一覧が矢印、成績の表が「普通／不調」の文字、移植した
 //    スタメン設定が顔で、同じ調子が画面ごとに3通りの見た目だった。
 //    文字はマウスを乗せると出る（`title`）。
-// ⚠ 新しい見た目では絵文字の代わりに自前の5色の顔（`look/Art.jsx`）。
+// ⚠ オンライン（新しい見た目）では自前の5色の顔（`look/Art.jsx`）。
 export function ConditionMark({ player }) {
   const { on } = useLook();
   const level = conditionValue(player);
@@ -214,7 +214,7 @@ export function ConditionMark({ player }) {
       aria-label={`調子: ${text}`}
       role="img"
     >
-      {level === null ? '—' : on ? <ConditionFace level={level} /> : CONDITION_ICONS[level]}
+      {level === null ? '—' : on ? <ConditionFace level={level} /> : <CondMark level={level} size={15} />}
     </span>
   );
 }

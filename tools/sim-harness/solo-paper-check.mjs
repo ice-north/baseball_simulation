@@ -38,6 +38,8 @@ for (const f of files) {
     for (const m of line.matchAll(/(?<![\w:-])bg-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-9\d\d?/g)) {
       if (!css.includes(`bg-${m[1]}-9`)) fail(`${f}:${i + 1} ${m[0]} の面が紙の上の読み替え（paper.css）に無い`);
     }
+    // 標準の窓（confirm・alert）は使わず `shell/ask.js` で頼む
+    if (/(?:^|[^.\w])(?:window\.)?(?:confirm|alert)\((?=['"`])/.test(line) && !/^\s*(?:\/\/|\*)/.test(line)) fail(`${f}:${i + 1} 標準の窓を使っている（shell/ask.js の ask・tell にする）`);
     // 窓の板: 覆いの次に開く板（続く4行の中）に paper があるか
     if (/className="[^"]*(?:fx-modal|fixed inset-0)[^"]*"/.test(line) && !/md:hidden|is-paper|bg-transparent/.test(line)) {
       const board = lines.slice(i + 1, i + 5).filter((l) => /className=/.test(l)).join('\n');
