@@ -12,6 +12,7 @@ import {
   generateAprilHighSchoolClass,
   advanceToNextYear,
 } from '../../src/season/yearProgressionSystem.js';
+import { withoutCupBox } from '../../src/game/cupBox.js';
 import { generateBackgroundTournaments } from '../../src/game/backgroundProgression.js';
 import { generatePitchingRotation } from '../../src/game/lineupGenerator.js';
 import { initializeAllPlayersCondition } from '../../src/game/condition.js';
@@ -344,7 +345,7 @@ export function resolvePhase(league, now) {
     Object.assign(league.season, openingDayFields(league.season.year));
     generateAprilHighSchoolClass(league.season.year);
     league.season._highSchoolGenerated = true;
-    generateBackgroundTournaments(league.season.currentDate);
+    withoutCupBox(() => generateBackgroundTournaments(league.season.currentDate));
   }
   if (kind === 'offseason') {
     // ⚠ **年度更新の伸び・衰えを残す**（いしだ指摘: 成長がいつ・どれだけ

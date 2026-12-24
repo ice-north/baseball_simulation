@@ -3,6 +3,16 @@
 // ⚠ 2026-12-24 より前に済んだ試合には無い（読む側は合計の得点だけを出す）。名簿の無い球団どうしの試合は line だけを持つ。
 import { decidePitchers } from './pitcherDecisions.js';
 
+// オンラインも裏で社会人の大会を回すが、スコアボードは見せない。保存が膨らむだけなので残さない
+let keep = true;
+export const keepsCupBox = () => keep;
+/** `run` の間に済んだ大会の試合には、スコアボードの記録を残さない（サーバーが使う） */
+export function withoutCupBox(run) {
+  const before = keep;
+  keep = false;
+  try { return run(); } finally { keep = before; }
+}
+
 const SIDES = ['away', 'home'];
 const sum = (list) => list.reduce((n, v) => n + (v || 0), 0);
 

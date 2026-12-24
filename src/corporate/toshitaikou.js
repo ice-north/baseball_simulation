@@ -9,7 +9,7 @@
 import { getTeamsByRegion, getAllTeamsEffective } from './corporateTeamsData.js';
 import { autoSimulateGame } from '../game/autoSimulation.js';
 import { TEAMS_DATA } from '../teams-data.js';
-import { boxOfAutoGame, boxOfScoreOnly } from '../game/cupBox.js';
+import { boxOfAutoGame, boxOfScoreOnly, keepsCupBox } from '../game/cupBox.js';
 import { recordBracketAchievements } from '../season/achievements.js';
 import { cupShort } from '../season/cupNames.js';
 
@@ -244,7 +244,7 @@ export function recordResult(bracket, roundIdx, matchIdx, winnerName, score, box
   // 得点は [team1, team2] の順で持つ。⚠ 采配した試合は自チームがいつもホームとして [自分, 相手] で来るので、
   //    以前は自分が team2 の試合だけ組み合わせ表の得点が逆に出ていた。勝った側の得点が多くなるように向きをそろえる
   match.score = score && (score[0] > score[1]) !== (match.team1 === winnerName) ? [score[1], score[0]] : score;
-  if (box) match.box = box; // スコアボードのぶん（game/cupBox.js）
+  if (box && keepsCupBox()) match.box = box; // スコアボードのぶん（game/cupBox.js）
 
   if (roundIdx < bracket.rounds.length - 1) {
     const nm = Math.floor(matchIdx / 2);

@@ -13,7 +13,7 @@ import { advanceDate } from '../../src/season/seasonManager.js';
 import { applyManagedTournamentResult, tournamentKeyOf } from '../../src/game/managedTournament.js';
 import * as cup from '../../src/corporate/toshitaikou.js';
 import { buildLeague } from './lib/league.mjs';
-import { boxOfManagedGame, boxOfScoreOnly } from '../../src/game/cupBox.js';
+import { boxOfManagedGame, boxOfScoreOnly, withoutCupBox } from '../../src/game/cupBox.js';
 import { TEAMS_DATA } from '../../src/teams-data.js';
 import { boardOf, tournamentStory } from '../../src/season/dayStory.js';
 import { buildLeagueTopics } from '../../src/components/dateProgress/newsFeed.js';
@@ -94,6 +94,7 @@ withSeededRandom(12, () => {
     if (v.line.home.length === 13) { ties += 1; assert.equal(v.pitchers.length, 0); } else assert.ok(v.pitchers.length >= 2, '⑥ 勝敗の投手が無い');
   }
   assert.ok(TEAMS_DATA[h] && ties >= 0);
+  { const br = cup.createBracket(['甲', '乙']); withoutCupBox(() => cup.autoPlayBracket(br, { 甲: { name: '甲' }, 乙: { name: '乙' } })); assert.equal(br.rounds[0][0].winner && br.rounds[0][0].box, undefined, '⑥ オンラインの保存に残る'); }
   const names = q.mainBracket.rounds.flat().filter(m => m.winner && !m.isBye && m.box);
   assert.ok(names.length > 5);
   names.forEach(m => fits(m, '名簿なし'));

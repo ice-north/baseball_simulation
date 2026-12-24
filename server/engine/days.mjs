@@ -16,6 +16,7 @@ import {
   generateGrandChampionship,
   autoPlayGrandChampionship,
 } from '../../src/corporate/parallelWorldManager.js';
+import { withoutCupBox } from '../../src/game/cupBox.js';
 import { advanceBackgroundTournaments, generateBackgroundTournaments } from '../../src/game/backgroundProgression.js';
 import { withFielderRecoveryScale, withFielderGameFatigue } from '../../src/game/autoSimulation.js';
 import { prepareDailyLineup } from '../dailyLineup.mjs';
@@ -251,7 +252,7 @@ function advanceOneDay(league, key, now) {
     slimStoredResults(season);
     season = progressDate(season, 1);
     simulateParallelWorldDate(oldDate);
-    advanceBackgroundTournaments(oldDate);
+    withoutCupBox(() => advanceBackgroundTournaments(oldDate));
     if (
       oldDate.month !== season.currentDate.month &&
       [6, 8, 10].includes(season.currentDate.month)
@@ -278,7 +279,7 @@ function advanceOneDay(league, key, now) {
     // 日付が進んで確定の時刻を過ぎた試合の先発を控える（次の進行までにローテを並べ替えても変わらない）
     lockStarters(league, TEAMS_DATA);
     const { month, day, year } = season.currentDate;
-    generateBackgroundTournaments(season.currentDate);
+    withoutCupBox(() => generateBackgroundTournaments(season.currentDate));
     // CPU球団が自分から動くトレード（CPU同士・人の球団への提案）。⚠ 乱数は引かない（`cpuTrades.mjs`）
     runCpuTrades(league, now);
     if (month === 8 && day >= 15 && !season._koshienDone) {
