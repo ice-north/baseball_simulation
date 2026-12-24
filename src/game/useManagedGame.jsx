@@ -598,6 +598,7 @@ export function useManagedGame(app) {
 
   const handleManagedGameEnd = () => executeHandleManagedGameEnd({
     managedGameInfoRef, score, homeTeam, awayTeam, decisionLog: decisionLogRef.current, slotLog: slotLogRef.current,
+    inningScores, extraInningScores, teamHits, teamErrors,
     seasonData, setSeasonData, selectedMonth, setSelectedMonth,
     setManagedGameInfo, setScreenMode, setManagementView
   });

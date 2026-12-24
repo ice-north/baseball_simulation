@@ -108,7 +108,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
           const def2 = srcData.teamDefsMap[tm.match.team2];
           if (def1 && def2) {
             const result = simulateQuickMatch(def1, def2);
-            recordTournamentResult(srcData.bracket, tm.roundIdx, tm.matchIdx, result.winner, result.score);
+            recordTournamentResult(srcData.bracket, tm.roundIdx, tm.matchIdx, result.winner, result.score, result.box);
           }
         }
         setSeasonData(prev => ({ ...prev, [dataKey]: srcData }));
@@ -120,7 +120,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
           const def2 = region.teamDefsMap[tm.match.team2];
           if (def1 && def2) {
             const result = simulateQuickMatch(def1, def2);
-            recordTournamentResult(region.bracket, tm.roundIdx, tm.matchIdx, result.winner, result.score);
+            recordTournamentResult(region.bracket, tm.roundIdx, tm.matchIdx, result.winner, result.score, result.box);
           }
         }
         setSeasonData(prev => ({ ...prev, regionalTournament: rtData }));
@@ -144,7 +144,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
           const def2 = teamDefsMap[tm.match.team2];
           if (def1 && def2) {
             const result = simulateQuickMatch(def1, def2);
-            recordTournamentResult(targetBracket, tm.roundIdx, tm.matchIdx, result.winner, result.score);
+            recordTournamentResult(targetBracket, tm.roundIdx, tm.matchIdx, result.winner, result.score, result.box);
           }
         }
         setSeasonData(prev => ({ ...prev, [dataKey]: srcData }));
@@ -158,7 +158,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
             const def2 = q.teamDefsMap[tm.match.team2];
             if (targetBracket && def1 && def2) {
               const result = simulateQuickMatch(def1, def2);
-              recordTournamentResult(targetBracket, tm.roundIdx, tm.matchIdx, result.winner, result.score);
+              recordTournamentResult(targetBracket, tm.roundIdx, tm.matchIdx, result.winner, result.score, result.box);
             }
           }
         } else if (tm.type === 'main' && td.mainTournament) {
@@ -167,7 +167,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
           const def2 = mt.teamDefsMap[tm.match.team2];
           if (def1 && def2) {
             const result = simulateQuickMatch(def1, def2);
-            recordTournamentResult(mt.bracket, tm.roundIdx, tm.matchIdx, result.winner, result.score);
+            recordTournamentResult(mt.bracket, tm.roundIdx, tm.matchIdx, result.winner, result.score, result.box);
           }
         }
         setSeasonData(prev => ({ ...prev, toshitaikou: td }));

@@ -122,6 +122,18 @@ export function openingOf(seasonData) {
   return hit ? { key: `${hit[1]}-${today}`, text: hit[1], sub: hit[2] } : null;
 }
 
+/** 大会の試合を、スコアボードに出す形（先攻・後攻）にする。`match.box`（`game/cupBox.js`）の無い古い試合は `line` が null */
+export function boardOf(match) {
+  const box = match.box || {};
+  const homeIsFirst = box.home ? box.home === match.team1 : false;
+  const [home, away] = homeIsFirst ? [match.team1, match.team2] : [match.team2, match.team1];
+  const score = homeIsFirst ? { home: match.score[0], away: match.score[1] } : { home: match.score[1], away: match.score[0] };
+  const team = { home, away };
+  return { home, away, score, line: box.line || null, hits: box.hits || null, errors: box.errors || null,
+    pitchers: [['勝', box.win], ['敗', box.lose], ['S', box.save]].filter(([, name]) => name),
+    homers: (box.hr || []).map(([side, name, count]) => ({ team: team[side], name, count })) };
+}
+
 /**
  * 大会の自分の試合のまとめ（日程表には無いので、組み合わせ表の `match` から作る）。まだ決着していなければ null。
  * `best`: 勝てばその大会の優勝になる試合か（地区予選の決勝は違う）
@@ -129,8 +141,11 @@ export function openingOf(seasonData) {
 export function tournamentStory({ match, title, roundName, best }, team) {
   if (!match?.winner || !match.score) return null;
   const won = match.winner === team;
+  const b = boardOf(match), box = match.box || {};
+  const pitcher = (name) => (name ? { name } : null);
   return {
-    game: { away: match.team1, home: match.team2, result: { awayScore: match.score[0], homeScore: match.score[1] } },
+    game: { away: b.away, home: b.home, result: { awayScore: b.score.away, homeScore: b.score.home, lineScore: b.line,
+      decisions: { winningPitcher: pitcher(box.win), losingPitcher: pitcher(box.lose), savePitcher: pitcher(box.save) } } },
     outcome: won ? 'win' : 'loss', ranks: null, streak: { kind: null, count: 0 }, title,
     headline: won ? (best ? '優勝！' : `${roundName}を突破！`) : `${roundName}で敗れる`,
   };

@@ -4,6 +4,7 @@
 //   ② 結果は遊んだ大会にだけ書く（ほかの大会に残った「試合中」の印に書かない）
 //   ③ 予選の自分の試合は、暦に出る試合ごとの日に止まる
 //   ④ 1日遅れて作った日本選手権・クラブ選手権も最後まで終わる
+//   ⑥ 済んだ試合にスコアボードの記録（game/cupBox.js）が付き、回の合計が得点と合う
 //   ⑤ 日を進めて消化した試合もニュースに出る／点差だけから「サヨナラ」「逆転」と書かない
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
@@ -12,6 +13,9 @@ import { advanceDate } from '../../src/season/seasonManager.js';
 import { applyManagedTournamentResult, tournamentKeyOf } from '../../src/game/managedTournament.js';
 import * as cup from '../../src/corporate/toshitaikou.js';
 import { buildLeague } from './lib/league.mjs';
+import { boxOfManagedGame, boxOfScoreOnly } from '../../src/game/cupBox.js';
+import { TEAMS_DATA } from '../../src/teams-data.js';
+import { boardOf, tournamentStory } from '../../src/season/dayStory.js';
 import { buildLeagueTopics } from '../../src/components/dateProgress/newsFeed.js';
 
 const REGION = 'tokai';
@@ -70,5 +74,37 @@ withSeededRandom(12, () => {
   const texts = (r) => buildLeagueTopics({ ...base, results: [r] }, h).map(t => t.text).join('\n');
   for (const [name, r] of [['任せた試合', skipped], ['采配した試合', played]]) assert.match(texts(r), /11点差の大勝/, `⑤ ${name}がニュースに出る`);
   assert.doesNotMatch(texts({ ...played, homeScore: 5, awayScore: 4 }) + texts({ ...played, homeScore: 7, awayScore: 4 }), /サヨナラ|逆転/, '⑤ 点差だけで書かない');
+
+  // ⑥ 名簿のある球団どうし（安打・投手も）・名簿の無い球団（回の得点だけ）・采配の試合
+  const sum = (list) => list.reduce((n, v) => n + v, 0);
+  const fits = (m, label) => {
+    const v = boardOf(m);
+    assert.ok(v.line, `⑥ ${label}: 回ごとの得点が無い`);
+    for (const s of ['home', 'away']) assert.equal(sum(v.line[s]), v.score[s], `⑥ ${label}: 回の合計が得点と違う`);
+    assert.equal(v.score.home > v.score.away, m.winner === v.home, `⑥ ${label}: 勝った側が逆`);
+    return v;
+  };
+  let ties = 0;
+  for (let i = 0; i < 60; i++) {
+    const br = cup.createBracket([h, a]);
+    const r = cup.simulateQuickMatch({ name: h, rank: 'B' }, { name: a, rank: 'B' });
+    cup.recordResult(br, 0, 0, r.winner, r.score, r.box);
+    const v = fits(br.rounds[0][0], '自動');
+    assert.ok(v.hits.home >= v.homers.filter(x => x.team === v.home).length);
+    if (v.line.home.length === 13) { ties += 1; assert.equal(v.pitchers.length, 0); } else assert.ok(v.pitchers.length >= 2, '⑥ 勝敗の投手が無い');
+  }
+  assert.ok(TEAMS_DATA[h] && ties >= 0);
+  const names = q.mainBracket.rounds.flat().filter(m => m.winner && !m.isBye && m.box);
+  assert.ok(names.length > 5);
+  names.forEach(m => fits(m, '名簿なし'));
+  assert.deepEqual(boxOfScoreOnly('甲', '乙', 5, 3), boxOfScoreOnly('甲', '乙', 5, 3), '⑥ 同じ試合で割り振りが変わる');
+  const side = (name) => ({ name, players: [{ id: name, name: `${name}投手`, gameStats: { homeruns: 1 } }] });
+  const box = boxOfManagedGame({ homeTeam: side('B'), awayTeam: side('A'), innings: { away: [0, 1, 0, 0, 0, 0, 0, 0, 0], home: [1, 0, 0, 0, 0, 0, 0, 0, 0] }, extraInnings: { away: [0, null], home: [0, null] },
+    hits: { away: 3, home: 4 }, errors: { away: 1, home: 0 }, score: { away: 1, home: 1 }, extra: { away: 2, home: 0 } });
+  const mine = fits({ team1: 'A', team2: 'B', winner: 'A', score: [3, 1], box }, '采配');
+  assert.deepEqual([mine.line.home.length, mine.hits.home, mine.errors.away, mine.homers.length], [11, 4, 1, 2]);
+  assert.equal(boardOf({ team1: 'A', team2: 'B', winner: 'A', score: [3, 1] }).line, null, '⑥ 記録の無い古い試合は合計だけ');
+  assert.equal(tournamentStory({ match: { team1: 'A', team2: 'B', winner: 'A', score: [3, 1], box }, title: 't', roundName: '1回戦' }, 'A').game.result.lineScore.away.length, 11);
+  console.log(`   1試合の記録 約${Math.round(JSON.stringify(q.mainBracket.rounds.flat().find(m => m.box)).length)}〜${JSON.stringify(cup.simulateQuickMatch({ name: h }, { name: a }).box).length}字`);
 });
 console.log('OK 一人用の大会と日程の決まり（敗者復活・書く大会・止まる日・遅れて作った大会・ニュース）');
