@@ -42,6 +42,25 @@
 button.pg-row:hover { background: #ffe0a3; }
 .pg-row.is-open { box-shadow: inset 5px 0 0 #ffb020; }
 .pg-row.is-picked, button.pg-row.is-picked:hover { color: #0e2438; background: #ffb020; }
+.pg-row.is-moved:not(.is-picked) { background: #fbeccb; }
+.pg-row.is-moved .pg-order { color: #951a14; }
+.pg-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 36px; padding: 4px 10px; font-size: 13px; font-weight: 700; background: #d4d1c8; }
+.pg-hint button { margin-left: auto; padding: 3px 14px; color: #f4f1e8; background: #0e2438; }
+.pg-hint button:hover { color: #0e2438; background: #ffb020; }
+/* 候補の表: 選ぶと右の列が替わって、上から順に入る */
+.pg-side > div > .pg-row { animation: fx-from-right 0.28s cubic-bezier(0.15, 0.85, 0.2, 1) backwards; }
+.pg-side > div > .pg-row:nth-child(3) { animation-delay: 0.03s; } .pg-side > div > .pg-row:nth-child(4) { animation-delay: 0.06s; } .pg-side > div > .pg-row:nth-child(5) { animation-delay: 0.09s; } .pg-side > div > .pg-row:nth-child(n + 6) { animation-delay: 0.12s; }
+.pg-side > div { overflow: hidden; }
+.pg-legend, .pg-abil { display: grid; grid-template-columns: repeat(4, 30px) 50px; gap: 4px; margin-left: auto; text-align: center; }
+.pg-legend { justify-content: end; padding: 2px 10px; font-size: 12px; font-weight: 700; color: #f4f1e8; background: #143250; }
+.pg-legend b, .pg-abil b { text-align: right; }
+.pg-abil b { font: 700 18px/1.2 var(--num); }
+.pregame .pg-row.is-picked .pg-abil * { color: #0e2438; }
+.pg-fit { flex: none; width: 50px; padding: 1px 0; font-size: 12px; font-weight: 700; text-align: center; color: #0e2438; background: #d4d1c8; }
+.pg-fit.is-good { color: #fff; background: #11683a; }
+.pg-fit.is-low { color: #0e2438; background: #ffcf70; }
+.pg-fit.is-bad { color: #fff; background: #a3261c; }
+.pregame h4 { margin: 10px 0 4px; font-size: 14px; font-weight: 700; }
 .pg-order { flex: none; width: 18px; font: 700 20px/1 var(--num); text-align: center; }
 .pg-pos { flex: none; width: 28px; padding: 1px 0; font-size: 13px; font-weight: 700; text-align: center; }
 .pg-name { flex: none; width: 6.4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
@@ -91,8 +110,16 @@ button.pg-row:hover { background: #ffe0a3; }
   .pg-row { gap: 6px; padding: 2px 6px; }
   .pg-sub { display: none; }
   .pg-row .pg-tired { width: 24px; }
+  /* 選んでいる間、候補の表は下から出て手前に留まる（上のスタメンも押せる） */
+  .pg-side.is-picking { position: sticky; z-index: 2; bottom: 0; max-height: 34vh; overflow-y: auto; margin: 0 -12px -14px; padding: 0 12px 10px; background: #e4e1d8; border-top: 5px solid #ffb020; animation: pg-sheet 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
+  .pg-side.is-picking h3 { position: sticky; z-index: 1; top: 0; margin: 0; padding: 6px 0; background: #e4e1d8; }
+  .pg-legend, .pg-abil { grid-template-columns: repeat(4, 27px); gap: 2px; }
+  .pg-legend b, .pg-abil b { display: none; }
+  .pg-legend { padding: 2px 6px; }
+  .pg-cols h3 button { padding: 4px 9px; }
   .pg-foot { flex-wrap: wrap; }
   .pg-foot .pg-auto { width: 100%; padding: 8px; font-size: 14px; }
   .pg-foot .pg-skip, .pg-foot .pg-go { flex: 1; min-height: 56px; margin-left: 0; padding: 6px 16px 6px 26px; font-size: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .pg-duelist { animation: none; } .pg-foot button::before { transition: none; } }
+@keyframes pg-sheet { from { transform: translateY(60%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pg-side, .pg-side * { animation: none !important; } .pg-duelist { animation: none; } .pg-foot button::before { transition: none; } }

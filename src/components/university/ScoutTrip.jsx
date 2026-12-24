@@ -1,44 +1,48 @@
-// 大学のスカウト: 選手を探しに行く板。下の表が「いま分かっている候補」でしかないことと、増やし方を、同じ場所で示す。
-// 出す・戻る決まりは `src/university/universityScout.js`。
+// 大学のスカウト: 候補の増やし方を2つ並べて示す。スカウトに任せる（自動で探し続ける）／リストから探す（自分で選ぶ）。
+// 出す・届く決まりは `src/university/universityScout.js`。リストは選手検索（`PlayerSearchScreen` の `scouting`）
 import { useState } from 'react';
-import { SCOUT_TRIP_DAYS, SCOUT_TRIP_TARGETS, canStartScoutTrip, scoutTripFinds, startScoutTrip } from '../../university/universityScout.js';
+import { SCOUT_TRIP_DAYS, SCOUT_TRIP_TARGETS, aimScoutTrip, canStartScoutTrip, scoutTripFinds, startScoutTrip } from '../../university/universityScout.js';
 import './scoutTrip.css';
 
 const at = (d) => new Date(d.year, d.month - 1, d.day).getTime() / 86400000;
 
-export default function ScoutTrip({ scout, rank, date }) {
-  const [target, setTarget] = useState('any');
+export default function ScoutTrip({ scout, rank, date, listed, onBrowse }) {
+  const [target, setTarget] = useState(scout?._trip?.target || 'any');
   const [, redraw] = useState(0);
   if (!scout || !date) return null;
   const trip = scout._trip;
-  if (trip) {
-    const left = Math.max(0, Math.round(at(trip.back) - at(date))), gone = 1 - left / SCOUT_TRIP_DAYS;
-    return (
-      <section className="scout-trip is-out" data-testid="scout-trip" role="status">
-        <div>
-          <h2>{trip.target === 'any' ? '選手' : SCOUT_TRIP_TARGETS[trip.target].label}を探しています</h2>
-          <p>{trip.back.month}月{trip.back.day}日に戻り、新しい候補が下の表に加わります。日程を進めてください。</p>
-        </div>
-        <p className="scout-left">あと<b>{left}</b>日</p>
-        <i aria-hidden="true" style={{ '--gone': gone }} />
-      </section>
-    );
-  }
-  if (!canStartScoutTrip(scout, date)) return null;
+  const left = trip ? Math.max(0, Math.round(at(trip.back) - at(date))) : 0;
+  const aim = (key) => { setTarget(key); aimScoutTrip(scout, key); };
+  const go = () => { startScoutTrip(scout, target, date); redraw((n) => n + 1); };
+  const stop = () => { delete scout._trip; redraw((n) => n + 1); };
   return (
-    <section className="scout-trip" data-testid="scout-trip">
-      <div>
-        <h2>ほかにも選手はいます</h2>
-        <p>下の表は、いま分かっている候補だけです。スカウトを出すと、{SCOUT_TRIP_DAYS}日で{scoutTripFinds(rank)}人ほど新しい候補が見つかります（10月まで、何度でも）。</p>
-        <div role="group" aria-label="探す守備位置">
-          {Object.entries(SCOUT_TRIP_TARGETS).map(([key, { label }]) => (
-            <button key={key} type="button" aria-pressed={target === key} onClick={() => setTarget(key)}>{label}</button>
-          ))}
+    <div className="scout-ways">
+      {(trip || canStartScoutTrip(scout, date)) && (
+        <section className={`scout-trip${trip ? ' is-out' : ''}`} data-testid="scout-trip">
+          <div>
+            <h2>{trip ? 'スカウトが探しています' : 'スカウトに任せる'}</h2>
+            <p>{trip
+              ? `次の報告は${trip.back.month}月${trip.back.day}日。届いた後も、そのまま探し続けます。`
+              : `${SCOUT_TRIP_DAYS}日ごとに${scoutTripFinds(rank)}人ほど、新しい候補を届けます。10月まで自動で探し続けます。`}</p>
+            <div role="group" aria-label="探す守備位置">
+              {Object.entries(SCOUT_TRIP_TARGETS).map(([key, { label }]) => (
+                <button key={key} type="button" aria-pressed={target === key} onClick={() => aim(key)}>{label}</button>
+              ))}
+            </div>
+          </div>
+          {trip
+            ? <div className="scout-left"><p>あと<b>{left}</b>日</p><button type="button" onClick={stop}>探すのをやめる</button></div>
+            : <button type="button" className="scout-go" onClick={go}>探しに行かせる</button>}
+          {trip && <i aria-hidden="true" style={{ '--gone': 1 - left / SCOUT_TRIP_DAYS }} />}
+        </section>
+      )}
+      <section className="scout-trip" data-testid="scout-list">
+        <div>
+          <h2>リストから探す</h2>
+          <p>高校生{listed}人の名簿を、守備位置や能力で絞って自分で選びます。選んだ選手は、すぐ候補に入ります。</p>
         </div>
-      </div>
-      <button type="button" className="scout-go" onClick={() => { if (startScoutTrip(scout, target, date)) redraw((n) => n + 1); }}>
-        選手を探しに行く<span aria-hidden="true"> →</span>
-      </button>
-    </section>
+        <button type="button" className="scout-go" onClick={onBrowse}>リストを開く</button>
+      </section>
+    </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   getMaxApproaches,
   getRivalInfo,
 } from '../university/universityScout.js';
+import PlayerSearchScreen from './PlayerSearchScreen.jsx';
 import ScoutTrip from './university/ScoutTrip.jsx';
 import { addToWatchList, removeFromWatchList } from '../game/watchList.js';
 import { highSchoolPool } from '../state/schoolPools.js';
@@ -42,6 +43,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
   const [candidates, setCandidates] = useState(scoutData.candidates || []);
   const [recruited, setRecruited] = useState(scoutData.recruited || []);
   const [phase, setPhase] = useState('scout');
+  const [browsing, setBrowsing] = useState(false); // 「リストから探す」（高校生だけの選手検索）を開いているか
   const [sortKey, setSortKey] = useState('gaugeRate');
   const [sortAsc, setSortAsc] = useState(false);
   const [newDiscoveryCount, setNewDiscoveryCount] = useState(0);
@@ -208,6 +210,11 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
     if (sortKey === key) setSortAsc(!sortAsc);
     else { setSortKey(key); setSortAsc(key === 'age' || key === 'name'); }
   };
+
+  if (browsing) {
+    return <PlayerSearchScreen gameMode="university" userTeamName={userTeamName} scouting
+      onBack={() => { setCandidates([...(WORLD_DATA._universityScout?.candidates || [])]); setBrowsing(false); }} />;
+  }
 
   const throwLabel = (t) => t === 'left' ? '左' : '右';
   const batLabel = (b) => b === 'left' ? '左' : b === 'switch' ? '両' : '右';
@@ -550,7 +557,8 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
           </div>
         )}
 
-        {highSchoolPool.players?.length > 0 && <ScoutTrip scout={WORLD_DATA._universityScout} rank={rank} date={seasonData?.currentDate} />}
+        {!onComplete && highSchoolPool.players?.length > 0 && <ScoutTrip scout={WORLD_DATA._universityScout} rank={rank} date={seasonData?.currentDate}
+          listed={highSchoolPool.players.length} onBrowse={() => setBrowsing(true)} />}
 
         {candidates.length === 0 ? (
           <div className="bg-surface-2 text-center py-12">

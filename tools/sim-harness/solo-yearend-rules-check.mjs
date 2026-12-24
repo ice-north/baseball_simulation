@@ -6,7 +6,7 @@
 //   社会人: ⑤ スカウトした選手は、いまの本人（成績・成長つき）が入団し、元の居場所に残らない
 //           ⑥ 赤字の翌年は巡回の候補が減る  ⑦ 移籍した年に企業の戦力外を2度しない
 //   独立: ⑧ 同じリーグの中の移籍で、球団の顔ぶれと規定が変わらない
-//   大学のスカウト: ⑪ 選手を探しに出すと、10日後に狙った守備位置の候補が名簿に加わる（1組だけ・10月まで）
+//   大学のスカウト: ⑪ 選手を探しに出すと、10日ごとに狙った守備位置の候補が名簿に加わる（1組だけ・10月まで続く）
 //   大学の始まり: ⑫ 打順はベンチ登録の選手から組む
 //   大学の移籍: ⑬ 全国の大学から選べて、ほかの地区の在学生が本人のまま名簿に入り、翌年の打順が組める
 //           ⑨ 始まりの補充が企業にも回る  ⑩ プロ指名で抜けた先発・抑えの空きは、その日のうちに埋まる
@@ -82,7 +82,13 @@ quiet(() => withSeededRandom(31, () => {
     assert.ok(found.every((p) => p.position === 'catcher'), '⑪ 狙った守備位置でない選手が来た');
     assert.equal(new Set(scout.candidates.map((p) => p.id)).size, scout.candidates.length, '⑪ 同じ選手が2度載った');
     assert.equal(scout._newDiscoveries, scout.candidates.length, '⑪ 月初の発見と帰りの発見が足し合わさっていない');
-    assert.ok(uniScout.canStartScoutTrip(scout, on(5, 5)), '⑪ 戻った後にまた出せない');
+    assert.deepEqual([scout._trip.target, scout._trip.back.month, scout._trip.back.day], ['catcher', 5, 15], '⑪ 届けた後に、そのまま探し続けない');
+    uniScout.aimScoutTrip(scout, 'pitcher');
+    const seen = scout.candidates.length;
+    day(on(5, 15));
+    assert.ok(scout.candidates.length > seen && scout.candidates.slice(seen).every((p) => p.position === 'pitcher'), '⑪ 途中で替えた狙いで探さない');
+    scout._trip.back = on(11, 3); day(on(11, 3));
+    assert.equal(scout._trip, undefined, '⑪ 11月も探し続けている');
   }
 
   // ② いちばん上の高校生を確保しておくと、ドラフトで指名される

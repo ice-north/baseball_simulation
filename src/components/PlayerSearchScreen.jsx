@@ -106,12 +106,13 @@ function collectAllPlayers(gameMode) {
   return results;
 }
 
-const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
+// `scouting`: 大学のスカウトの「リストから探す」。高校生だけを並べ、`onBack` でスカウトへ戻る
+const PlayerSearchScreen = ({ onBack, gameMode, userTeamName, scouting = false }) => {
   const [filters, setFilters] = useState(() => JSON.parse(JSON.stringify(DEFAULT_FILTERS)));
-  const [sources, setSources] = useState({ highschool: true, university: true, corporate: true, club: true, independent: true, released: true });
+  const [sources, setSources] = useState(() => Object.fromEntries(SOURCES.map(({ key }) => [key, !scouting || key === 'highschool'])));
   const [posFilter, setPosFilter] = useState('all');
   const [nameQuery, setNameQuery] = useState('');
-  const [sortKey, setSortKey] = useState('meet');
+  const [sortKey, setSortKey] = useState(scouting ? 'overall' : 'meet');
   const [sortAsc, setSortAsc] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [scoutAddMsg, setScoutAddMsg] = useState(null);
@@ -202,8 +203,8 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
 
   return (
     <ScreenShell className="text-white">
-        <ScreenHeader title="選手検索"
-          right={onBack && <button onClick={onBack} className="btn-secondary px-3 py-1.5 rounded text-sm">戻る</button>} />
+        <ScreenHeader title={scouting ? 'リストから探す' : '選手検索'}
+          right={onBack && <button onClick={onBack} className="btn-secondary px-3 py-1.5 rounded text-sm">{scouting ? '← スカウトへ戻る' : '戻る'}</button>} />
 
         {/* 絞り込みの枠（所属・守備位置・名前・能力の条件）。⚠ 上に固定するのは xl 以上だけ（S7）。地色の上に
             固定するので、下を流れる表が透けないように地は不透明（bg-surface-0）。
@@ -212,13 +213,13 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
         <div ref={filterBox} className="xl:sticky xl:top-0 z-20 bg-surface-0 pt-1" data-testid="search-filters">
         {/* Source toggles */}
         <div className="flex flex-wrap gap-2 mb-3">
-          {SOURCES.map(s => (
+          {!scouting && SOURCES.map(s => (
             <button key={s.key}
               onClick={() => setSources(prev => ({ ...prev, [s.key]: !prev[s.key] }))}
               className={`px-3 py-1 rounded text-xs font-bold transition ${sources[s.key] ? 'seg-on' : 'seg'}`}
             >{s.label}</button>
           ))}
-          <span className="text-ink-sub text-xs self-center ml-2">|</span>
+          {!scouting && <span className="text-ink-sub text-xs self-center ml-2">|</span>}
           {[{ key: 'all', label: '全ポジ' }, { key: 'pitcher', label: '投手' }, { key: 'fielder', label: '野手' },
             ...POSITION_ORDER.filter(p => p !== 'pitcher').map(p => ({ key: p, label: POSITION_NAMES[p] }))
           ].map(p => (
@@ -307,7 +308,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
             <thead className="sticky z-10 top-0 xl:top-[var(--filter-h)]" style={{ '--filter-h': `${filterHeight}px` }}>
               {/* グループ行 */}
               <tr className="bg-gray-800 text-gray-300 text-xs border-b border-gray-600/50">
-                <th colSpan={6} className="py-0.5 px-2 text-left text-gray-300 font-bold">選手</th>
+                <th colSpan={scouting ? 5 : 6} className="py-0.5 px-2 text-left text-gray-300 font-bold">選手</th>
                 <th colSpan={8} className="py-0.5 px-1 text-center border-l border-gray-600/50 text-blue-300 font-bold">野手</th>
                 <th colSpan={3} className="py-0.5 px-1 text-center border-l border-gray-600/50 text-gray-300 font-bold">フィジカル</th>
                 <th colSpan={4} className="py-0.5 px-1 text-center border-l border-gray-600/50 text-red-300 font-bold">投手</th>
@@ -317,7 +318,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
                 <th className="py-1 px-2 text-left w-20">選手名</th>
                 <SortTh k="overall" w="w-9">総合</SortTh>
                 <th className="py-1 px-1 text-center w-8">ポジ</th>
-                <SortTh k="age" w="w-7">年齢</SortTh>
+                {!scouting && <SortTh k="age" w="w-7">年齢</SortTh>}
                 <th className="py-1 px-1 text-center w-8">体格</th>
                 <th className="py-1 px-1 text-left w-24 max-w-[96px] truncate">所属</th>
                 <SortTh k="meet" w="w-8" cls="border-l border-gray-600/50">ミート</SortTh>
@@ -343,7 +344,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
                 <SortTh k="fame" w="w-8">知名度</SortTh>
                 <th className="py-1 px-1 text-center w-10">投/打</th>
                 <th className="py-1 px-1 text-center w-8">投法</th>
-                {gameMode === 'university' && <th className="py-1 px-1 text-center w-20 text-purple-300" title="高校生を推薦スカウトの候補に加える">スカウト</th>}
+                {gameMode === 'university' && <th className={`py-1 px-1 text-center w-20 text-purple-300 ${scouting ? 'sticky right-0' : ''}`} title="高校生を推薦スカウトの候補に加える">スカウト</th>}
               </tr>
             </thead>
             <tbody>
@@ -363,7 +364,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
                   <td className="own-name py-0.5 pl-2 pr-4 font-bold text-xs truncate max-w-[96px]">{p.name}</td>
                   <td className="py-0.5 px-1 text-center"><AbilityValue value={overallRating(p)} showRank /></td>
                   <td className="py-0.5 px-1 text-center text-gray-300">{POSITION_NAMES[p.position] || p.position}</td>
-                  <td className="py-0.5 px-1 text-center text-gray-300">{p.age || '?'}</td>
+                  {!scouting && <td className="py-0.5 px-1 text-center text-gray-300">{p.age || '?'}</td>}
                   <td className="py-0.5 px-1 text-center">
                     <span className={p.physical?.build === 'large' ? 'text-orange-400' : p.physical?.build === 'small' ? 'text-cyan-400' : 'text-gray-300'}>
                       {p.physical?.build === 'large' ? '大柄' : p.physical?.build === 'small' ? '小柄' : '中肉'}
@@ -419,7 +420,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
                     {p.position === 'pitcher' ? (FORM_CODE[p.pitching?.form] || '-') : '-'}
                   </td>
                   {isScoutable && (
-                    <td className="py-0.5 px-1 text-center" onClick={e => e.stopPropagation()}>
+                    <td className={`py-0.5 px-1 text-center ${scouting ? 'sticky right-0 bg-surface-2' : ''}`} onClick={e => e.stopPropagation()}>
                       {alreadyScouted
                         ? <span className="text-xs text-green-400 font-bold whitespace-nowrap" title="推薦スカウトの候補に入っています">候補済み</span>
                         : <button
