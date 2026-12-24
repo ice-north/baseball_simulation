@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PROGRESSION_TIMES, CAMP_ROUNDS, TURN_MINUTES, RETRY_ON_REVISION as RETRY_TYPES } from './shared.js';
+import { turnOfDate, PROGRESSION_TIMES, CAMP_ROUNDS, TURN_MINUTES, RETRY_ON_REVISION as RETRY_TYPES } from './shared.js';
 import './online.css';
 import { api, AUTH_KEY } from './api.js';
 import { Login, JoinLeague } from './LeaguePanels.jsx';
@@ -21,6 +21,7 @@ import { ActionContext } from './ActionContext.jsx';
 import { useMobile } from './useMobile.js';
 import { setTeamLabels } from './gameText.js';
 import { setTeamLooks, teamLook } from './look/teamLook.js';
+import { paintVars, skyOf } from './look/teamPaint.js';
 import { LookContext, forgetLookSetting } from './look/LookContext.jsx';
 import { Drafts } from './Drafts.jsx';
 import { staffModesDoneText } from './notices.js';
@@ -36,10 +37,16 @@ import {
   persistRefresh,
   clearAuth,
 } from './authState.js';
-// 新しい見た目で自球団の色を CSS へ渡す（`look/look.css` の `--team-c2`。帯と区切りの色）
-const teamColorVars = (teamName) => {
-  const look = teamLook(teamName);
-  return look ? { '--team-c2': look.c2 } : undefined;
+// 自球団の色（面・字・線。`look/teamPaint.js`）と、画面の地の空の色を CSS へ渡す
+const teamColorVars = (view) => {
+  const look = teamLook(view?.teamName);
+  const turn = view?.currentDate ? turnOfDate(view.currentDate, view.seasonTurns) : 0;
+  return {
+    ...paintVars(view?.teamName),
+    '--sky': skyOf(turn, view?.seasonTurns, view?.stage?.key),
+    '--season': view?.seasonTurns ? Math.min(1, turn / view.seasonTurns).toFixed(3) : 0,
+    ...(look ? { '--team-c2': look.c2 } : {}),
+  };
 };
 // 別アカウントへ切替後も、旧タブの読取り応答で書込み権限を復活させない。
 const viewForSession = (result, current) => {
@@ -700,8 +707,8 @@ export default function OnlineApp() {
     <LookContext.Provider value={look}>
     <div
       ref={setLookRoot}
-      className={`online ${mobile ? 'online-mobile' : 'online-desktop'} ${compactMobile ? 'online-compact-shell' : ''} online-look`}
-      style={teamColorVars(view?.teamName)}
+      className={`online ${mobile ? 'online-mobile' : 'online-desktop'} ${compactMobile ? 'online-compact-shell' : ''} ${!compactMobile && !desktopShell ? 'online-gate' : ''} online-look`}
+      style={teamColorVars(view)}
     >
       {!compactMobile && !desktopShell && (
         <header className="online-header">

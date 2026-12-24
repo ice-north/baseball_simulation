@@ -12,6 +12,7 @@ import { loadLogoIcons, logoIconsFailed, logoIconsNow, onLogoIcons } from './log
 import { conditionValue } from '../statsView.js';
 import './look.css';
 import './feel.css';
+import './paper.css';
 
 const FONTS = {
   graduate: 'LookGraduate, "Arial Black", sans-serif',

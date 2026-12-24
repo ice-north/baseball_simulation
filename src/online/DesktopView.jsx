@@ -508,6 +508,12 @@ export default function DesktopView(props) {
   const firstWeek = useFirstWeek(view, current, 'page');
   return (
     <TradeStartContext.Provider value={startTrade}>
+      {/* 地に流す球団名の輪郭の字（飾り。シーズンが進むと少しずつ横へ動く） */}
+      <p className="online-stage-words" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i}>{`${teamLabel(view.teamName)}　`.repeat(3)}</span>
+        ))}
+      </p>
       <nav className="online-page-nav" aria-label="オンラインの画面">
         <NavStatus
           view={view}

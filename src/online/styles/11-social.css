@@ -17,7 +17,7 @@
   font-size: 13px;
 }
 .online-inbox-list small:not(:where(.online-sp *)) {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-variant-numeric: tabular-nums;
 }
 .online-owner-list li:not(:where(.online-sp *)) {
@@ -28,21 +28,21 @@
   font-size: 13px;
 }
 .online-owner-list li.is-own b:not(:where(.online-sp *)) {
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
 }
 .online-owner-list li button:not(:where(.online-sp *)) {
   margin-left: auto;
 }
 .online-owner-comment:not(:where(.online-sp *)) {
   flex-basis: 100%;
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
   font-size: 12px;
 }
 .online-owner-away:not(:where(.online-sp *)) {
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.18);
-  color: #bae6fd;
+  color: var(--t-blue, #bae6fd);
   font-size: 11px;
 }
 .online-confirm:not(:where(.online-sp *)) {
@@ -66,7 +66,7 @@
   padding: 0 5px;
   border-radius: 4px;
   background: rgba(250, 204, 21, 0.18);
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
   font-size: 10px;
   font-style: normal;
   font-weight: 700;
@@ -74,7 +74,7 @@
 }
 .online-starter-mark.is-pick:not(:where(.online-sp *)) {
   background: rgba(134, 239, 172, 0.16);
-  color: #bbf7d0;
+  color: var(--t-good, #bbf7d0);
 }
 .online-starter-picks select:not(:where(.online-sp *)) {
   min-width: 12em;
@@ -133,7 +133,7 @@
 }
 .online-transactions article:not(:where(.online-sp *)) {
   padding: 8px 10px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid var(--t-line, rgba(148, 163, 184, 0.22));
   border-left-width: 4px;
   border-radius: 6px;
 }
@@ -175,7 +175,7 @@
 .online-challenge:not(:where(.online-sp *)) + .online-challenge {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  border-top: 1px solid var(--t-line, rgba(148, 163, 184, 0.22));
 }
 .online-challenge-list:not(:where(.online-sp *)) {
   list-style: none;
@@ -203,14 +203,14 @@
   min-width: 1.8em;
   padding: 2px 4px;
   text-align: center;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  border-bottom: 1px solid var(--t-line, rgba(148, 163, 184, 0.22));
 }
 .online-line-score tbody th:not(:where(.online-sp *)) {
   text-align: left;
   padding-right: 10px;
 }
 .online-line-score thead th:not(:where(.online-sp *)) {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 11px;
   font-weight: 400;
 }
@@ -263,7 +263,7 @@
 }
 .online-trade-notes blockquote small:not(:where(.online-sp *)) {
   display: block;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 11px;
 }
 
@@ -282,10 +282,10 @@
 .online-years-table td {
   padding: 4px 6px;
   text-align: right;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  border-bottom: 1px solid var(--t-line, rgba(148, 163, 184, 0.2));
 }
 .online-years-table thead th {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-weight: 650;
 }
 .online-years-table tbody th,
@@ -301,10 +301,10 @@
   font-weight: 700;
 }
 .online-years-table small.is-up {
-  color: #4ade80;
+  color: var(--t-good, #4ade80);
 }
 .online-years-table small.is-down {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
 }
 
 /* 球団史の入退団履歴（入は緑、出は赤の印） */
@@ -317,23 +317,23 @@
 .online-moves-table td {
   padding: 4px 6px;
   text-align: left;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  border-bottom: 1px solid var(--t-line, rgba(148, 163, 184, 0.2));
   white-space: nowrap;
 }
 .online-moves-table thead th {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-weight: 650;
 }
 .online-moves-table small {
   margin-left: 2px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-moves-table tr[data-side='in'] .online-moves-side {
-  color: #4ade80;
+  color: var(--t-good, #4ade80);
   font-weight: 700;
 }
 .online-moves-table tr[data-side='out'] .online-moves-side {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
   font-weight: 700;
 }
 /* 年齢構成と3年後の見込み（`AgeOutlook.jsx`） */
@@ -376,12 +376,12 @@
 .online-age-grid th,
 .online-age-grid td {
   padding: 3px 6px;
-  border-bottom: 1px solid #ffffff14;
+  border-bottom: 1px solid var(--t-line, #ffffff14);
   vertical-align: top;
   text-align: left;
 }
 .online-age-grid thead th {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-weight: 700;
   text-align: center;
 }
@@ -392,40 +392,40 @@
 .online-age-grid thead th:first-child,
 .online-age-grid tbody th {
   width: 64px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;
 }
 .online-age-grid td + td {
-  border-left: 1px solid #ffffff10;
+  border-left: 1px solid var(--t-line, #ffffff10);
 }
 .online-age-person {
   display: inline-block;
   margin: 0 8px 0 0;
   white-space: nowrap;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-age-person.is-core {
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
   font-weight: 700;
 }
 .online-age-person.is-warn {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 .online-age-person small {
   margin-left: 2px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-weight: 400;
 }
 .online-age-core tr.is-warn td,
 .online-age-core tr.is-warn th {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 /* プロ入りした選手のその後（`Chronicle.jsx` の ProDrafted） */
 .online-news-list .online-pro-after {
   display: block;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 12px;
 }
 
@@ -517,7 +517,7 @@
   transform: rotate(90deg);
 }
 .online-fold > summary:hover {
-  background: #ffffff08;
+  background: var(--t-veil1, #ffffff08);
 }
 .online-fold > summary h2 {
   margin: 0;
@@ -526,7 +526,7 @@
   margin-left: 10px;
   font-size: 12px;
   font-weight: 400;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-fold-body {
   padding: 4px 18px 18px;
@@ -534,6 +534,6 @@
 .online-fold-group {
   margin: 18px 0 8px;
   font-size: 13px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 

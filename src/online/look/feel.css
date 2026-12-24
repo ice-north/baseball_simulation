@@ -32,7 +32,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
 .online.online-look ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 6px;
-  background: #5b7590 padding-box;
+  background: var(--t-fill2, #5b7590) padding-box;
 }
 /* ボタンの字を長押しで選ばせない（スマホで文字選択の青が出ると一気にウェブページに見える） */
 .online.online-look button:not(:where(.online-sp *)) {
@@ -57,7 +57,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
   background-position: right 6px center;
 }
 .online.online-look select:not(:where(.online-sp *)):hover {
-  border-color: #9fb0c4;
+  border-color: var(--t-line, #9fb0c4);
 }
 /* 押せる名前: 下線をやめて、太さと色で見せる（乗せたときだけ球団色の下線） */
 .online.online-look :is(.online-player-name, .online-team-name):not(:where(.online-sp *, .online-paper *)) {
@@ -183,7 +183,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
   border-bottom: 2px solid var(--team-c2, #668196);
 }
 .online.online-look .online-roster-columns {
-  border-bottom: 2px solid var(--team-c2, #668196);
+  border-bottom: 2px solid var(--team-c2, var(--t-line, #668196));
 }
 /* 縞: 1行おきにうっすら明るく。⚠ 詳細度0（:where）にして、自球団の行などの色を上書きしない */
 :where(.online.online-look) :where(.online-card tbody tr:nth-child(even):not(.online-own)),
@@ -235,7 +235,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
 /* 切り替えのボタンの形を1つに（ページの切り替え・区分・項目） */
 .online.online-look :is(.online-page-tabs, .online-segments):not(:where(.online-sp *)) {
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--t-veil2, rgba(15, 23, 42, 0.45));
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .online.online-look :is(.online-page-tabs, .online-segments):not(:where(.online-sp *)) button {
@@ -338,7 +338,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
   font-size: 10px;
   line-height: 1;
   letter-spacing: 0.08em;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   pointer-events: none;
 }
 .online.online-look .online-roster-values > .online-look-section-start {
@@ -409,7 +409,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
 .online.online-look .online-place-chip {
   display: inline-flex;
   align-items: center;
-  color: #c4d4e5;
+  color: var(--t-sub, #c4d4e5);
   font-size: 12px;
 }
 .online.online-look .online-place-chip > .online-rank {
@@ -424,13 +424,13 @@ html.online-look-root ::-webkit-scrollbar-thumb,
   font-size: 11px;
   font-weight: 700;
   text-align: left;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online.online-look .online-delta.is-up {
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online.online-look .online-delta.is-down {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 /* 良し悪しの札 */
 .online.online-look .online-tone-chip {
@@ -444,15 +444,15 @@ html.online-look-root ::-webkit-scrollbar-thumb,
 }
 .online.online-look .online-tone-chip.is-good {
   background: rgba(134, 239, 172, 0.16);
-  color: #bbf7d0;
+  color: var(--t-good, #bbf7d0);
 }
 .online.online-look .online-tone-chip.is-warn {
   background: rgba(250, 204, 21, 0.18);
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
 }
 .online.online-look .online-tone-chip.is-bad {
   background: rgba(252, 165, 165, 0.2);
-  color: #fecaca;
+  color: var(--t-bad, #fecaca);
 }
 /* 表の中の球団マーク・顔 */
 .online.online-look .online-inline-mark {
@@ -513,7 +513,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
   justify-content: center;
   gap: 3px;
   background: transparent;
-  color: #dbe4ee;
+  color: var(--t-ink, #dbe4ee);
 }
 .online.online-look .online-mobile-controls button:disabled {
   opacity: 0.35;
@@ -572,9 +572,9 @@ html.online-look-root ::-webkit-scrollbar-thumb,
   padding: 6px 10px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 8px;
-  background: #0f1b2d;
+  background: var(--t-fill, #0f1b2d);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  color: #e8eef6;
+  color: var(--t-ink, #e8eef6);
   font: 12px/1.5 LookNum, LookJP, -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif;
   white-space: pre-line;
   pointer-events: none;
@@ -599,7 +599,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
 /* 0 は沈ませる（打った・取った数字だけが目に入る）。数える項目だけで、防御率 0.00 などは沈ませない */
 .online.online-look .online-record-table td[data-zero],
 .online.online-look .online-roster-values > .is-zero {
-  color: #8a9cb1;
+  color: var(--t-sub, #8a9cb1);
   font-weight: 400;
 }
 /* 試合の小窓の切り替え（個人成績・打席速報・観戦リプレイ）もほかの切り替えと同じ形に。
@@ -608,7 +608,7 @@ html.online-look-root ::-webkit-scrollbar-thumb,
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--t-veil2, rgba(15, 23, 42, 0.45));
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .online.online-look.online-desktop dialog:not(.online-replay-dialog) > .online-replay-launch {

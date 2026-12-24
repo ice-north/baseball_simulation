@@ -98,7 +98,7 @@
   min-width: 0;
 }
 .online-tryout-extra {
-  color: #fcd34d;
+  color: var(--t-warn, #fcd34d);
 }
 /* ---- UI総点検の直し（2026-11-25・オンライン） ---- */
 /* 長い一覧の「続きを表示」（`PageNav.jsx` の `ShowMore`。X1・M1。ページ送りの代わり） */
@@ -124,7 +124,7 @@
 }
 .online-tryout-pool-wrap > section {
   min-width: 0;
-  border: 1px solid #536b85;
+  border: 1px solid var(--t-line, #536b85);
   border-radius: 8px;
   padding: 10px 12px;
 }
@@ -152,7 +152,7 @@
   font-variant-numeric: tabular-nums;
 }
 .online-tryout-now span[data-short] {
-  color: #fbbf24;
+  color: var(--t-warn, #fbbf24);
 }
 .online-tryout-rules {
   margin: 8px 0 4px;
@@ -163,7 +163,7 @@
 .online-tryout-more summary {
   cursor: pointer;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 @media (max-width: 1279px) {
   .online-tryout-pool-wrap.has-aside {
@@ -211,7 +211,7 @@
 .online-next-procedure > small {
   display: block;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-next-procedure > p {
   display: flex;
@@ -229,7 +229,7 @@
 }
 .online-next-procedure > span {
   font-size: 13px;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 /* シーズン中のキャンプ結果を開いたとき（P2）: 選手ごとに伸びた項目だけ1行 */
 .online-camp-lines {
@@ -244,10 +244,10 @@
   flex-wrap: wrap;
   gap: 2px 8px;
   padding: 4px 0;
-  border-bottom: 1px solid #ffffff14;
+  border-bottom: 1px solid var(--t-line, #ffffff14);
 }
 .online-camp-lines li > span {
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 /* 方針・采配（P3。`DesktopTactics.jsx`）: 左＝基本方針・継投、右＝バント・代打・守備固め・休養。
    ⚠ 2つの縦の列に積む（grid の行で揃えると、短いカードの下に空きができる） */
@@ -281,7 +281,7 @@
 .online-nav-account {
   margin-top: auto;
   padding: 4px 6px 0;
-  border-top: 1px solid #536b85;
+  border-top: 1px solid var(--t-line, #536b85);
   display: grid;
   gap: 0;
 }
@@ -305,9 +305,9 @@
   margin: 0;
   padding: 1px 6px;
   border-radius: 4px;
-  background: #00000066;
+  background: var(--t-veil2, #00000066);
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   pointer-events: none;
 }
 .online-nav-account .online-testbar {
@@ -341,7 +341,7 @@
 .online-home-others {
   margin: 0 12px 8px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 /* 入口の数が奇数になったら、最後の1つは横いっぱいに（M2。1列だけ半分で残さない） */
 .online-home-actions > button:last-child:nth-child(odd) {

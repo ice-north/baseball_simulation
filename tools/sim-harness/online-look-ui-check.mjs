@@ -39,6 +39,7 @@ const LOOK_FONTS = [
   'look-num-bold.woff2',
   'look-num-regular.woff2',
   'look-yellowtail.woff2',
+  'opening-head.woff2',
 ];
 // ⚠ 字を配布HTMLに埋め込むと、切の人まで重くなる
 assert.doesNotMatch(html, /font\/woff2;base64|LookGraduate[^}]*data:/, '新しい見た目の字が配布HTMLに埋め込まれた');
@@ -137,13 +138,13 @@ await withDeadline(
       );
       // 字: 見出しと数字。見出しの中の注記は本文の字に戻す
       assert.match(await fontOf(p, '.online'), /^LookNum,/);
-      assert.match(await fontOf(p, '.online h2'), /^LookHead,/);
+      assert.match(await fontOf(p, '.online h2'), /^"Opening Head", LookHead,/);
       assert.match(await fontOf(p, '.online h2 small'), /^LookNum,/, '見出しの中の注記まで見出しの字になった');
       // 球団マークの字（Graduate・Alfa Slab・Yellowtail のどれか）も、描いたものは読む
       const markFonts = await p
         .locator('.online-standings .online-team-mark text')
         .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('font-family').split(',')[0]))]);
-      const wanted = ['16px LookHead', '16px LookJP', 'bold 16px LookJP', '16px LookNum'];
+      const wanted = ['900 16px "Opening Head"', '16px LookHead', '16px LookJP', 'bold 16px LookJP', '16px LookNum'];
       for (const f of markFonts) if (f.startsWith('Look')) wanted.push(`16px ${f}`);
       await p.waitForFunction((list) => list.every((f) => document.fonts.check(f)), wanted);
       for (const name of ['look-body-bold.woff2', 'look-body-regular.woff2', 'look-head.woff2', 'look-num-regular.woff2'])
@@ -368,10 +369,10 @@ await withDeadline(
       await p.keyboard.press('Escape');
       await motion.waitFor({ state: 'detached' });
 
-      // ブラウザの枠: アドレスバーの色・ホーム画面に追加の印・暗い画面の宣言・自前の矢印
-      assert.equal(await p.locator('head meta[name="theme-color"][data-look]').getAttribute('content'), '#293b4f');
+      // ブラウザの枠: アドレスバーの色・ホーム画面に追加の印・明るい画面の宣言・自前の矢印
+      assert.equal(await p.locator('head meta[name="theme-color"][data-look]').getAttribute('content'), '#0e2438');
       assert.equal(await p.locator('head link[rel="manifest"][data-look]').getAttribute('href'), '/online.webmanifest');
-      assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
+      assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light');
       // 選手成績: 成績の S〜F の札（リーグ平均比）・列のまとまり・並べ替えた列の棒
       await nav.getByRole('button', { name: 'チーム分析', exact: true }).click();
       await p.locator('.online-page-tabs').getByRole('button', { name: '選手成績', exact: true }).click();

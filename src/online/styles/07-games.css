@@ -51,8 +51,8 @@
   color: #fff1f2;
 }
 .online-outcome.is-draw {
-  background: #475569;
-  color: #f1f5f9;
+  background: var(--t-fill2, #475569);
+  color: var(--t-ink, #f1f5f9);
 }
 .online-outcome.is-none {
   visibility: hidden;
@@ -79,7 +79,7 @@
   margin-bottom: 10px;
 }
 .online-game-summary small {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 12px;
 }
 .online-game-summary strong {
@@ -90,8 +90,8 @@
   margin: 0 0 12px;
   padding: 10px 12px 8px;
   border-radius: 8px;
-  background: #0f2a1d;
-  border: 2px solid #3c5a46;
+  background: var(--t-fill, #0f2a1d);
+  border: 2px solid var(--t-line, #3c5a46);
   box-shadow: inset 0 0 0 1px #08160f;
   overflow-x: auto;
 }
@@ -114,16 +114,16 @@
   border: 0;
 }
 .online-scoreboard thead th {
-  color: #9fb8a6;
+  color: var(--t-sub, #9fb8a6);
   font-size: 12px;
   font-weight: 600;
 }
 .online-scoreboard tbody td {
-  color: #f4f1de;
+  color: var(--t-ink, #f4f1de);
   font-size: 17px;
   font-weight: 700;
-  background: #06130c;
-  border: 2px solid #0f2a1d;
+  background: var(--t-fill, #06130c);
+  border: 2px solid var(--t-line, #0f2a1d);
 }
 /* 回の数字は押せる（その回の攻撃を開く）。⚠ 見た目は数字のまま（下線も色も変えない）。
    押せることは、押したときに開く欄と、指す形（`cursor`）で分かる */
@@ -139,7 +139,7 @@
   outline-offset: 1px;
 }
 .online-scoreboard tbody td[data-open] {
-  background: #1d3f2b;
+  background: var(--t-fill, #1d3f2b);
   border-color: #ffd84d;
 }
 /* --- その回の攻撃（打席の順。`InningPlays`）------------------------------- */
@@ -147,13 +147,13 @@
   margin: 8px 0 4px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: #06130c;
-  border: 1px solid #3c5a46;
+  background: var(--t-fill, #06130c);
+  border: 1px solid var(--t-line, #3c5a46);
 }
 .online-inning-plays h4 {
   margin: 0 0 6px;
   font-size: 13px;
-  color: #ffd84d;
+  color: var(--t-warn, #ffd84d);
 }
 .online-inning-plays ol {
   list-style: none;
@@ -166,8 +166,8 @@
   align-items: baseline;
   gap: 8px;
   padding: 3px 0;
-  border-bottom: 1px solid #ffffff14;
-  color: #f4f1de;
+  border-bottom: 1px solid var(--t-line, #ffffff14);
+  color: var(--t-ink, #f4f1de);
 }
 .online-inning-plays li:last-child {
   border-bottom: 0;
@@ -176,7 +176,7 @@
 .online-inning-plays li b {
   flex: 0 0 auto;
   min-width: 1.4em;
-  color: #9fb8a6;
+  color: var(--t-sub, #9fb8a6);
   font-size: 12px;
   font-weight: 600;
 }
@@ -186,43 +186,43 @@
 }
 .online-inning-play-text {
   flex: 1 1 auto;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-inning-plays li em {
   flex: 0 0 auto;
   font-style: normal;
   font-weight: 700;
-  color: #ff8787;
+  color: var(--t-bad, #ff8787);
 }
 /* ⚠ **打席の色**（いしだ 2026-11-20「安打なら黄色、打点も付いたら赤色など、視覚的に
    わかりやすくして」）。点が入った打席がいちばん強い（赤）→ 安打（黄）→ そのほか →
    アウト（落とす）。コントラスト（地 #06130c の上。WCAG の式）: 黄13.7・赤8.2・
    落とした色8.9・そのほか（#cbd5e1）12.8 */
 .online-inning-plays li[data-tone='hit'] .online-inning-play-text {
-  color: #ffd84d;
+  color: var(--t-warn, #ffd84d);
 }
 .online-inning-plays li[data-tone='score'] .online-inning-play-text,
 .online-inning-plays li[data-tone='score'] .online-inning-play-name {
-  color: #ff8787;
+  color: var(--t-bad, #ff8787);
   font-weight: 700;
 }
 .online-inning-plays li[data-tone='out'] .online-inning-play-text {
-  color: #9fb8a6;
+  color: var(--t-sub, #9fb8a6);
 }
 .online-inning-plays li small {
   flex: 0 0 auto;
-  color: #9fb8a6;
+  color: var(--t-sub, #9fb8a6);
   font-size: 12px;
 }
 .online-scoreboard tbody td[data-scored] {
-  color: #ffd84d;
+  color: var(--t-warn, #ffd84d);
 }
 .online-scoreboard .online-scoreboard-team {
   min-width: 64px;
   max-width: 120px;
   padding-right: 8px;
   overflow: hidden;
-  color: #f4f1de;
+  color: var(--t-ink, #f4f1de);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -236,18 +236,18 @@
   min-width: 28px;
 }
 .online-scoreboard thead .online-scoreboard-total {
-  color: #ffd84d;
+  color: var(--t-warn, #ffd84d);
 }
 .online-scoreboard tbody .online-scoreboard-total {
-  color: #ffd84d;
-  background: #0a1f14;
+  color: var(--t-warn, #ffd84d);
+  background: var(--t-fill, #0a1f14);
 }
 .online-scoreboard figcaption {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
   margin-top: 6px;
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
   font-size: 13px;
 }
 .online-scoreboard.is-compact {
@@ -298,21 +298,21 @@
 }
 .online-scoreboard-date {
   display: block;
-  color: #9fb8a6;
+  color: var(--t-sub, #9fb8a6);
   font-size: 11px;
 }
 .online-scoreboard figcaption b {
-  color: #ffd84d;
+  color: var(--t-warn, #ffd84d);
 }
 /* ⚠ **勝ちは赤・負けは青**（いしだ 2026-11-20「投手も、勝ちを赤、負けを青としましょう」）。
    S（セーブ）・H（ホールド）は今までの黄色のまま。実測（盤 #0f2a1d の上）: 赤5.5・青6.0 */
 .online-scoreboard figcaption span[data-mark='勝'],
 .online-scoreboard figcaption span[data-mark='勝'] b {
-  color: #ff8787;
+  color: var(--t-bad, #ff8787);
 }
 .online-scoreboard figcaption span[data-mark='敗'],
 .online-scoreboard figcaption span[data-mark='敗'] b {
-  color: #60a5fa;
+  color: var(--t-blue, #60a5fa);
 }
 .online-game-dialog {
   min-height: min(420px, 70dvh);
@@ -335,7 +335,7 @@
 }
 .online-record-table th button {
   background: transparent;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-weight: 650;
 }
 .online-record-table th button[aria-pressed='true'] {
@@ -401,16 +401,16 @@
 .online-replay-dialog { width: min(1740px, 97vw); max-width: 97vw; height: 95dvh; max-height: 95dvh; }
 .online-replay-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .online-replay-controls input { flex: 1; min-width: 100px; }
-.online-replay-board { margin: 8px 0; padding: 8px; background: #020203; color: #fb923c; border: 2px solid #374151; border-radius: 8px; font-family: monospace; }
+.online-replay-board { margin: 8px 0; padding: 8px; background: var(--t-fill, #020203); color: var(--t-hot, #fb923c); border: 2px solid var(--t-line, #374151); border-radius: 8px; font-family: monospace; }
 .online-replay-board table { width: 100%; text-align: center; }
-.online-replay-board th, .online-replay-board td { padding: 3px; color: #fb923c; }
-.online-replay-board > strong { font-size: 18px; color: #fdba74; }
+.online-replay-board th, .online-replay-board td { padding: 3px; color: var(--t-hot, #fb923c); }
+.online-replay-board > strong { font-size: 18px; color: var(--t-hot, #fdba74); }
 .online-replay-board p { margin: 4px 0 0; }
 .online-replay-layout { display: grid; grid-template-columns: 3fr 5fr 3fr; gap: 10px; align-items: start; }
 .online-replay-team { padding: 8px; background: var(--surface-2); min-width: 0; border-radius: 8px; }
 .online-replay-team h3 { font-size: 15px; margin: 0 0 8px; }
 .online-replay-team ol { margin: 0; padding: 0; list-style: none; }
-.online-replay-team li { display: grid; grid-template-columns: 20px 24px 1fr 24px 24px; align-items: center; gap: 3px; min-height: 34px; border-bottom: 1px solid #ffffff18; }
+.online-replay-team li { display: grid; grid-template-columns: 20px 24px 1fr 24px 24px; align-items: center; gap: 3px; min-height: 34px; border-bottom: 1px solid var(--t-line, #ffffff18); }
 .online-replay-team li button { border: 0; padding: 3px 0; background: transparent; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .online-replay-active { background: var(--accent-soft); }
 .online-replay-team details { margin-top: 10px; }
@@ -449,9 +449,9 @@
 .online-replay-controls input[type='range'] { width: auto; flex: 1; min-width: 140px; }
 .online-replay-controls button { min-height: 34px; font-size: 12px; padding: 4px 8px; }
 /* スマホの采配は項目ごとのパネル。共通の下書きを使い、画面移動では送信しない。 */
-.online-mobile-panel { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 12px; border: 0; color: #f1f5f9; background: var(--surface-2); }
+.online-mobile-panel { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 12px; border: 0; color: var(--t-ink, #f1f5f9); background: var(--surface-2); }
 .online-mobile-panel[open] { display: flex; flex-direction: column; gap: 8px; }
-.online-mobile-panel::backdrop { background: #0009; }
+.online-mobile-panel::backdrop { background: var(--t-veil2, #0009); }
 .online-mobile-panel > header { flex: 0 0 auto; }
 .online-mobile-panel > header h2 { font-size: 18px; margin: 0; }
 .online-mobile-panel-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
@@ -460,9 +460,9 @@
 .online-mobile-tactic-fields:empty { display: none; }
 .online-mobile-tactic-fields label { display: grid; gap: 3px; font-size: 13px; margin: 0; }
 .online-mobile-panel select { font-size: 16px; }
-.online-mobile-tactic-note { font-size: 12px; margin: 0; color: #cbd5e1; }
+.online-mobile-tactic-note { font-size: 12px; margin: 0; color: var(--t-sub, #cbd5e1); }
 .online-mobile-role-list { flex: 1; min-height: 0; }
-.online-mobile-role-list article { min-height: 58px; padding: 6px 0; border-bottom: 1px solid #ffffff24; }
+.online-mobile-role-list article { min-height: 58px; padding: 6px 0; border-bottom: 1px solid var(--t-line, #ffffff24); }
 .online-mobile-role-list article > div { display: flex; align-items: center; gap: 8px; }
 .online-mobile-role-list small { font-size: 12px; }
 .online-mobile-panel > footer { flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
@@ -473,22 +473,22 @@
 .online-mobile-replay-tools { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
 .online-mobile-replay-tools select { width: 85px; padding: 4px; flex-shrink: 0; }
 .online-mobile-replay-tools button { flex: 1; padding: 4px; font-size: 12px; white-space: nowrap; }
-.online-mobile-play-state { padding: 8px; border-radius: 5px; background: #020203; color: #fb923c; flex-shrink: 0; }
+.online-mobile-play-state { padding: 8px; border-radius: 5px; background: var(--t-fill, #020203); color: var(--t-hot, #fb923c); flex-shrink: 0; }
 .online-mobile-play-state > strong { display: block; text-align: center; font-size: 16px; }
 .online-mobile-play-state p { margin: 3px 0; font-size: 11px; }
 .online-mobile-play-state p span { display: block; overflow-wrap: anywhere; }
 .online-mobile-runners { display: flex; gap: 6px; font-size: 11px; }
-.online-mobile-runners span { flex: 1; text-align: center; color: #b1bdcd; }
-.online-mobile-runners .is-occupied { color: #facc15; }
+.online-mobile-runners span { flex: 1; text-align: center; color: var(--t-sub, #b1bdcd); }
+.online-mobile-runners .is-occupied { color: var(--t-warn, #facc15); }
 .online-mobile-play-list { flex: 1; min-height: 44px; overflow: hidden; }
-.online-mobile-play-list button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px; width: 100%; height: 44px; border-radius: 0; border: 0; border-bottom: 1px solid #ffffff24; padding: 4px; align-items: center; gap: 4px; text-align: left; font-size: 12px; }
+.online-mobile-play-list button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px; width: 100%; height: 44px; border-radius: 0; border: 0; border-bottom: 1px solid var(--t-line, #ffffff24); padding: 4px; align-items: center; gap: 4px; text-align: left; font-size: 12px; }
 .online-mobile-play-list button > span, .online-mobile-play-list button > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .online-mobile-play-list button[aria-current='true'] { background: var(--accent-soft); outline: 1px solid var(--accent); outline-offset: -1px; }
 .online-mobile-replay > small { font-size: 11px; flex-shrink: 0; }
 .online-mobile-replay .online-pager { flex-shrink: 0; margin: 0; padding: 0; min-height: 44px; }
 .online-mobile-replay-footer { display: flex; gap: 8px; flex-shrink: 0; }
 .online-mobile-replay-footer .online-pager { flex: 1; }
-.online-replay-launch button[aria-pressed='true'], .online-mobile-replay-tools button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: #67e8f9; }
+.online-replay-launch button[aria-pressed='true'], .online-mobile-replay-tools button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--t-cool, #67e8f9); }
 @media (max-width: 767px) {
   .online-game-dialog .online-replay-launch { display: flex; margin: 0 0 4px; gap: 4px; }
   .online-game-dialog .online-replay-launch button { flex: 1; padding: 4px 8px; min-height: 36px; font-size: 12px; }
@@ -504,17 +504,17 @@
   font-size: 11px;
   padding: 1px 5px;
   border-radius: 999px;
-  background: #ffffff1f;
-  color: #cbd5e1;
+  background: var(--t-veil2, #ffffff1f);
+  color: var(--t-sub, #cbd5e1);
   white-space: nowrap;
 }
 .online-role-mark.is-starter {
   background: var(--accent-soft);
-  color: #67e8f9;
+  color: var(--t-cool, #67e8f9);
 }
 .online-role-mark.is-bench {
   background: transparent;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 
 /* スマホから移植した編成画面へ入る導線。 */
@@ -535,7 +535,7 @@
   padding: 0 6px;
   font-size: 11px;
   letter-spacing: 0.08em;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-desktop .online-nav-group button {
   font-size: 13px;
@@ -590,7 +590,7 @@
   margin-left: 8px;
   font-size: 11px;
   font-weight: 400;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-slots ol {
   list-style: none;
@@ -618,7 +618,7 @@
   padding: 3px 0;
   font-size: 12px;
   line-height: 1.4;
-  border-top: 1px solid #ffffff12;
+  border-top: 1px solid var(--t-line, #ffffff12);
 }
 .online-slot:first-child {
   border-top: 0;
@@ -626,7 +626,7 @@
 /* ⚠ 休養日の行も**同じ文字の大きさ**にする（いしだ要望）。小さくすると
    5つの行の大きさがばらつき、まとまりが無かった。色だけで落とす */
 .online-slot.is-rest {
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 /* ⚠ 勝敗の印は**1行目の字の高さに合わせる**。既定の 22px のままだと直近の
    行だけ 66px になり、今後の行（62px）と揃わない。試合結果の一覧では
@@ -639,14 +639,14 @@
 .online-slot-turn {
   flex: none;
   min-width: 68px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-variant-numeric: tabular-nums;
 }
 .online-slot-side {
   flex: none;
   min-width: 44px;
   font-size: 10px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-slot-score {
   flex: none;
@@ -654,7 +654,7 @@
 }
 .online-slot-foe {
   flex: none;
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
 }
 /* 直近の試合のスコア（押すと試合の個人成績）。選手名と同じ「下線＝押せる」。
    ⚠ 共通のボタンの高さ（44px）・枠・地色を外す。行の高さを変えない */
@@ -687,7 +687,7 @@
   flex-basis: 100%;
   min-width: 0;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-slot-starter {
   display: flex;
@@ -705,12 +705,12 @@
   font-size: 9px;
   text-align: center;
   border-radius: 3px;
-  background: #ffffff14;
-  color: #9fb0c4;
+  background: var(--t-veil2, #ffffff14);
+  color: var(--t-sub, #9fb0c4);
 }
 .online-slot-starter.is-own i {
-  background: var(--accent-soft, #ffffff22);
-  color: var(--accent, #67e8f9);
+  background: var(--accent-soft, var(--t-veil2, #ffffff22));
+  color: var(--accent, var(--t-cool, #67e8f9));
 }
 /* 本塁打（直近の試合の3行目）。⚠ 今後の行（先発2人）と高さをそろえるために置く */
 .online-slot-homeruns {
@@ -721,7 +721,7 @@
   flex-basis: 100%;
   min-width: 0;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-slot-homeruns > b {
   flex: none;
@@ -730,7 +730,7 @@
   text-align: center;
   border-radius: 3px;
   background: #7c2d1233;
-  color: #fdba74;
+  color: var(--t-hot, #fdba74);
 }
 .online-slot-homerun {
   min-width: 0;
@@ -740,13 +740,13 @@
 /* ⚠ 自球団の本塁打は色を変える。相手の本塁打と並ぶので、どちらか分からないと
    「打たれた」のか「打った」のかが読めない */
 .online-slot-homerun.is-own {
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
 }
 .online-slot-homerun i {
   margin-left: 2px;
   font-style: normal;
   font-size: 10px;
-  color: #fdba74;
+  color: var(--t-hot, #fdba74);
 }
 /* 勝敗・セーブの投手（直近の試合の2行目） */
 /* ⚠ **名前は個人成績ランキングと同じ 12px**（いしだ要望）。10px だと同じ
@@ -761,7 +761,7 @@
   flex-basis: 100%;
   min-width: 0;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-slot-decision {
   display: inline-flex;
@@ -777,19 +777,19 @@
   font-size: 9px;
   text-align: center;
   border-radius: 3px;
-  background: #ffffff14;
+  background: var(--t-veil2, #ffffff14);
 }
 .online-slot-decision.is-win b {
   background: #16653433;
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online-slot-decision.is-loss b {
   background: #7f1d1d33;
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 .online-slot-decision.is-save b {
   background: #1e3a8a33;
-  color: #93c5fd;
+  color: var(--t-blue, #93c5fd);
 }
 .online-slot-starters .online-starter-name,
 .online-slot-starters .online-starter-line {
@@ -802,7 +802,7 @@
 .online-slot-starters .online-starter-name,
 .online-slot-starters > small:not([class]) {
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-slot-starters .online-starter-line {
   margin-left: 3px;
@@ -811,15 +811,15 @@
   margin-left: 3px;
   padding: 0 3px;
   border-radius: 3px;
-  background: #ffffff1f;
+  background: var(--t-veil2, #ffffff1f);
   font-size: 10px;
   font-weight: 700;
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
 }
 .online-starter-line {
   font-variant-numeric: tabular-nums;
   font-size: 10px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-starter-line span {
   margin-left: 3px;
@@ -829,8 +829,8 @@
   margin: 12px 0 4px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #0b1722;
-  border: 1px solid #2f4358;
+  background: var(--t-fill, #0b1722);
+  border: 1px solid var(--t-line, #2f4358);
 }
 .online-chart h3 {
   margin: 0;
@@ -847,7 +847,7 @@
 .online-chart-legend {
   margin: 6px 0 0;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-chart-legend i {
   display: inline-block;
@@ -856,7 +856,7 @@
   margin-right: 4px;
   vertical-align: -1px;
   border-radius: 2px;
-  background: #64748b;
+  background: var(--t-fill2, #64748b);
 }
 .online-chart-legend i[data-tone='hit'],
 .online-chart-legend i[data-kind='hit'] {
@@ -902,7 +902,7 @@
 }
 .online-plate-grid thead th {
   text-align: center;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
   font-size: 12px;
 }
 .online-plate-grid td {
@@ -913,8 +913,8 @@
   text-align: center;
   border-radius: 4px;
   font-weight: 700;
-  background: #17222e;
-  color: #e2e8f0;
+  background: var(--t-fill, #17222e);
+  color: var(--t-ink, #e2e8f0);
 }
 .online-plate-grid td[data-tone='hit'] {
   background: #dc2626;
@@ -929,8 +929,8 @@
   color: #fff;
 }
 .online-plate-grid td[data-tone='out'] {
-  background: #475569;
-  color: #e2e8f0;
+  background: var(--t-fill2, #475569);
+  color: var(--t-ink, #e2e8f0);
 }
 .online-plate-grid td[data-runs] {
   box-shadow: 0 0 0 2px #ffd84d;
@@ -949,17 +949,17 @@
 }
 .online-spray-diamond {
   fill: #6b4a2a;
-  stroke: #f4f1de;
+  stroke: var(--t-ink, #f4f1de);
   stroke-width: 0.8;
 }
 .online-spray-line,
 .online-spray-fence {
   fill: none;
-  stroke: #f4f1de;
+  stroke: var(--t-ink, #f4f1de);
   stroke-width: 0.8;
 }
 .online-spray-fence {
-  stroke: #fbbf24;
+  stroke: var(--t-warn, #fbbf24);
   stroke-width: 1.4;
 }
 /* 選手の打球方向の区画（`SprayZoneChart`）。塗りは区画ごとに style で（安打の割合の色・打球の数の濃さ） */
@@ -970,7 +970,7 @@
   cursor: pointer;
 }
 .online-spray-zone[data-picked] {
-  stroke: #ffd84d;
+  stroke: var(--t-warn, #ffd84d);
   stroke-width: 1.6;
 }
 /* 内野の区画の色が見えるよう、塁の四角は枠だけ */
@@ -989,24 +989,24 @@
   cursor: pointer;
 }
 .online-spray-ball circle {
-  fill: #fff;
+  fill: var(--t-ink, #fff);
   stroke: #0b1722;
   stroke-width: 1;
 }
 .online-spray-ball[data-kind='hit'] circle {
-  fill: #ef4444;
+  fill: var(--t-bad, #ef4444);
 }
 .online-spray-ball[data-kind='error'] circle {
   fill: #b45309;
 }
 .online-spray-ball[data-kind='homer'] path {
-  fill: #fbbf24;
+  fill: var(--t-warn, #fbbf24);
   stroke: #0b1722;
   stroke-width: 0.8;
 }
 .online-spray-ball[data-picked] circle,
 .online-spray-ball[data-picked] path {
-  stroke: #ffd84d;
+  stroke: var(--t-warn, #ffd84d);
   stroke-width: 2;
 }
 .online-spray figcaption {

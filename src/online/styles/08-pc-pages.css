@@ -10,7 +10,7 @@
 .online-leader-box {
   padding: 6px 8px;
   border-radius: 6px;
-  background: #ffffff0c;
+  background: var(--t-veil1, #ffffff0c);
 }
 .online-leader-box h4 {
   margin: 0 0 3px;
@@ -20,7 +20,7 @@
   margin-left: 4px;
   font-size: 11px;
   font-weight: 400;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 /* ⚠ 部門ごとに**3項目を横に並べる**（一人用と同じ）。1列に8項目を積むと
    打撃と投球の切れ目が読めない */
@@ -41,12 +41,12 @@
   min-width: 0;
   font-size: 12px;
   padding: 2px 0;
-  border-bottom: 1px solid #ffffff14;
+  border-bottom: 1px solid var(--t-line, #ffffff14);
 }
 .online-leader-rank {
   flex: 0 0 16px;
   text-align: center;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* 上位3人だけ色を付ける（一人用と同じ金・銀・銅） */
 .online-leader-rank[data-rank='1'] {
@@ -77,12 +77,12 @@
 .online-leader-team {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
 }
 /* 通算ランキングの、もう現役でない人（退団・引退）。行ごと灰色に */
 .online-leaders li.online-leader-former,
 .online-leaders li.online-leader-former .online-leader-team {
-  color: #7d8a9a;
+  color: var(--t-dim, #7d8a9a);
 }
 /* 退団・引退した選手の通算（通算成績の「球団ごと」の下） */
 .online-former-table {
@@ -101,7 +101,7 @@
 .online-former-table th,
 .online-former-table td {
   padding: 3px 6px;
-  border-bottom: 1px solid #ffffff14;
+  border-bottom: 1px solid var(--t-line, #ffffff14);
   text-align: right;
   white-space: nowrap;
 }
@@ -111,7 +111,7 @@
   font-weight: 400;
 }
 .online-former-table thead th {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-weight: 400;
 }
 .online-leader-value {
@@ -141,7 +141,7 @@
   gap: 8px 12px;
   margin: 0 -12px 12px;
   padding: 8px 12px;
-  border-bottom: 1px solid #0000001a;
+  border-bottom: 1px solid var(--t-line, #0000001a);
 }
 .online-lineup-portal-bar button:not(:where(.online-sp *)) {
   margin-left: auto;
@@ -210,7 +210,7 @@
    隣のカードに重なっていた。区切りの空白で折り返す（語の途中では割らない） */
 .online-pack-card small {
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   white-space: normal;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -226,23 +226,23 @@
   top: 6px;
   right: 8px;
   font-size: 10px;
-  color: #67e8f9;
+  color: var(--t-cool, #67e8f9);
 }
 .online-pack-detail {
-  border-top: 1px solid #536b85;
+  border-top: 1px solid var(--t-line, #536b85);
   padding-top: 12px;
 }
 /* セットの型（「投手厚め・少数精鋭」）。選ぶときの一番の手がかりなので目立たせる */
 .online-pack-feature {
   font-size: 12px;
   font-weight: 700;
-  color: #fbbf24;
+  color: var(--t-warn, #fbbf24);
 }
 .online-pack-detail h3 small:not(:where(.online-sp *)) {
   margin-left: 10px;
   font-size: 13px;
   font-weight: 700;
-  color: #fbbf24;
+  color: var(--t-warn, #fbbf24);
 }
 
 /* ============================================================
@@ -278,14 +278,14 @@
 }
 /* 使えないボタンは一人用と同じく「沈んだ灰色」（半透明だと地色が透けて読めない） */
 .online-desktop button:disabled:not(:where(.online-sp *)) {
-  background: #374151;
-  color: #9ca3af;
+  background: var(--t-fill, #374151);
+  color: var(--t-sub, #9ca3af);
   border-color: transparent;
   opacity: 1;
 }
 .online-desktop button.online-primary:disabled:not(:where(.online-sp *)) {
-  background: #374151;
-  color: #9ca3af;
+  background: var(--t-fill, #374151);
+  color: var(--t-sub, #9ca3af);
 }
 .online-desktop main:not(:where(.online-sp *)) {
   padding: 20px 24px 48px;
@@ -340,10 +340,10 @@
   margin: -20px -24px 16px;
   padding: 16px 24px 12px;
   background: var(--surface-0);
-  border-bottom: 1px solid #0000001a;
+  border-bottom: 1px solid var(--t-line, #0000001a);
 }
 .online-error-text {
-  color: #7f1d1d;
+  color: var(--t-bad, #7f1d1d);
   font-weight: 700;
 }
 .online-team-selector select {
@@ -359,7 +359,7 @@
   padding: 4px;
   margin-bottom: 12px;
   border-radius: 12px;
-  background: rgba(17, 24, 39, 0.55);
+  background: var(--t-veil2, rgba(17, 24, 39, 0.55));
   border: 1px solid rgba(55, 65, 81, 0.5);
 }
 .online-desktop .online-segments button,
@@ -369,12 +369,12 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #d1d5db;
+  color: var(--t-sub, #d1d5db);
   font-weight: 600;
 }
 .online-desktop .online-segments button:hover:enabled {
-  background: #374151;
-  color: #fff;
+  background: var(--t-fill, #374151);
+  color: var(--t-ink, #fff);
 }
 .online-desktop .online-segments button[aria-pressed='true'],
 .online-desktop .online-roster-toolbar .online-segments button[aria-pressed='true'] {
@@ -395,8 +395,8 @@
 }
 .online-desktop .online-segments.solo-segments {
   margin: 0;
-  background: #1f2937;
-  border-color: #374151;
+  background: var(--t-fill, #1f2937);
+  border-color: var(--t-line, #374151);
 }
 .online-desktop .online-segments.solo-segments button {
   font-size: 12px;
@@ -411,11 +411,11 @@
   min-height: 32px;
   padding: 5px 10px 5px 15px;
   background: transparent;
-  color: #e5e7eb;
+  color: var(--t-ink, #e5e7eb);
   font-size: 13px;
 }
 .online-desktop .online-page-nav button:hover:enabled {
-  background: #ffffff12;
+  background: var(--t-veil1, #ffffff12);
 }
 .online-desktop .online-nav-context strong {
   font-size: 15px;
@@ -439,7 +439,7 @@
   margin-top: 14px;
   padding: 10px;
   border-radius: 8px;
-  background: #00000024;
+  background: var(--t-veil2, #00000024);
 }
 .online-nav-clock p {
   display: flex;
@@ -452,7 +452,7 @@
    「オフ · トライア／ウト」と割れていた（再監査 F18。右の「決定待ち」の札で幅が減る） */
 .online-nav-clock b {
   font-size: 14px;
-  color: #fff;
+  color: var(--t-ink, #fff);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -462,7 +462,7 @@
   display: block;
   font-size: 11px;
   line-height: 1.5;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -483,7 +483,7 @@
   flex: 1;
   min-height: 28px;
   padding: 2px 8px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  border: 1px solid var(--t-line, rgba(148, 163, 184, 0.28));
   background: var(--surface-2);
   text-align: center;
   font-size: 12px;
@@ -551,7 +551,7 @@
   border-radius: 8px;
   /* 色は透かさず、カードの青の上に重ねる（下地が明るい灰色なので、透かすと薄い字が読めない。要望 #5） */
   background: linear-gradient(rgba(245, 158, 11, 0.14), rgba(245, 158, 11, 0.14)), var(--surface-2);
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
 }
 .online-procedure-banner > div:not(:where(.online-sp *)) {
   flex: 1;
@@ -561,7 +561,7 @@
 }
 .online-procedure-banner strong:not(:where(.online-sp *)) {
   font-size: 15px;
-  color: #fff7ed;
+  color: var(--t-ink, #fff7ed);
 }
 .online-procedure-banner span:not(:where(.online-sp *)) {
   font-size: 12px;
@@ -569,7 +569,7 @@
 /* 検証用の注記は本文ではなく見出しの帯に置く（どのページでも同じ場所） */
 .online-desktop .online-header .online-dev {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 /* 保存しました: 右下に浮かせる（本文を押し下げない） */
 .online-desktop .online-success {
@@ -594,7 +594,7 @@
   /* ⚠ 見出しの説明文（`.online-page-head p`）の灰色・小さい字を受けない */
   margin: 0;
   font-size: 13px;
-  color: #c7f2dc;
+  color: var(--t-good, #c7f2dc);
 }
 
 /* --- 名前を変える ------------------------------------------------------ */
@@ -649,7 +649,7 @@
   min-height: 28px;
   margin: 0 0 4px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-desktop .online-roster-order button {
   min-height: 24px;
@@ -673,7 +673,7 @@
   min-height: 40px;
 }
 .online-desktop .online-compact-roster .online-roster-rows article:hover {
-  background: #ffffff0d;
+  background: var(--t-veil1, #ffffff0d);
 }
 /* ⚠ 表の中の選手名（下線のボタン）でボタンの高さ32pxを取らない。取ると
    その表だけ行が55pxになる（初期メンバー選択の24人の表がそうだった）。
@@ -726,7 +726,7 @@
   margin: 0;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #ffffff0c;
+  background: var(--t-veil1, #ffffff0c);
 }
 .online-desktop .online-score-list > .online-empty {
   grid-column: 1 / -1;
@@ -760,7 +760,7 @@
 }
 .online-choice-label {
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-desktop .online-choice .online-segments {
   margin: 0;
@@ -804,7 +804,7 @@
 .online-contract-table th,
 .online-contract-table td {
   padding: 3px 5px;
-  border-bottom: 1px solid #3c526b;
+  border-bottom: 1px solid var(--t-line, #3c526b);
   text-align: left;
 }
 .online-contract-table .online-contract-num {
@@ -822,11 +822,11 @@
   padding: 2px 2px;
   border: 0;
   background: none;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 11px;
 }
 .online .online-contract-table thead button[aria-pressed='true'] {
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
   font-weight: 700;
 }
 .online-contract-table .online-contract-name {
@@ -867,7 +867,7 @@
 
 /* --- ドラッグで並べ替える一覧（トライアウトの希望順） ----------------------- */
 .online-drag-handle {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   cursor: grab;
   user-select: none;
 }

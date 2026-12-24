@@ -25,6 +25,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { PlayerFace, StadiumBackdrop, TeamMark } from './Art.jsx';
 import { homeCrowd, otherGameCards, otherStarters, todayGameCard } from './todayGame.js';
 import { teamLook } from './teamLook.js';
+import { teamPaint } from './teamPaint.js';
 import { teamLabel } from '../gameText.js';
 
 /** 札の中身を切り替える間隔（ミリ秒） */
@@ -41,6 +42,14 @@ function Side({ side, right }) {
       </div>
     </div>
   );
+}
+
+/** 2つの球団の面の色（同じ色どうしなら、右を濃紺の側へ替えて境目を見せる） */
+function faceVars(slide) {
+  const l = teamPaint(slide.left.team);
+  const r = teamPaint(slide.right.team);
+  const right = r.team === l.team ? { team: '#35587c', onTeam: '#ffffff' } : r;
+  return { '--side-l': l.team, '--on-l': l.onTeam, '--side-r': right.team, '--on-r': right.onTeam };
 }
 
 function StarterCard({ side, right }) {
@@ -123,7 +132,7 @@ function Page({ slide, onLineup, leaving = false, onLeft, children }) {
             </button>
           ))}
       </header>
-      <div className="online-today-vs">
+      <div className="online-today-vs" style={faceVars(slide)}>
         <Side side={slide.left} />
         <div className="online-today-mid">
           <b aria-hidden="true">VS</b>

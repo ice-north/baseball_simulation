@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 
 /** 見出しの帯の色（`--surface-1`）。⚠ `src/index.css` を変えたらここも、`public/online.webmanifest` も */
-export const LOOK_THEME_COLOR = '#293b4f';
+export const LOOK_THEME_COLOR = '#0e2438';
 
 const HEAD_TAGS = [
   ['meta', { name: 'theme-color', content: LOOK_THEME_COLOR }],

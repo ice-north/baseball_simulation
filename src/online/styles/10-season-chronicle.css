@@ -22,8 +22,8 @@
   gap: 1px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: #ffffff0d;
-  color: #94a3b8;
+  background: var(--t-veil1, #ffffff0d);
+  color: var(--t-sub, #94a3b8);
   border: 1px solid transparent;
   position: relative;
 }
@@ -37,7 +37,7 @@
 }
 .online-season-steps li[data-state='done'] {
   background: #15803d33;
-  color: #bbf7d0;
+  color: var(--t-good, #bbf7d0);
 }
 .online-season-steps li[data-state='now'] {
   background: var(--accent-strong, #22d3ee);
@@ -45,7 +45,7 @@
 }
 .online-season-steps li[data-state='next'] {
   border: 1px dashed var(--accent-strong, #22d3ee);
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
 }
 .online-season-flow .online-season-now {
   display: flex;
@@ -58,7 +58,7 @@
 }
 .online-season-flow .online-season-now span {
   font-size: 13px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-season-flow.is-compact .online-season-steps li {
   min-width: 60px;
@@ -75,13 +75,13 @@
   padding: 0 6px;
   border-radius: 4px;
   font-size: 11px;
-  background: #ffffff14;
-  color: #cbd5e1;
+  background: var(--t-veil2, #ffffff14);
+  color: var(--t-sub, #cbd5e1);
   white-space: nowrap;
 }
 .online-tryout-fit[data-top] {
   background: #15803d55;
-  color: #dcfce7;
+  color: var(--t-ink, #dcfce7);
   font-weight: 700;
 }
 
@@ -89,7 +89,7 @@
 .online-contract-staff {
   margin: 0 0 12px;
   padding: 8px 10px;
-  border: 1px solid #ffffff1f;
+  border: 1px solid var(--t-line, #ffffff1f);
   border-radius: 8px;
 }
 .online-contract-staff h4 {
@@ -99,7 +99,7 @@
 .online-contract-staff h4 small {
   margin-left: 8px;
   font-weight: 400;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-contract-staff ul {
   display: grid;
@@ -118,19 +118,19 @@
   display: inline-flex;
   gap: 6px;
   min-width: 13em;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-contract-staff-seat b {
-  color: #e2e8f0;
+  color: var(--t-ink, #e2e8f0);
 }
 .online-contract-staff-note {
   font-size: 12px;
-  color: #fcd34d;
+  color: var(--t-warn, #fcd34d);
 }
 .online-contract-staff-plan {
   margin: 6px 0 0;
   font-size: 13px;
-  color: #fcd34d;
+  color: var(--t-warn, #fcd34d);
 }
 
 /* 契約更改: 退団後の人数・標準案の理由・今季の成績 */
@@ -146,16 +146,16 @@
   gap: 10px;
 }
 .online-contract-summary [data-short] {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
   font-weight: 700;
 }
 .online-contract-summary small {
   flex-basis: 100%;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-contract-season {
   display: block;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* 標準案で退団になる理由。名前・能力・成績の下の段（`ContractPlanner.jsx`） */
 .online-contract-reason {
@@ -165,7 +165,7 @@
   padding: 0 6px;
   border-radius: 4px;
   background: rgba(245, 158, 11, 0.16);
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
 }
 
 /* キャンプ: 方針ごとの伸びの目安 */
@@ -186,12 +186,12 @@
 
 /* --- 年代記（球団史・マジック・ペース） --------------------------------- */
 .online-move.is-race {
-  color: #f2d27a;
+  color: var(--t-warn, #f2d27a);
 }
 .online-chronicle-sub {
   margin: 6px 0 2px;
   font-size: 11px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-chronicle-table td:last-child {
   text-align: left;
@@ -206,7 +206,7 @@
   gap: 14px;
 }
 .online-staff-card {
-  border: 1px solid #4f6984;
+  border: 1px solid var(--t-line, #4f6984);
   border-radius: 10px;
   padding: 14px;
   background: var(--surface-1);
@@ -226,7 +226,7 @@
   font-size: 18px;
 }
 .online-staff-card header small {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* カードの中の p は `.online-staff-card` を付けて当てる（ほかの指定と同じ形）。
    以前は `.online p`（0,1,1）の余白に勝つためだったが、土台を 0,0,1 に落としたので
@@ -256,7 +256,7 @@
   margin: -2px 0 10px;
   font-size: 13px;
   line-height: 1.6;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 /* ⚠ 好む選手・表の値は**区切り（空白・読点・「・」）で折る**。字の途中で
    折ると「…先発で押す・中／間」「…ある先／発」と1〜2文字だけ次の行に
@@ -279,7 +279,7 @@
   gap: 6px;
 }
 .online-staff-facts dt {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-staff-facts dd {
   margin: 0;
@@ -333,7 +333,7 @@
   min-width: 0;
 }
 .online-staff-scale-ends small {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   white-space: nowrap;
 }
 .online-staff-scale-bar {
@@ -344,7 +344,7 @@
   width: 12px;
   height: 8px;
   border-radius: 2px;
-  background: #4f6984;
+  background: var(--t-fill2, #4f6984);
 }
 .online-staff-scale-bar i.is-on {
   background: var(--accent);
@@ -361,7 +361,7 @@
 }
 .online-staff-table small {
   display: block;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-size: 11px;
 }
 /* 市場（PC）: 1人1行の表。行を押すとカードを開く（`StaffPage.jsx` の `Market`） */
@@ -370,7 +370,7 @@
 }
 .online-staff-market-row:hover,
 .online-staff-market-row.is-open {
-  background: #ffffff0d;
+  background: var(--t-veil1, #ffffff0d);
 }
 .online-staff-market th,
 .online-staff-market td.online-staff-market-text {
@@ -391,7 +391,7 @@
 }
 .online-staff-market-open-mark {
   width: 24px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-staff-market-detail > td {
   padding: 4px 0 12px;
@@ -414,7 +414,7 @@
 /* 方針の効き目（能力の増減と効き方。`strategyEffectText`） */
 .online-strategy-effect {
   display: block;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   margin: 4px 0 0;
   font-size: 12px;
   font-weight: 400;
@@ -428,7 +428,7 @@
 }
 .online-choice-label small {
   display: block;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-size: 11px;
   font-weight: 400;
 }
@@ -497,17 +497,17 @@
   font-weight: 700;
 }
 .online-trade-confirm .is-give dt:not(:where(.online-sp *)) {
-  color: #fdba74;
+  color: var(--t-hot, #fdba74);
 }
 .online-trade-confirm .is-get dt:not(:where(.online-sp *)) {
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online-trade-confirm dd:not(:where(.online-sp *)) {
   margin: 0;
   overflow-wrap: anywhere;
 }
 .online-trade-confirm .online-trade-warn:not(:where(.online-sp *)) {
-  color: #fbbf24;
+  color: var(--t-warn, #fbbf24);
 }
 .online-trade-confirm .online-actions {
   margin-top: 10px;
@@ -535,7 +535,7 @@
 .online-phase-contents {
   margin: 8px 0;
   padding: 8px 10px;
-  border: 1px solid #63778f;
+  border: 1px solid var(--t-line, #63778f);
   border-radius: 8px;
 }
 .online-phase-contents > p:not(:where(.online-sp *)) {
@@ -544,7 +544,7 @@
 .online-phase-contents > p small {
   display: block;
   margin-top: 2px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-phase-contents ul {
   display: grid;
@@ -560,7 +560,7 @@
   min-width: 0;
 }
 .online-phase-contents li small {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   white-space: nowrap;
 }
 /* 指導者に任せた手続き（`PhasePanel` の `delegated`）: 案は読むだけ。自分で決めるときの入口を添える */
@@ -585,14 +585,14 @@
 .online-decision .online-phase-confirm > p:not(:where(.online-sp *)) {
   flex: 1 0 100%;
   margin: 0;
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
   font-size: 12px;
 }
 /* 初期メンバー選択で別のセットを見ているときの添え書き（帯の上の1行。確認の文と同じ置き方） */
 .online-decision .online-actions > p.online-phase-chosen:not(:where(.online-sp *)) {
   flex: 1 0 100%;
   margin: 0;
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
   font-size: 12px;
 }
 .online:has(.online-phase-confirm, .online-phase-chosen) main:not(:where(.online-sp *)),
@@ -740,7 +740,7 @@
 .online-tap-help:not(:where(.online-sp *)) {
   margin: 0;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-tap-notes {
   padding: 6px 10px;
@@ -751,7 +751,7 @@
 }
 .online-tap-notes strong {
   display: block;
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
 }
 .online-tap-notes ul {
   display: grid;
@@ -803,9 +803,9 @@
   align-items: center;
   gap: 2px 8px;
   padding: 6px 8px;
-  border: 1px solid #4f6984;
+  border: 1px solid var(--t-line, #4f6984);
   border-radius: 10px;
-  background: #ffffff0a;
+  background: var(--t-veil1, #ffffff0a);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -845,14 +845,14 @@
   box-shadow: 0 0 0 3px #22d3ee66;
 }
 .online-tap-pos.is-bench {
-  border-color: #64748b;
+  border-color: var(--t-line, #64748b);
   background: transparent;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-tap-pos.is-fixed {
   border-color: transparent;
-  background: #ffffff14;
-  color: #cbd5e1;
+  background: var(--t-veil2, #ffffff14);
+  color: var(--t-sub, #cbd5e1);
 }
 .online-tap-pos.is-note {
   flex: 0 0 auto;
@@ -870,15 +870,15 @@
 }
 .online-tap-fit small {
   margin-right: 1px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
   font-size: 10px;
   font-weight: 400;
 }
 .online-tap-fit.is-low {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
 }
 .online-tap-fit.is-good {
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online .online-tap-main,
 .online .online-tap-main:hover:enabled {
@@ -915,27 +915,27 @@
   white-space: nowrap;
 }
 .online-tap-line1.online-fatigue-warn .online-tap-name {
-  color: #facc15;
+  color: var(--t-warn, #facc15);
 }
 .online-tap-line1.online-fatigue-heavy .online-tap-name {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
   font-weight: 700;
 }
 .online-tap-fatigue {
   grid-area: fatigue;
   padding: 2px 7px;
   border-radius: 999px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 11px;
   white-space: nowrap;
 }
 .online-tap-fatigue.is-tired {
   background: #facc1526;
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
 }
 .online-tap-fatigue.is-rest {
   background: #f8717133;
-  color: #fecaca;
+  color: var(--t-bad, #fecaca);
   font-weight: 700;
 }
 .online-tap-line2 {
@@ -952,20 +952,20 @@
 }
 .online-tap-cell small {
   margin-right: 2px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
   font-size: 10px;
 }
 .online-tap-cell.is-low {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
 }
 .online-tap-sep {
   align-self: center;
   width: 1px;
   height: 12px;
-  background: #64748b;
+  background: var(--t-fill2, #64748b);
 }
 .online-tap-missing {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 /* 選んでいる行は、枠・地の色・右上の「選択中」の札の3つで示す（色だけに頼らない） */
 .online-tap-row.is-selected {
@@ -986,12 +986,12 @@
 .online-tap-row.is-pitcher {
   border-style: dashed;
   background: transparent;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   cursor: default;
 }
 .online-tap-row.is-pitcher .online-tap-line2 {
   display: block;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 11px;
 }
 .online-tap-picked {
@@ -1016,7 +1016,7 @@
   justify-content: space-between;
   gap: 8px;
   margin: 6px 0 0;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 13px;
 }
 .online .online-tap-group button {
@@ -1034,12 +1034,12 @@
   gap: 6px;
   margin: 0 -12px;
   padding: 8px 12px;
-  border-top: 1px solid #63778f;
+  border-top: 1px solid var(--t-line, #63778f);
   background: var(--surface-1);
 }
 .online-tap-warning:not(:where(.online-sp *)) {
   margin: 0;
-  color: #fecaca;
+  color: var(--t-bad, #fecaca);
   font-size: 12px;
 }
 .online-tap-status {
@@ -1058,11 +1058,11 @@
 }
 .online-tap-status strong {
   display: block;
-  color: #67e8f9;
+  color: var(--t-cool, #67e8f9);
 }
 .online-tap-status small {
   display: block;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 11px;
 }
 .online-tap-status-actions {
@@ -1073,7 +1073,7 @@
 .online .online-tap-status-actions button,
 .online .online-tap-status-actions button.online-player-name {
   padding: 6px 10px;
-  border: 1px solid var(--online-btn-border, #5b7188);
+  border: 1px solid var(--online-btn-border, var(--t-line, #5b7188));
   background: var(--online-btn-bg, var(--surface-1));
   font-size: 12px;
   text-decoration: none;
@@ -1109,7 +1109,7 @@
 }
 .online-battery h3 small {
   font-weight: 400;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-battery-table {
   width: 100%;
@@ -1121,7 +1121,7 @@
 }
 .online-battery-table tbody th small {
   margin-left: 2px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-battery-table tr[data-few] td,
 .online-battery-table tr[data-few] th {
@@ -1163,13 +1163,13 @@
 .online-team-lineup th,
 .online-team-lineup td {
   padding: 5px 4px;
-  border-bottom: 1px solid #47607a;
+  border-bottom: 1px solid var(--t-line, #47607a);
   text-align: left;
   white-space: nowrap;
   font-size: 13px;
 }
 .online-team-lineup th {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-weight: 600;
   font-size: 12px;
 }
@@ -1201,9 +1201,9 @@
 .online-stove-steps li {
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid #536b85;
+  border: 1px solid var(--t-line, #536b85);
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-stove-steps li[aria-current] {
   border-color: var(--accent);
@@ -1217,7 +1217,7 @@
 .online-stove-confirm {
   align-self: center;
   font-size: 12px;
-  color: #fbbf24;
+  color: var(--t-warn, #fbbf24);
 }
 .online-tryout-new {
   display: inline-block;

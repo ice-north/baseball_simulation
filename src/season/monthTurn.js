@@ -1,4 +1,5 @@
 // 月の変わり目の1枚（`components/dateProgress/MonthTurn.jsx`）の材料と、月ごとの空の色。読むだけで、状態は変えない。
+import { SKIES } from './skies.js';
 import { compareStandings } from './seasonManager.js';
 import { outcomesOf } from './dayStory.js';
 import { seasonRace } from './seasonRace.js';
@@ -35,12 +36,7 @@ export function monthTurn(seasonData, rows, team) {
 }
 
 /** 月ごとの空（画面の地の上の色）と照明の色。明るさはどの月もそろえる（地の上の灰色の字が読めるように） */
-export const SKIES = {
-  1: ['#3f658f', '215, 230, 255'], 2: ['#466592', '225, 228, 255'], 3: ['#53639a', '245, 222, 255'],
-  4: ['#66609a', '255, 212, 232'], 5: ['#286f84', '212, 255, 226'], 6: ['#32698c', '205, 240, 245'],
-  7: ['#1f6c9f', '200, 236, 255'], 8: ['#196bab', '205, 240, 255'], 9: ['#4b629a', '255, 230, 196'],
-  10: ['#755b7c', '255, 206, 160'], 11: ['#5f5e86', '255, 218, 190'], 12: ['#3a6a99', '205, 230, 255'],
-};
+export { SKIES };
 
 /** 画面の地をその月の空にする。null で元（タイトル・はじめ方）に戻す */
 export function applySky(month) {

@@ -25,16 +25,16 @@
   gap: 8px;
   margin: 0 0 6px;
   font-size: 14px;
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
 }
 .solo-bench-title small {
   font-size: 12px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .solo-bench-full {
   font-size: 12px;
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 .online-lineup-scroll.solo-bench-scroll {
   max-height: 680px;
@@ -57,13 +57,13 @@
   min-width: 52px;
   font-size: 12px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-desktop .online-lineup-table td.solo-bench-mark.is-out {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 .online-desktop .online-lineup-table td.solo-bench-mark.is-in {
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online-desktop .online-lineup-table td.solo-bench-mark.is-swap {
   color: var(--accent);
@@ -81,20 +81,20 @@
 .solo-bench-counts > div {
   padding: 6px;
   border-radius: 8px;
-  background: #1f2937;
-  border: 1px solid #374151;
+  background: var(--t-fill, #1f2937);
+  border: 1px solid var(--t-line, #374151);
   text-align: center;
   font-size: 12px;
-  color: #d1d5db;
+  color: var(--t-sub, #d1d5db);
 }
 .solo-bench-counts b {
   display: block;
   font-size: 16px;
-  color: #fff;
+  color: var(--t-ink, #fff);
 }
 .solo-bench-name {
   font-weight: 600;
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
 }
 /* ⚠ 操作の説明は地色（明るい紙）の上に載る。オンラインの `.online-lineup-help` はカードの上の
    明るい字なので、ここでは「文字色の決まり」の地色の補足（`--ink-sub` 4.51:1）にする */
@@ -111,7 +111,7 @@
   margin-left: 10px;
   font-size: 12px;
   font-weight: 400;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .solo-home-card > .online-segments.solo-segments {
   margin: 0 0 8px;

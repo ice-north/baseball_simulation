@@ -13,7 +13,7 @@
   font-size: 12px;
 }
 .online-lineup-next-label {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-lineup-next-game {
   display: inline-flex;
@@ -21,10 +21,10 @@
   gap: 6px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #ffffff0c;
+  background: var(--t-veil1, #ffffff0c);
 }
 .online-lineup-next-game small:not(:where(.online-sp *)) {
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-lineup-next-game em:not(:where(.online-sp *)) {
   font-style: normal;
@@ -32,16 +32,16 @@
   margin-left: 4px;
 }
 .online-lineup-next-game em.is-left:not(:where(.online-sp *)) {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 .online-lineup-next-game em.is-right:not(:where(.online-sp *)) {
-  color: #93c5fd;
+  color: var(--t-blue, #93c5fd);
 }
 .online-lineup-help {
   margin: 0 0 8px;
   min-height: 20px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-lineup-scroll {
   overflow-x: auto;
@@ -86,10 +86,10 @@
   height: 32px;
   font-size: 12px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-lineup-table .is-sep {
-  border-left: 1px solid #ffffff1f;
+  border-left: 1px solid var(--t-line, #ffffff1f);
 }
 .online-desktop .online-lineup-table .online-lineup-person {
   text-align: left;
@@ -145,7 +145,7 @@
 .online-lineup-person small:not(:where(.online-sp *)) {
   margin-left: 10px;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-lineup-table .is-stat {
   text-align: right;
@@ -169,7 +169,7 @@
   cursor: grab;
 }
 .online-lineup-grip {
-  color: #64748b;
+  color: var(--t-dim, #64748b);
   font-weight: 400;
 }
 .online-desktop .online-lineup-pos {
@@ -194,8 +194,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #cbd5e1;
-  background: #ffffff14;
+  color: var(--t-sub, #cbd5e1);
+  background: var(--t-veil2, #ffffff14);
   border-color: transparent;
   cursor: default;
 }
@@ -203,7 +203,7 @@
   cursor: pointer;
 }
 .online-lineup-row:hover {
-  background: #ffffff0d;
+  background: var(--t-veil1, #ffffff0d);
 }
 .online-lineup-row.is-selected {
   background: var(--accent-soft);
@@ -225,7 +225,7 @@
 }
 .online-lineup-row.is-pitcher {
   cursor: default;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-lineup-row.is-pitcher:hover {
   background: transparent;
@@ -233,7 +233,7 @@
 /* ⚠ `!important` は外さない。`.online td`（0,1,1）の中央寄せに負ける */
 .online-lineup-missing {
   text-align: left !important;
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 .online-lineup-bench-head th:not(:where(.online-sp *)),
 .online-lineup-group th:not(:where(.online-sp *)) {
@@ -243,37 +243,37 @@
   height: 44px;
   padding-top: 14px;
   font-size: 14px;
-  color: #f1f5f9;
-  border-bottom: 1px solid #ffffff33;
+  color: var(--t-ink, #f1f5f9);
+  border-bottom: 1px solid var(--t-line, #ffffff33);
 }
 .online-lineup-bench-head small:not(:where(.online-sp *)),
 .online-lineup-group small:not(:where(.online-sp *)) {
   margin-left: 10px;
   font-size: 11px;
   font-weight: 400;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-desktop .online-lineup-group th:not(:where(.online-sp *)) {
   height: 28px;
   font-size: 12px;
-  color: #a5f3fc;
-  background: #ffffff08;
+  color: var(--t-cool, #a5f3fc);
+  background: var(--t-veil1, #ffffff08);
 }
 .online-lineup-bench.is-target .online-lineup-row:not(.is-drop) {
-  background: #ffffff06;
+  background: var(--t-veil1, #ffffff06);
 }
 .online-lineup-playable {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-lineup-fatigue.is-tired {
-  color: #fb923c;
+  color: var(--t-hot, #fb923c);
 }
 .online-lineup-fatigue.is-rest {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
   font-weight: 700;
 }
 /* 守備位置の変更（選手の詳細の中）。⚠ 詳細は1画面に収めたいので、
@@ -281,9 +281,9 @@
 .online-convert:not(:where(.online-sp *)) {
   margin: 6px 0 2px;
   padding: 6px 8px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  border: 1px solid var(--t-line, rgba(148, 163, 184, 0.25));
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.35);
+  background: var(--t-veil2, rgba(15, 23, 42, 0.35));
 }
 .online-convert p {
   display: flex;
@@ -294,7 +294,7 @@
 }
 .online-convert .online-segments button small {
   margin-left: 4px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
   font-size: 10px;
 }
 
@@ -306,24 +306,24 @@
 .online-pitch-form:not(:where(.online-sp *)) {
   white-space: nowrap;
   font-size: 11px;
-  color: #cbd5f5;
+  color: var(--t-blue, #cbd5f5);
 }
 .online-fatigue-warn .online-player-name {
-  color: #facc15;
+  color: var(--t-warn, #facc15);
 }
 .online-fatigue-heavy .online-player-name {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
   font-weight: 700;
 }
 .online-lineup-fitness small:not(:where(.online-sp *)) {
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-lineup-fitness.is-good {
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online-lineup-fitness.is-low {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
   font-weight: 700;
 }
 .online-lineup-pos.is-bench {
@@ -335,7 +335,7 @@
   height: 28px;
   margin-right: 2px;
   font-weight: 700;
-  color: #e0f2fe;
+  color: var(--t-ink, #e0f2fe);
   background: transparent;
   border: 1px solid #22d3ee66;
   border-radius: 6px;
@@ -371,22 +371,22 @@
   border-radius: 6px;
 }
 .online-desktop .online-role-chip.is-relief {
-  color: #e0f2fe;
+  color: var(--t-ink, #e0f2fe);
   background: transparent;
 }
 .online-desktop .online-role-chip.is-closer {
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
   border-color: #f59e0b99;
 }
 .online-desktop .online-role-chip.is-auto {
-  color: #cbd5e1;
-  border-color: #ffffff2e;
+  color: var(--t-sub, #cbd5e1);
+  border-color: var(--t-line, #ffffff2e);
   background: transparent;
   font-weight: 600;
 }
 /* 野手を投手起用に加える札（二刀流）。役割の札と同じ大きさで、点線にして「まだ入っていない」を示す */
 .online-desktop .online-role-chip.is-add {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   background: transparent;
   border-style: dashed;
   font-weight: 600;
@@ -432,7 +432,7 @@
 }
 /* 救援は役割が替わるところに線を引く（同じ役割の投手が続くときの区切り） */
 .online-pitch-table .online-lineup-row.is-role-start td:not(:where(.online-sp *)) {
-  border-top: 1px solid #ffffff33;
+  border-top: 1px solid var(--t-line, #ffffff33);
 }
 .online-role-menu {
   position: fixed;
@@ -440,14 +440,14 @@
   width: 420px;
   padding: 10px 12px 12px;
   background: var(--surface-1);
-  border: 1px solid #ffffff2e;
+  border: 1px solid var(--t-line, #ffffff2e);
   border-radius: 10px;
   box-shadow: 0 12px 32px #00000080;
 }
 .online-role-menu p:not(:where(.online-sp *)) {
   margin: 4px 0 6px;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-role-menu p + div:not(:where(.online-sp *)) {
   display: grid;
@@ -472,7 +472,7 @@
 }
 .online-role-menu button small:not(:where(.online-sp *)) {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-desktop .online-role-menu button[aria-pressed='true']:not(:where(.online-sp *)) {
   background: var(--accent-soft);
@@ -534,8 +534,8 @@
   top: 96px;
   padding: 8px 10px 10px;
   border-radius: 10px;
-  background: #0f1c2b;
-  border: 1px solid #ffffff1a;
+  background: var(--t-fill, #0f1c2b);
+  border: 1px solid var(--t-line, #ffffff1a);
 }
 .online-lineup-field-head {
   display: flex;
@@ -543,10 +543,10 @@
   align-items: baseline;
   margin: 0 0 6px;
   font-size: 13px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-lineup-field-head strong:not(:where(.online-sp *)) {
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
 }
 .online-lineup-field-head b:not(:where(.online-sp *)) {
   font-size: 15px;
@@ -578,23 +578,23 @@
   min-height: 36px;
   margin: 6px 0 0;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-lineup-field-preview small:not(:where(.online-sp *)) {
   margin-right: 2px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-lineup-field-preview b:not(:where(.online-sp *)) {
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
 }
 .online-lineup-field-preview b.is-low:not(:where(.online-sp *)) {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
 }
 .online-lineup-field-preview b.is-good:not(:where(.online-sp *)) {
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online-lineup-field-swap {
-  color: #facc15;
+  color: var(--t-warn, #facc15);
   font-weight: 700;
 }
 /* 途中参加でセットを選び終えた後の「開幕待ち」と、留守中のまとめ（`SocialPages.jsx`）。
@@ -603,23 +603,23 @@
 .online-procedure-banner.is-away {
   border-color: #38bdf8;
   background: linear-gradient(rgba(56, 189, 248, 0.12), rgba(56, 189, 248, 0.12)), var(--surface-2);
-  color: #bae6fd;
+  color: var(--t-blue, #bae6fd);
 }
 .online-procedure-banner.is-waiting strong:not(:where(.online-sp *)),
 .online-procedure-banner.is-away strong:not(:where(.online-sp *)) {
-  color: #f0f9ff;
+  color: var(--t-ink, #f0f9ff);
 }
 .online-nav-waiting {
-  color: #7dd3fc;
+  color: var(--t-cool, #7dd3fc);
 }
 /* はじめての1週間（参加してから7日。`SocialPages.jsx` の FirstWeekBanner）。急ぎではない緑 */
 .online-procedure-banner.is-first-week {
   border-color: #34d399;
   background: linear-gradient(rgba(52, 211, 153, 0.12), rgba(52, 211, 153, 0.12)), var(--surface-2);
-  color: #bbf7d0;
+  color: var(--t-good, #bbf7d0);
 }
 .online-procedure-banner.is-first-week strong:not(:where(.online-sp *)) {
-  color: #f0fdf4;
+  color: var(--t-ink, #f0fdf4);
 }
 /* 参加の準備ができました: 選んだセットと、自分の球団になる日 */
 .online-join-ready {
@@ -635,7 +635,7 @@
 }
 .online-join-ready dt:not(:where(.online-sp *)) {
   min-width: 10em;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-size: 13px;
 }
 .online-join-ready dd:not(:where(.online-sp *)) {
@@ -647,13 +647,13 @@
   margin-left: 8px;
   font-size: 12px;
   font-weight: 400;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* 能力のかたまりの見出しの補足（「試合には効かない」） */
 .online-detail-block h4 small:not(:where(.online-sp *)) {
   display: block;
   font-size: 10.5px;
   font-weight: 400;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 

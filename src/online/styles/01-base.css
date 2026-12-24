@@ -66,16 +66,16 @@
 }
 .online button:not(:where(.online-sp *)) {
   min-height: var(--online-control-h, 44px);
-  border: 1px solid var(--online-btn-border, #5b7188);
+  border: 1px solid var(--online-btn-border, var(--t-line, #5b7188));
   background: var(--online-btn-bg, var(--surface-1));
-  color: var(--online-btn-ink, #f1f5f9);
+  color: var(--online-btn-ink, var(--t-ink, #f1f5f9));
   border-radius: 8px;
   padding: var(--online-btn-pad, 8px 14px);
   cursor: pointer;
   white-space: nowrap;
 }
 .online button:hover:enabled:not(:where(.online-sp *)) {
-  background: var(--online-btn-hover, #3c526b);
+  background: var(--online-btn-hover, var(--t-fill2, #3c526b));
 }
 .online button:disabled:not(:where(.online-sp *)) {
   opacity: var(--online-disabled-opacity, 0.45);
@@ -106,7 +106,7 @@
 }
 .online-header {
   background: var(--surface-1);
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
   padding: 18px max(22px, calc((100vw - 1200px) / 2));
   display: flex;
   align-items: center;
@@ -128,7 +128,7 @@
   font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.04em;
-  color: #cad5e2;
+  color: var(--t-sub, #cad5e2);
 }
 .online main:not(:where(.online-sp *)) {
   max-width: 1240px;
@@ -137,8 +137,8 @@
 }
 .online-card {
   background: var(--surface-2);
-  color: #f1f5f9;
-  border: 1px solid #4f6984;
+  color: var(--t-ink, #f1f5f9);
+  border: 1px solid var(--t-line, #4f6984);
   border-radius: 12px;
   padding: var(--online-card-pad, 22px);
   margin-bottom: var(--online-card-gap, 20px);
@@ -164,7 +164,7 @@
    カードの中で開いていたときに当たっていた指定をここで当て直す */
 .online-card .online-muted,
 .online-player-dialog .online-muted {
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 .online-dev {
   color: var(--ink-sub);
@@ -203,13 +203,13 @@
 .online th:not(:where(.online-sp *)) {
   padding: 11px 6px;
   text-align: center;
-  border-bottom: 1px solid #536b85;
+  border-bottom: 1px solid var(--t-line, #536b85);
 }
 .online th:first-child:not(:where(.online-sp *)) {
   text-align: left;
 }
 .online thead:not(:where(.online-sp *)) {
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 /* ⚠ 順位表は**7列**（勝・敗・分・勝率・打率・防）になるので、数字の列を
    詰める。既定の padding のままだと、自球団の行（持ち主の名前＋昇格圏の
