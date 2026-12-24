@@ -181,9 +181,8 @@
 .jersey-row[aria-pressed='true'] .jersey-chip { color: var(--on-team); }
 .jersey-group { margin: 0 0 4px; padding: 4px 12px; font: 700 14px/1.4 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; color: #f4f1e8; background: #143250; }
 /* 背中: いま触っている選手の名前と番号 */
-.jersey-back { position: relative; flex: none; height: 168px; margin-bottom: 10px; padding-top: 16px; text-align: center; color: var(--on-team); background: var(--team); clip-path: polygon(26% 0, 40% 5%, 60% 5%, 74% 0, 100% 16%, 90% 42%, 82% 36%, 82% 100%, 18% 100%, 18% 36%, 10% 42%, 0 16%); }
-.jersey-back p { font: 900 20px/1.2 var(--head); }
-.jersey-back b { display: block; font: 700 112px/0.98 var(--num); animation: jersey-in 0.32s cubic-bezier(0.2, 1.2, 0.3, 1) backwards; }
+.jersey-back { position: relative; flex: none; height: 168px; margin-bottom: 10px; padding-top: 21px; text-align: center; color: var(--on-team); background: var(--team); clip-path: polygon(26% 0, 40% 5%, 60% 5%, 74% 0, 100% 16%, 90% 42%, 82% 36%, 82% 100%, 18% 100%, 18% 36%, 10% 42%, 0 16%); }
+.jersey-back b { display: block; font: 700 136px/1 var(--num); animation: jersey-in 0.32s cubic-bezier(0.2, 1.2, 0.3, 1) backwards; }
 @keyframes jersey-in { from { opacity: 0; transform: scale(1.35); } }
 
 /* ---- ドラフト会議 ---- */

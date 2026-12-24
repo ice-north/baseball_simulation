@@ -311,7 +311,6 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
         >
           {shownPlayer && (
             <div className="jersey-back" aria-hidden="true">
-              <p>{String(shownPlayer.name).split(/[\s　]/)[0]}</p>
               <b key={`${shownId}-${nums[shownId]}`}>{nums[shownId] ?? '―'}</b>
             </div>
           )}
