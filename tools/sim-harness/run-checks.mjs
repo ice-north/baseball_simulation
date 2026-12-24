@@ -41,6 +41,7 @@ const CHECKS = [
   { name: 'solo-screens-rules-check', group: 'quick' },   // 一人用の画面が出す数・手で直す欄
   { name: 'solo-yearend-rules-check', group: 'quick', slow: 8 },   // 一人用の年度末に選手・記録が消えない・増えない
   { name: 'solo-motion-check', group: 'quick', slow: 1 },   // 一人用の動き（試合の結果・伸びた選手・采配の試合の帯）の材料
+  { name: 'solo-camp-bulk-check', group: 'quick', slow: 1 },   // 一人用のキャンプの「まとめて決める」が、ほかの守備位置の選手を動かさない
   { name: 'solo-paper-check', group: 'quick', slow: 1 },   // 一人用の紙の板: 読み替えの無い字の色・紙になっていない窓
   // 一人用の新聞1面の材料（連勝の数え方）
   { name: 'solo-newspaper-check', group: 'quick', slow: 1 },
