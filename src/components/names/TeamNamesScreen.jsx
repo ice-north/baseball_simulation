@@ -1,0 +1,181 @@
+import React, { useMemo, useRef, useState } from 'react';
+import SelectShell from '../select/SelectShell.jsx';
+import { ask, tell } from '../shell/ask.js';
+import { downloadJson } from '../../game/saveSystem.js';
+import { teamTone } from '../../season/teamTone.js';
+import { NAME_MAX, isTeamKey, nameFileText, readNameFile, shippedNames } from '../../names/nameBook.js';
+import { countKinds, keysOfRow, kindOf, nameSections, namesInUse, saveNames } from '../../names/nameEdit.js';
+import originalFile from '../../names/original-names.json';
+import './teamNames.css';
+
+// エディット: チーム名（2026-12-24）。実名・オリジナル名・自分で付けた名前を、1つずつでもまとめてでも選べる。
+// 選んだものはすぐ覚え、次に「はじめから」で始めるゲームから使う（セーブは始めたときの名前を持っている）
+const ORIGINAL = originalFile.names;
+const SHIPPED = shippedNames();
+// 公開のときは名簿ごとオリジナル名に書き換える（docs/names.md）。そのあとは配布の名前＝オリジナル名なので、列を1つにする
+const TWO = Object.keys(SHIPPED).some((key) => SHIPPED[key] !== ORIGINAL[key]);
+const REAL = TWO ? '実名' : '最初の名前';
+const WORLD = { university: 'university', corporate: 'corporate', independent: 'independent', pro: 'none' };
+
+/** 1つの名前。左の2つは押して選び、右の欄は打って付ける */
+function NameLine({ rowKey, label, name, onPick, small = false }) {
+  const kind = kindOf(rowKey, name, ORIGINAL);
+  const [text, setText] = useState(null); // 打っている間だけ持つ
+  const [error, setError] = useState('');
+  const commit = () => {
+    if (text === null) return;
+    const value = text.trim();
+    if (!value || value === name) { setText(null); setError(''); return; }
+    const result = onPick(value);
+    setError(result.ok ? '' : result.error);
+    if (result.ok) setText(null);
+  };
+  const choice = (id, value) => (
+    <button type="button" className={`name-pick${id === 'same' && TWO ? ' is-both' : ''}`} aria-pressed={kind === id} onClick={() => { setText(null); setError(onPick(value).error || ''); }}>{value}</button>
+  );
+  return (
+    <div className={`name-line${small ? ' is-small' : ''}`}>
+      <span className="name-label">{label}</span>
+      {TWO && SHIPPED[rowKey] === ORIGINAL[rowKey] ? choice('same', SHIPPED[rowKey]) : choice(TWO ? 'real' : 'same', SHIPPED[rowKey])}
+      {TWO && SHIPPED[rowKey] !== ORIGINAL[rowKey] && choice('made', ORIGINAL[rowKey])}
+      <input type="text" maxLength={NAME_MAX} aria-label={`「${SHIPPED[rowKey]}」に自分で付ける名前`} placeholder="自分で付ける"
+        className={kind === 'own' ? 'is-on' : ''} value={text ?? (kind === 'own' ? name : '')}
+        onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); if (e.key === 'Escape') { setText(null); setError(''); } }} />
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
+const TeamNamesScreen = ({ onBack }) => {
+  const sections = useMemo(nameSections, []);
+  const [names, setNames] = useState(namesInUse);
+  const [sectionId, setSectionId] = useState('university');
+  const [partId, setPartId] = useState(sections[0].parts[0].id);
+  const [query, setQuery] = useState('');
+  const fileRef = useRef(null);
+
+  const section = sections.find((s) => s.id === sectionId);
+  const part = section.parts.find((p) => p.id === partId) || section.parts[0];
+  const word = query.trim();
+  const keys = Object.keys(SHIPPED);
+  const count = countKinds(keys, names, ORIGINAL);
+  const rows = word
+    ? sections.flatMap((s) => s.parts.flatMap((p) => p.rows)).filter((r) => [SHIPPED[r.key], ORIGINAL[r.key], names[r.key]].some((n) => n?.includes(word))).slice(0, 60)
+    : part.rows;
+
+  const save = (next) => {
+    const result = saveNames(next);
+    if (result.ok) setNames(namesInUse());
+    return result;
+  };
+  // 名前を選ぶと、短い名前も同じ組のものに替える（自分で付けた短い名前は残す）
+  const pick = (row, key, value) => {
+    const next = { ...names, [key]: value };
+    const kind = kindOf(key, value, ORIGINAL);
+    if (key === row.key && kind !== 'own') {
+      for (const s of row.sub) if (kindOf(s.key, names[s.key], ORIGINAL) !== 'own') next[s.key] = (kind === 'made' ? ORIGINAL : SHIPPED)[s.key];
+    }
+    return save(next);
+  };
+  const pickAll = async (list, set, title) => {
+    const own = countKinds(list, names, ORIGINAL).own;
+    if (own && !await ask({ title, detail: `自分で付けた名前 ${own}個も替わります。`, yes: '替える' })) return;
+    const result = save({ ...names, ...Object.fromEntries(list.map((key) => [key, set[key]])) });
+    if (!result.ok) tell('替えられませんでした', result.error);
+  };
+  const readFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const read = readNameFile(await file.text());
+    if (!read.ok) { tell('読めませんでした', read.error); return; }
+    if (count.own && !await ask({ title: `「${read.title}」に替えますか？`, detail: `自分で付けた名前 ${count.own}個も替わります。`, yes: '替える' })) return;
+    const result = save({ ...SHIPPED, ...read.names });
+    if (result.ok) tell('名前を替えました', `${read.title}（${Object.keys(read.names).length}個）`);
+    else tell('替えられませんでした', result.error);
+  };
+  const writeFile = () => downloadJson(new Blob([nameFileText('自分の名前', names)], { type: 'application/json' }), 'team-names.json');
+
+  const partKeys = part.rows.flatMap(keysOfRow);
+  const partName = (p) => (p.title ? names[p.title] : p.name);
+  // 同じ字の名前（same）はどちらにも数えない
+  const allReal = count.made + count.own === 0;
+  const allMade = TWO && count.real + count.own === 0;
+  const now = allReal ? REAL : allMade ? 'オリジナル名' : '組み合わせ';
+
+  return (
+    <SelectShell title="チーム名" sub="次に「はじめから」で始めるゲームから、この名前になります" onBack={onBack} backLabel="タイトル" fitHeight={false} mode={WORLD[sectionId]}>
+      <div className="names">
+        <section className="names-now">
+          <div>
+            <small>いまの名前</small>
+            <strong key={now} data-testid="names-now">{now}</strong>
+          </div>
+          <div className="names-mix">
+            <div aria-hidden="true">{['real', 'made', 'own'].map((k) => <i key={k} className={`is-${k}`} style={{ flexGrow: k === 'real' && !TWO ? count.same : count[k] }} />)}</div>
+            <p><span className="is-real">{REAL}<b>{TWO ? count.real : count.same}</b></span>{TWO && <span className="is-made">オリジナル名<b>{count.made}</b></span>}<span className="is-own">自分で付けた<b>{count.own}</b></span></p>
+          </div>
+          <div className="names-all">
+            {TWO && <button type="button" disabled={allMade} onClick={() => pickAll(keys, ORIGINAL, 'すべてオリジナル名にしますか？')}>すべてオリジナル名にする</button>}
+            <button type="button" disabled={allReal} onClick={() => pickAll(keys, SHIPPED, `すべて${REAL}に戻しますか？`)}>すべて{REAL}に戻す</button>
+          </div>
+        </section>
+
+        <div className="names-tabs">
+          <div role="group" aria-label="球界">
+            {sections.map((s) => <button key={s.id} type="button" aria-pressed={!word && s.id === sectionId} onClick={() => { setQuery(''); setSectionId(s.id); setPartId(s.parts[0].id); }}>{s.label}</button>)}
+          </div>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="名前で探す" aria-label="名前で探す" />
+        </div>
+
+        <div className={`names-body${word || section.parts.length === 1 ? ' is-single' : ''}`}>
+          {!word && section.parts.length > 1 && (
+            <nav aria-label="リーグ・地区">
+              {section.parts.map((p) => {
+                const list = p.rows.flatMap(keysOfRow);
+                const n = countKinds(list, names, ORIGINAL);
+                return (
+                  <button key={p.id} type="button" aria-current={p.id === part.id ? 'page' : undefined} onClick={() => setPartId(p.id)}>
+                    {partName(p)}<i aria-hidden="true" style={{ '--n': (n.made + n.own) / Math.max(1, list.length - (TWO ? n.same : 0)) }} />
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+          <div className="names-list" key={word ? 'search' : part.id}>
+            <header>
+              <h2>{word ? `「${word}」を含む名前` : partName(part)}</h2>
+              {!word && section.parts.length > 1 && (
+                <div>
+                  {TWO && <button type="button" onClick={() => pickAll(partKeys, ORIGINAL, 'ここをオリジナル名にしますか？')}>ここをオリジナル名に</button>}
+                  <button type="button" onClick={() => pickAll(partKeys, SHIPPED, `ここを${REAL}に戻しますか？`)}>ここを{REAL}に</button>
+                </div>
+              )}
+            </header>
+            <div className={`name-line is-head${TWO ? '' : ' is-one'}`} aria-hidden="true"><span /><b>{REAL}</b>{TWO && <b>オリジナル名</b>}<b>自分で付ける</b></div>
+            <ul className={TWO ? undefined : 'is-one'}>
+              {rows.map((r, i) => (
+                <li key={r.key} style={{ '--i': Math.min(i, 14), '--c': isTeamKey(r.key) ? teamTone(names[r.key]).solid : '#0e2438' }}>
+                  <NameLine rowKey={r.key} label={r.label} name={names[r.key]} onPick={(v) => pick(r, r.key, v)} />
+                  {r.sub.map((s) => <NameLine key={s.key} small rowKey={s.key} label={s.label} name={names[s.key]} onPick={(v) => pick(r, s.key, v)} />)}
+                </li>
+              ))}
+              {rows.length === 0 && <li className="is-none">見つかりませんでした</li>}
+            </ul>
+          </div>
+        </div>
+
+        <section className="names-file">
+          <p><b>名前ファイル</b>いまの名前をファイルに残して、別の端末で読んだり、あとで戻したりできます。</p>
+          <button type="button" onClick={writeFile}>ファイルに書き出す</button>
+          <button type="button" onClick={() => fileRef.current?.click()}>ファイルから読む</button>
+          <input ref={fileRef} type="file" accept=".json,application/json" onChange={readFile} hidden data-testid="names-file" />
+        </section>
+        <p className="names-foot">いまあるセーブは、始めたときの名前のまま続きます。</p>
+      </div>
+    </SelectShell>
+  );
+};
+
+export default TeamNamesScreen;

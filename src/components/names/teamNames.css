@@ -1,0 +1,136 @@
+/* エディット: チーム名（TeamNamesScreen.jsx）。外枠は select/select.css。紙の白の板に濃紺の字、選んでいる名前だけ濃紺の面 */
+.names { display: grid; gap: 12px; width: 100%; text-align: left; font-family: var(--sans); color: var(--deep); }
+.names button { font: 700 14px/1.4 var(--sans); cursor: pointer; }
+.names input { min-width: 0; padding: 7px 10px; font: 500 15px/1.4 var(--sans); color: var(--deep); background: #ebe8df; border: 1px solid rgba(14, 36, 56, 0.45); border-radius: 0; }
+.names input::placeholder { color: #56636f; }
+.names :is(button, input):focus-visible { outline: 3px solid #ffb020; outline-offset: 1px; }
+
+.names-now { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 28px; padding: 14px 20px; background: #e4e1d8; }
+.names-now small { display: block; font-size: 13px; font-weight: 700; }
+.names-now strong { display: block; font: 900 30px/1.2 var(--head); animation: fx-from-right 0.3s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.names-mix > div { display: flex; height: 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.names-mix i { flex-basis: 0; transition: flex-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.names-mix p { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 6px; font-size: 13px; font-weight: 700; }
+.names-mix span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--m); }
+.names-mix b { margin-left: 6px; font: 700 18px/1 var(--num); }
+.names .is-real { --m: #0e2438; } .names .is-made { --m: #d97d00; } .names .is-own { --m: #11683a; }
+.names-mix i { background: var(--m); }
+.names-all { display: grid; gap: 6px; }
+.names-all button, .names-file button, .names-list header button { padding: 8px 18px; color: #f4f1e8; background: #0e2438; transition: background 0.15s, color 0.15s; }
+.names-all button:not(:first-child), .names-list header button { color: var(--deep); background: #cbc7bb; }
+.names-all button:first-child:not(:disabled) { color: var(--deep); background: #ffb020; }
+.names :is(.names-all, .names-file, .names-list header) button:hover:not(:disabled) { color: #f4f1e8; background: #143250; }
+.names .names-all button:disabled { color: #56636f; background: #d9d6cc; cursor: default; }
+
+.names .is-none-yet { --m: #8b9299; } .names-mix i.is-none { background: #b9b6ab; }
+.names-now strong > small { display: inline; font: 700 16px/1 var(--num); }
+
+.names-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.names-tabs > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.names-tabs button { padding: 9px 22px; font-size: 16px; color: #f4f1e8; background: #143250; }
+.tone-none .names-tabs button { background: #0e2438; }
+.names-tabs button:hover { background: #24486b; }
+.names .names-tabs button[aria-pressed='true'] { color: var(--deep); background: #f4f1e8; }
+.names-tabs input { width: 240px; }
+
+.names-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: 10px; }
+.names-body.is-single { grid-template-columns: minmax(0, 1fr); }
+.names-body nav { max-height: 62vh; overflow-y: auto; background: #e4e1d8; }
+.names-body nav button { position: relative; display: block; width: 100%; padding: 8px 14px 10px; text-align: left; border-bottom: 1px solid rgba(14, 36, 56, 0.14); }
+.names-body nav button:hover { background: #d4d1c8; }
+.names-body nav button[aria-current] { color: #f4f1e8; background: #0e2438; }
+/* 替えた割合の線 */
+.names-body nav i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: #d97d00; transform: scaleX(var(--n)); transform-origin: 0 50%; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.names-list { min-width: 0; background: #e4e1d8; }
+.names-list header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 14px; }
+.names-list h2 { font: 900 20px/1.4 var(--head); }
+.names-list header > div { display: flex; gap: 6px; }
+.names-list header button { padding: 5px 14px; font-size: 13px; }
+.names-list ul { max-height: calc(62vh - 90px); overflow-y: auto; }
+.names-list li { padding: 5px 14px 5px 8px; border-left: 6px solid var(--c); border-bottom: 1px solid rgba(14, 36, 56, 0.14); animation: fx-from-right 0.3s cubic-bezier(0.15, 0.85, 0.2, 1) backwards; animation-delay: calc(var(--i) * 0.018s); }
+.names-list .is-none { padding: 30px; text-align: center; border-left: 0; }
+.name-line { display: grid; grid-template-columns: 4.6em repeat(3, minmax(0, 1fr)); align-items: center; gap: 4px 6px; }
+.is-one > li > .name-line, .name-line.is-one { grid-template-columns: 4.6em repeat(2, minmax(0, 1fr)); }
+.name-line.is-head { padding: 5px 14px; font-size: 13px; color: #f4f1e8; background: #143250; }
+.name-label { font-size: 12px; font-weight: 700; color: #344454; }
+.name-line .name-pick { min-height: 36px; padding: 5px 12px; text-align: left; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; color: #283848; background: linear-gradient(#0e2438, #0e2438) 0 0 / 0 100% no-repeat #d9d6cc; transition: background-size 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.12s; }
+.name-line .name-pick:hover { background-color: #c7c3b7; }
+.name-line .name-pick[aria-pressed='true'] { font-weight: 700; color: #f4f1e8; background-size: 100% 100%; }
+.name-line .name-pick + .name-pick[aria-pressed='true'] { color: #0e2438; background-image: linear-gradient(#ffb020, #ffb020); }
+.name-line .is-both { grid-column: span 2; }
+.name-line input { width: 100%; }
+.name-line input.is-on { font-weight: 700; color: #f4f1e8; background: #11683a; border-color: #11683a; }
+.name-line.is-small { margin-top: 4px; }
+.name-line.is-small .name-pick { min-height: 28px; padding-block: 2px; font-size: 13px; }
+.name-line.is-small input { padding-block: 3px; font-size: 13px; }
+.name-line p { grid-column: 2 / -1; padding: 4px 12px; font-size: 13px; font-weight: 700; color: #fff; background: #951a14; }
+
+.names-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; background: #e4e1d8; }
+.names-file p { flex: 1 1 300px; font-size: 13px; }
+.names-file p b { margin-right: 12px; font-size: 15px; }
+.names-foot { justify-self: start; padding: 5px 14px; font-size: 13px; font-weight: 700; background: #e4e1d8; }
+
+@media (max-width: 767px) {
+  .names-now { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; }
+  .names-tabs button { padding: 9px 13px; font-size: 14px; }
+  .names-tabs input { width: 100%; }
+  .names-body { grid-template-columns: minmax(0, 1fr); }
+  .names-body nav { display: flex; max-height: none; overflow-x: auto; }
+  .names-body nav button { flex: none; width: auto; white-space: nowrap; border-bottom: 0; }
+  .names-list ul { max-height: none; }
+  .name-line, .is-one > li > .name-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .name-line.is-head { display: none; }
+  .name-label { grid-column: 1 / -1; }
+  .name-label:empty { display: none; }
+  .name-line input { grid-column: 1 / -1; font-size: 16px; }
+  .name-line.is-small input { font-size: 16px; }
+  .name-line p { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .names-list li, .names-now strong { animation: none; } }
+
+/* ---- ロゴ（TeamLogosScreen.jsx・TeamCrest.jsx） ---- */
+.names-list .logo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 4px 12px 12px; }
+.names-list .logo-tiles li { padding: 0; border: 0; }
+.logo-tiles button { display: flex; flex-direction: column; width: 100%; height: 100%; background: #f4f1e8; transition: background 0.15s; }
+.logo-tiles i { display: grid; place-items: center; width: 100%; height: 108px; font: 900 56px/1 var(--head); color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), 0 100%); }
+.logo-tiles svg { width: 88px; height: 88px; }
+.logo-tiles i > svg { transition: transform 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.logo-tiles button:hover svg { transform: scale(1.1); }
+.logo-tiles span { flex: 1; display: grid; place-items: center; width: 100%; padding: 6px 8px 8px; font-size: 14px; line-height: 1.35; }
+.logo-tiles button:hover { background: #ffb020; }
+/* 球団の色の面に載っても形が見えるように、白い縁のワッペンにする */
+.solo-crest { flex: none; overflow: visible; filter: drop-shadow(0 0 0.8px #fff) drop-shadow(0 0 0.8px #fff) drop-shadow(0 0 0.8px #fff); }
+.team-crest > .solo-crest { width: 80%; height: auto; max-height: 100px; }
+.appoint-crest { width: min(22vh, 200px); height: min(22vh, 200px); display: block; margin: 0 auto 14px; animation: fx-slam 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) 0.2s backwards; }
+.solo-menu-head > .solo-crest { display: block; margin-bottom: 8px; }
+.pregame .pg-versus .solo-crest { float: left; margin: 2px 12px 0 0; }
+.pregame .pg-versus .vs-right .solo-crest { float: right; margin: 2px 0 0 12px; }
+.online-standings .solo-crest { display: inline-block; margin-right: 5px; vertical-align: -5px; filter: none; }
+@media (max-width: 767px) {
+  .names-list .logo-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+  .pregame .pg-versus .solo-crest { width: 32px; height: 32px; }
+}
+
+/* ロゴを作る小窓（オンラインの LogoEditor）を、紙の白に濃紺の字にする */
+.online.logo-paper {
+  --surface-2: #e4e1d8; --ink: #0e2438; --accent: #0e2438; --accent-strong: #ffb020; --accent-soft: #ffb020;
+  --online-btn-bg: #cbc7bb; --online-btn-border: transparent; --online-btn-ink: #0e2438; --online-btn-hover: #b9b4a5;
+  font-family: var(--sans);
+}
+.logo-paper .online-player-dialog { color: #0e2438; border: 0; border-top: 10px solid #ffb020; border-radius: 0; }
+.logo-paper .online-logo-dialog :is(button, input, select, .online-logo-stage, .online-logo-picker, .online-logo-controls) { border-radius: 0; }
+.logo-paper .online-logo-dialog h2 { font: 900 24px/1.3 var(--head); }
+.logo-paper .online-logo-dialog :is(.online-muted, small, output, label, span) { color: #283848; }
+.logo-paper .online-logo-dialog :is(input:not([type='range'], [type='color']), select) { color: #0e2438; background: #f4f1e8; border: 1px solid rgba(14, 36, 56, 0.45); }
+.logo-paper .online-logo-dialog .online-segments { gap: 3px; padding: 0; background: none; border: 0; border-radius: 0; }
+.logo-paper .online-logo-dialog .online-segments button { min-height: 38px; padding: 6px 20px; font-size: 15px; font-weight: 700; color: #0e2438; background: #cbc7bb; }
+.logo-paper .online-logo-dialog .online-segments button:hover:enabled:not([aria-pressed='true']) { color: #0e2438; background: #b9b4a5; }
+.logo-paper .online-logo-dialog .online-segments button[aria-pressed='true']:enabled { color: #f4f1e8; background: #0e2438; box-shadow: none; }
+.logo-paper .online-logo-dialog :is(.online-logo-picker, .online-logo-controls) { background: #d4d1c8; }
+.logo-paper .online-logo-dialog .online-logo-chips button { border-color: rgba(14, 36, 56, 0.5); }
+.logo-paper .online-logo-dialog .online-error-text { padding: 4px 12px; color: #fff; background: #951a14; }
+.logo-paper .online-logo-dialog .online-logo-foot { border-top-color: rgba(14, 36, 56, 0.25); }
+.logo-paper .online-logo-dialog button.online-primary { min-height: 42px; padding: 8px 26px; font-size: 16px; color: #0e2438; background: #ffb020; }
+.logo-paper .online-logo-dialog button.online-primary:hover:enabled { color: #f4f1e8; background: #0e2438; }
+@media (max-width: 767px) { .logo-paper .online-logo-dialog .online-segments button { padding: 6px 12px; font-size: 14px; } }

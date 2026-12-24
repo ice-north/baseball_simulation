@@ -8,6 +8,8 @@ import { Roll } from './motion/Roll.jsx';
 import TeamSelectCard from './select/TeamSelectCard.jsx';
 import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
 import { applyChosenNames } from '../names/nameBook.js';
+import TeamNamesScreen from './names/TeamNamesScreen.jsx';
+import TeamLogosScreen from './names/TeamLogosScreen.jsx';
 import { createSeasonData } from '../season/seasonManager.js';
 import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup } from '../game/lineupGenerator.js';
 import { openSoloSeason } from '../season/soloSeasonSteps.js';
@@ -85,6 +87,8 @@ const GameFlowScreens = ({
           tell('ロードできませんでした', result?.error);
         }
       }}
+      onEditNames={() => { applyChosenNames(); setGameFlowState('edit_names'); }}
+      onEditLogos={() => { applyChosenNames(); setGameFlowState('edit_logos'); }}
       onEditCorporateNames={() => { applyChosenNames(); setGameFlowState('edit_corporate_names'); }}
       onManual={() => setGameFlowState('manual')}
       onContinueAutosave={async () => {
@@ -342,6 +346,16 @@ const GameFlowScreens = ({
   // MANUAL: ゲーム辞典
   if (gameFlowState === 'manual') {
     return <ManualScreen onBack={() => setGameFlowState('title')} />;
+  }
+
+  // EDIT NAMES: チーム名（実名・オリジナル名・自分で付けた名前。セーブ不要）
+  if (gameFlowState === 'edit_names') {
+    return <TeamNamesScreen onBack={() => setGameFlowState('title')} />;
+  }
+
+  // EDIT LOGOS: 球団のロゴ（セーブ不要）
+  if (gameFlowState === 'edit_logos') {
+    return <TeamLogosScreen onBack={() => setGameFlowState('title')} />;
   }
 
   // EDIT CORPORATE NAMES: 社会人チーム名編集（セーブ不要）

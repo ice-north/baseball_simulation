@@ -422,6 +422,16 @@ export const resetTeamOverrides = (teamId) => {
 
 
 
+/** 付け直した名前だけを全部消す（地域・強さなどは残す）。チーム名のエディット画面が、名前を帳面へ移すときに使う */
+export const clearTeamNameOverrides = () => {
+  const overrides = loadOverrides();
+  for (const id of Object.keys(overrides)) {
+    delete overrides[id].name;
+    if (Object.keys(overrides[id]).length === 0) delete overrides[id];
+  }
+  saveOverrides(overrides);
+};
+
 // 後方互換: setTeamDisplayName
 export const setTeamDisplayName = (teamId, newName) => {
   setTeamOverride(teamId, 'name', newName.trim());

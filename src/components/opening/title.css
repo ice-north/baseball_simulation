@@ -1,5 +1,5 @@
 /* タイトル画面（一人用）。紺と紙を斜めに割り、3つの球界の色を差す。決まりは motion/motion.css の頭と同じ */
-.title-stage { --ink-deep: #0e2438; --paper: #f4f1e8; --lean: 15vh; position: relative; min-height: 100vh; overflow: hidden; color: var(--paper); background: #143250; font-family: inherit; }
+.title-stage { --ink-deep: #0e2438; --paper: #f4f1e8; --lean: 15vh; position: relative; min-height: 100vh; overflow: hidden; overflow: clip; color: var(--paper); background: #143250; font-family: inherit; }
 .title-stage h1, .title-stage h2, .title-item, .title-name p, .title-slot strong, .title-slot b { font-family: 'Opening Head', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; font-weight: 900; }
 
 /* 奥から手前へ抜けていくストライクゾーン */

@@ -5,7 +5,8 @@ import TutorialHint from './TutorialHint.jsx';
 import ConfirmBar from './ConfirmBar.jsx';
 import { useEscapeToClose } from './useEscapeToClose.js';
 import { TEAMS_DATA } from '../teams-data.js';
-import { playerWish, resolveTraining, moodMultiplier, policyForMenu } from '../season/trainingPolicy.js';
+import { moodMultiplier, policyForMenu } from '../season/trainingPolicy.js';
+import { CAMP_GROUP_KEYS, applyCampMenu, applyCampPolicy, campPolicyOf, initialCampPlan, refreshCampPlan } from '../season/campBulk.js';
 import {
   calcSecondAffinity,
   resolveDispatchTraining,
@@ -43,20 +44,12 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
   const currentYear = seasonData?.year || 1;
 
   const [currentRound, setCurrentRound] = useState(1);
-  const [policyDir, setPolicyDir] = useState('balanced');
-  const [policyPhase, setPolicyPhase] = useState('skill');
-  const [assignments, setAssignments] = useState(() => {
-    const init = {};
-    userTeam?.players?.forEach(p => {
-      init[p.id] = p.position === 'pitcher' ? 'control' : 'batting';
-    });
-    return init;
-  });
-  const [subAssignments, setSubAssignments] = useState(() => {
-    const init = {};
-    userTeam?.players?.forEach(p => { init[p.id] = 'physique'; });
-    return init;
-  });
+  // 練習の割り当て（まとめて決めるのは守備位置の組ごと。中身は `campBulk.js`）
+  const [plan, setPlan] = useState(() => initialCampPlan(userTeam?.players || []));
+  const assignments = plan.main;
+  const subAssignments = plan.sub;
+  const setAssignments = (change) => setPlan(prev => ({ ...prev, main: change(prev.main) }));
+  const setSubAssignments = (change) => setPlan(prev => ({ ...prev, sub: change(prev.sub) }));
   const [newPitchSelections, setNewPitchSelections] = useState({});
   const [subPositionSelections, setSubPositionSelections] = useState({});
   // 変化球練習で1球種を指定して集中練習する（未指定なら従来どおり全球種に分配）
@@ -247,46 +240,15 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
   // 育成方針（方向性 × フェーズ）。既定値を作るだけで、個別の上書きは残る。
   // 方針は「方向 × フェーズ」の2軸だが、`'wish'` だけは擬似的な方向で
   // **選手ごとに本人の希望をそのまま採る**（＝やる気が必ず最大の 意欲的 ×1.15 になる。
-  // 希望は能力で変わるので、クールごとに `refreshPolicyMenus` で引き直す）。
+  // 希望は能力で変わるので、クールごとに `refreshCampPlan` で引き直す）。
   // ⚠ **希望どおりが正解ではない**。やる気は効率にだけ効き、何を伸ばすべきかは
   //    選手の水準と目的（勝敗かドラフトか）が決める。指導者が方向を変えるのが仕事。
-  const WISH_KEY = 'wish';
-  const policyFor = (pl, dir = policyDir, phase = policyPhase) =>
-    (dir === WISH_KEY ? playerWish(pl) : { direction: dir, phase });
-
-  // 方針で決めた練習（個別に替えていない選手を見分ける）。null は方針をまだ当てていない
-  const [policyMenus, setPolicyMenus] = useState(null);
-  const applyPolicy = (dir, phase) => {
-    setPolicyDir(dir); setPolicyPhase(phase);
-    const newAssign = {}; const newSubAssign = {};
-    userTeam?.players?.forEach(p => {
-      const eff = policyFor(p, dir, phase);
-      const r = resolveTraining(p, eff.direction, eff.phase);
-      newAssign[p.id] = r.main; newSubAssign[p.id] = r.sub;
-    });
-    setAssignments(newAssign); setSubAssignments(newSubAssign);
-    setPolicyMenus({ main: newAssign, sub: newSubAssign });
-  };
-  // ⚠ 方針に任せた選手は、クールの頭で**いまの能力で**練習を引き直す（監査27）。
-  //    方針の練習は長所・短所で決まるので、伸びて順位が入れ替わると別の練習になる。
-  //    前のクールの練習のまま残すと、やる気（`policyForMenu`）が「希望と違う練習」と見て
-  //    何もしていないのに意欲が下がっていた。個別に替えた選手の練習はそのまま残す
-  const refreshPolicyMenus = () => {
-    if (!policyMenus) return;
-    const nextAssign = { ...assignments }; const nextSub = { ...subAssignments };
-    const nextMain = { ...policyMenus.main }; const nextPolicySub = { ...policyMenus.sub };
-    userTeam?.players?.forEach(p => {
-      const followMain = assignments[p.id] === policyMenus.main[p.id];
-      const followSub = subAssignments[p.id] === policyMenus.sub[p.id];
-      if (!followMain && !followSub) return;
-      const eff = policyFor(p);
-      const r = resolveTraining(p, eff.direction, eff.phase);
-      if (followMain) { nextAssign[p.id] = r.main; nextMain[p.id] = r.main; }
-      if (followSub) { nextSub[p.id] = r.sub; nextPolicySub[p.id] = r.sub; }
-    });
-    setAssignments(nextAssign); setSubAssignments(nextSub);
-    setPolicyMenus({ main: nextMain, sub: nextPolicySub });
-  };
+  const policyFor = (pl) => campPolicyOf(plan, pl);
+  // いま開いているタブの選手だけに当てる（タブを移した選手は、移した先の組に入る）
+  const groupPlayers = () => (userTeam?.players || []).filter(p => tabOf(p) === campTab);
+  const applyPolicy = (dir, phase) => setPlan(prev => applyCampPolicy(prev, groupPlayers(), [campTab], dir, phase));
+  const applyPolicyToAll = (dir, phase) => setPlan(prev => applyCampPolicy(prev, userTeam?.players || [], CAMP_GROUP_KEYS, dir, phase));
+  const applyMenu = (kind, key) => setPlan(prev => applyCampMenu(prev, groupPlayers(), campTab, kind, key));
 
   const handleExecuteTraining = () => {
     setDispatchConfirm(null); // 派遣の帯は練習の画面だけのもの（結果の画面へ持ち越さない）
@@ -433,7 +395,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
     setViewMode('select');
     // 新球種選択のステイル状態をクリア（前クールで習得した球種が残り続けるのを防ぐ）
     setNewPitchSelections({});
-    refreshPolicyMenus();
+    setPlan(prev => refreshCampPlan(prev, userTeam?.players || []));
   };
 
   const getArsenalDisplay = (player) => {
@@ -515,7 +477,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
         )}
 
         {viewMode === 'select' && <TutorialHint id="camp-intro" title="キャンプで選手を育てる">
-          各クールごとに選手へ<b className="text-cyan-200">メイン練習＋サブ練習</b>を割り当てて能力を伸ばします。<b className="text-cyan-200">若い選手ほど伸びやすく</b>（19歳の伸びは25歳の2倍以上）、<b className="text-cyan-200">精神</b>グレードが高いほど練習が身につきます。
+          各クールごとに選手へ<b className="text-cyan-200">メイン練習＋サブ練習</b>を割り当てて能力を伸ばします。練習は投手・捕手・内野手・外野手の<b className="text-cyan-200">タブごとにまとめて</b>決められます。<b className="text-cyan-200">若い選手ほど伸びやすく</b>（19歳の伸びは25歳の2倍以上）、<b className="text-cyan-200">精神</b>グレードが高いほど練習が身につきます。
           <br />選手が伸びるのは練習だけではありません。<b className="text-cyan-200">シーズン中に試合へ出た量も同じくらい効きます</b>——1年フル出場した若手は、出番の無かった選手の2倍以上成長します。体力を鍛えると疲労に強く選手寿命が延びます。2年目以降は有望株を<b className="text-cyan-200">派遣</b>に出して大きく伸ばすこともできます。
         </TutorialHint>}
 
@@ -592,7 +554,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
           </div>
         )}
 
-        {viewMode === 'select' && <CampSelectView CAMP_TABS={CAMP_TABS} FitnessValue={FitnessValue} StatValue={StatValue} WISH_KEY={WISH_KEY} activePlayers={activePlayers} allActivePlayers={allActivePlayers} applyPolicy={applyPolicy} assignments={assignments} batsSelections={batsSelections} campTab={campTab} campTableRef={campTableRef} currentRound={currentRound} currentYear={currentYear} dispatchedPlayers={dispatchedPlayers} formSelections={formSelections} gameMode={gameMode} getArsenalDisplay={getArsenalDisplay} getAvailableNewPitches={getAvailableNewPitches} handleExecuteTraining={handleExecuteTraining} isPitchTab={isPitchTab} isPitcher={isPitcher} newPitchSelections={newPitchSelections} opCell={opCell} policyDir={policyDir} policyFor={policyFor} policyPhase={policyPhase} seasonData={seasonData} setAssignments={setAssignments} setBatsSelections={setBatsSelections} setCampTab={setCampTab} setDispatchConfirm={setDispatchConfirm} setFormSelections={setFormSelections} setNewPitchSelections={setNewPitchSelections} setStanceSelections={setStanceSelections} setSubAssignments={setSubAssignments} setSubPitchSelections={setSubPitchSelections} setSubPositionSelections={setSubPositionSelections} setTrainingSide={setTrainingSide} showCLead={showCLead} sideOf={sideOf} sortAsc={sortAsc} sortKey={sortKey} stanceSelections={stanceSelections} subAssignments={subAssignments} subPitchSelections={subPitchSelections} subPosHeaders={subPosHeaders} subPosShort={subPosShort} subPositionSelections={subPositionSelections} tabOf={tabOf} toggleSort={toggleSort} userTeam={userTeam} />}
+        {viewMode === 'select' && <CampSelectView CAMP_TABS={CAMP_TABS} FitnessValue={FitnessValue} StatValue={StatValue} activePlayers={activePlayers} allActivePlayers={allActivePlayers} applyMenu={applyMenu} applyPolicy={applyPolicy} applyPolicyToAll={applyPolicyToAll} assignments={assignments} batsSelections={batsSelections} campTab={campTab} campTableRef={campTableRef} currentRound={currentRound} currentYear={currentYear} dispatchedPlayers={dispatchedPlayers} formSelections={formSelections} gameMode={gameMode} getArsenalDisplay={getArsenalDisplay} getAvailableNewPitches={getAvailableNewPitches} handleExecuteTraining={handleExecuteTraining} isPitchTab={isPitchTab} isPitcher={isPitcher} newPitchSelections={newPitchSelections} opCell={opCell} plan={plan} policyFor={policyFor} seasonData={seasonData} setAssignments={setAssignments} setBatsSelections={setBatsSelections} setCampTab={setCampTab} setDispatchConfirm={setDispatchConfirm} setFormSelections={setFormSelections} setNewPitchSelections={setNewPitchSelections} setStanceSelections={setStanceSelections} setSubAssignments={setSubAssignments} setSubPitchSelections={setSubPitchSelections} setSubPositionSelections={setSubPositionSelections} setTrainingSide={setTrainingSide} showCLead={showCLead} sideOf={sideOf} sortAsc={sortAsc} sortKey={sortKey} stanceSelections={stanceSelections} subAssignments={subAssignments} subPitchSelections={subPitchSelections} subPosHeaders={subPosHeaders} subPosShort={subPosShort} subPositionSelections={subPositionSelections} tabOf={tabOf} toggleSort={toggleSort} userTeam={userTeam} />}
 
         {viewMode === 'results' && <CampResultsView MAX_CAMP_ROUNDS={MAX_CAMP_ROUNDS} currentRound={currentRound} handleNextRound={handleNextRound} isPitcher={isPitcher} roundResults={roundResults} setShowCampReview={setShowCampReview} />}
 

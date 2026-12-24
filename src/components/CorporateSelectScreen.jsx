@@ -4,6 +4,7 @@ import { RANK_COLORS, RANK_LABELS, RANK_ORDER } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
 import { WORLDS } from './opening/openingScene.js';
 import { teamTone, toneVars } from '../season/teamTone.js';
+import TeamCrest from './names/TeamCrest.jsx';
 import DecideBar from './select/DecideBar.jsx';
 import ModeFigure from './select/ModeFigure.jsx';
 import { Roll } from './motion/Roll.jsx';
@@ -251,6 +252,7 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
                   <>
                     <div className="corp-name">
                       <b className="pick-rank">{team.rank}</b>
+                      <TeamCrest name={team.displayName} size={30} />
                       <strong>{team.displayName}</strong>
                       <em className={isClub ? 'is-club' : undefined}>{typeInfo.label}</em>
                       <span>{team.city}</span>

@@ -688,7 +688,7 @@ export const deleteSaveSlot = async (slotIndex) => {
 // ============================================================
 const SAVE_FILE_TYPE = 'baseball_sim_save';
 
-const downloadJson = (blob, filename) => {
+export const downloadJson = (blob, filename) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

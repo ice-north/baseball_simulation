@@ -1,4 +1,5 @@
 import React from 'react';
+import TeamCrest from '../names/TeamCrest.jsx';
 import { teamTone, toneVars } from '../../season/teamTone.js';
 import './select.css';
 
@@ -14,6 +15,7 @@ export default function Appointment({ kicker = '監督就任', name, league, not
         {[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ '--i': i }}>{`${name}　`.repeat(6)}</span>)}
       </div>
       <div>
+        <TeamCrest name={name} className="appoint-crest" />
         <p className="appoint-kicker">{kicker}</p>
         <h1 aria-label={name} style={{ '--n': name.length }}>
           {[...name].map((c, i) => <span key={i} aria-hidden="true" style={{ '--i': i }}>{c}</span>)}
