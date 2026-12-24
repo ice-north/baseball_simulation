@@ -1,6 +1,7 @@
 // 球団史の「大会」タブ。入口は `src/components/HallOfFameScreen.jsx`。
 
 import { Blank, TeamPlate } from '../motion/BookStage.jsx';
+import { cupShort } from '../../season/cupNames.js';
 
 const Line = ({ title, children }) => <div className="cup-line"><dt>{title}</dt><dd>{children}</dd></div>;
 
@@ -68,11 +69,11 @@ export default function TournamentsTab({ seasonData }) {
         {rec.leagueChampion && <Line title="リーグ優勝"><TeamPlate name={rec.leagueChampion} /></Line>}
         {rec.playoffChampion && <Line title="プレーオフ優勝"><TeamPlate name={rec.playoffChampion} /></Line>}
         {/* 大学・社会人の全国大会 */}
-        <Cup title="全日本大学選手権" cup={rec.universityChampionship} />
-        <Cup title="明治神宮大会" cup={rec.meijiJingu} />
-        <Cup title="都市対抗" cup={rec.toshitaikou} />
-        <Cup title="日本選手権" cup={rec.senshuken} />
-        <Cup title="クラブ選手権" cup={rec.club} />
+        <Cup title={cupShort('uniSpring')} cup={rec.universityChampionship} />
+        <Cup title={cupShort('uniAutumn')} cup={rec.meijiJingu} />
+        <Cup title={cupShort('toshi')} cup={rec.toshitaikou} />
+        <Cup title={cupShort('nihon')} cup={rec.senshuken} />
+        <Cup title={cupShort('club')} cup={rec.club} />
         {/* 社会人: 地域トーナメント・都市対抗の予選 */}
         {rec.regional && (
           <Line title="地域トーナメント">
@@ -81,7 +82,7 @@ export default function TournamentsTab({ seasonData }) {
         )}
         {rec.toshitaikouQualifiers && (
           <details>
-            <summary>都市対抗 地区予選の結果</summary>
+            <summary>{cupShort('toshi')} 地区予選の結果</summary>
             <Line title="代表">
               {Object.values(rec.toshitaikouQualifiers).map((q, i) => <small key={i}>{q.regionName}: <b>{q.qualifiedTeams?.join('、') || '-'}</b></small>)}
             </Line>

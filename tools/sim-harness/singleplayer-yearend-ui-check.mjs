@@ -522,6 +522,13 @@ async function runCorporate(page, t) {
   await t.proceedTo(/ドラフト/);
   await t.finishDraft();
 
+  await step('大会: 組み合わせ表の得点を押すと、その試合のスコアボードが開く');
+  await page.locator('.bracket-hit').first().click();
+  await page.getByTestId('cup-scoreboard').waitFor();
+  assert.ok(await page.locator('.score-table thead th').count() >= 13, '回ごとの得点・安打・失策が出ない');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('cup-scoreboard').waitFor({ state: 'detached' });
+
   await t.proceedTo(/退団/);
   await step('退団処理: 1人を引退にして確定 → 送り出し → スカウト入団は獲得なし');
   {

@@ -7,6 +7,7 @@ import { getAllParallelLeagues, getAllUniversityLeagues } from '../../corporate/
 import { WORLD_DATA } from '../../corporate/worldData.js';
 import { getLeagueRankFromTeams } from '../../corporate/corporateInit.js';
 import { INDEPENDENT_LEAGUES } from '../../corporate/independentLeagueData.js';
+import { cupName, cupShort } from '../../season/cupNames.js';
 
 // リーグの格（S〜D）を示す小バッジ。所属チームの現ランク最頻値で、
 // トライアウト受験者の質もこの値でスケールされる。
@@ -139,7 +140,7 @@ const renderIndependentLeagues = ({ seasonData, showOtherLeagues, setShowOtherLe
           const numRounds = gc.bracket.rounds.length;
           return (
             <div className="bg-orange-900/20 rounded-lg p-2 border border-orange-700/30">
-              <div className="text-xs font-bold text-orange-400 mb-1">独立リーググランドチャンピオンシップ</div>
+              <div className="text-xs font-bold text-orange-400 mb-1">{cupName('indep')}</div>
               <div className="text-xs text-gray-300 mb-1">
                 <span className="text-orange-300 font-bold">優勝: {gc.bracket.champion}</span>
                 {gc.bracket.runnerUp && <span className="text-gray-400 ml-2">準優勝: {gc.bracket.runnerUp}</span>}
@@ -375,15 +376,15 @@ const renderCorporateTournaments = ({ renderBracketWithLines, uniRtRegionTab, se
   }
   if (corpToshi?.generated) {
     const status = corpToshi.mainDone ? null : !corpToshi.qualifiersDone ? '予選中' : corpToshi.mainTournament ? '本戦中' : '本戦 準備中';
-    tournamentList.push({ key: 'toshi', label: '都市対抗', color: 'yellow', champion: corpToshi.mainDone ? corpToshi.champion : null, runnerUp: corpToshi.mainDone ? corpToshi.runnerUp : null, status, data: corpToshi });
+    tournamentList.push({ key: 'toshi', label: cupShort('toshi'), color: 'yellow', champion: corpToshi.mainDone ? corpToshi.champion : null, runnerUp: corpToshi.mainDone ? corpToshi.runnerUp : null, status, data: corpToshi });
   }
   if (corpNS?.generated) {
     const status = corpNS.done ? null : corpNS.phase === 'main' ? '本戦中' : '予選中';
-    tournamentList.push({ key: 'ns', label: '日本選手権', color: 'red', champion: corpNS.done ? corpNS.champion : null, runnerUp: corpNS.done ? corpNS.runnerUp : null, status, data: corpNS });
+    tournamentList.push({ key: 'ns', label: cupShort('nihon'), color: 'red', champion: corpNS.done ? corpNS.champion : null, runnerUp: corpNS.done ? corpNS.runnerUp : null, status, data: corpNS });
   }
   if (corpCS?.generated) {
     const status = corpCS.done ? null : corpCS.phase === 'main' ? '本戦中' : '予選中';
-    tournamentList.push({ key: 'cs', label: 'クラブ選手権', color: 'purple', champion: corpCS.done ? corpCS.champion : null, runnerUp: corpCS.done ? corpCS.runnerUp : null, status, data: corpCS });
+    tournamentList.push({ key: 'cs', label: cupShort('club'), color: 'purple', champion: corpCS.done ? corpCS.champion : null, runnerUp: corpCS.done ? corpCS.runnerUp : null, status, data: corpCS });
   }
   if (tournamentList.length === 0) return null;
 

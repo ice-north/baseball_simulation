@@ -2,6 +2,7 @@ import React from 'react';
 import { KOSHIEN_STAGE_LABEL } from '../../season/koshien.js';
 import { addToWatchList, removeFromWatchList, isWatched } from '../../game/watchList.js';
 import { highSchoolPool } from '../../state/schoolPools.js';
+import { cupName, cupShort } from '../../season/cupNames.js';
 
 // ============================================================
 // 日程進行画面のモーダル（`DateProgressScreen` から抽出）
@@ -22,7 +23,7 @@ export const KoshienNoticeModal = ({ notice, year, gameYear, watchTick, onClose,
     <div className="paper solo-window bg-surface-2 rounded-xl max-w-3xl w-full flex flex-col"
          style={{ maxHeight: '85vh' }} onClick={e => e.stopPropagation()}>
       <div className="px-5 py-3 border-b border-gray-700 shrink-0">
-        <div className="text-xs text-amber-300 font-bold tracking-widest">全国高等学校野球選手権</div>
+        <div className="text-xs text-amber-300 font-bold tracking-widest">{cupName('high')}</div>
         <h3 className="text-white font-bold text-lg mt-0.5">
           {notice.champion} <span className="text-sm text-gray-300 font-medium">が優勝</span>
         </h3>
@@ -63,7 +64,7 @@ export const KoshienNoticeModal = ({ notice, year, gameYear, watchTick, onClose,
                           if (watched) removeFromWatchList(n.playerId);
                           else {
                             const pl = (highSchoolPool.players || []).find(p => p.id === n.playerId);
-                            if (pl) addToWatchList(pl, gameYear || 1, `甲子園${KOSHIEN_STAGE_LABEL[n.stage]}`);
+                            if (pl) addToWatchList(pl, gameYear || 1, `${cupShort('high')} ${KOSHIEN_STAGE_LABEL[n.stage]}`);
                           }
                           onWatchChange();
                         }}

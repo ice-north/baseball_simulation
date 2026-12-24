@@ -3,6 +3,7 @@
 import { RANK_COLORS } from '../../utils/constants.js';
 import { getRoundName, getUserNextMatch } from '../../corporate/toshitaikou.js';
 import { renderBracketWithLines as renderBracketWithLinesImpl } from './bracketRenderer.jsx';
+import { cupShort } from '../../season/cupNames.js';
 
 const CorporateTournamentTabs = ({ seasonData, userTeamName, activeTournamentTab, setActiveTournamentTab, selectedRegionTab, setSelectedRegionTab, selectedBracketTab, setSelectedBracketTab, selectedRtRegionTab, setSelectedRtRegionTab }) => {
   // ブラケット描画は bracketRenderer.jsx（userTeamName を渡す薄いラッパー）
@@ -18,11 +19,11 @@ const CorporateTournamentTabs = ({ seasonData, userTeamName, activeTournamentTab
   const tournamentTabs = [];
   if (rtData?.generated) tournamentTabs.push({ key: 'regional', label: '地域', color: 'green', done: rtData.phase === 'done' });
   if (td?.generated) {
-    if (td.mainTournament) tournamentTabs.push({ key: 'toshitaikou_main', label: '都市対抗 本戦', color: 'yellow', done: !!td.mainDone });
-    else tournamentTabs.push({ key: 'toshitaikou', label: '都市対抗 予選', color: 'blue', done: !!td.qualifiersDone });
+    if (td.mainTournament) tournamentTabs.push({ key: 'toshitaikou_main', label: `${cupShort('toshi')} 本戦`, color: 'yellow', done: !!td.mainDone });
+    else tournamentTabs.push({ key: 'toshitaikou', label: `${cupShort('toshi')} 予選`, color: 'blue', done: !!td.qualifiersDone });
   }
-  if (ns?.generated) tournamentTabs.push({ key: 'senshuken', label: '日本選手権', color: 'red', done: ns.phase === 'done' });
-  if (cs?.generated) tournamentTabs.push({ key: 'club', label: 'クラブ選手権', color: 'purple', done: cs.phase === 'done' });
+  if (ns?.generated) tournamentTabs.push({ key: 'senshuken', label: cupShort('nihon'), color: 'red', done: ns.phase === 'done' });
+  if (cs?.generated) tournamentTabs.push({ key: 'club', label: cupShort('club'), color: 'purple', done: cs.phase === 'done' });
 
   // 自動選択: 最新の未完了タブ（なければ最後のタブ）
   const autoTab = tournamentTabs.find(t => !t.done)?.key || tournamentTabs[tournamentTabs.length - 1]?.key || null;
@@ -201,9 +202,9 @@ const CorporateTournamentTabs = ({ seasonData, userTeamName, activeTournamentTab
     return (
       <div className="space-y-2 text-sm">
         <div className="flex justify-between text-gray-300"><span>4月〜5月</span><span>地域トーナメント</span></div>
-        <div className="flex justify-between text-gray-300"><span>5月〜6月</span><span>都市対抗 地区予選</span></div>
-        <div className="flex justify-between text-gray-300"><span>7月</span><span>都市対抗 本戦</span></div>
-        <div className="flex justify-between text-gray-300"><span>9月</span><span>日本選手権/クラブ選手権 予選</span></div>
+        <div className="flex justify-between text-gray-300"><span>5月〜6月</span><span>{cupShort('toshi')} 地区予選</span></div>
+        <div className="flex justify-between text-gray-300"><span>7月</span><span>{cupShort('toshi')} 本戦</span></div>
+        <div className="flex justify-between text-gray-300"><span>9月</span><span>{cupShort('nihon')}/{cupShort('club')} 予選</span></div>
         <div className="flex justify-between text-gray-300"><span>10月</span><span>本戦 / NPBドラフト</span></div>
         <div className="flex justify-between text-gray-300"><span>11月</span><span>退団・スカウト</span></div>
       </div>

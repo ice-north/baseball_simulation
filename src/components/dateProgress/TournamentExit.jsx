@@ -2,12 +2,13 @@
 // 終わったかどうかと文は `season/dayStory.js` の `tournamentExit`。操作は止めない（どこを押しても閉じ、押した先はそのまま動く）。
 import { useEffect } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
+import { ScoreTable } from './CupScoreboard.jsx';
 import { useKeyAction } from '../useKeyAction.js';
 import '../motion/motion.css';
 
 const SHOW_MS = 10000;
 
-export function TournamentExit({ exit, seniors, onClose }) {
+export function TournamentExit({ exit, match, ownTeam, seniors, onClose }) {
   useEffect(() => {
     const t = setTimeout(onClose, SHOW_MS);
     // ⚠ この1枚を出した click がまだ window まで届いていないことがあるので、開いた後の click だけで閉じる
@@ -27,6 +28,7 @@ export function TournamentExit({ exit, seniors, onClose }) {
     <div className="cup-exit" role="status" data-testid="tournament-exit">
       <p>{exit.title}</p>
       <h2>{exit.headline}</h2>
+      {match?.box?.line && <ScoreTable match={match} ownTeam={ownTeam} />}
       <ol>
         {exit.games.map((g, i) => (
           <li key={i} className={g.won ? 'is-won' : undefined} style={{ animationDelay: `${1.1 + i * 0.22}s` }}>

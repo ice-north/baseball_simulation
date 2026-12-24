@@ -12,6 +12,7 @@ import { SCOUT_TARGETS, startInvestigation, setAutoInvestigationFilter, getAutoI
 import { getUniversityPipes } from '../university/universityPipeSystem.js';
 import { SPECIALTY_LABELS } from '../university/universityTeamsData.js';
 import ConfirmBar, { keepAboveConfirmBar } from './ConfirmBar.jsx';
+import { cupShort } from '../season/cupNames.js';
 
 /** 派遣・調査がどこまで進んだか（出た日から戻る日まで） */
 const Trip = ({ mission, today, label }) => {
@@ -1080,8 +1081,8 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
           <div className="bg-surface-2 rounded-lg p-4 mb-4">
             <h2 className="text-sm font-bold text-gray-300 mb-2">大会成績ボーナス条件</h2>
             <div className="text-xs text-gray-300 space-y-1">
-              <div className="flex justify-between"><span>都市対抗/日本選手権 優勝</span><span className="text-yellow-400 font-bold">+2,000万</span></div>
-              <div className="flex justify-between"><span>都市対抗/日本選手権 準優勝</span><span className="text-yellow-400">+1,000万</span></div>
+              <div className="flex justify-between"><span>{cupShort('toshi')}/{cupShort('nihon')} 優勝</span><span className="text-yellow-400 font-bold">+2,000万</span></div>
+              <div className="flex justify-between"><span>{cupShort('toshi')}/{cupShort('nihon')} 準優勝</span><span className="text-yellow-400">+1,000万</span></div>
               <div className="flex justify-between"><span>ベスト4（準決勝で敗退）</span><span className="text-yellow-400">+500万</span></div>
               <div className="flex justify-between"><span>本戦出場（予選突破）</span><span className="text-yellow-400">+300万</span></div>
             </div>

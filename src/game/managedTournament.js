@@ -35,16 +35,16 @@ const bracketOf = (data, key, pending) => {
  * @param {object} seasonData
  * @param {string|undefined} key 大会（tournamentKeyOf）。⚠ 必ず渡すこと。無いと、途中で落ちて残った
  *   ほかの大会の印（pendingMatch）に書くことがある（前の版から続いた試合だけ、印のある大会を探す）
- * @param {{ winnerName: string, scoreArr: number[] }} outcome
+ * @param {{ winnerName: string, scoreArr: number[], box?: object }} outcome
  * @returns 書いた後の seasonData（大会の試合でなければ null）
  */
-export function applyManagedTournamentResult(seasonData, key, { winnerName, scoreArr }) {
+export function applyManagedTournamentResult(seasonData, key, { winnerName, scoreArr, box = null }) {
   const found = key || ALL_KEYS.find(k => seasonData[k]?.pendingMatch);
   const pending = seasonData[found]?.pendingMatch;
   if (!pending) return null;
   const data = { ...seasonData[found], pendingMatch: null };
   const bracket = bracketOf(data, found, pending);
-  if (bracket) recordResult(bracket, pending.roundIdx, pending.matchIdx, winnerName, scoreArr);
+  if (bracket) recordResult(bracket, pending.roundIdx, pending.matchIdx, winnerName, scoreArr, box);
 
   if (bracket && isBracketComplete(bracket)) {
     const [champion = null, runnerUp = null] = getBracketRankings(bracket);

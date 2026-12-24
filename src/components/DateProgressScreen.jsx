@@ -360,6 +360,8 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         <TournamentExit
           key={skipNotice.gameId}
           exit={cupExit}
+          match={skipNotice.tournament.match}
+          ownTeam={userTeamName}
           seniors={skipNotice.tournament.lastForSeniors
             ? finalSeniors(TEAMS_DATA[userTeamName], seasonData.universityNpbDrafted, userTeamName) : []}
           onClose={() => setSkipNotice(null)}

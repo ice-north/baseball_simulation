@@ -9,7 +9,9 @@
 import { getTeamsByRegion, getAllTeamsEffective } from './corporateTeamsData.js';
 import { autoSimulateGame } from '../game/autoSimulation.js';
 import { TEAMS_DATA } from '../teams-data.js';
+import { boxOfAutoGame, boxOfScoreOnly, keepsCupBox } from '../game/cupBox.js';
 import { recordBracketAchievements } from '../season/achievements.js';
+import { cupShort } from '../season/cupNames.js';
 
 // ============================================================
 // 定数
@@ -235,13 +237,14 @@ export function createBracket(teamNames) {
 }
 
 // 試合結果を記録し、勝者を次ラウンドに進める
-export function recordResult(bracket, roundIdx, matchIdx, winnerName, score) {
+export function recordResult(bracket, roundIdx, matchIdx, winnerName, score, box = null) {
   const match = bracket.rounds[roundIdx][matchIdx];
   match.winner = winnerName;
   match.loser = match.team1 === winnerName ? match.team2 : match.team1;
   // 得点は [team1, team2] の順で持つ。⚠ 采配した試合は自チームがいつもホームとして [自分, 相手] で来るので、
   //    以前は自分が team2 の試合だけ組み合わせ表の得点が逆に出ていた。勝った側の得点が多くなるように向きをそろえる
   match.score = score && (score[0] > score[1]) !== (match.team1 === winnerName) ? [score[1], score[0]] : score;
+  if (box && keepsCupBox()) match.box = box; // スコアボードのぶん（game/cupBox.js）
 
   if (roundIdx < bracket.rounds.length - 1) {
     const nm = Math.floor(matchIdx / 2);
@@ -276,7 +279,7 @@ export function simulateQuickMatch(team1Def, team2Def) {
   const bothExist = !!(TEAMS_DATA?.[t1Name]?.players && TEAMS_DATA?.[t2Name]?.players);
   const result = bothExist ? autoSimulateGame(t1Name, t2Name, true) : null;
   if (result && (result.homeScore !== undefined) && (result.homeScore + result.awayScore > 0)) {
-    let h = result.homeScore, a = result.awayScore;
+    let h = result.homeScore, a = result.awayScore, extra = null;
     if (h === a) {
       // トーナメントに引き分けは無い（タイブレークで決着する）。
       // ⚠ 以前は同点のまま「アウェイの勝ち」になり、決勝が 5-5 で優勝校が決まっていた。
@@ -287,13 +290,15 @@ export function simulateQuickMatch(team1Def, team2Def) {
       const homeWins = Math.random() < s1 / (s1 + s2);
       const loseAdd = Math.random() < 0.4 ? 1 : 0;
       const winAdd = loseAdd + 1 + (Math.random() < 0.35 ? 1 : 0);
-      if (homeWins) { h += winAdd; a += loseAdd; } else { a += winAdd; h += loseAdd; }
+      extra = homeWins ? { home: winAdd, away: loseAdd } : { home: loseAdd, away: winAdd };
+      h += extra.home; a += extra.away;
     }
     const homeWon = h > a;
     return {
       winner: homeWon ? t1Name : t2Name,
       loser: homeWon ? t2Name : t1Name,
       score: [h, a],
+      box: boxOfAutoGame(result, t1Name, extra),
     };
   }
 
@@ -304,10 +309,12 @@ export function simulateQuickMatch(team1Def, team2Def) {
   const t1Wins = Math.random() < p1;
   const winRuns = 2 + Math.floor(Math.random() * 5);
   const loseRuns = Math.floor(Math.random() * Math.max(1, winRuns));
+  const score = t1Wins ? [winRuns, loseRuns] : [loseRuns, winRuns];
   return {
     winner: t1Wins ? t1Name : t2Name,
     loser: t1Wins ? t2Name : t1Name,
-    score: t1Wins ? [winRuns, loseRuns] : [loseRuns, winRuns],
+    score,
+    box: boxOfScoreOnly(t1Name, t2Name, score[0], score[1]),
   };
 }
 
@@ -328,7 +335,7 @@ export function autoPlayBracket(bracket, teamDefsMap, excludeTeam = null) {
         const def2 = teamDefsMap[match.team2];
         if (!def1 || !def2) continue;
         const result = simulateQuickMatch(def1, def2);
-        recordResult(bracket, r, m, result.winner, result.score);
+        recordResult(bracket, r, m, result.winner, result.score, result.box);
         changed = true;
       }
     }
@@ -509,7 +516,7 @@ export function createMainTournament(qualifiedByRegion, defendingChampionName, c
     seededTop.forEach((t, i) => { appliedSeeds[t.name] = i + 1; });
     bracket.seeds = appliedSeeds;
   }
-  if (bracket) { bracket.achievementTournament = '都市対抗野球'; bracket.achievementGameYear = calendarYear - 2023; }
+  if (bracket) { bracket.achievementTournament = cupShort('toshi'); bracket.achievementGameYear = calendarYear - 2023; }
   assignMainTournamentDates(bracket, { year: calendarYear, month: 7, day: 15 }, 3);
 
   return {
@@ -669,7 +676,7 @@ export function simulateBracketRoundOnDate(bracket, teamDefsMap, dateObj, userTe
       const def2 = teamDefsMap[match.team2];
       if (!def1 || !def2) continue;
       const result = simulateQuickMatch(def1, def2);
-      recordResult(bracket, r, m, result.winner, result.score);
+      recordResult(bracket, r, m, result.winner, result.score, result.box);
       played = true;
     }
   }
@@ -1034,7 +1041,7 @@ export function createSenshukenMainTournament(qualifiers, calendarYear = 2024, t
     bracket.seeds = appliedSeeds;
   }
   if (bracket) {
-    bracket.achievementTournament = teamType === 'club' ? '社会人クラブ選手権' : '社会人野球日本選手権';
+    bracket.achievementTournament = cupShort(teamType === 'club' ? 'club' : 'nihon');
     bracket.achievementGameYear = calendarYear - 2023;
   }
   assignMainTournamentDates(bracket, { year: calendarYear, month: 10, day: 1 }, 3);

@@ -10,6 +10,7 @@ import { recordGameResult } from '../season/dateProgression.js';
 import { decidePitchers, recordDecisions } from './pitcherDecisions.js';
 import { slotsPlayedBy, pitchersUsedOf } from './gameSlots.js';
 
+import { boxOfManagedGame } from './cupBox.js';
 import { applyManagedTournamentResult } from './managedTournament.js';
 
 /**
@@ -266,14 +267,17 @@ export function executeHandleManagedGameEnd(ctx) {
   //    無条件にユーザーの敗退になっていた。自動の試合（`simulateQuickMatch`）と同じく
   //    タイブレークで決着させる（采配試合はチームの格が引けないので五分）。
   const tournamentOutcome = () => {
-    let h = finalScore.home, a = finalScore.away;
+    let h = finalScore.home, a = finalScore.away, extra = null;
     if (h === a) {
       const homeWins = Math.random() < 0.5;
       const loseAdd = Math.random() < 0.4 ? 1 : 0;
       const winAdd = loseAdd + 1 + (Math.random() < 0.35 ? 1 : 0);
-      if (homeWins) { h += winAdd; a += loseAdd; } else { a += winAdd; h += loseAdd; }
+      extra = homeWins ? { home: winAdd, away: loseAdd } : { home: loseAdd, away: winAdd };
+      h += extra.home; a += extra.away;
     }
-    return { winnerName: h > a ? htn : atn, scoreArr: [h, a] };
+    const box = boxOfManagedGame({ homeTeam, awayTeam, innings: ctx.inningScores, extraInnings: ctx.extraInningScores,
+      hits: ctx.teamHits, errors: ctx.teamErrors, score: finalScore, decisionLog, extra });
+    return { winnerName: h > a ? htn : atn, scoreArr: [h, a], box };
   };
 
   const gameResult = {

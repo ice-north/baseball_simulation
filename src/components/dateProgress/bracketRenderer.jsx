@@ -1,11 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { championPath } from './bracketPath.js';
+import CupScoreboard from './CupScoreboard.jsx';
+import { getRoundName } from '../../corporate/toshitaikou.js';
 import '../motion/motion.css';
 
 // 都市対抗・日本選手権・大学トーナメント等のブラケットをSVGの接続線付きで描画する。
 // DateProgressScreen から実装のみを抽出（userTeamName は敗退判定用に引数で受け取る）。
 export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName = null) {
     if (!bracket || !bracket.rounds || bracket.rounds.length === 0) return null;
+    return <Bracket bracket={bracket} teamDefsMap={teamDefsMap} userTeamName={userTeamName} />;
+}
+
+function Bracket({ bracket, teamDefsMap, userTeamName }) {
+    const [open, setOpen] = useState(null); // スコアボードを開いている試合 { match, ri }
     const rounds = bracket.rounds;
     const numRounds = rounds.length;
     const firstRoundCount = rounds[0].length;
@@ -83,6 +90,7 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
     }
 
     return (
+      <>
       <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '700px' }}>
         <svg className="bracket-svg" width={svgW} height={svgH} xmlns="http://www.w3.org/2000/svg"
           style={{ display: 'block', fontFamily: "'Hiragino Sans','Yu Gothic','Meiryo',system-ui,sans-serif" }}>
@@ -172,6 +180,17 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
           {/* 自分のチームの道。回が進むと伸びた形で引き直す */}
           {ownPath && <path key={ownPath} className="bracket-win is-own" d={ownPath} pathLength={1} fill="none" stroke={OWN_COLOR} strokeWidth={OWN_W} strokeLinejoin="round" />}
 
+          {/* 得点を押すと、その試合のスコアボードが開く（線より上に置く） */}
+          {rounds.map((round, ri) => round.map((m, mi) => {
+            if (!m.winner || !m.score || !m.team1 || !m.team2) return null;
+            const show = () => setOpen({ match: m, ri });
+            return (
+              <rect key={`h${ri}-${mi}`} className="bracket-hit" x={PAD_LEFT + NAME_W + ri * CONN_W + CONN_W / 2} y={getMatchMidY(ri, mi) - TEAM_H * 0.8} width={CONN_W} height={TEAM_H * 1.6}
+                role="button" tabIndex={0} aria-label={`${m.team1} ${m.score[0]}対${m.score[1]} ${m.team2} のスコアボード`}
+                onClick={show} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); show(); } }} />
+            );
+          }))}
+
           {/* Round dates */}
           {rounds.map((_, ri) => {
             const x = PAD_LEFT + NAME_W + ri * CONN_W + CONN_W / 2;
@@ -181,5 +200,7 @@ export function renderBracketWithLines(bracket, teamDefsMap = null, userTeamName
           })}
         </svg>
       </div>
+      {open && <CupScoreboard match={open.match} roundName={getRoundName(bracket, open.ri)} ownTeam={userTeamName} onClose={() => setOpen(null)} />}
+      </>
     );
 }

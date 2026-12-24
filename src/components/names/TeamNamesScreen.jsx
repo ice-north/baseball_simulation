@@ -15,7 +15,7 @@ const SHIPPED = shippedNames();
 // 公開のときは名簿ごとオリジナル名に書き換える（docs/names.md）。そのあとは配布の名前＝オリジナル名なので、列を1つにする
 const TWO = Object.keys(SHIPPED).some((key) => SHIPPED[key] !== ORIGINAL[key]);
 const REAL = TWO ? '実名' : '最初の名前';
-const WORLD = { university: 'university', corporate: 'corporate', independent: 'independent', pro: 'none' };
+const WORLD = { university: 'university', corporate: 'corporate', independent: 'independent', pro: 'none', cup: 'none' };
 
 /** 1つの名前。左の2つは押して選び、右の欄は打って付ける */
 function NameLine({ rowKey, label, name, onPick, small = false }) {
@@ -105,7 +105,7 @@ const TeamNamesScreen = ({ onBack }) => {
   const now = allReal ? REAL : allMade ? 'オリジナル名' : '組み合わせ';
 
   return (
-    <SelectShell title="チーム名" sub="次に「はじめから」で始めるゲームから、この名前になります" onBack={onBack} backLabel="タイトル" fitHeight={false} mode={WORLD[sectionId]}>
+    <SelectShell title="チーム名・大会名" sub="次に「はじめから」で始めるゲームから、この名前になります" onBack={onBack} backLabel="タイトル" fitHeight={false} mode={WORLD[sectionId]}>
       <div className="names">
         <section className="names-now">
           <div>

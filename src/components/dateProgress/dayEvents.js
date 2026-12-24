@@ -16,6 +16,7 @@ import { seedInitialUniversityClasses } from '../../season/universityPool.js';
 import { WORLD_DATA } from '../../corporate/worldData.js';
 import { initUniversityScoutList } from '../../university/universityScout.js';
 import { generateUniversityChampionship, generateMeijiJinguTournament, simulateUniversityTournamentOnDate } from '../../university/universityTournament.js';
+import { cupShort } from '../../season/cupNames.js';
 
 // フェーズ移行イベントの表示名（確認ダイアログ）
 export const PHASE_EVENT_INFO = {
@@ -74,7 +75,7 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
 
   if (isCorporate && month >= 5 && !newData.toshitaikou?.generated) {
     setSeasonData(newData);
-    setIsGeneratingTournament('都市対抗の地区予選');
+    setIsGeneratingTournament(`${cupShort('toshi')}の地区予選`);
     setTimeout(() => {
       const calYear = newData.currentDate.year;
       const seeds = newData.tournamentSeeds || null;
@@ -89,7 +90,7 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
 
   if (isCorporate && month >= 7 && newData.toshitaikou?.qualifiersDone && !newData.toshitaikou?.mainDone && !newData.toshitaikou?.mainTournament) {
     setSeasonData(newData);
-    setIsGeneratingTournament('都市対抗の本戦');
+    setIsGeneratingTournament(`${cupShort('toshi')}の本戦`);
     setTimeout(() => {
       const td = newData.toshitaikou;
       const prevChamp = td.prevChampion || newData.prevToshitaikouChampion || null;
@@ -121,7 +122,7 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
   // 日本選手権（企業）＋全日本クラブ野球選手権（クラブ）（9月予選、10月本戦）
   if (isCorporate && month >= 9 && !newData.nihonSenshuken?.generated) {
     setSeasonData(newData);
-    setIsGeneratingTournament('日本選手権・クラブ選手権の地区予選');
+    setIsGeneratingTournament(`${cupShort('nihon')}・${cupShort('club')}の地区予選`);
     setTimeout(() => {
       const calYear = newData.currentDate.year;
       const nsSeeds = newData.tournamentSeeds || null;
@@ -141,7 +142,7 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
   // 日本選手権: 予選終了 → 本戦生成
   if (isCorporate && newData.nihonSenshuken?.generated && newData.nihonSenshuken.phase === 'qualifiers_done' && !newData.nihonSenshuken.mainTournament) {
     setSeasonData(newData);
-    setIsGeneratingTournament('日本選手権の本戦');
+    setIsGeneratingTournament(`${cupShort('nihon')}の本戦`);
     setTimeout(() => {
       const ns = newData.nihonSenshuken;
       const calYear = newData.currentDate.year;
@@ -157,7 +158,7 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
   // クラブ選手権: 予選終了 → 本戦生成
   if (isCorporate && newData.clubSenshuken?.generated && newData.clubSenshuken.phase === 'qualifiers_done' && !newData.clubSenshuken.mainTournament) {
     setSeasonData(newData);
-    setIsGeneratingTournament('クラブ選手権の本戦');
+    setIsGeneratingTournament(`${cupShort('club')}の本戦`);
     setTimeout(() => {
       const cs = newData.clubSenshuken;
       const calYear = newData.currentDate.year;

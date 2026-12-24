@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { SEASON_PHASES } from '../../season/seasonManager.js';
+import { cupShort } from '../../season/cupNames.js';
 
 // カレンダーのマスに出す行事名（`calendarCells` の eventLabel）の色
 const getEventColor = (label) => {
@@ -85,12 +86,12 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                     <div className="mb-0.5">
                       {(() => {
                         const getTournamentName = (type) => {
-                          if (type?.startsWith('nihon_senshuken')) return '日本選手権';
-                          if (type?.startsWith('club_senshuken')) return 'クラブ選手権';
+                          if (type?.startsWith('nihon_senshuken')) return cupShort('nihon');
+                          if (type?.startsWith('club_senshuken')) return cupShort('club');
                           if (type === 'regional_tournament') return '地域大会';
-                          if (type === 'university_championship') return '大学選手権';
-                          if (type === 'meiji_jingu') return '明治神宮';
-                          return '都市対抗';
+                          if (type === 'university_championship') return cupShort('uniSpring');
+                          if (type === 'meiji_jingu') return cupShort('uniAutumn');
+                          return cupShort('toshi');
                         };
                         const isMainType = (type) => type === 'main' || type === 'nihon_senshuken' || type === 'club_senshuken' || type === 'university_championship' || type === 'meiji_jingu';
                         const userRegionEvents = cell.tournamentEvents.filter(t => t.isUserRegion || isMainType(t.type));

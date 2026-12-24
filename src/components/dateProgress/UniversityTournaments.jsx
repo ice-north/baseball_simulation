@@ -2,6 +2,7 @@
 // DateProgressScreen.jsx から切り出した。順位表は共通の LeagueStandings を使う。
 import Collapse from './Collapse.jsx';
 import { renderBracketWithLines as renderBracketWithLinesImpl } from './bracketRenderer.jsx';
+import { cupName } from '../../season/cupNames.js';
 
 const UniversityTournaments = ({ seasonData, userTeamName, showUcTournament, setShowUcTournament, showMjTournament, setShowMjTournament }) => {
   // ブラケット描画は bracketRenderer.jsx（userTeamName を渡す薄いラッパー）
@@ -21,7 +22,7 @@ const UniversityTournaments = ({ seasonData, userTeamName, showUcTournament, set
             className="text-sm font-bold text-orange-400 mb-2 flex items-center justify-between cursor-pointer select-none"
             onClick={() => setShowUcTournament(v => !v)}
           >
-            <span>全日本大学野球選手権大会</span>
+            <span>{cupName('uniSpring')}</span>
             <span className="text-xs text-gray-400">{showUcTournament ? '▲' : '▼'}</span>
           </h2>
           <Collapse open={showUcTournament}>
@@ -43,7 +44,7 @@ const UniversityTournaments = ({ seasonData, userTeamName, showUcTournament, set
             className="text-sm font-bold text-red-400 mb-2 flex items-center justify-between cursor-pointer select-none"
             onClick={() => setShowMjTournament(v => !v)}
           >
-            <span>明治神宮野球大会</span>
+            <span>{cupName('uniAutumn')}</span>
             <span className="text-xs text-gray-400">{showMjTournament ? '▲' : '▼'}</span>
           </h2>
           <Collapse open={showMjTournament}>

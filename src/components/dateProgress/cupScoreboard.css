@@ -1,0 +1,28 @@
+/* 大会の試合のスコアボード（CupScoreboard.jsx）。表は紙の窓の上と、暗い1枚（.cup-exit）の上の両方に置くので、色は変数で持つ */
+.score-table { --line: #b9b5a8; --cell: #0e2438; --run: #ffb020; --on-run: #0e2438; max-width: 100%; overflow-x: auto; }
+.score-table table { width: 100%; border-collapse: collapse; font-family: var(--num); font-variant-numeric: tabular-nums; text-align: center; color: var(--cell); }
+.score-table thead th { padding: 2px 0; font-size: 13px; font-weight: 600; }
+.score-table tbody tr { border-top: 1px solid var(--line); }
+.score-table tbody th { min-width: 5.5em; padding: 7px 14px 7px 10px; font: 700 15px/1.2 var(--sans); text-align: left; white-space: nowrap; color: var(--on-team); background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.score-table td { min-width: 28px; height: 36px; font-size: 18px; font-weight: 600; }
+.score-table td.is-run { color: var(--on-run); background: var(--run); }
+.score-table td.is-total { min-width: 46px; font-size: 26px; font-weight: 700; border-left: 2px solid var(--line); }
+.cup-board { width: min(720px, 100%); max-height: 90dvh; padding: 18px 22px; overflow: auto; }
+.cup-board header { margin-bottom: 12px; }
+.cup-board header small { font-size: 14px; font-weight: 700; }
+.cup-board h3 { font: 900 26px/1.3 var(--head); }
+.cup-board h3 span { margin-left: 6px; font: 700 15px var(--sans); }
+.cup-board > p { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 14px; }
+.cup-board > p b { margin-right: 6px; }
+.cup-board > button { display: block; margin: 16px 0 0 auto; padding: 9px 26px; font-size: 15px; font-weight: 700; color: #f4f1e8; background: #143250; }
+.cup-exit .score-table { --line: #64748b; --cell: #e2e8f0; --run: #facc15; --on-run: #101a2b; width: min(640px, 100%); margin-top: 18px; animation: fx-fade 0.6s 1s backwards; }
+/* 組み合わせ表の得点を押す所 */
+.bracket-hit { cursor: pointer; fill: transparent; outline: none; }
+.bracket-hit:hover, .bracket-hit:focus-visible { fill: var(--bk-seed, #fbbf24); fill-opacity: 0.22; }
+.bracket-hit:focus-visible { stroke: var(--bk-seed, #fbbf24); stroke-width: 2; }
+@media (max-width: 600px) {
+  .cup-board { padding: 14px 12px; }
+  .score-table tbody th { min-width: 0; padding: 6px 10px 6px 6px; font-size: 12px; }
+  .score-table td { min-width: 17px; height: 32px; font-size: 14px; }
+  .score-table td.is-total { min-width: 28px; font-size: 20px; }
+}

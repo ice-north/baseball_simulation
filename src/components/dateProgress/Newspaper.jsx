@@ -10,6 +10,7 @@ import { checkNPBDraftEligibility } from '../../season/yearProgressionSystem.js'
 import { highSchoolPool, universityPool } from '../../state/schoolPools.js';
 import { formatEra } from '../../utils/pitchingRates.js';
 import { shownSeason } from '../../season/shownStats.js';
+import { cupShort } from '../../season/cupNames.js';
 
 // ============================================================
 // スポーツ新聞（`DateProgressScreen` から抽出）。面は2つ:
@@ -198,14 +199,14 @@ export function buildNewspaperData(seasonData, userTeamName, fameDateRef) {
   // 大会情報（社会人モード: seasonData、大学/独立モード: WORLD_DATA）
   const tournamentNews = [];
   const td = seasonData.toshitaikou || (WORLD_DATA.initialized ? WORLD_DATA.corporateToshitaikou : null);
-  if (td?.champion) tournamentNews.push(`都市対抗 優勝: ${td.champion}`);
-  else if (td?.mainTournament && td.mainTournament.phase !== 'done') tournamentNews.push('都市対抗 本戦開催中');
-  else if (td?.generated && !td?.qualifiersDone) tournamentNews.push('都市対抗 予選進行中');
+  if (td?.champion) tournamentNews.push(`${cupShort('toshi')} 優勝: ${td.champion}`);
+  else if (td?.mainTournament && td.mainTournament.phase !== 'done') tournamentNews.push(`${cupShort('toshi')} 本戦開催中`);
+  else if (td?.generated && !td?.qualifiersDone) tournamentNews.push(`${cupShort('toshi')} 予選進行中`);
   const ns = seasonData.nihonSenshuken || (WORLD_DATA.initialized ? WORLD_DATA.corporateNihonSenshuken : null);
-  if (ns?.champion) tournamentNews.push(`日本選手権 優勝: ${ns.champion}`);
-  else if (ns?.generated && !ns?.done) tournamentNews.push('日本選手権 進行中');
+  if (ns?.champion) tournamentNews.push(`${cupShort('nihon')} 優勝: ${ns.champion}`);
+  else if (ns?.generated && !ns?.done) tournamentNews.push(`${cupShort('nihon')} 進行中`);
   const cs = seasonData.clubSenshuken || (WORLD_DATA.initialized ? WORLD_DATA.corporateClubSenshuken : null);
-  if (cs?.champion) tournamentNews.push(`クラブ選手権 優勝: ${cs.champion}`);
+  if (cs?.champion) tournamentNews.push(`${cupShort('club')} 優勝: ${cs.champion}`);
 
   // 掲載選手への知名度付与（1日1回）
   const curDate = seasonData.currentDate;

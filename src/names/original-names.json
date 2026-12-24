@@ -658,6 +658,20 @@
   "proScout.marines": "千葉",
   "pro.fighters": "札幌フロンティアズ",
   "proShort.fighters": "札幌",
-  "proScout.fighters": "札幌"
+  "proScout.fighters": "札幌",
+  "cup.toshi": "社会人野球シティカップ",
+  "cupShort.toshi": "シティカップ",
+  "cup.nihon": "社会人野球王座決定戦",
+  "cupShort.nihon": "社会人王座戦",
+  "cup.club": "全国クラブ野球カップ",
+  "cupShort.club": "クラブカップ",
+  "cup.uniSpring": "大学野球春王座決定戦",
+  "cupShort.uniSpring": "春王座戦",
+  "cup.uniAutumn": "大学野球秋王座決定戦",
+  "cupShort.uniAutumn": "秋王座戦",
+  "cup.indep": "独立リーグ日本一決定戦",
+  "cupShort.indep": "独立日本一決定戦",
+  "cup.high": "全国高校野球 夏の大会",
+  "cupShort.high": "高校夏の大会"
  }
 }

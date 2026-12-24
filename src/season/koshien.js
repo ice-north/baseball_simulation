@@ -239,15 +239,6 @@ export function simulateKoshien(year) {
   return result;
 }
 
-/** 大会結果を1行のニュースにまとめる（日程進行画面などでの表示用） */
-export function getKoshienHeadline(koshien) {
-  if (!koshien?.champion) return null;
-  const champ = koshien.entries.find(e => e.name === koshien.champion);
-  const star = koshien.notable[0];
-  const head = `第${koshien.year}回 全国高校野球選手権 — ${koshien.champion}（${champ?.pref ?? ''}）が優勝`;
-  return star ? `${head}。大会の顔は${star.school}の${star.role}・${star.name}` : head;
-}
-
 export const KOSHIEN_STAGE_LABEL = {
   champion: '優勝', runnerUp: '準優勝', best4: 'ベスト4', best8: 'ベスト8', entry: '出場',
 };

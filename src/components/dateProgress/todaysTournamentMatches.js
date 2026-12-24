@@ -4,6 +4,7 @@
 // type・bracketType・match は日を進めたときに小窓を開く getUser*MatchOnDate と同じ値にそろえる
 // （都市対抗は type が 'qualifier'／'main'）。
 import { getRoundName, getUserNextMatch } from '../../corporate/toshitaikou.js';
+import { cupShort } from '../../season/cupNames.js';
 
 // 今日のトーナメント試合を取得（「本日の対戦」欄に表示するため）
 export function findTodaysTournamentMatches(seasonData, userTeamName) {
@@ -26,7 +27,7 @@ export function findTodaysTournamentMatches(seasonData, userTeamName) {
         const oppDef = q.teamDefsMap[oppName];
         matches.push({
           type: 'qualifier', match: um.match,
-          label: `都市対抗 地区予選 ${bracketType === 'losers' ? '敗者復活 ' : ''}${getRoundName(bracket, um.roundIdx)}`,
+          label: `${cupShort('toshi')} 地区予選 ${bracketType === 'losers' ? '敗者復活 ' : ''}${getRoundName(bracket, um.roundIdx)}`,
           opponent: oppName, oppDef, color: 'yellow',
           regionId, roundIdx: um.roundIdx, matchIdx: um.matchIdx, bracketType,
         });
@@ -45,7 +46,7 @@ export function findTodaysTournamentMatches(seasonData, userTeamName) {
         const oppDef = mt.teamDefsMap[oppName];
         matches.push({
           type: 'main', match: um.match,
-          label: `都市対抗 本戦 ${getRoundName(bracket, um.roundIdx)}`,
+          label: `${cupShort('toshi')} 本戦 ${getRoundName(bracket, um.roundIdx)}`,
           opponent: oppName, oppDef, color: 'yellow',
           roundIdx: um.roundIdx, matchIdx: um.matchIdx, bracketType: 'main_tournament',
         });
@@ -90,7 +91,7 @@ export function findTodaysTournamentMatches(seasonData, userTeamName) {
           const oppDef = q.teamDefsMap[oppName];
           matches.push({
             type: 'nihon_senshuken_qualifier', match: um.match,
-            label: `日本選手権 地区予選 ${bracketType.includes('losers') ? '敗者復活 ' : ''}${getRoundName(bracket, um.roundIdx)}`,
+            label: `${cupShort('nihon')} 地区予選 ${bracketType.includes('losers') ? '敗者復活 ' : ''}${getRoundName(bracket, um.roundIdx)}`,
             opponent: oppName, oppDef, color: 'red',
             regionId: ns.userRegionId, roundIdx: um.roundIdx, matchIdx: um.matchIdx, bracketType,
           });
@@ -108,7 +109,7 @@ export function findTodaysTournamentMatches(seasonData, userTeamName) {
           const oppDef = ns.mainTournament.teamDefsMap[oppName];
           matches.push({
             type: 'nihon_senshuken', match: um.match,
-            label: `日本選手権 本戦 ${getRoundName(nsBracket, um.roundIdx)}`,
+            label: `${cupShort('nihon')} 本戦 ${getRoundName(nsBracket, um.roundIdx)}`,
             opponent: oppName, oppDef, color: 'red',
             roundIdx: um.roundIdx, matchIdx: um.matchIdx, bracketType: 'nihon_senshuken',
           });
@@ -132,7 +133,7 @@ export function findTodaysTournamentMatches(seasonData, userTeamName) {
           const oppDef = q.teamDefsMap[oppName];
           matches.push({
             type: 'club_senshuken_qualifier', match: um.match,
-            label: `クラブ選手権 地区予選 ${bracketType.includes('losers') ? '敗者復活 ' : ''}${getRoundName(bracket, um.roundIdx)}`,
+            label: `${cupShort('club')} 地区予選 ${bracketType.includes('losers') ? '敗者復活 ' : ''}${getRoundName(bracket, um.roundIdx)}`,
             opponent: oppName, oppDef, color: 'purple',
             regionId: csd.userRegionId, roundIdx: um.roundIdx, matchIdx: um.matchIdx, bracketType,
           });
@@ -149,7 +150,7 @@ export function findTodaysTournamentMatches(seasonData, userTeamName) {
           const oppDef = csd.mainTournament.teamDefsMap[oppName];
           matches.push({
             type: 'club_senshuken', match: um.match,
-            label: `クラブ選手権 本戦 ${getRoundName(csBracket, um.roundIdx)}`,
+            label: `${cupShort('club')} 本戦 ${getRoundName(csBracket, um.roundIdx)}`,
             opponent: oppName, oppDef, color: 'purple',
             roundIdx: um.roundIdx, matchIdx: um.matchIdx, bracketType: 'club_senshuken',
           });
