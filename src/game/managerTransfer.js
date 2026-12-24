@@ -15,21 +15,29 @@
 //   2. seasonData.settings（カテゴリ別のカレンダー・対戦相手・試合数）
 //   3. WORLD_DATA.mode / userLeagueId（+ 独立リーグは並行世界の入替）
 //   4. gameMode（画面ルーティング）
+// 例外: 大学モードで始めると、自分の地区の外の大学は名簿を持たない（在学生はプール）。
+// 移籍先に選んだときに `openUniversityRegion` が、その地区の名簿を作る。
 // ============================================================
 
 import { TEAMS_DATA } from '../teams-data.js';
 import { WORLD_DATA } from '../corporate/worldData.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
-import { UNIVERSITY_REGIONS } from '../university/universityTeamsData.js';
+import { UNIVERSITY_REGIONS, UNIVERSITY_TEAMS } from '../university/universityTeamsData.js';
+import { openUniversityRegion } from '../university/universityInit.js';
+import { universityPool } from '../state/schoolPools.js';
 import { generateFullSeasonSchedule } from '../season/scheduleGenerator.js';
 import { initializeStandings, calendarYearOf } from '../season/seasonManager.js';
 import { RANK_ORDER } from '../utils/constants.js';
 import { syncUserUniversityStandings } from '../season/yearEnd/offseasonRoutes.js';
 
+// 大学モードでは、自分の地区の外の大学は名簿を持たない（在学生はプールに居る）。移籍先に選んだら名簿を作る
+const unopenedUniversity = (name) => (TEAMS_DATA[name] ? null : UNIVERSITY_TEAMS.find(t => t.name === name) || null);
+const regionName = (id) => UNIVERSITY_REGIONS.find(r => r.id === id)?.name || '大学リーグ';
+
 /** チームがどのカテゴリに属するかを判定する */
 export const getTeamCategory = (teamName) => {
   const team = TEAMS_DATA[teamName];
-  if (!team) return null;
+  if (!team) return unopenedUniversity(teamName) ? 'university' : null;
   if (team.universityData || team.universityTeamId) return 'university';
   if (team.independentLeagueId) return 'independent';
   if (team.corporateData) return team.corporateData.type === 'club' ? 'club' : 'corporate';
@@ -61,8 +69,21 @@ export const getTransferCandidates = (currentTeamName) => {
       leagueName: team.independentLeagueId
         ? (INDEPENDENT_LEAGUES[team.independentLeagueId]?.name || '独立リーグ')
         : (team.universityData
-          ? (UNIVERSITY_REGIONS.find(r => r.id === team.universityData.region)?.name || '大学リーグ')
+          ? regionName(team.universityData.region)
           : (team.corporateData?.region || '社会人')),
+    });
+  }
+  const enrolled = {};
+  Object.values(universityPool).forEach(c => c?.forEach(e => { enrolled[e.universityTeamName] = (enrolled[e.universityTeamName] || 0) + 1; }));
+  for (const def of UNIVERSITY_TEAMS) {
+    if (def.name === currentTeamName || !unopenedUniversity(def.name)) continue;
+    groups.university.push({
+      name: def.name,
+      rank: def.rank || 'C',
+      reputation: Math.round(def.reputation ?? ({ S: 85, A: 65, B: 40, C: 20, D: 5 }[def.rank] || 20)),
+      rosterSize: enrolled[def.name] || 0,
+      leagueId: def.region,
+      leagueName: regionName(def.region),
     });
   }
   Object.values(groups).forEach(list =>
@@ -208,14 +229,12 @@ const buildUniversitySetup = (teamName) => {
     numDivisions,
     leagueTeams: ordered,
   };
-  const regionName = UNIVERSITY_REGIONS.find(r => r.id === region)?.name || '大学リーグ';
-
   return {
     gameMode: 'university',
     leagueConfig: {
       format: 'single',
       teamsPerLeague: ordered.length,
-      leagues: [{ name: regionName + (numDivisions >= 2 ? ` ${userDivision}部` : ''), teams: ordered }],
+      leagues: [{ name: regionName(region) + (numDivisions >= 2 ? ` ${userDivision}部` : ''), teams: ordered }],
     },
     settings: {
       teamsCount: ordered.length,
@@ -242,8 +261,8 @@ const buildUniversitySetup = (teamName) => {
  */
 export const transferManagerTo = (targetTeamName, ctx) => {
   const { seasonData, setSeasonData, setLeagueConfig, setGameMode, setSelectedMonth } = ctx || {};
-  const target = TEAMS_DATA[targetTeamName];
-  if (!target) return { success: false, error: 'チームが見つかりません' };
+  const unopened = unopenedUniversity(targetTeamName);
+  if (!TEAMS_DATA[targetTeamName] && !unopened) return { success: false, error: 'チームが見つかりません' };
 
   const category = getTeamCategory(targetTeamName);
   if (!category) return { success: false, error: '移籍できないチームです' };
@@ -260,6 +279,7 @@ export const transferManagerTo = (targetTeamName, ctx) => {
 
   let setup;
   try {
+    if (unopened) openUniversityRegion(unopened.region, seasonData?.year || 1);
     if (inSameLeague(seasonData, targetTeamName)) setup = buildSameLeagueSetup(targetTeamName, seasonData.settings);
     else if (category === 'independent') setup = buildIndependentSetup(targetTeamName, calendarYear);
     else if (category === 'university') setup = buildUniversitySetup(targetTeamName);

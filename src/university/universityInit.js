@@ -95,6 +95,42 @@ const generateUniversityRoster = (teamDef, isUserTeam = false) => {
   return roster;
 };
 
+// 大学1校ぶんの TEAMS_DATA の項目。名簿の無い間に動いた評判・ランクは `def`（UNIVERSITY_TEAMS）が持っている
+const universityEntry = (def, players) => ({
+  name: def.name,
+  abbreviation: makeAbbreviation(def.name),
+  players,
+  pitchingRotation: null,
+  universityTeamId: def.id,
+  universityData: {
+    rank: def.rank,
+    region: def.region,
+    budget: def.budget,
+    leagueName: UNIVERSITY_REGIONS.find(r => r.id === def.region)?.name || '',
+    reputation: def.reputation ?? ({ S: 85, A: 65, B: 40, C: 20, D: 5 }[def.rank] || 20),
+    ...(def.reputationHistory ? { reputationHistory: [...def.reputationHistory] } : {}),
+    ...(def.rankingScore !== undefined ? { rankingScore: def.rankingScore } : {}),
+    ...(def.rankPosition !== undefined ? { rankPosition: def.rankPosition } : {}),
+    proDraftCount: 0,
+    tournamentWins: 0,
+  },
+});
+
+/**
+ * その地区の大学のうち、名簿の無いものを TEAMS_DATA に足す（在学生はプールから名簿へ移す）。
+ * 大学モードは自分の地区の大学しか名簿を持たないので、ほかの地区へ移籍するときにも呼ぶ。
+ */
+export const openUniversityRegion = (region, year) => {
+  const enrolled = new Set(Object.values(universityPool).flatMap(c => (c || []).map(e => e.universityTeamName)));
+  for (const def of UNIVERSITY_TEAMS) {
+    if (def.region !== region || TEAMS_DATA[def.name]) continue;
+    TEAMS_DATA[def.name] = universityEntry(def, enrolled.has(def.name) ? [] : generateUniversityRoster(def));
+  }
+  absorbUniversityPoolIntoRosters(TEAMS_DATA, year);
+  // リーグ内で一意な略称に再設定（同地名大学の3文字重複を解消）
+  refreshUniversityAbbreviations();
+};
+
 // ============================================================
 // 大学モードの完全初期化
 // ============================================================
@@ -125,52 +161,13 @@ export const initializeUniversityGame = (teamDef) => {
     if (userDivision > numDivisions) userDivision = numDivisions;
   }
 
-  const createTeamEntry = (def) => {
-    const name = def.name;
-    // プールに在学生が居る大学は名簿を空で作り、`absorbUniversityPoolIntoRosters` で移す
-    const hasPoolStudents = Object.values(universityPool).some(c => c?.some(e => e.universityTeamName === name));
-    const roster = hasPoolStudents ? [] : generateUniversityRoster(def);
-    TEAMS_DATA[name] = {
-      name,
-      abbreviation: makeAbbreviation(name),
-      players: roster,
-      pitchingRotation: null,
-      universityTeamId: def.id,
-      universityData: {
-        rank: def.rank,
-        region: def.region,
-        budget: def.budget,
-        leagueName: UNIVERSITY_REGIONS.find(r => r.id === def.region)?.name || '',
-        reputation: { S: 85, A: 65, B: 40, C: 20, D: 5 }[def.rank] || 20,
-        proDraftCount: 0,
-        tournamentWins: 0,
-      },
-    };
-    return roster;
-  };
-
   // ユーザーチームを最初に追加（最大60人制限あり）
   const userDef = leagueTeams.find(d => d.name === userTeamName);
   if (userDef) {
     const roster = generateUniversityRoster(userDef, true);
     // ベンチ登録選手を初期化: 投手10名+野手15名=25名をアクティブに
     autoSelectActive(roster);
-    TEAMS_DATA[userDef.name] = {
-      name: userDef.name,
-      abbreviation: makeAbbreviation(userDef.name),
-      players: roster,
-      pitchingRotation: null,
-      universityTeamId: userDef.id,
-      universityData: {
-        rank: userDef.rank,
-        region: userDef.region,
-        budget: userDef.budget,
-        leagueName: UNIVERSITY_REGIONS.find(r => r.id === userDef.region)?.name || '',
-        reputation: { S: 85, A: 65, B: 40, C: 20, D: 5 }[userDef.rank] || 20,
-        proDraftCount: 0,
-        tournamentWins: 0,
-      },
-    };
+    TEAMS_DATA[userDef.name] = universityEntry(userDef, roster);
     userRoster = roster;
   }
 
@@ -184,14 +181,7 @@ export const initializeUniversityGame = (teamDef) => {
   warmUpPlayerPipeline(1);
 
   // 同リーグの全チームをTEAMS_DATAに追加（部制でも全チーム生成）
-  for (const def of leagueTeams) {
-    if (TEAMS_DATA[def.name]) continue;
-    createTeamEntry(def);
-    absorbUniversityPoolIntoRosters(TEAMS_DATA, 1);   // その大学の在学生を名簿へ
-  }
-
-  // リーグ内で一意な略称に再設定（同地名大学の3文字重複を解消）
-  refreshUniversityAbbreviations();
+  openUniversityRegion(userRegion, 1);
 
   // 部制の場合、ユーザーの部のチーム名のみをallTeamNamesに
   if (numDivisions >= 2) {

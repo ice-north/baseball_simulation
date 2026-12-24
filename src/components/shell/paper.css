@@ -57,6 +57,10 @@
 :root[data-app='solo'] .paper.paper .online-segments.solo-segments button[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
 .paper .btn-secondary:disabled { color: #6b7580; background: #e4e0d3; }
 .paper .btn-primary { font-family: var(--head); font-weight: 900; }
+/* 極太の字は小さいと潰れるので、小さいボタンはふつうの字（表の中の「調査」「接近」など、いちばん小さいものは細字） */
+.paper .btn-primary.text-sm:not(.next-bar *, .duel *) { font-family: var(--sans); font-weight: 700; }
+.paper .btn-primary.text-xs:not(.next-bar *, .duel *) { font-family: var(--sans); font-weight: 500; }
+.paper table :is(.btn-secondary, .btn-warn, .btn-danger, .seg, .seg-on).text-xs { font-weight: 500; }
 .paper .btn-secondary { font-weight: 700; }
 .paper .bg-surface-2.rounded-lg, .paper .bg-surface-2.rounded-xl { box-shadow: none; }
 .paper table thead tr, .paper table thead th { color: #f4f1e8; background-color: #143250 !important; }

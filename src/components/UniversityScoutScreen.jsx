@@ -740,8 +740,8 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                               </button>
                             )}
                             {isInvestigating && (
-                              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-gray-700 text-gray-300">
-                                調査中...
+                              <span className="px-1.5 py-0.5 rounded text-xs bg-gray-700 text-gray-300">
+                                調査中
                               </span>
                             )}
                             {!p._approaching && canApproach && (

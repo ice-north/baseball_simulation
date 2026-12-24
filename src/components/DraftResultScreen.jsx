@@ -69,8 +69,9 @@ const DRAFT_POSITION_NAMES = {
   left: '外野手', center: '外野手', right: '外野手', dh: 'DH',
 };
 
-// 競合した選手ごとの色（枠と「競合」の札。紙の上で読める濃さ）
-const COLLISION_COLORS = ['#a3261c', '#0b5d73', '#11683a', '#7a5000', '#5a32a3'];
+// 競合した選手ごとの札の地の色（中継と同じ桃・水色…。濃紺の字が読める明るさ。琥珀は自分の選手の色なので使わない）
+const COLLISION_COLORS = ['#ff9ebd', '#86d6f5', '#a9e08a', '#cdb4f6', '#f3ec86'];
+const hitColor = (idx) => (idx === undefined ? null : COLLISION_COLORS[idx % COLLISION_COLORS.length]);
 
 const getTeamInfo = (name) => NPB_TEAMS_INFO.find(t => t.name === name) || { short: name, color: '#666', textColor: '#fff' };
 // 球団の色（見た目は year.css の --c / --ct）。白い字が読めない明るさの灰色だけ濃くする
@@ -373,8 +374,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
       return <DraftCard key={team.name} team={team} rank={rank} className={pick.teamName === userTeamName ? 'is-own' : ''}><PickedPlayer {...pick} /></DraftCard>;
     }
     const open = phaseRevealed.has(team.name);
-    const colorIdx = collisionColors[pick.playerId];
-    const hit = colorIdx !== undefined ? COLLISION_COLORS[colorIdx % COLLISION_COLORS.length] : null;
+    const hit = hitColor(collisionColors[pick.playerId]);
     const drawn = phaseState === 'lotteryShown';
     const isLoser = hasLottery && currentPhase.lotteryResults.some(r => r.competitors.includes(team.name) && r.winner !== team.name);
     const isWinner = hasLottery && currentPhase.lotteryResults.some(r => r.winner === team.name);
@@ -443,7 +443,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
         <h2>{drawn ? '抽選結果' : '競合指名'}</h2>
         <ul>
           {currentPhase.lotteryResults.map((lr, idx) => (
-            <li key={`${drawn}-${idx}`} style={{ '--row': idx, '--n': lr.competitors.length }} className={drawn ? undefined : 'lot-entry'}>
+            <li key={`${drawn}-${idx}`} style={{ '--row': idx, '--n': lr.competitors.length, '--hit': hitColor(collisionColors[lr.playerId]) }} className={drawn ? undefined : 'lot-entry'}>
               <b>{lr.playerName}</b>
               {/* 競合した球団の札が順に光り、当たった球団だけが残る（motion.css の .lot-*） */}
               {lr.competitors.map((t, i) => (

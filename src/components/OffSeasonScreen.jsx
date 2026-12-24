@@ -38,6 +38,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferCat, setTransferCat] = useState(null);
   const [transferSearch, setTransferSearch] = useState('');
+  const [transferLeague, setTransferLeague] = useState('');
   const [transferResult, setTransferResult] = useState(null);
 
   const myTeamName = userTeamName || seasonData?.settings?.teamNames?.[0] || null;
@@ -45,6 +46,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
     () => (showTransfer ? getTransferCandidates(myTeamName) : null),
     [showTransfer, myTeamName]
   );
+
+  const transferLeagues = [...new Set((transferCandidates?.[transferCat] || []).map(t => t.leagueName))].sort((a, b) => a.localeCompare(b, 'ja'));
 
   const handleTransfer = async (teamName) => {
     const label = CATEGORY_LABEL[getTeamCategory(teamName)] || '';
@@ -553,7 +556,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                     return (
                       <button
                         key={cat}
-                        onClick={() => setTransferCat(transferCat === cat ? null : cat)}
+                        onClick={() => { setTransferCat(transferCat === cat ? null : cat); setTransferLeague(''); }}
                         className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
                           transferCat === cat ? 'seg-on' : 'seg'
                         }`}
@@ -562,6 +565,13 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                       </button>
                     );
                   })}
+                  {transferCat && !transferSearch && transferLeagues.length > 1 && (
+                    <select value={transferLeague} onChange={(e) => setTransferLeague(e.target.value)} aria-label="リーグ・地区で絞る"
+                      className="bg-surface-2 text-white text-xs rounded px-2 py-1 border border-gray-600">
+                      <option value="">{transferCat === 'university' ? '全国の大学' : 'すべての地区'}</option>
+                      {transferLeagues.map(l => <option key={l} value={l}>{l}</option>)}
+                    </select>
+                  )}
                   <input
                     type="text"
                     value={transferSearch}
@@ -583,14 +593,14 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                       : (transferCandidates[transferCat] || []).map(t => ({ ...t, cat: transferCat }))
                     )
                       .filter(t => !transferSearch || t.name.includes(transferSearch) || (t.leagueName || '').includes(transferSearch))
-                      .slice(0, 120)
+                      .filter(t => transferSearch || !transferLeague || t.leagueName === transferLeague)
                       .map(t => (
                         <div key={t.name} className="flex items-center gap-2 bg-gray-800/60 rounded px-2 py-1.5 text-xs">
                           <span className={`font-black w-4 text-center ${RANK_TEXT[t.rank] || 'text-gray-300'}`}>{t.rank}</span>
                           <span className="text-white font-bold truncate w-40">{t.name}</span>
                           <span className="text-gray-300 truncate w-40 hidden md:block">{t.leagueName}</span>
                           <span className="text-gray-300 hidden lg:block">注目{t.reputation}</span>
-                          <span className="text-gray-300 hidden lg:block">{t.rosterSize}人</span>
+                          <span className="text-gray-300 hidden lg:block">{t.rosterSize || '—'}人</span>
                           <span className="text-amber-300 ml-auto hidden sm:block">{CATEGORY_LABEL[t.cat]}</span>
                           <button
                             onClick={() => handleTransfer(t.name)}
