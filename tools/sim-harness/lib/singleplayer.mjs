@@ -82,7 +82,7 @@ export function driver(page) {
     // 大学野球（東京六大学・法政大学）で新しく始めて、キャンプを済ませ、開幕日に立つ
     async newUniversityGame() {
       await page.goto(`${BASE}/?dev=1`);
-      for (const t of ['はじめから', '大学野球', '東京六大学野球リーグ', '法政大学', '法政大学で始める']) await click(t);
+      for (const t of ['はじめから', '大学野球', '東京六大学野球リーグ', '法政大学', '法政大学で始める', 'キャンプへ進む']) await click(t);
       await this.runCamp();
       await click('シーズン開始');
       await click('全て自動割り当て');
@@ -93,7 +93,7 @@ export function driver(page) {
     // keepHint: ヒント（TutorialHint）を消さずに待つ（ヒントの枠を測るとき。消すのは dismissHint）
     async newIndependentTryout({ keepHint = false } = {}) {
       await page.goto(`${BASE}/?dev=1`);
-      for (const t of ['はじめから', '独立リーグ', '四国アイランドリーグplus', '徳島インディゴソックス']) await click(t);
+      for (const t of ['はじめから', '独立リーグ', '四国アイランドリーグplus', '徳島インディゴソックス', 'トライアウトへ進む']) await click(t);
       if (keepHint) await page.getByText('あなたの指名順です').waitFor({ timeout: 120000 });
       else await this.waitTryoutTurn();
     },

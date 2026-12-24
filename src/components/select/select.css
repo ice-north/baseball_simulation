@@ -242,3 +242,29 @@
   .pick-words span, .pick-wipe, .mode-slab, .mode-figure *, .decide-bar, .decide-bar *, .appointment * { animation: none !important; }
   .pick-card::before, .team-pick::before, .corp-pick::before, .mode-slab::before, .mode-slab::after, .mode-title strong, .mode-go b { transition: none !important; }
 }
+
+/* ---- 就任の案内（Briefing.jsx） ---- */
+.pick:has(.briefing) .pick-head h1 { font-size: clamp(27px, 3.9vw, 52px); }
+.pick:has(.briefing) .pick-head p { font-size: 19px; word-break: auto-phrase; }
+.briefing { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.briefing section { background: #e4e1d8; animation: pick-in 0.4s cubic-bezier(0.15, 0.85, 0.2, 1) 0.6s backwards; }
+.briefing section:nth-of-type(1) { animation-delay: 0.45s; } .briefing section:nth-of-type(2) { animation-delay: 0.5s; } .briefing section:nth-of-type(3) { animation-delay: 0.55s; }
+.briefing h2 { padding: 6px 14px; font: 900 20px/1.4 var(--head); color: var(--paper); background: var(--deep); }
+.briefing h2 b { margin: 0 2px 0 10px; font: 700 26px/1 var(--num); }
+.briefing li + li { border-top: 1px solid rgba(14, 36, 56, 0.14); }
+.briefing li button { display: flex; align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px; font-size: 13px; text-align: left; white-space: nowrap; color: var(--deep); transition: background 0.12s; }
+.briefing li button:hover, .briefing li button:focus-visible { background: #ffb020; outline: none; }
+.briefing li i { font-style: normal; font-weight: 700; }
+.briefing li strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 700; }
+.briefing li small { font-size: 12px; }
+.briefing li span { font-size: 12px; }
+.briefing li span b { display: inline-block; min-width: 21px; margin-left: 4px; font: 700 17px/1 var(--num); text-align: right; }
+.briefing .is-star { background: #f4f1e8; }
+.pick:has(.briefing) .pick-body { max-width: 1400px; }
+.briefing-note { grid-column: 1 / -1; padding: 8px 14px; font-size: 14px; color: var(--deep); background: var(--paper); }
+.briefing em, .briefing .is-star i { padding: 1px 5px; margin-left: -5px; font-style: normal; font-weight: 700; color: #ffb020; background: var(--deep); }
+.briefing-note em { margin: 0 10px 0 -2px; }
+.briefing-empty { grid-column: 1 / -1; padding: 26px 30px; font-size: 20px; font-weight: 700; color: var(--deep); background: var(--paper); }
+@media (max-width: 1100px) { .briefing { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .briefing { grid-template-columns: minmax(0, 1fr); } .pick.has-decide:has(.briefing) .pick-body { padding-bottom: 190px; } }
+@media (prefers-reduced-motion: reduce) { .briefing section { animation: none; } }

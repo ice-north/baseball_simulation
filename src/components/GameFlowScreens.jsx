@@ -2,6 +2,7 @@ import React from 'react';
 import { RANK_LABELS } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
 import Appointment, { APPOINTMENT_MS } from './select/Appointment.jsx';
+import Briefing, { BriefingFirst } from './select/Briefing.jsx';
 import { Roll } from './motion/Roll.jsx';
 import TeamSelectCard from './select/TeamSelectCard.jsx';
 import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
@@ -252,7 +253,7 @@ const GameFlowScreens = ({
               userTeamName: result.userTeamName, year: newSeasonData.year, regional: { seeds: null },
             }));
             setSeasonData(newSeasonData);
-            enterFirstSeason();
+            setGameFlowState('club_briefing');
           } else {
             setGameFlowState('corporate_camp');
           }
@@ -267,14 +268,19 @@ const GameFlowScreens = ({
     return <Appointment {...appointed} mode="corporate" note="179チームの選手を生成しています" />;
   }
 
+  // CORPORATE: クラブの就任の案内（キャンプが無いので、読んだら開幕の準備へ）
+  if (gameFlowState === 'club_briefing') {
+    return <Briefing teamName={userTeamName} mode="corporate" next="season" onNext={enterFirstSeason} />;
+  }
+
   // CORPORATE: キャンプ
   if (gameFlowState === 'corporate_camp') {
-    return <CampScreen
+    return <BriefingFirst key="camp" teamName={userTeamName} mode="corporate" next="camp"><CampScreen
       seasonData={seasonData}
       allTeams={allTeams}
       // 地域トーナメントをキャンプ終了時に生成（4/1開始時に組み合わせ確定済み）
       onComplete={() => openFirstSeason({ seeds: seasonData?.tournamentSeeds })}
-    />;
+    /></BriefingFirst>;
   }
 
   // UNIVERSITY: リーグ・チーム選択
@@ -324,11 +330,11 @@ const GameFlowScreens = ({
 
   // UNIVERSITY: キャンプ
   if (gameFlowState === 'university_camp') {
-    return <CampScreen
+    return <BriefingFirst key="camp" teamName={userTeamName} mode="university" next="camp"><CampScreen
       seasonData={seasonData}
       allTeams={allTeams}
       onComplete={() => openFirstSeason()}
-    />;
+    /></BriefingFirst>;
   }
 
   // MANUAL: ゲーム辞典
@@ -371,7 +377,8 @@ const GameFlowScreens = ({
 
   // NEW GAME: 初期トライアウト
   if (gameFlowState === 'newgame_tryout') {
-    return <TryoutScreen
+    // 指名の途中から再開したとき（`skip`）は、案内を挟まない
+    return <BriefingFirst key="tryout" skip={!!seasonData?.tryoutDraft} teamName={userTeamName} mode="independent" next="tryout"><TryoutScreen
       seasonData={seasonData}
       setSeasonData={setSeasonData}
       allTeams={allTeams}
@@ -384,16 +391,16 @@ const GameFlowScreens = ({
         setSeasonData(prev => withoutTryoutDraft(prev));
         setGameFlowState('newgame_camp');
       }}
-    />;
+    /></BriefingFirst>;
   }
 
   // NEW GAME: キャンプ
   if (gameFlowState === 'newgame_camp') {
-    return <CampScreen
+    return <BriefingFirst key="camp" teamName={userTeamName} mode="independent" next="camp" drafted><CampScreen
       seasonData={seasonData}
       allTeams={allTeams}
       onComplete={() => openFirstSeason()}
-    />;
+    /></BriefingFirst>;
   }
 
   // SANDBOX: レギュレーション設定

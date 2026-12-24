@@ -1,4 +1,4 @@
-// 一人用のオープニング（約8秒）。初めて開いたときに1回だけ流し、タイトル画面の「オープニング」でもう一度見られる。
+// 一人用のオープニング（約12秒）。初めて開いたときに1回だけ流し、タイトル画面の「オープニング」でもう一度見られる。
 // 絵は `openingScene.js`。どこを押しても・どのキーでも終わる（下のボタンは押されない）。
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -46,7 +46,7 @@ export function Opening({ heading, onReveal, onEnd }) {
       // 重くてコマが飛んだ・別のタブを見ていた間は、時計を進めない（見せ場を飛ばさない）
       if (prev && now - prev > 120) lost += now - prev - 16;
       prev = now;
-      const t = (now - start - lost) / 1000, w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+      const t = AT.from + (now - start - lost) / 1000, w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = Math.round(w * dpr), H = Math.round(h * dpr);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       c.setTransform(dpr, 0, 0, dpr, 0, 0);

@@ -234,6 +234,7 @@ async function runIndependent(page, t) {
   await page.goto(`${BASE}/?dev=1`);
   for (const name of ['はじめから', '独立リーグ', '四国アイランドリーグplus']) await ui.click(name);
   await page.getByRole('button').filter({ hasText: '徳島インディゴソックス' }).first().click();
+  await ui.click('トライアウトへ進む');
 
   await step('初回トライアウト（おすすめ候補を24巡指名）');
   let picks = 0;
@@ -248,7 +249,11 @@ async function runIndependent(page, t) {
     picks++;
     assert.ok(picks <= 30, '初回トライアウトの指名が終わらない');
   }
-  // 初回は指名が終わると自動でキャンプへ移る
+  // 初回は指名が終わると、集めた選手を見せる案内へ自動で移る
+  await page.getByRole('button', { name: 'キャンプへ進む' }).first().waitFor({ timeout: 30000 })
+    .catch(() => { throw new Error('初回トライアウトが終わっても案内へ移らない'); });
+  assert.match(await page.getByTestId('briefing').innerText(), /内野手/, '案内に、集めた選手が並ばない');
+  await ui.click('キャンプへ進む');
   await page.getByRole('button', { name: /練習を実行/ }).first().waitFor({ timeout: 30000 })
     .catch(() => { throw new Error('初回トライアウトが終わってもキャンプへ移らない'); });
   await t.campToOpening();
@@ -480,7 +485,8 @@ async function newCorporateGame(page, t, team) {
   await page.goto(`${BASE}/?dev=1`);
   for (const name of ['はじめから', '社会人野球', '四国']) await ui.click(name);
   await page.getByText(team, { exact: true }).first().click();
-  await go(`${team}（`, /練習を実行|確定してシーズン開始/, 'キャンプか背番号の画面', 60000);
+  await go(`${team}（`, /キャンプへ進む|開幕の準備へ進む/, '就任の案内', 60000);
+  await go(/キャンプへ進む|開幕の準備へ進む/, /練習を実行|確定してシーズン開始/, 'キャンプか背番号の画面');
 }
 
 async function runCorporate(page, t) {

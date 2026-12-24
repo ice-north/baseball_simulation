@@ -46,7 +46,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
     const FULLSCREEN_MANAGEMENT_VIEWS = ['contract', 'tryout', 'offseason', 'camp', 'summer_camp', 'jersey', 'regulations_next', 'sandbox_next_regulations', 'sandbox_setup', 'edit', 'corporate_departure', 'corporate_scout', 'club_recruit', 'budget_settlement'];
 
     // 新しく始める途中で、自分の球団がもう決まっている画面
-    const IN_TEAM_FLOW = ['newgame_tryout', 'newgame_camp', 'corporate_camp', 'university_camp'];
+    const IN_TEAM_FLOW = ['newgame_tryout', 'newgame_camp', 'corporate_camp', 'university_camp', 'club_briefing'];
 
     const App = () => {
       // チームデータの初期化

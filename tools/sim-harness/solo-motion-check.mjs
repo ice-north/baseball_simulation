@@ -335,6 +335,19 @@ const { flightOf, heatOf, runnerMoves } = await import('../../src/game/managed/f
   assert.deepEqual(moves(on('a', null, null), on('z', null, null), { special: true }), [], '代走が本塁から走った');
   assert.equal(flightOf(null, 'ball') ?? null, null, '打っていないのに打球が出た');
 }
+// --- 就任の案内: 選手がちょうど1回ずつ並び、次に始まることに合った一言が出る ---
+const { briefingOf } = await import('../../src/season/briefing.js');
+{
+  const positions = ['pitcher', 'catcher', 'first', 'short', 'left', 'center', 'dh'];
+  const players = positions.map((position, i) => ({ id: i, position, batting: { meet: 40 + i, power: 40 }, pitching: { velocity: 140, control: 50 } }));
+  const camp = briefingOf({ teamName: '法政大学', players, next: 'camp' });
+  assert.equal(camp.title, '法政大学の監督となりました');
+  assert.match(camp.sub, /所属している選手を確認して、キャンプへ/);
+  assert.deepEqual(camp.groups.flatMap((g) => g.players.map((p) => p.id)).sort(), players.map((p) => p.id));
+  assert.equal(camp.stars.size, 3);
+  assert.match(briefingOf({ teamName: '徳島', players: [], next: 'tryout' }).sub, /トライアウトで選手を集め/);
+  assert.equal(briefingOf({ teamName: '徳島', players, next: 'camp', drafted: true }).title, '7人の選手がそろいました');
+}
 // --- オープニング: どの時刻・どの画面の形でも、座標が数になっていて、同じ時刻は同じ絵 ---
 const { AT, drawOpening } = await import('../../src/components/opening/openingScene.js');
 {
@@ -350,7 +363,7 @@ const { AT, drawOpening } = await import('../../src/components/opening/openingSc
     return log;
   };
   const letters = [...'NEXTSTAGE'].map((ch, i) => ({ ch, x: 500 + i * 50, y: 120, size: 72, font: '900 72px sans-serif' }));
-  for (const [w, h] of [[1440, 900], [390, 844], [2560, 1080]]) for (let t = 0; t <= AT.end; t += 0.05) assert.ok(film(w, h, t, letters).length > 0);
+  for (const [w, h] of [[1440, 900], [390, 844], [2560, 1080]]) for (let t = AT.from; t <= AT.end; t += 0.05) assert.ok(film(w, h, t, letters).length > 0);
   film(1440, 900, AT.title + 0.5, []); // 題字の場所が読めなくても落ちない
   assert.deepEqual(film(1440, 900, 3.3, letters), film(1440, 900, 3.3, letters));
 }
