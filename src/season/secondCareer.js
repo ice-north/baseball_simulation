@@ -101,10 +101,3 @@ export function assignSecondCareer(player, currentYear, teamName = null) {
 
   return null; // 完全引退
 }
-
-// ストーリー/バッジ表示用のロール見た目。
-export const SECOND_CAREER_META = {
-  manager: { icon: '🎽', color: 'text-amber-300', label: '監督' },
-  coach:   { icon: '👔', color: 'text-teal-300',  label: 'コーチ' },
-  scout:   { icon: '🔍', color: 'text-sky-300',   label: 'スカウト' },
-};

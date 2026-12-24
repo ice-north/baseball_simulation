@@ -1,5 +1,8 @@
 import { Roll } from './motion/Roll.jsx';
 import React from 'react';
+import DataStage, { StackBars } from './motion/DataStage.jsx';
+import { NextBar } from './motion/YearBoard.jsx';
+import { ScreenHeader, ScreenShell } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { getPlayerSalary, getStaffSalary } from '../corporate/staffData.js';
 import { budgetBreakdown, applyBudgetDeficitPenalty } from '../corporate/corporateInit.js';
@@ -37,113 +40,37 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
     onComplete(null);
   };
 
+  const incomeRow = {
+    label: '収入', total: totalBudget, parts: [
+      { label: '基本予算', value: baseBudget, tone: 0 }, { label: '注目度', value: reputationBonus, tone: 1 }, { label: '経営手腕', value: managingBonus, tone: 3 },
+      { label: '大会成績', value: tournamentBonus, tone: 2 }, { label: 'スポンサー', value: sponsorIncome, tone: 4 },
+    ].filter(p => p.tone === 0 || p.value > 0),
+  };
+  const expenseRow = {
+    label: '支出', total: totalExpense, parts: [
+      { label: `選手年俸（${players.length}名）`, value: playerSalary, tone: 0 }, { label: `スタッフ人件費（${staff.length}名）`, value: staffSalary, tone: 1 },
+    ],
+  };
+
   return (
-    <div className="p-4">
-      <div className="fx-screen max-w-lg mx-auto">
-        {/* ⚠ 見出しと説明は地色（明るい紙）の上、表はカード（bg-surface-2）の上。
-            文字色は index.css の「文字色の決まり」の表から、どちらに載るかで選ぶ */}
-        <h1 className="text-xl font-bold text-ink mb-3 flex items-center gap-2">
-          年度末決算（11月30日）
-        </h1>
-        <p className="text-xs text-ink-sub mb-4">
-          退団・入団・スタッフ整理・スポンサー契約を踏まえた最終決算です。
-        </p>
-
-        {/* 収入の部 */}
-        <div className="bg-surface-2 rounded-xl p-3 mb-3 border border-gray-700/50">
-          <h2 className="text-sm font-bold text-green-400 mb-2">収入の部</h2>
-          <div className="ledger space-y-1 text-xs">
-            <div className="flex justify-between">
-              <span className="text-gray-300">基本予算</span>
-              <span className="text-white">{baseBudget.toLocaleString()}万円</span>
-            </div>
-            {reputationBonus > 0 && (
-              <div className="flex justify-between">
-                <span className="text-gray-300">注目度ボーナス</span>
-                <span className="text-green-300">+{reputationBonus.toLocaleString()}万円</span>
-              </div>
-            )}
-            {managingBonus > 0 && (
-              <div className="flex justify-between">
-                <span className="text-gray-300">経営手腕ボーナス</span>
-                <span className="text-green-300">+{managingBonus.toLocaleString()}万円</span>
-              </div>
-            )}
-            {tournamentBonus > 0 && (
-              <div className="flex justify-between">
-                <span className="text-gray-300">大会成績ボーナス</span>
-                <span className="text-green-300">+{tournamentBonus.toLocaleString()}万円</span>
-              </div>
-            )}
-            {sponsorIncome > 0 && (
-              <div className="flex justify-between">
-                <span className="text-gray-300">スポンサー収入</span>
-                <span className="text-green-300">+{sponsorIncome.toLocaleString()}万円</span>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-gray-600 pt-1 mt-1">
-              <span className="text-white font-bold">収入合計</span>
-              <span className="text-green-400 font-bold"><Roll value={totalBudget.toLocaleString()} />万円</span>
-            </div>
-          </div>
+    <ScreenShell width="mid">
+      <ScreenHeader title="年度末決算" sub="11月30日。退団・入団・スタッフ整理・スポンサー契約を踏まえた最終決算です" />
+      <DataStage className="settle">
+        <div className="bg-surface-2 p-5"><StackBars rows={[incomeRow, expenseRow]} unit="万円" /></div>
+        <div className={`settle-left${isDeficit ? ' is-red' : ''}`}>
+          <span>収支</span>
+          <b><Roll value={`${balance >= 0 ? '+' : ''}${balance.toLocaleString()}`} /><small>万円</small></b>
+          <p>{isDeficit
+            ? '予算超過です。チームの注目度が下がり、スポンサーが離れることがあります。来季のスカウト活動も制限されます。'
+            : '健全な経営を維持しています。'}</p>
         </div>
-
-        {/* 支出の部 */}
-        <div className="bg-surface-2 rounded-xl p-3 mb-3 border border-gray-700/50">
-          <h2 className="text-sm font-bold text-red-400 mb-2">支出の部</h2>
-          <div className="ledger space-y-1 text-xs">
-            <div className="flex justify-between">
-              <span className="text-gray-300">選手年俸（{players.length}名）</span>
-              <span className="text-white">{playerSalary.toLocaleString()}万円</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-300">スタッフ人件費（{staff.length}名）</span>
-              <span className="text-white">{staffSalary.toLocaleString()}万円</span>
-            </div>
-            <div className="flex justify-between border-t border-gray-600 pt-1 mt-1">
-              <span className="text-white font-bold">支出合計</span>
-              <span className="text-red-400 font-bold"><Roll value={totalExpense.toLocaleString()} />万円</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 収支 */}
-        <div className={`rounded-xl p-3 mb-4 border bg-surface-2 ${isDeficit ? 'border-red-500/70' : 'border-green-500/70'}`}>
-          <div className="flex justify-between items-center">
-            <span className="text-sm font-bold text-white">収支</span>
-            <span className={`text-lg font-bold ${isDeficit ? 'text-red-400' : 'text-green-400'}`}>
-              <Roll value={`${balance >= 0 ? '+' : ''}${balance.toLocaleString()}`} />万円
-            </span>
-          </div>
-          {isDeficit && (
-            <div className="mt-2 text-xs text-red-300 space-y-1">
-              <p>予算超過のため、以下のペナルティが適用されます:</p>
-              <ul className="list-disc list-inside space-y-0.5 text-red-200/80">
-                <li>チームの注目度が低下</li>
-                <li>スポンサーが離脱する可能性</li>
-                <li>来季のスカウト活動が制限</li>
-              </ul>
-            </div>
-          )}
-          {!isDeficit && (
-            <p className="mt-1 text-xs text-green-300">
-              健全な経営を維持しています。
-            </p>
-          )}
-        </div>
-
-        <button
-          onClick={handleConfirm}
-          className={`w-full py-3 rounded-xl text-sm font-bold transition-colors ${
-            isDeficit
-              ? 'bg-red-700 hover:bg-red-600 text-white'
-              : 'bg-blue-700 hover:bg-blue-600 text-white'
-          }`}
-        >
+      </DataStage>
+      <NextBar>
+        <button onClick={handleConfirm} className={isDeficit ? 'btn-danger px-10 py-3 text-lg' : 'btn-primary'}>
           {isDeficit ? '赤字を確定してオフシーズンへ' : 'オフシーズンへ進む'}
         </button>
-      </div>
-    </div>
+      </NextBar>
+    </ScreenShell>
   );
 };
 

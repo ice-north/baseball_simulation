@@ -1,5 +1,8 @@
 import React from 'react';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import BookStage from './motion/BookStage.jsx';
+import { NextBar } from './motion/YearBoard.jsx';
+import NameRows from './NameRows.jsx';
 import ConfirmBar from './ConfirmBar.jsx';
 import { validateRegulations, getPlayoffFormatDescription, canModifyRegulations, thinTwoLeagueGameCounts, twoLeagueGameCountLabel } from '../season/regulationSettings.js';
 import { getValidTwoLeagueGameCounts, getValidSingleLeagueGameCounts, fitGamesPerSeason } from '../season/scheduleGenerator.js';
@@ -12,8 +15,8 @@ import { TEAMS_DATA } from '../teams-data.js';
 // ⚠ 部品の中で定義しないこと。描画のたびに別の部品として作り直され、中の入力欄が
 //   1文字打つごとに消えて作り直される（以前は延長の欄に2桁を打てなかった）
 const SettingRow = ({ label, children }) => (
-  <div className="flex items-center justify-between py-2 border-b border-gray-700/50">
-    <label className="text-gray-300 text-sm font-medium">{label}</label>
+  <div className="set-row">
+    <label>{label}</label>
     {children}
   </div>
 );
@@ -147,36 +150,32 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
   };
 
   return (
-    <ScreenShell width="form">
+    <ScreenShell width="mid">
       <ScreenHeader title="レギュレーション設定" />
 
-      {/* ⚠ この帯は**地色の上に直に載る**。半透明のままだと明るい紙の上で薄まり、
-          載っている黄色い文字が 2.69:1 で読めなくなる（実測）。不透明にすること */}
+      <BookStage>
       {!canModify && (
-        <div className="bg-yellow-950 border border-yellow-700/50 rounded-lg p-3 mb-3">
-          <p className="text-yellow-200 font-bold text-sm">レギュレーション変更はオフシーズンのみ可能です</p>
-          <p className="text-yellow-300/70 text-xs mt-0.5">現在: {phaseInfo.name}</p>
-        </div>
+        <p className="book-warn">レギュレーションの変更はオフシーズンだけできます<small>いまは {phaseInfo.name}</small></p>
       )}
 
-      <div className="bg-surface-2 rounded-lg p-4 mb-3">
-        <h2 className="text-sm font-bold mb-2 text-white">詳細設定</h2>
+      <div className="bg-surface-2 p-4">
+        <h2>詳細設定</h2>
         {canModify && !independent && (
-          <p className="text-xs text-gray-300 mb-2">
+          <p className="set-note">
             チーム数・リーグ形式・試合数・チーム名は、実在のリーグに合わせて決まっているので変えられません。DH制と延長は変えられます。
           </p>
         )}
         {canModify && independent && !onConfirm && (
-          <p className="text-xs text-gray-300 mb-2">
+          <p className="set-note">
             チーム数・リーグ形式・試合数・チーム名は、年度更新の「翌年のレギュレーション」で変えられます（翌年の日程はそこで作ります）。ここではDH制・プレーオフ・延長を変えられます。
           </p>
         )}
         <div className="space-y-0">
           <SettingRow label="DH制（指名打者）">
-            <input type="checkbox" checked={tempSettings.useDH} onChange={(e) => setTempSettings({ ...tempSettings, useDH: e.target.checked })} disabled={!canModify} className="w-5 h-5 rounded" />
+            <input type="checkbox" checked={tempSettings.useDH} onChange={(e) => setTempSettings({ ...tempSettings, useDH: e.target.checked })} disabled={!canModify} />
           </SettingRow>
           <SettingRow label="チーム数">
-            <select value={tempSettings.teamsCount} onChange={(e) => handleTeamsCountChange(parseInt(e.target.value))} disabled={!canModifyStructure} className="bg-gray-700 text-white px-3 py-1.5 rounded text-sm w-24">
+            <select value={tempSettings.teamsCount} onChange={(e) => handleTeamsCountChange(parseInt(e.target.value))} disabled={!canModifyStructure} className="w-24">
               {/* ⚠ 奇数の球団数（新規の規定画面では選べる）はいまの値として残す。無いと選択欄が「2チーム」を見せた */}
               {[...new Set([2, 4, 6, 8, 10, 12, tempSettings.teamsCount].filter(Number.isInteger))].sort((a, b) => a - b)
                 .map(n => <option key={n} value={n}>{n}チーム</option>)}
@@ -192,7 +191,6 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
                 gamesPerSeason: fitGamesPerSeason({ teamsCount: tempSettings.teamsCount || 4, leagueFormat: e.target.value, games: tempSettings.gamesPerSeason || 60 }),
               })}
               disabled={!canModifyStructure}
-              className="bg-gray-700 text-white px-3 py-1.5 rounded text-sm"
             >
               <option value="single">1リーグ制</option>
               <option value="two" disabled={tempSettings.teamsCount < 4}>2リーグ制</option>
@@ -206,14 +204,14 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
                   value={tempSettings.leagueNames?.[0] || 'リーグ1'}
                   onChange={(e) => setTempSettings({ ...tempSettings, leagueNames: [e.target.value, tempSettings.leagueNames?.[1] || 'リーグ2'] })}
                   disabled={!canModifyStructure} maxLength={15}
-                  className="bg-gray-700 text-white px-2 py-1.5 rounded text-sm w-28"
+                  className="w-28"
                 />
                 <input
                   type="text"
                   value={tempSettings.leagueNames?.[1] || 'リーグ2'}
                   onChange={(e) => setTempSettings({ ...tempSettings, leagueNames: [tempSettings.leagueNames?.[0] || 'リーグ1', e.target.value] })}
                   disabled={!canModifyStructure} maxLength={15}
-                  className="bg-gray-700 text-white px-2 py-1.5 rounded text-sm w-28"
+                  className="w-28"
                 />
               </div>
             </SettingRow>
@@ -223,7 +221,6 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
               value={tempSettings.gamesPerSeason}
               onChange={(e) => setTempSettings({ ...tempSettings, gamesPerSeason: parseInt(e.target.value) })}
               disabled={!canModifyStructure}
-              className="bg-gray-700 text-white px-3 py-1.5 rounded text-sm"
             >
               {(() => {
                 const tc = tempSettings.teamsCount || 4;
@@ -249,20 +246,20 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
           </SettingRow>
           {leaguePlayoffs && (<>
           <SettingRow label="プレーオフ形式">
-            <select value={tempSettings.playoffFormat} onChange={(e) => setTempSettings({ ...tempSettings, playoffFormat: e.target.value })} disabled={!canModify} className="bg-gray-700 text-white px-3 py-1.5 rounded text-sm">
+            <select value={tempSettings.playoffFormat} onChange={(e) => setTempSettings({ ...tempSettings, playoffFormat: e.target.value })} disabled={!canModify}>
               <option value="short">3回戦制（2勝先取）</option>
               <option value="full">5回戦制（3勝先取）</option>
               <option value="tournament">4チームトーナメント</option>
             </select>
           </SettingRow>
-          <div className="text-xs text-gray-400 py-1 pl-2">{getPlayoffFormatDescription(tempSettings.playoffFormat, tempSettings.leagueFormat)}</div>
+          <div className="set-note">{getPlayoffFormatDescription(tempSettings.playoffFormat, tempSettings.leagueFormat)}</div>
           </>)}
           <SettingRow label="延長最大回数">
             <div className="flex items-center gap-2">
               <input type="number" value={tempSettings.maxExtraInnings}
                 onChange={(e) => { const raw = e.target.value; setTempSettings(t => ({ ...t, maxExtraInnings: raw === '' ? '' : Math.floor(Number(raw)) })); }}
                 onBlur={() => setTempSettings(fixExtra)}
-                disabled={!canModify} min="9" max="30" className="bg-gray-700 text-white px-3 py-1.5 rounded text-sm w-20" />
+                disabled={!canModify} min="9" max="30" className="w-20" />
               <span className="text-xs text-gray-400">回まで（9〜30）</span>
             </div>
           </SettingRow>
@@ -270,8 +267,8 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
         {/* 年度更新（onConfirm あり）では下の決定ボタン（`confirmLabel`）が保存も兼ねるので出さない。
             ⚠ 以前は両方が並び、どちらを押せば決まるのか分からなかった */}
         {!onConfirm && (
-          <div className="mt-3">
-            <button onClick={handleSaveSettings} disabled={!canModify} className="w-full py-2 rounded-lg font-bold text-sm transition btn-primary">
+          <div className="mt-4 text-center">
+            <button onClick={handleSaveSettings} disabled={!canModify} className="btn-primary px-10 py-2.5">
               設定を保存
             </button>
           </div>
@@ -280,115 +277,42 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
 
       {/* チーム名設定（大学・社会人は実在の球団なので出さない） */}
       {canModifyStructure && (
-        <div className="bg-surface-2 rounded-lg p-4 mb-3">
-          <h2 className="text-sm font-bold mb-2 text-white">チーム名設定</h2>
-          {tempSettings.leagueFormat === 'two' ? (
-            <>
-              <div className="mb-3">
-                <h3 className="text-xs font-bold text-blue-400 mb-1.5">
-                  {tempSettings.leagueNames?.[0] || 'リーグ1'}
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {(tempSettings.teamNames || []).slice(0, Math.floor(tempSettings.teamsCount / 2)).map((name, index) => (
-                    <div key={index} className="flex items-center gap-1.5">
-                      <span className="text-blue-400 text-xs w-6">#{index + 1}</span>
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => handleTeamNameChange(index, e.target.value)}
-                        maxLength={15}
-                        className="bg-gray-700 text-white rounded px-2 py-1 flex-1 text-sm border border-blue-600/50"
-                        placeholder={`チーム${String.fromCharCode(65 + index)}`}
-                      />
-                      <input
-                        type="text"
-                        value={(tempSettings.teamAbbreviations || [])[index] || ''}
-                        onChange={(e) => handleTeamAbbrChange(index, e.target.value)}
-                        className="bg-gray-700 text-white rounded px-1.5 py-1 w-14 text-center border border-blue-600/30 text-xs"
-                        placeholder="略称"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xs font-bold text-orange-400 mb-1.5">
-                  {tempSettings.leagueNames?.[1] || 'リーグ2'}
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {(tempSettings.teamNames || []).slice(Math.floor(tempSettings.teamsCount / 2)).map((name, index) => {
-                    const actualIndex = Math.floor(tempSettings.teamsCount / 2) + index;
-                    return (
-                      <div key={actualIndex} className="flex items-center gap-1.5">
-                        <span className="text-orange-400 text-xs w-6">#{actualIndex + 1}</span>
-                        <input
-                          type="text"
-                          value={name}
-                          onChange={(e) => handleTeamNameChange(actualIndex, e.target.value)}
-                          maxLength={15}
-                          className="bg-gray-700 text-white rounded px-2 py-1 flex-1 text-sm border border-orange-600/50"
-                          placeholder={`チーム${String.fromCharCode(65 + actualIndex)}`}
-                        />
-                        <input
-                          type="text"
-                          value={(tempSettings.teamAbbreviations || [])[actualIndex] || ''}
-                          onChange={(e) => handleTeamAbbrChange(actualIndex, e.target.value)}
-                          className="bg-gray-700 text-white rounded px-1.5 py-1 w-14 text-center border border-orange-600/30 text-xs"
-                          placeholder="略称"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {(tempSettings.teamNames || []).map((name, index) => (
-                <div key={index} className="flex items-center gap-1.5">
-                  <span className="text-gray-300 text-xs w-6">#{index + 1}</span>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => handleTeamNameChange(index, e.target.value)}
-                    maxLength={15}
-                    className="bg-gray-700 text-white rounded px-2 py-1 flex-1 text-sm"
-                    placeholder={`チーム${String.fromCharCode(65 + index)}`}
-                  />
-                  <input
-                    type="text"
-                    value={(tempSettings.teamAbbreviations || [])[index] || ''}
-                    onChange={(e) => handleTeamAbbrChange(index, e.target.value)}
-                    className="bg-gray-700 text-white rounded px-1.5 py-1 w-14 text-center border border-gray-600 text-xs"
-                    placeholder="略称"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-          <p className="text-gray-400 text-xs mt-2">※正式名（最大15文字）はドラフト・記録画面で使用。略称（全角3文字まで）はカレンダー・順位表で使用</p>
+        <div className="bg-surface-2 p-4">
+          <h2>チーム名設定</h2>
+          {tempSettings.leagueFormat === 'two' ? [0, 1].map((side) => {
+            const half = Math.floor(tempSettings.teamsCount / 2);
+            return (
+              <React.Fragment key={side}>
+                <h3 className="font-bold mt-3 mb-2">{tempSettings.leagueNames?.[side] || `リーグ${side + 1}`}</h3>
+                <NameRows names={tempSettings.teamNames} abbreviations={tempSettings.teamAbbreviations} from={side ? half : 0} to={side ? undefined : half} onName={handleTeamNameChange} onAbbr={handleTeamAbbrChange} />
+              </React.Fragment>
+            );
+          }) : <NameRows names={tempSettings.teamNames} abbreviations={tempSettings.teamAbbreviations} onName={handleTeamNameChange} onAbbr={handleTeamAbbrChange} />}
+          <p className="set-note">正式名（最大15文字）はドラフト・記録画面で使用。略称（全角3文字まで）はカレンダー・順位表で使用</p>
         </div>
       )}
 
-      <div className="bg-surface-2 rounded-lg p-4">
-        <h2 className="text-sm font-bold mb-2 text-white">現在の設定</h2>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-300">
-          <div>DH制: <span className="text-white">{seasonData.settings.useDH ? '有効' : '無効'}</span></div>
-          <div>チーム数: <span className="text-white">{seasonData.settings.teamsCount}チーム</span></div>
-          <div>形式: <span className="text-white">{{ two: '2リーグ', tournament: '大会' }[seasonData.settings.leagueFormat] || '1リーグ'}</span></div>
-          {/* 社会人は大会だけで、リーグの試合数（0）を持たない */}
-          {seasonData.settings.gamesPerSeason > 0 && <div>試合数: <span className="text-white">{seasonData.settings.gamesPerSeason}試合</span></div>}
-          {leaguePlayoffs && <div className="col-span-2">PO: <span className="text-white">{getPlayoffFormatDescription(seasonData.settings.playoffFormat, seasonData.settings.leagueFormat)}</span></div>}
-          <div>延長: <span className="text-white">{normalizeMaxExtraInnings(seasonData.settings.maxExtraInnings ?? 12)}回まで</span></div>
-        </div>
+      <div className="bg-surface-2 p-4">
+        <h2>現在の設定</h2>
+        <dl className="set-now">
+          {[
+            ['DH制', seasonData.settings.useDH ? '有効' : '無効'],
+            ['チーム数', `${seasonData.settings.teamsCount}チーム`],
+            ['形式', { two: '2リーグ', tournament: '大会' }[seasonData.settings.leagueFormat] || '1リーグ'],
+            // 社会人は大会だけで、リーグの試合数（0）を持たない
+            seasonData.settings.gamesPerSeason > 0 && ['試合数', `${seasonData.settings.gamesPerSeason}試合`],
+            ['延長', `${normalizeMaxExtraInnings(seasonData.settings.maxExtraInnings ?? 12)}回まで`],
+            leaguePlayoffs && ['プレーオフ', getPlayoffFormatDescription(seasonData.settings.playoffFormat, seasonData.settings.leagueFormat)],
+          ].filter(Boolean).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
       </div>
 
       {/* 確定すると変わる球団（改名・解散・新規参入）を先に見せる。解散は取り消せない。
           ⚠ 以前は確定した後の alert で初めて分かった。並びは確定と同じ `planLeagueChanges` で決める */}
       {leaguePlan && (
-        <div className="bg-surface-2 rounded-lg p-4 mt-3" data-testid="league-changes">
-          <h2 className="text-sm font-bold mb-2 text-white">確定すると</h2>
-          <ul className="space-y-1 text-sm text-gray-100">
+        <div className="bg-surface-2 p-4" data-testid="league-changes">
+          <h2>確定すると</h2>
+          <ul className="space-y-1 text-sm">
             {leaguePlan.renames.map(r => (
               <li key={`r-${r.from}`}>改名: {r.from} → {r.to || '（空欄）'}（選手・成績はそのまま）</li>
             ))}
@@ -405,7 +329,7 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
       )}
 
       {onConfirm && (
-        <div className="mt-4 text-center">
+        <NextBar>
           <button
             onClick={() => {
               const { settings, errors } = checkBeforeConfirm();
@@ -418,12 +342,13 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
               if (leaguePlan) setReviewing(true);
               else commit(settings);
             }}
-            className="btn-primary px-8 py-3 rounded-lg text-base transition shadow"
+            className="btn-primary"
           >
             {confirmLabel}
           </button>
-        </div>
+        </NextBar>
       )}
+      </BookStage>
 
       {onConfirm && reviewing && leaguePlan && (
         <ConfirmBar

@@ -1,5 +1,14 @@
 // 球団史の「大会」タブ。入口は `src/components/HallOfFameScreen.jsx`。
 
+import { Blank, TeamPlate } from '../motion/BookStage.jsx';
+
+const Line = ({ title, children }) => <div className="cup-line"><dt>{title}</dt><dd>{children}</dd></div>;
+
+const Cup = ({ title, cup }) => cup ? (
+  <Line title={title}>
+    {cup.champion ? <><TeamPlate name={cup.champion}><small>優勝</small></TeamPlate>{cup.runnerUp && <small>準優勝: {cup.runnerUp}</small>}</> : <small>開催中</small>}
+  </Line>
+) : null;
 
 export default function TournamentsTab({ seasonData }) {
   const history = seasonData?.tournamentHistory || [];
@@ -45,132 +54,40 @@ export default function TournamentsTab({ seasonData }) {
   }
 
   const sorted = [...allRecords].sort((a, b) => (b.year || 0) - (a.year || 0));
-  return (
-    <div>
-      {sorted.length === 0 ? (
-        <div className="bg-surface-2 rounded-lg p-6 text-center">
-          <p className="text-gray-300">まだ大会記録がありません</p>
-          <p className="text-gray-400 text-sm mt-1">シーズン終了後に大会結果がここに記録されます</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {sorted.map((rec, ri) => (
-            <div key={ri} className="bg-surface-2 rounded-lg overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-gray-700 flex items-center gap-3">
-                <span className="text-lg font-bold text-white">{rec.year}年目</span>
-                {rec.calendarYear && <span className="text-gray-400 text-sm">({rec.calendarYear}年)</span>}
-                {rec.isCurrent && <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded font-bold">今季</span>}
-              </div>
-              <div className="p-3 space-y-2">
-                {/* 独立リーグ: リーグ優勝 */}
-                {rec.leagueChampion && (
-                  <div className="flex items-center gap-3 bg-blue-900/20 border border-blue-700/30 rounded-lg px-3 py-2">
-                    <span className="text-blue-400 font-bold text-sm w-28 shrink-0">リーグ優勝</span>
-                    <span className="text-yellow-400 font-bold">{rec.leagueChampion}</span>
-                  </div>
-                )}
-                {/* 独立リーグ: プレーオフ優勝 */}
-                {rec.playoffChampion && (
-                  <div className="flex items-center gap-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg px-3 py-2">
-                    <span className="text-yellow-300 font-bold text-sm w-28 shrink-0">プレーオフ優勝</span>
-                    <span className="text-yellow-400 font-bold">{rec.playoffChampion}</span>
-                  </div>
-                )}
-                {/* 大学: 全日本大学選手権 */}
-                {rec.universityChampionship && (
-                  <div className="flex items-center gap-3 bg-blue-900/20 border border-blue-700/30 rounded-lg px-3 py-2">
-                    <span className="text-blue-400 font-bold text-sm w-36 shrink-0">全日本大学選手権</span>
-                    {rec.universityChampionship.champion ? (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-yellow-400 font-bold">優勝: {rec.universityChampionship.champion}</span>
-                        {rec.universityChampionship.runnerUp && <span className="text-gray-300 text-xs">準優勝: {rec.universityChampionship.runnerUp}</span>}
-                      </div>
-                    ) : <span className="text-gray-400 text-sm">開催中...</span>}
-                  </div>
-                )}
-                {/* 大学: 明治神宮大会 */}
-                {rec.meijiJingu && (
-                  <div className="flex items-center gap-3 bg-purple-900/20 border border-purple-700/30 rounded-lg px-3 py-2">
-                    <span className="text-purple-400 font-bold text-sm w-36 shrink-0">明治神宮大会</span>
-                    {rec.meijiJingu.champion ? (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-yellow-400 font-bold">優勝: {rec.meijiJingu.champion}</span>
-                        {rec.meijiJingu.runnerUp && <span className="text-gray-300 text-xs">準優勝: {rec.meijiJingu.runnerUp}</span>}
-                      </div>
-                    ) : <span className="text-gray-400 text-sm">開催中...</span>}
-                  </div>
-                )}
-                {/* 社会人: 都市対抗 */}
-                {rec.toshitaikou && (
-                  <div className="flex items-center gap-3 bg-blue-900/20 border border-blue-700/30 rounded-lg px-3 py-2">
-                    <span className="text-blue-400 font-bold text-sm w-24 shrink-0">都市対抗</span>
-                    {rec.toshitaikou.champion ? (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-yellow-400 font-bold">優勝: {rec.toshitaikou.champion}</span>
-                        {rec.toshitaikou.runnerUp && <span className="text-gray-300 text-xs">準優勝: {rec.toshitaikou.runnerUp}</span>}
-                      </div>
-                    ) : <span className="text-gray-400 text-sm">開催中...</span>}
-                  </div>
-                )}
-                {/* 社会人: 日本選手権 */}
-                {rec.senshuken && (
-                  <div className="flex items-center gap-3 bg-red-900/20 border border-red-700/30 rounded-lg px-3 py-2">
-                    <span className="text-red-400 font-bold text-sm w-24 shrink-0">日本選手権</span>
-                    {rec.senshuken.champion ? (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-yellow-400 font-bold">優勝: {rec.senshuken.champion}</span>
-                        {rec.senshuken.runnerUp && <span className="text-gray-300 text-xs">準優勝: {rec.senshuken.runnerUp}</span>}
-                      </div>
-                    ) : <span className="text-gray-400 text-sm">開催中...</span>}
-                  </div>
-                )}
-                {/* 社会人: クラブ選手権 */}
-                {rec.club && (
-                  <div className="flex items-center gap-3 bg-purple-900/20 border border-purple-700/30 rounded-lg px-3 py-2">
-                    <span className="text-purple-400 font-bold text-sm w-24 shrink-0">クラブ選手権</span>
-                    {rec.club.champion ? (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-yellow-400 font-bold">優勝: {rec.club.champion}</span>
-                        {rec.club.runnerUp && <span className="text-gray-300 text-xs">準優勝: {rec.club.runnerUp}</span>}
-                      </div>
-                    ) : <span className="text-gray-400 text-sm">開催中...</span>}
-                  </div>
-                )}
-                {/* 社会人: 地域トーナメント */}
-                {rec.regional && (
-                  <div className="bg-green-900/20 border border-green-700/30 rounded-lg px-3 py-2">
-                    <div className="text-green-400 font-bold text-sm mb-1">地域トーナメント</div>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {Object.values(rec.regional).map((r, i) => (
-                        <span key={i} className="text-xs">
-                          <span className="text-gray-300">{r.regionName}:</span>
-                          <span className="text-white font-bold ml-1">{r.champion || '未決定'}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {/* 社会人: 都市対抗予選 */}
-                {rec.toshitaikouQualifiers && (
-                  <details className="group">
-                    <summary className="cursor-pointer text-xs text-gray-300 hover:text-gray-200 transition px-1">
-                      都市対抗 地区予選結果 ▼
-                    </summary>
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 px-1">
-                      {Object.values(rec.toshitaikouQualifiers).map((q, i) => (
-                        <span key={i} className="text-xs">
-                          <span className="text-gray-300">{q.regionName}:</span>
-                          <span className="text-blue-300 ml-1">{q.qualifiedTeams?.join(', ') || '-'}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </details>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  if (sorted.length === 0) return <Blank title="まだ大会記録がありません">シーズン終了後に大会結果がここに記録されます</Blank>;
+  return sorted.map((rec, ri) => (
+    <section key={ri} className="bg-surface-2 cup-year">
+      <header>
+        <span className="year-tag">{rec.year}<small>年目</small></span>
+        {rec.calendarYear && <small>{rec.calendarYear}年</small>}
+        {rec.isCurrent && <span className="is-now">今季</span>}
+      </header>
+      <dl>
+        {!Object.keys(rec).some(k => !['year', 'calendarYear', 'isCurrent'].includes(k) && rec[k]) && <Line title="今季の大会"><small>まだ結果が出ていません</small></Line>}
+        {/* 独立リーグ */}
+        {rec.leagueChampion && <Line title="リーグ優勝"><TeamPlate name={rec.leagueChampion} /></Line>}
+        {rec.playoffChampion && <Line title="プレーオフ優勝"><TeamPlate name={rec.playoffChampion} /></Line>}
+        {/* 大学・社会人の全国大会 */}
+        <Cup title="全日本大学選手権" cup={rec.universityChampionship} />
+        <Cup title="明治神宮大会" cup={rec.meijiJingu} />
+        <Cup title="都市対抗" cup={rec.toshitaikou} />
+        <Cup title="日本選手権" cup={rec.senshuken} />
+        <Cup title="クラブ選手権" cup={rec.club} />
+        {/* 社会人: 地域トーナメント・都市対抗の予選 */}
+        {rec.regional && (
+          <Line title="地域トーナメント">
+            {Object.values(rec.regional).map((r, i) => <small key={i}>{r.regionName}: <b>{r.champion || '未決定'}</b></small>)}
+          </Line>
+        )}
+        {rec.toshitaikouQualifiers && (
+          <details>
+            <summary>都市対抗 地区予選の結果</summary>
+            <Line title="代表">
+              {Object.values(rec.toshitaikouQualifiers).map((q, i) => <small key={i}>{q.regionName}: <b>{q.qualifiedTeams?.join('、') || '-'}</b></small>)}
+            </Line>
+          </details>
+        )}
+      </dl>
+    </section>
+  ));
 }

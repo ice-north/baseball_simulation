@@ -1,3 +1,5 @@
+import DataStage from './motion/DataStage.jsx';
+import { teamTone, toneVars } from '../season/teamTone.js';
 import React, { useMemo, useState } from 'react';
 import { TEAMS_DATA } from '../teams-data.js';
 import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
@@ -196,7 +198,7 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
       />
 
       <PlayerOpenContext.Provider value={openPlayer}>
-        <div className="online online-desktop online-embed solo-team-analysis">
+        <DataStage><div key={tab === 'overview' ? selectedTeam : tab} className="online online-desktop online-embed solo-team-analysis" style={toneVars(teamTone(selectedTeam))}>
           {tab === 'overview' && <Overview view={league} shown={shown} setTab={() => {}} />}
           {tab === 'lineup' && (
             <section className="online-card online-team-lineup-card">
@@ -216,7 +218,7 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
               />
             </section>
           )}
-        </div>
+        </div></DataStage>
       </PlayerOpenContext.Provider>
 
       {selectedPlayer && <PlayerDetailModal player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}

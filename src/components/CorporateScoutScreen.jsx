@@ -1,3 +1,6 @@
+import DataStage from './motion/DataStage.jsx';
+import { Tally } from './motion/YearBoard.jsx';
+import { ScreenHeader } from './GameUIComponents.jsx';
 import React, { useState, useEffect } from 'react';
 import SortHeader from './SortHeader.jsx';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
@@ -200,14 +203,13 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
       <div className="p-4">
         {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
         <div className="fx-screen max-w-7xl mx-auto">
-        {/* ⚠ 地色（明るい紙）の上の見出しは text-ink / text-ink-sub */}
-        <h1 className="text-xl font-bold text-ink mb-2">交渉結果</h1>
-        <p className="text-sm text-ink-sub mb-5">
-          {negotiationResults.length}名に打診 → {successes.length}名が入団承諾
-          {totalAcquired > 0 && <span className="text-ink-accent font-bold ml-2">(累計{totalAcquired}名獲得)</span>}
-        </p>
-
-        <div className="space-y-3 mb-6">
+        <ScreenHeader title="交渉結果" sub={userTeamName} />
+        <Tally items={[
+          { label: '打診', value: negotiationResults.length, unit: '人' },
+          { label: '入団', value: successes.length, unit: '人', tone: successes.length > 0 ? 'warn' : undefined },
+          { label: '今年の獲得', value: totalAcquired, unit: '人' },
+        ]} />
+        <DataStage className="grid gap-2 mb-4 lg:grid-cols-2">
           {negotiationResults.map(({ player: p, success, rate, rivalResult, rivalTeamName, scoutName, noRivalBonus }, i) => {
             const favBonus = getFavoriteBonus(teamData, p.id);
             const invBonus = (p._investigationCount || 0) * 7;
@@ -215,19 +217,9 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
               ? <span className="text-orange-400 font-bold">{rivalTeamName}</span>
               : <span className="text-gray-300">独立リーグトライアウト</span>;
             return (
-              <div key={p.id} style={{ '--i': i }} className={`offer-result${success ? ' is-hit' : ''} p-4 rounded-lg border ${
-                // ⚠ 面は不透明に（半透明だと明るい地色の上で淡くなり、載っている文字が消える）。
-                //    結果の色は枠が持つ
-                success ? 'bg-surface-2 border-green-600'
-                  : rivalResult ? 'bg-surface-2 border-red-700'
-                  : 'bg-surface-2 border-yellow-700'
-              }`}>
+              <div key={p.id} style={{ '--i': i }} className={`offer-result${success ? ' is-hit' : ''} p-4 bg-surface-2`}>
                 <div className="flex items-center gap-3 text-base">
-                  <span className={`offer-mark font-black text-xl w-8 text-center ${
-                    success ? 'text-green-400' : rivalResult ? 'text-red-400' : 'text-yellow-400'
-                  }`}>
-                    {success ? 'O' : rivalResult ? 'X' : '△'}
-                  </span>
+                  <span className="offer-mark"><span className={`seal is-${success ? 'in' : rivalResult ? 'out' : 'end'}`}>{success ? '入団' : rivalResult ? '破談' : '保留'}</span></span>
                   <span className="text-yellow-400 font-bold">{POSITION_NAMES[p.position]}</span>
                   <span className="text-white font-bold text-lg">{p.name}</span>
                   <span className="text-gray-300 text-sm">({p.age}歳)</span>
@@ -270,16 +262,16 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
               </div>
             );
           })}
-        </div>
+        </DataStage>
 
-        <div className="flex items-center gap-4">
+        <div className="next-bar flex justify-center items-center gap-4">
           {remaining > 0 && (
             <button onClick={handleContinue}
-              className="btn-primary px-6 py-2.5 rounded-lg text-sm"
+              className="btn-secondary px-6 py-3 text-base"
             >追加交渉する (残り{remaining}名)</button>
           )}
           <button onClick={() => (remaining > 0 ? setPendingBar('finish') : handleFinalize())}
-            className="btn-primary px-6 py-2.5 rounded-lg text-sm"
+            className="btn-primary"
           >交渉を終了する</button>
         </div>
         {pendingBar === 'finish' && (
@@ -303,47 +295,39 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
       <div className="p-4">
         {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
         <div className="fx-screen max-w-7xl mx-auto">
-        <h1 className="text-xl font-bold text-ink mb-4">スカウト入団完了</h1>
-        {totalAcquired > 0 ? (
-          <div className="mb-5">
-            <p className="text-ink-accent font-bold text-base mb-3">今シーズンは{totalAcquired}名を獲得しました</p>
-            <div className="space-y-2">
-              {allResults.filter(r => r.success).map(({ player: p }, i) => (
-                <div key={i} className="flex items-center gap-3 text-sm bg-surface-2 border border-green-700 rounded-lg p-3">
-                  <span className="text-yellow-400 font-bold">{POSITION_NAMES[p.position]}</span>
-                  <span className="text-white font-bold text-base">{p.name}</span>
-                  <span className="text-gray-300">({p.age}歳)</span>
-                  <span className="text-cyan-400">{p._scoutSource}</span>
-                </div>
-              ))}
+        <ScreenHeader title="スカウト入団完了" sub={userTeamName} />
+        <Tally items={[
+          { label: '今年の獲得', value: totalAcquired, unit: '人', note: totalAcquired > 0 ? '入団した選手はキャンプから合流します' : '今シーズンは選手を獲得しませんでした' },
+          { label: 'いまの人数', value: teamData?.players?.length || 0, unit: '人' },
+        ]} />
+        <DataStage>
+          {totalAcquired > 0 && (
+            <div className="bg-surface-2 p-4 mb-4">
+              <h2 className="mb-2">入団</h2>
+              <ul className="freshmen fx-list">
+                {allResults.filter(r => r.success).map(({ player: p }, i) => (
+                  <li key={i} className="is-scouted"><b>{p.name}</b><small>{POSITION_NAMES[p.position]}・{p.age}歳・{p._scoutSource}</small></li>
+                ))}
+              </ul>
             </div>
-          </div>
-        ) : (
-          <p className="text-ink-sub text-base mb-5">今シーズンは選手を獲得しませんでした。</p>
-        )}
-
-        {totalAiRecruited > 0 && (
-          <div className="mb-5">
-            <h2 className="text-base font-bold text-ink mb-3">他チームのスカウト獲得 ({totalAiRecruited}名)</h2>
-            {/* 1列で並べると160チーム超で縦4000px近くなり、横は左400pxしか使わない。
-                多段にして1〜2画面に収める（情報は減らさない） */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-1">
-              {Object.entries(aiResults).map(([team, players]) => (
-                <div key={team} className="text-sm text-ink-sub">
-                  {team}: {players.map(p => `${p.name}(${POSITION_NAMES[p.position]})`).join(', ')}
-                </div>
-              ))}
+          )}
+          {totalAiRecruited > 0 && (
+            <div className="bg-surface-2 p-4 mb-4">
+              <h2 className="mb-2">ほかの球団のスカウト獲得（{totalAiRecruited}人）</h2>
+              {/* 160球団を超えるので多段にして1〜2画面に収める（情報は減らさない） */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-1">
+                {Object.entries(aiResults).map(([team, players]) => (
+                  <div key={team} className="text-sm"><b>{team}</b> {players.map(p => `${p.name}(${POSITION_NAMES[p.position]})`).join('、')}</div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-
-        <p className="text-sm text-ink-sub mb-4">
-          現在のロスター: {teamData?.players?.length || 0}名
-          {totalAcquired > 0 && <span className="text-ink-accent font-bold ml-2">(入団した選手はキャンプから合流します)</span>}
-        </p>
+          )}
+        </DataStage>
+        <div className="next-bar">
         <button onClick={onComplete}
-          className="btn-primary px-8 py-2.5 rounded-lg text-base"
+          className="btn-primary"
         >完了</button>
+        </div>
       </div>
       </div>
     );
@@ -353,15 +337,14 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
     <div className="p-4">
       {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
       <div className="fx-screen max-w-7xl mx-auto">
-      <h1 className="text-xl font-bold text-ink mb-2">スカウト交渉 - {seasonData?.year || 1}年目</h1>
-      <div className="flex items-center gap-5 text-sm text-ink-sub mb-3">
-        <span>注目度: <span className={reputation >= 50 ? 'text-ink-accent font-bold' : 'text-ink'}>{reputation}</span></span>
-        <span>ランク: <span className="text-ink font-bold">{rank}</span></span>
-        <span>ロスター: {teamData?.players?.length || 0}名</span>
-        <span>選択中: <span className="text-ink-accent font-bold">{selectedIds.length}名</span></span>
-        {totalAcquired > 0 && <span className="text-ink-accent font-bold">獲得済: {totalAcquired}名</span>}
-      </div>
-
+      <ScreenHeader title={`スカウト交渉 - ${seasonData?.year || 1}年目`} sub={`${userTeamName}（ランク ${rank}・注目度 ${reputation}）`} />
+      <Tally items={[
+        { label: '候補', value: candidates.length, unit: '人' },
+        { label: '選んだ選手', value: selectedIds.length, unit: '人', tone: selectedIds.length > 0 ? 'warn' : undefined },
+        { label: '獲得', value: totalAcquired, unit: '人' },
+        { label: 'いまの人数', value: teamData?.players?.length || 0, unit: '人' },
+      ]} />
+      <DataStage>
       {scouts.length > 0 && (
         <div className="mb-3 p-3 bg-surface-2 rounded-lg border border-gray-700">
           <div className="text-sm text-gray-300 mb-2 font-bold">担当スカウト (交渉成功率に影響)</div>
@@ -438,9 +421,8 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
                   <tr
                     key={player.id}
                     onClick={() => toggleSelect(player.id)}
-                    className={`cursor-pointer border-b border-gray-800 transition ${
-                      selected ? 'bg-green-900/40' : 'hover:bg-gray-600'
-                    }`}
+                    data-flip={player.id}
+                    className={`cursor-pointer border-b border-gray-800 transition ${selected ? 'is-picked' : ''}`}
                   >
                     <td className="px-1.5 py-2 text-center">
                       <div className="flex items-center gap-1 justify-center">
@@ -497,7 +479,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
                         <span className={`font-bold ${rivals >= 3 ? 'text-red-400' : rivals >= 2 ? 'text-orange-400' : 'text-yellow-400'}`}>
                           {rivals}社
                         </span>
-                      ) : <span className="text-green-600 text-xs">なし</span>}
+                      ) : <span className="text-green-400 text-xs">なし</span>}
                     </td>
                   </tr>
                 );
@@ -512,18 +494,17 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
         </div>
       )}
 
-      <div className="flex items-center gap-4">
+      </DataStage>
+      <div className="next-bar flex justify-center items-center gap-4">
         {/* ⚠ 押した瞬間には交渉しない。交渉は1人3回までの回数を使い、断られた候補はほかの球団に
             取られて一覧から消えるので、帯で決める（以前はこのボタンだけ1回で決まっていた） */}
         <button
           onClick={() => setPendingBar('negotiate')}
           disabled={selectedIds.length === 0}
-          className={`px-6 py-2.5 rounded-lg font-bold text-base ${
-            'btn-primary'
-          }`}
+          className="btn-primary"
         >交渉開始 ({selectedIds.length}名)</button>
         <button onClick={() => setPendingBar('skip')}
-          className="btn-secondary px-4 py-2.5 rounded-lg text-sm"
+          className="btn-secondary px-6 py-3 text-base"
         >獲得なしで進む</button>
       </div>
       {pendingBar === 'negotiate' && selectedIds.length > 0 && (() => {

@@ -1,3 +1,4 @@
+import DataStage from './motion/DataStage.jsx';
 import React, { useState, useMemo } from 'react';
 import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -385,7 +386,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
       //    overflow を付けると効かないので、横に送らない幅（xl 以上）では付けない
       // ⚠ 見出しは折り返さない（S8。「ポジ」「総合」「ミート」が2行に折れていた）。
       //    スカウト注目の列は幅を決めて（18%）、余りを取らせない
-      <div className="bg-surface-2 rounded-lg overflow-x-auto xl:overflow-visible">
+      <DataStage><div className="bg-surface-2 rounded-lg overflow-x-auto xl:overflow-visible">
         <table className="tabular-nums w-full text-sm">
           <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-surface-2 [&_th]:whitespace-nowrap">
             <tr className="text-gray-300 text-xs border-b border-gray-700">
@@ -417,10 +418,10 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
               const bestBrk = getBestBreaking(p);
               return (
                 <tr key={`${p.id}-${i}`} data-flip={p.id} className={`border-b border-gray-700/30 hover:bg-gray-700/30 ${
-                  p.teamName === userTeamName ? 'bg-[var(--accent-soft)]' : i < 3 ? 'bg-gray-700/20' : ''
+                  p.teamName === userTeamName && scope !== 'team' ? 'own-row' : i < 3 ? 'bg-gray-700/20' : ''
                 }`}>
                   <td className="px-1.5 py-1.5 text-gray-400 text-xs">{i + 1}</td>
-                  <td className="px-1.5 py-1.5 text-xs whitespace-nowrap">
+                  <td className="own-name pl-1.5 pr-5 py-1.5 text-xs whitespace-nowrap">
                     <button onClick={() => setDetailPlayer(p)}
                       className="font-bold text-white hover:text-accent hover:underline text-left"
                       title="クリックで選手の詳細">
@@ -450,7 +451,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
             })}
           </tbody>
         </table>
-      </div>
+      </div></DataStage>
     );
   };
 

@@ -28,10 +28,10 @@ export const CampMainSection = () => (
     <Entry title="制球練習" range="投手向け">
       制球力を強化する。1クールあたり+0〜2程度。
     </Entry>
-    <Entry title="球速練習 ⚡" range="投手のみ">
+    <Entry title="球速練習" range="投手のみ">
       球速を強化する。1クールあたり+0〜2km程度。肩力で決まる上限の10km手前から、1kmごとに成長が20%減衰する。1クールの伸びは4kmまで。
     </Entry>
-    <Entry title="新球種習得 ✨" range="投手のみ">
+    <Entry title="新球種習得" range="投手のみ">
       新しい変化球の習得に挑戦する。習得する球種を選択可能。
       <div className="bg-gray-700/50 rounded-lg p-2 mt-2">
         <table className="w-full text-sm">
@@ -84,7 +84,7 @@ export const CampSubSection = () => (
       キャッチャーリード+1〜3（確定）。捕手の配球力を高める。
     </Entry>
     <h3 className="text-red-300 font-bold text-sm border-b border-red-800 pb-1 mt-6">ハイリスクメニュー</h3>
-    <Entry title="新球種習得 ✨" range="投手のみ">
+    <Entry title="新球種習得" range="投手のみ">
       成功率32%（フォーム適性で上がり、器用さで上下。上限50%）で新しい球種を習得。覚えたときの出来は 覚醒（Lv61〜80）5%・大成功（Lv41〜60）15%・成功（Lv21〜40）35%・習得（Lv1〜20）45%。狙う球種を選べる（選んでも成功率は変わらない）。
     </Entry>
     <Entry title="フォーム改造" range="投手のみ">

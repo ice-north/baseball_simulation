@@ -1,3 +1,6 @@
+import DataStage, { StackBars } from './motion/DataStage.jsx';
+import { Stamp, Tally } from './motion/YearBoard.jsx';
+import { ScreenHeader } from './GameUIComponents.jsx';
 import React, { useState, useMemo, useRef } from 'react';
 import SortHeader from './SortHeader.jsx';
 import { rosterIndex, departedSince } from '../season/departedStats.js';
@@ -15,9 +18,9 @@ import { departureSendOff } from '../season/sendOffs.js';
 
 // 判断の札。⚠ 画面の部品の中で定義しない（描き直すたびに作り直され、押すたびに全部の札が動く）
 const DecisionBadge = ({ decision }) => {
-  if (decision === 'release') return <span className="fx-stamp text-red-400 font-bold text-xs bg-red-900/40 px-1.5 py-0.5 rounded">解雇</span>;
-  if (decision === 'retire') return <span className="fx-stamp text-yellow-400 font-bold text-xs bg-yellow-900/40 px-1.5 py-0.5 rounded">引退</span>;
-  return <span className="text-green-400 font-bold text-xs bg-green-900/40 px-1.5 py-0.5 rounded">契約</span>;
+  if (decision === 'release') return <Stamp kind="out">解雇</Stamp>;
+  if (decision === 'retire') return <Stamp kind="end">引退</Stamp>;
+  return <Stamp kind="none">契約</Stamp>;
 };
 
 const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
@@ -324,22 +327,29 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
         {sendOff.length > 0 && <SendOff title="チームを去る選手" people={sendOff} onDone={() => setSendOff([])} />}
         {/* 背景は全幅のまま、本文だけ 7xl で止める（他の画面と本文の位置を揃える） */}
         <div className="fx-screen max-w-7xl mx-auto">
-        <h1 className="fx-stamp is-big text-xl font-bold text-ink mb-3">契約更改完了</h1>
+        <ScreenHeader title="契約更改完了" sub={userTeamName} />
+        <Tally items={[
+          { label: '来季に残る', value: contractCount, unit: '人' },
+          { label: '解雇', value: leavers.released.length, unit: '人', note: totalAiReleases > 0 && `ほかの球団 ${totalAiReleases}人` },
+          { label: '引退', value: leavers.retired.length, unit: '人' },
+          !isClub && { label: '来季予算の残り', value: `${budgetBalance >= 0 ? '+' : ''}${budgetBalance.toLocaleString()}`, unit: '万円', tone: budgetBalance < 0 ? 'warn' : undefined },
+        ]} />
+        <DataStage>
         {totalRetirements + advised.length > 0 && (
-          <div className="mb-4">
-            <h2 className="text-sm font-bold text-ink mb-2">
+          <div className="mb-4 bg-surface-2 p-4">
+            <h2 className="mb-2">
               引退選手 ({totalRetirements + advised.length}名)
             </h2>
             <div className="fx-list grid grid-cols-2 gap-1">
               {retirements.map(r => (
-                <div key={r.id} className="text-xs text-gray-300 bg-surface-2 p-1 rounded">
+                <div key={r.id} className="text-sm text-gray-300 py-0.5">
                   <span className="text-yellow-300">{POSITION_NAMES[r.position]}</span> {r.name}
                   <span className="text-gray-400 ml-1">({r.age}歳・{r.team})</span>
                   <span className="text-gray-400 ml-1">{r.reason}</span>
                 </div>
               ))}
               {advised.map(p => (
-                <div key={p.id} className="text-xs text-gray-300 bg-surface-2 p-1 rounded">
+                <div key={p.id} className="text-sm text-gray-300 py-0.5">
                   <span className="text-yellow-300">{POSITION_NAMES[p.position]}</span> {p.name}
                   <span className="text-gray-400 ml-1">({p.age}歳・自チーム)</span>
                   <span className="text-gray-400 ml-1">引退勧告</span>
@@ -348,24 +358,16 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
             </div>
           </div>
         )}
-        {(leavers.released.length > 0 || totalAiReleases > 0) && (
-          <div className="mb-4">
-            <h2 className="text-sm font-bold text-ink-warn mb-2">解雇 ({leavers.released.length + totalAiReleases}名)</h2>
-            <p className="text-xs text-ink-sub mb-1">
-              自チーム: {leavers.released.length}名 / 他チーム: {totalAiReleases}名
-            </p>
-          </div>
-        )}
         {/* スタッフ転向 */}
         {Object.keys(staffConversions).filter(pid => staffConversions[pid] && staffPreviews[pid]).length > 0 && (
-          <div className="mb-4">
-            <h2 className="text-sm font-bold text-ink mb-2">スタッフ転向</h2>
+          <div className="mb-4 bg-surface-2 p-4">
+            <h2 className="mb-2">スタッフ転向</h2>
             <div className="fx-list grid grid-cols-2 gap-1">
               {Object.entries(staffConversions).filter(([, v]) => v).map(([pid]) => {
                 const preview = staffPreviews[pid];
                 if (!preview) return null;
                 return (
-                  <div key={pid} className="text-xs text-gray-300 bg-surface-2 p-1.5 rounded flex items-center gap-2">
+                  <div key={pid} className="text-sm text-gray-300 py-0.5 flex items-center gap-2">
                     <span className={`font-bold ${gradeColor(preview.grade)}`}>{STAFF_GRADES[preview.grade]?.label}</span>
                     <span className="text-cyan-400">コーチ</span>
                     <span className="text-white font-medium">{preview.name}</span>
@@ -377,22 +379,15 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
             </div>
           </div>
         )}
-        <div className="mb-4 bg-surface-2 rounded p-3">
-          <div className="text-xs text-gray-300">来季ロスター: <span className="text-white font-bold">{contractCount}名</span></div>
-          {!isClub && (
-            <div className="text-xs text-gray-300 mt-1">
-              来季予算残: <span className={`font-bold ${budgetBalance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                {budgetBalance >= 0 ? '+' : ''}{budgetBalance.toLocaleString()}万円
-              </span>
-            </div>
-          )}
-        </div>
+        </DataStage>
+        <div className="next-bar">
         <button
           onClick={() => onComplete?.(departedRef.current)}
-          className="btn-primary mt-4 px-6 py-2 rounded"
+          className="btn-primary"
         >
           {isClub ? '入部希望者の受付へ進む' : 'スカウト入団へ進む'}
         </button>
+        </div>
         </div>
       </div>
     );
@@ -403,38 +398,30 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
       {/* 背景は全幅のまま、本文だけ 7xl で止める（4Kで列が伸びきるのを防ぐ） */}
       <div className="fx-screen max-w-7xl mx-auto">
       {/* ⚠ 地色（明るい紙）の上に直に載る見出しは text-ink。11/9 の画面なので「11月末」ではない */}
-      <div className="screen-head is-plain mb-2">
-      <h1 className="text-xl font-bold text-ink">契約更改 - {seasonData?.year || 1}年目 11月</h1>
-      <p className="text-ink-sub text-xs">選手をクリックして「契約 → 解雇 → 引退」を切り替えてください</p>
-      </div>
+      <ScreenHeader title={`契約更改 - ${seasonData?.year || 1}年目 11月`} sub="選手の行を押すと「契約 → 解雇 → 引退」の順に切り替わります" />
+      <Tally items={[
+        { label: '来季に残る', value: contractCount, unit: '人' },
+        { label: '解雇', value: releaseCount, unit: '人' },
+        { label: '引退', value: retireCount, unit: '人' },
+        Object.values(staffConversions).some(Boolean) && { label: 'スタッフ転向', value: Object.values(staffConversions).filter(Boolean).length, unit: '人' },
+        !isClub && { label: '来季予算の残り', value: `${budgetBalance >= 0 ? '+' : ''}${budgetBalance.toLocaleString()}`, unit: '万円', tone: budgetBalance < 0 ? 'warn' : undefined },
+      ]} />
+      <DataStage>
 
       {/* 予算サマリー（クラブチームは予算なし） */}
-      {!isClub && <div className="mb-3 bg-surface-2 rounded-lg p-3">
-        <div className="flex items-center gap-4 text-xs">
-          <div>
-            <span className="text-gray-300">総予算: </span>
-            <span className="text-white font-bold">{totalBudget.toLocaleString()}万</span>
-          </div>
-          <div>
-            <span className="text-gray-300">人件費: </span>
-            <span className="text-white font-bold">{totalSalary.toLocaleString()}万</span>
-            <span className="text-gray-400 ml-1">(選手{projectedPlayerSalary.toLocaleString()} + スタッフ{staffSalaryTotal.toLocaleString()})</span>
-          </div>
-          <div>
-            <span className="text-gray-300">残額: </span>
-            <span className={`font-bold ${budgetBalance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {budgetBalance >= 0 ? '+' : ''}{budgetBalance.toLocaleString()}万
-            </span>
-          </div>
+      {!isClub && (
+        <div className="mb-3 bg-surface-2 p-4">
+          <StackBars unit="万円" rows={[
+            { label: '総予算', total: totalBudget, parts: [
+              { label: '基本', value: baseBudget, tone: 0 }, { label: '注目度', value: reputationBonus, tone: 1 }, { label: 'マネージング', value: managingBonus, tone: 3 },
+              { label: '大会', value: tournamentBonus, tone: 2 }, { label: 'スポンサー', value: currentSponsorIncome, tone: 4 },
+            ].filter((p) => p.tone === 0 || p.value > 0) },
+            { label: '人件費', total: totalSalary, parts: [
+              { label: '選手', value: projectedPlayerSalary, tone: 0 }, { label: 'スタッフ', value: staffSalaryTotal, tone: 1 },
+            ] },
+          ]} />
         </div>
-        <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-400">
-          <span>基本{baseBudget.toLocaleString()}</span>
-          {reputationBonus > 0 && <span className="text-green-500">+注目度{reputationBonus.toLocaleString()}</span>}
-          {managingBonus > 0 && <span className="text-cyan-500">+マネージング{managingBonus.toLocaleString()}</span>}
-          {tournamentBonus > 0 && <span className="text-yellow-500">+大会{tournamentBonus.toLocaleString()}</span>}
-          {currentSponsorIncome > 0 && <span className="text-purple-500">+スポンサー{currentSponsorIncome.toLocaleString()}</span>}
-        </div>
-      </div>}
+      )}
 
       {/* スポンサーオファー */}
       {!isClub && sponsorOffers && sponsorOffers.length > 0 && (
@@ -514,13 +501,13 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
       })()}
 
       {totalAiReleases > 0 && (
-        <p className="text-xs text-ink-sub mb-2">他チーム自動戦力外: {totalAiReleases}名</p>
+        <p className="text-sm mb-3 bg-surface-2 px-3 py-1.5">他チーム自動戦力外: {totalAiReleases}名</p>
       )}
 
       {/* 選手一覧。⚠ 表の行は背景を持たないので、不透明なカードの上に載せる
            （以前は明るい地色の上に直に載り、選手名がほぼ読めなかった） */}
       <div className="overflow-x-auto mb-3 bg-surface-2 rounded-lg">
-        <table className="w-full text-xs text-gray-300 border-collapse">
+        <table className="w-full text-sm text-gray-300 border-collapse">
           <thead className="bg-surface-2 text-gray-300">
             <tr>
               <th className="py-1 px-1 w-12 text-xs">判定</th>
@@ -551,9 +538,7 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
                 <tr
                   onClick={() => cycleDecision(player.id)}
                   className={`cursor-pointer border-b border-gray-800 transition ${
-                    decision === 'release' ? 'bg-red-900/30 opacity-70' :
-                    decision === 'retire' ? 'bg-yellow-900/20 opacity-70' :
-                    'hover:bg-surface-2'
+                    ''
                   }`}
                 >
                   <td className="py-0.5 px-1 text-center">
@@ -640,27 +625,19 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
         </div>
       )}
 
+      </DataStage>
+
       {/* 操作ボタン */}
-      <div className="flex items-center gap-4">
+      <div className="next-bar">
         <button
           onClick={() => setReviewing(true)}
           disabled={replaceStaffFor !== null}
-          className={`px-5 py-2 rounded font-bold text-sm ${
+          className={`px-10 py-3 font-bold text-lg ${
             !isClub && budgetBalance < 0 ? 'btn-danger' : 'btn-primary'
           }`}
         >
           {!isClub && budgetBalance < 0 ? '赤字のまま確定' : '契約更改を確定'}
         </button>
-        {/* 人数の内訳は色で区別するのでカードに載せる（地色の上では意味色が消える。index.css の文字色の決まり） */}
-        <div className="text-xs text-gray-300 space-x-3 bg-surface-2 rounded-lg px-3 py-1.5">
-          <span className="text-green-400">契約{contractCount}名</span>
-          {releaseCount > 0 && <span className="text-red-400">解雇{releaseCount}名</span>}
-          {retireCount > 0 && <span className="text-yellow-400">引退{retireCount}名</span>}
-          {Object.values(staffConversions).filter(Boolean).length > 0 && (
-            <span className="text-cyan-400">スタッフ転向{Object.values(staffConversions).filter(Boolean).length}名</span>
-          )}
-          <span className="text-gray-400">→ 来季{contractCount}名</span>
-        </div>
       </div>
 
       {reviewing && replaceStaffFor === null && (() => {

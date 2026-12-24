@@ -7,6 +7,10 @@ import { generateRandomPlayerName } from '../data/playerNames.js';
 import { importDraftedPlayers, convertDraftedPlayerToSandboxPlayer } from '../game/saveSystem.js';
 import { getObRegistry, convertObToPlayer } from '../game/obRegistry.js';
 import NumberInput from './NumberInput.jsx';
+import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
+import BookStage from './motion/BookStage.jsx';
+import { NextBar } from './motion/YearBoard.jsx';
+import { teamTone } from '../season/teamTone.js';
 import ArsenalFields from './ArsenalFields.jsx';
 import { reservePlayerIds } from '../state/playerIds.js';
 
@@ -181,19 +185,78 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
   });
   const canStart = () => startProblems().length === 0;
 
-  const teamColorList = ['bg-blue-600', 'bg-red-600', 'bg-green-600', 'bg-yellow-600', 'bg-purple-600', 'bg-pink-600', 'bg-indigo-600', 'bg-teal-600'];
-
   const pitchers = team.players.filter(p => p.position === 'pitcher');
   const fielders = team.players.filter(p => p.position !== 'pitcher');
 
+  const toneOf = (name) => { const t = teamTone(name); return { '--c': t.solid, '--ct': t.on, '--team': t.solid }; };
+  // 選手の札（押すと編集、右端で外す）
+  const cards = (list, line) => list.length === 0 ? <p className="book-note">まだいません</p> : (
+    <div className="maker-cards">
+      {list.map(player => (
+        <div key={player.id}>
+          <button type="button" className="is-open" onClick={() => startEditPlayer(player)}>
+            <b>{player.name}</b><small>{POSITION_NAMES[player.position]}・{player.age}歳</small>
+            <span>{line(player)}</span>
+          </button>
+          <button type="button" className="is-drop" onClick={() => removePlayer(player.id)} aria-label={`${player.name}を外す`} title="外す">✕</button>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-3xl font-bold text-orange-400">箱庭モード - チーム設定</h1>
-            <p className="text-sm text-gray-300 mt-1">各チームの選手を自由に設定してください（最低16人/チーム）</p>
+    <ScreenShell>
+      <ScreenHeader title="箱庭モード - チーム設定" sub="各チームの選手を自由に設定してください（最低16人/チーム）" />
+      <BookStage>
+        {/* 球団のタブ（球団の色） */}
+        <div className="club-tabs">
+          {allTeams.map((teamName) => {
+            const count = TEAMS_DATA[teamName]?.players?.length || 0;
+            return (
+              <button key={teamName} onClick={() => setActiveTeam(teamName)} aria-pressed={activeTeam === teamName} style={toneOf(teamName)}>
+                <span>{teamName}</span> <i className={count < 16 ? 'is-short' : undefined}>({count}人)</i>
+              </button>
+            );
+          })}
+        </div>
+
+        <div key={activeTeam} className="bg-surface-2 p-4 space-y-3" style={toneOf(activeTeam)}>
+          <h2>{team.name} <span className="year-tag">{team.players.length}</span> 人</h2>
+          <div className="maker-row">
+            <button
+              onClick={() => {
+                generateOptimalLineup(activeTeam);
+                generatePitchingRotation(activeTeam);
+                forceUpdate();
+              }}
+              className="btn-secondary px-3 py-2 text-sm"
+            >
+              オーダーを自動で組む
+            </button>
+            <button onClick={() => { generateAllTeamsLineup(); forceUpdate(); }} className="btn-secondary px-3 py-2 text-sm">
+              全チーム一括編成
+            </button>
+            <button onClick={handleImportDraftedPlayers} className="btn-secondary px-3 py-2 text-sm" title="資料室からエクスポートしたドラフト指名選手JSONを読み込み">
+              ドラフト指名選手をインポート
+            </button>
+            <button onClick={() => setShowObPicker(true)} className="btn-secondary px-3 py-2 text-sm" title="これまでプロへ送り出した歴代の教え子を呼び出す">
+              OB名鑑から追加
+            </button>
           </div>
+          <div className="maker-row">
+            <span>選手を足す</span>
+            {POSITIONS.map(pos => (
+              <button key={pos} onClick={() => addPlayer(pos)} className="btn-secondary px-3 py-1.5 text-sm">+ {POSITION_NAMES[pos]}</button>
+            ))}
+          </div>
+
+          <h3 className="font-bold pt-2">投手（{pitchers.length}人）</h3>
+          {cards(pitchers, p => `${p.pitching?.velocity}km/h　制球${p.pitching?.control}　スタミナ${p.pitching?.stamina}`)}
+          <h3 className="font-bold pt-2">野手（{fielders.length}人）</h3>
+          {cards(fielders, p => `ミート${p.batting?.meet}　パワー${p.batting?.power}　走力${p.physical?.speed}　守備${p.fielding?.defense}`)}
+        </div>
+
+        <NextBar>
           <button
             onClick={() => {
               const problems = startProblems();
@@ -205,199 +268,69 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
             }}
             // 押せない理由が分かるよう、無効にはせず押したときに足りないものを出す
             aria-disabled={!canStart()}
-            className={`px-8 py-3 rounded-lg font-bold text-lg transition shadow-lg btn-primary ${
-              canStart() ? '' : 'opacity-50'
-            }`}
+            className="btn-primary"
           >
             シーズン開始 →
           </button>
-        </div>
+        </NextBar>
+      </BookStage>
 
-        {/* チームタブ */}
-        <div className="flex gap-2 mb-4 flex-wrap">
-          {allTeams.map((teamName, idx) => {
-            const t = TEAMS_DATA[teamName];
-            const count = t?.players?.length || 0;
-            return (
-              <button
-                key={teamName}
-                onClick={() => setActiveTeam(teamName)}
-                className={`px-4 py-2 rounded-lg font-bold transition text-sm ${
-                  activeTeam === teamName
-                    ? `${teamColorList[idx % teamColorList.length]} text-white`
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                }`}
-              >
-                {teamName} ({count}人)
-                {count < 16 && <span className="ml-1 text-red-300">!</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* チーム操作 */}
-        <div className="bg-surface-2 rounded-lg p-4 mb-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-white">{team.name} - {team.players.length}人</h2>
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  generateOptimalLineup(activeTeam);
-                  generatePitchingRotation(activeTeam);
-                  forceUpdate();
-                }}
-                className="btn-secondary px-3 py-1.5 rounded text-sm transition"
-              >
-                オーダーを自動で組む
-              </button>
-              <button
-                onClick={() => { generateAllTeamsLineup(); forceUpdate(); }}
-                className="btn-primary px-3 py-1.5 rounded text-sm transition"
-              >
-                全チーム一括編成
-              </button>
-              <button
-                onClick={handleImportDraftedPlayers}
-                className="btn-secondary px-3 py-1.5 rounded text-sm transition"
-                title="資料室からエクスポートしたドラフト指名選手JSONを読み込み"
-              >
-                📤 ドラフト指名選手をインポート
-              </button>
-              <button
-                onClick={() => setShowObPicker(true)}
-                className="btn-secondary px-3 py-1.5 rounded text-sm transition"
-                title="これまでプロへ送り出した歴代の教え子を呼び出す"
-              >
-                OB名鑑から追加
-              </button>
-            </div>
-          </div>
-
-          {/* 選手追加ボタン */}
-          <div className="flex gap-1.5 flex-wrap mb-4">
-            <span className="text-gray-300 text-xs self-center mr-1">追加:</span>
-            {POSITIONS.map(pos => (
-              <button
-                key={pos}
-                onClick={() => addPlayer(pos)}
-                className="btn-secondary px-2.5 py-1 rounded text-xs font-bold transition"
-              >
-                + {POSITION_NAMES[pos]}
-              </button>
-            ))}
-          </div>
-
-          {/* 投手一覧 */}
-          <div className="mb-4">
-            <h3 className="text-sm font-bold text-blue-400 mb-2">投手 ({pitchers.length}人)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-              {pitchers.map(player => (
-                <div key={player.id} className="bg-gray-700 rounded p-3 flex items-center justify-between group">
-                  <div className="cursor-pointer flex-1 min-w-0" onClick={() => startEditPlayer(player)}>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-sm truncate">{player.name}</span>
-                      <span className="text-xs text-gray-300">{player.age}歳</span>
-                    </div>
-                    <div className="text-xs text-gray-300 mt-0.5">
-                      {player.pitching?.velocity}km/h | 制球{player.pitching?.control} | スタ{player.pitching?.stamina}
-                    </div>
-                  </div>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); removePlayer(player.id); }}
-                    className="text-gray-400 hover:text-red-400 ml-2 opacity-0 group-hover:opacity-100 transition"
-                    title="削除"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 野手一覧 */}
-          <div>
-            <h3 className="text-sm font-bold text-green-400 mb-2">野手 ({fielders.length}人)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-              {fielders.map(player => (
-                <div key={player.id} className="bg-gray-700 rounded p-3 flex items-center justify-between group">
-                  <div className="cursor-pointer flex-1 min-w-0" onClick={() => startEditPlayer(player)}>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-sm truncate">{player.name}</span>
-                      <span className="text-xs text-gray-300">{POSITION_NAMES[player.position]} | {player.age}歳</span>
-                    </div>
-                    <div className="text-xs text-gray-300 mt-0.5">
-                      ミ{player.batting?.meet} パ{player.batting?.power} 走{player.physical?.speed} 守{player.fielding?.defense}
-                    </div>
-                  </div>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); removePlayer(player.id); }}
-                    className="text-gray-400 hover:text-red-400 ml-2 opacity-0 group-hover:opacity-100 transition"
-                    title="削除"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <BookStage>
       {/* 選手編集モーダル */}
       {editingPlayer && editFormData && (
         <div className="fx-modal fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
           <div className="bg-surface-2 rounded-lg p-5 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-white">選手編集</h2>
-              <button onClick={cancelEdit} className="text-gray-300 hover:text-white text-2xl">✕</button>
+              <h2>選手編集</h2>
+              <button onClick={cancelEdit} className="text-2xl px-2" aria-label="閉じる">✕</button>
             </div>
 
             {/* 基本情報 */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
               <div>
-                <label className="block text-xs text-gray-300 mb-1">名前</label>
+                <label className="block text-sm font-bold mb-1">名前</label>
                 <div className="flex gap-1">
                   <input type="text" value={editFormData.name}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, name: e.target.value }))}
-                    className="flex-1 bg-gray-700 text-white px-2 py-1.5 rounded text-sm" />
+                    className="flex-1 min-w-0" />
                   <button
                     onClick={() => setEditFormData(prev => ({ ...prev, name: generateRandomPlayerName() }))}
                     className="btn-secondary px-2 py-1 rounded text-xs"
-                    title="ランダム名前"
+                    title="名前をおまかせで決める"
                   >
-                    🎲
+                    おまかせ
                   </button>
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-gray-300 mb-1">年齢</label>
+                <label className="block text-sm font-bold mb-1">年齢</label>
                 <NumberInput min={16} max={50} value={editFormData.age || 22}
                   onChange={(age) => setEditFormData(prev => ({ ...prev, age }))}
-                  className="w-full bg-gray-700 text-white px-2 py-1.5 rounded text-sm" />
+                  className="w-full min-w-0" />
               </div>
               <div>
-                <label className="block text-xs text-gray-300 mb-1">ポジション</label>
+                <label className="block text-sm font-bold mb-1">ポジション</label>
                 <select value={editFormData.position}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, position: e.target.value }))}
-                  className="w-full bg-gray-700 text-white px-2 py-1.5 rounded text-sm">
+                  className="w-full min-w-0">
                   {POSITIONS.map(pos => (
                     <option key={pos} value={pos}>{POSITION_NAMES[pos]}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-gray-300 mb-1">打席 / 投げ手</label>
+                <label className="block text-sm font-bold mb-1">打席 / 投げ手</label>
                 <div className="flex gap-1">
                   <select value={editFormData.batting?.bats || 'right'}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, batting: { ...prev.batting, bats: e.target.value } }))}
-                    className="flex-1 bg-gray-700 text-white px-1 py-1.5 rounded text-xs">
+                    className="flex-1 min-w-0">
                     <option value="right">右打</option>
                     <option value="left">左打</option>
                     <option value="switch">両打</option>
                   </select>
                   <select value={editFormData.physical?.throws || 'right'}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, physical: { ...prev.physical, throws: e.target.value } }))}
-                    className="flex-1 bg-gray-700 text-white px-1 py-1.5 rounded text-xs">
+                    className="flex-1 min-w-0">
                     <option value="right">右投</option>
                     <option value="left">左投</option>
                   </select>
@@ -408,7 +341,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
             {/* 能力値 */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
               {/* 打撃 */}
-              <div className="bg-gray-700 rounded p-3">
+              <div className="bg-gray-700 p-3">
                 <h3 className="text-sm font-bold text-white mb-2">打撃</h3>
                 {[
                   { key: 'meet', label: 'ミート' },
@@ -420,13 +353,13 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                     <label className="text-xs text-gray-300 w-14">{label}</label>
                     <NumberInput min={0} max={100} value={editFormData.batting?.[key] || 0}
                       onChange={(v) => updateAbility('batting', key, v)}
-                      className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
+                      className="flex-1 min-w-0" />
                   </div>
                 ))}
               </div>
 
               {/* 身体 */}
-              <div className="bg-gray-700 rounded p-3">
+              <div className="bg-gray-700 p-3">
                 <h3 className="text-sm font-bold text-white mb-2">身体</h3>
                 {[
                   { key: 'speed', label: '走力' },
@@ -438,56 +371,56 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                     <label className="text-xs text-gray-300 w-14">{label}</label>
                     <NumberInput min={0} max={100} value={editFormData.physical?.[key] || 0}
                       onChange={(v) => updateAbility('physical', key, v)}
-                      className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
+                      className="flex-1 min-w-0" />
                   </div>
                 ))}
               </div>
 
               {/* 守備・捕手 */}
-              <div className="bg-gray-700 rounded p-3">
+              <div className="bg-gray-700 p-3">
                 <h3 className="text-sm font-bold text-white mb-2">守備</h3>
                 <div className="flex items-center gap-2 mb-1.5">
                   <label className="text-xs text-gray-300 w-14">守備力</label>
                   <NumberInput min={0} max={100} value={editFormData.fielding?.defense || 0}
                     onChange={(v) => updateAbility('fielding', 'defense', v)}
-                    className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
+                    className="flex-1 min-w-0" />
                 </div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <label className="text-xs text-gray-300 w-14">Cリード</label>
                   <NumberInput min={0} max={100} value={editFormData.catching?.lead || 0}
                     onChange={(v) => updateAbility('catching', 'lead', v)}
-                    className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
+                    className="flex-1 min-w-0" />
                 </div>
               </div>
             </div>
 
             {/* 投手能力 */}
-            <div className="bg-gray-700 rounded p-3 mb-4">
+            <div className="bg-gray-700 p-3 mb-4">
               <h3 className="text-sm font-bold text-white mb-2">投球</h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-300 w-10">球速</label>
                   <NumberInput min={80} max={170} value={editFormData.pitching?.velocity || 120}
                     onChange={(velocity) => setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, velocity } }))}
-                    className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
+                    className="flex-1 min-w-0" />
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-300 w-10">制球</label>
                   <NumberInput min={0} max={100} value={editFormData.pitching?.control || 0}
                     onChange={(v) => updateAbility('pitching', 'control', v)}
-                    className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
+                    className="flex-1 min-w-0" />
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-300 w-14">スタミナ</label>
                   <NumberInput min={0} max={200} value={editFormData.pitching?.stamina || 0}
                     onChange={(stamina) => setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, stamina } }))}
-                    className="flex-1 bg-gray-600 text-white px-2 py-1 rounded text-sm" />
+                    className="flex-1 min-w-0" />
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-300 w-14">フォーム</label>
                   <select value={editFormData.pitching?.form || 'overhand'}
                     onChange={(e) => setEditFormData(prev => ({ ...prev, pitching: { ...prev.pitching, form: e.target.value } }))}
-                    className="flex-1 bg-gray-600 text-white px-1 py-1 rounded text-xs">
+                    className="flex-1 min-w-0">
                     {FORM_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.short}</option>)}
                   </select>
                 </div>
@@ -499,7 +432,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
             </div>
 
             {/* 守備位置適正 */}
-            <div className="bg-gray-700 rounded p-3 mb-4">
+            <div className="bg-gray-700 p-3 mb-4">
               <h3 className="text-sm font-bold text-white mb-2">守備位置適正 (0-100)</h3>
               <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
                 {POSITIONS.map(pos => (
@@ -508,7 +441,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                     <NumberInput min={0} max={100}
                       value={editFormData.positionFitness?.[pos] || 0}
                       onChange={(v) => setEditFormData(prev => ({ ...prev, positionFitness: { ...prev.positionFitness, [pos]: v } }))}
-                      className="flex-1 bg-gray-600 text-white px-1 py-1 rounded text-xs text-center" />
+                      className="flex-1 min-w-0 text-center" />
                   </div>
                 ))}
               </div>
@@ -530,7 +463,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
           <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowObPicker(false)}>
             <div className="bg-surface-2 rounded-xl border border-gray-700 w-full max-w-3xl flex flex-col" style={{ maxHeight: '85vh' }} onClick={e => e.stopPropagation()}>
               <div className="px-4 py-3 border-b border-gray-700 flex items-center gap-2 flex-shrink-0">
-                <h3 className="text-white font-bold">OB名鑑</h3>
+                <h3 className="font-bold">OB名鑑</h3>
                 <span className="text-xs text-gray-300">プロへ送り出した歴代の教え子 {obs.length}名</span>
                 <span className="text-xs text-gray-300 ml-1">→「{activeTeam}」に追加</span>
                 <button onClick={() => setShowObPicker(false)} className="ml-auto text-gray-300 hover:text-white text-xl leading-none px-1">✕</button>
@@ -549,7 +482,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
                         ? `速${ob.pitching?.velocity ?? '-'} 制${ob.pitching?.control ?? '-'} スタ${ob.pitching?.stamina ?? '-'}`
                         : `ミ${ob.batting?.meet ?? '-'} パ${ob.batting?.power ?? '-'} 走${ob.physical?.speed ?? '-'} 守${ob.fielding?.defense ?? '-'}`;
                       return (
-                        <div key={`${ob.playerId}-${ob.draftYear}-${i}`} className="flex items-center gap-2 bg-gray-700/40 rounded px-2 py-1.5 text-xs">
+                        <div key={`${ob.playerId}-${ob.draftYear}-${i}`} className="flex items-center gap-2 border-b border-gray-700/40 px-2 py-1.5 text-xs">
                           <span className="text-gray-300 w-6 text-center">{POSITION_NAMES[ob.position] || '-'}</span>
                           <span className="text-white font-bold w-24 truncate">{ob.name}</span>
                           <span className="text-gray-300 w-8 text-right tabular-nums">{ob.age}歳</span>
@@ -575,7 +508,8 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
           </div>
         );
       })()}
-    </div>
+      </BookStage>
+    </ScreenShell>
   );
 };
 

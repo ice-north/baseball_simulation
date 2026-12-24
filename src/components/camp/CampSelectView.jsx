@@ -1,4 +1,6 @@
 // キャンプ画面（一人用）: 練習を組む表（クールの練習の選択・方針・派遣）。入口は `src/components/CampScreen.jsx`。
+import DataStage from '../motion/DataStage.jsx';
+import '../motion/year.css';
 import { getTeamStaffBonus } from '../../corporate/staffData.js';
 import { DIRECTIONS, PHASES, describeMood, playerWish, policyForMenu } from '../../season/trainingPolicy.js';
 import { TRAINING_MENUS, DISPATCH_DESTINATIONS, getAvailableDispatchKeys, FORM_PITCH_AFFINITY, getPitchTypeName, SUB_TRAINING_MENUS, checkDispatchEligibility } from '../../season/yearProgressionSystem.js';
@@ -148,7 +150,8 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
             </div>
 
             {/* 選手テーブル */}
-            <div className="bg-surface-2 rounded-lg overflow-hidden overflow-x-auto">
+            <DataStage>
+            <div className="bg-surface-2 overflow-hidden overflow-x-auto">
               <table ref={campTableRef} className="camp-table w-full text-xs">
                 <thead>
                   <tr className="bg-gray-700/80 text-gray-300 text-xs">
@@ -216,7 +219,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                     const availableNewPitches = getAvailableNewPitches(player);
 
                     return (
-                      <tr key={player.id} className="border-b border-gray-700/50 hover:bg-gray-700/30">
+                      <tr key={player.id} data-flip={player.id} className="border-b border-gray-700/50">
                         <td className="py-1 px-2 whitespace-nowrap">
                           <span className={`font-bold text-xs ${isPitcher(player) ? 'text-red-400' : 'text-blue-300'}`}>
                             {player.name}
@@ -503,6 +506,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                 </tbody>
               </table>
             </div>
+            </DataStage>
 
             {/* 進行ボタンは画面下に貼り付ける。
                 大学の56人ロスターだと内野手タブが23行になり、表の下に置くと
@@ -510,11 +514,10 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, WIS
                 ⚠ sticky は祖先に overflow:hidden があると効かない。ここは表の
                 コンテナ（overflow-hidden）の**外**なので成立している。
                 表が短いときは自然位置に収まる（sticky の性質） */}
-            <div className="sticky bottom-0 z-10 text-center mt-3 py-2 -mx-3 px-3
-                            bg-surface-1/95 backdrop-blur border-t border-gray-700/60">
+            <div className="next-bar">
               <button
                 onClick={handleExecuteTraining}
-                className="btn-primary px-10 py-2.5 rounded-lg text-base transition shadow"
+                className="btn-primary"
               >
                 第{currentRound}クール練習を実行
               </button>

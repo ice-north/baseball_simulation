@@ -1,3 +1,4 @@
+import DataStage from './motion/DataStage.jsx';
 import NumberInput from './NumberInput.jsx';
 import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
@@ -188,7 +189,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
   };
 
   const SortTh = ({ k, children, w, cls = '' }) => (
-    <th className={`py-1 px-1 text-center ${w || ''} ${cls} cursor-pointer hover:text-white transition ${sortKey === k ? 'text-yellow-400' : ''}`}
+    <th className={`py-1 px-1 text-center ${w || ''} ${cls} cursor-pointer hover:text-white transition ${sortKey === k ? 'is-sorted' : ''}`}
       onClick={() => toggleSort(k)} title={children}>
       {children}{sortKey === k ? (sortAsc ? '↑' : '↓') : ''}
     </th>
@@ -230,7 +231,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
         </div>
 
         {/* Name search */}
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
           <input
             type="text"
             value={nameQuery}
@@ -296,8 +297,9 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
         </div>
         {/* ⚠ 見出しを窓のスクロールに付けるので、横に送らない幅（xl 以上）では overflow を付けない。
             ⚠ xl 未満は表の枠を**縦にも送る入れ物**にする（高さは画面まで）。横送りの入れ物の中では
-            見出しの sticky が窓に付かないので、枠の中で送れば見出しが上に残る（要望 #10） */}
-        <div className="bg-surface-2 rounded-lg overflow-auto max-h-[calc(100dvh-1rem)] xl:max-h-none xl:overflow-visible" data-testid="search-table">
+            見出しの sticky が窓に付かないので、枠の中で送れば見出しが上に残る（要望 #10）。
+            md 未満は左上に浮く「メニュー」のボタンのぶん低くする（見出しがボタンの下に隠れていた） */}
+        <DataStage><div className="bg-surface-2 rounded-lg overflow-auto max-h-[calc(100dvh-4.5rem)] scroll-mt-14 md:max-h-[calc(100dvh-1rem)] md:scroll-mt-0 xl:max-h-none xl:overflow-visible" data-testid="search-table">
           <table className="w-full text-xs">
             {/* ⚠ 見出しの地は不透明に（下を流れる行が透けないように） */}
             {/* ⚠ 絞り込みの枠の下に付けるのは xl 以上だけ。xl 未満は上の div が横送りの入れ物になり、
@@ -354,10 +356,11 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
                 );
                 return (
                 <tr key={`${p._source}-${p.id || idx}`}
-                  className={`border-b border-gray-700/30 hover:bg-gray-700/40 cursor-pointer ${selectedPlayer?.id === p.id && selectedPlayer?._source === p._source ? 'bg-gray-700/50' : ''}`}
+                  data-flip={`${p._source}-${p.id}`}
+                  className={`border-b border-gray-700/30 hover:bg-gray-700/40 cursor-pointer ${p._sourceLabel === userTeamName ? 'own-row' : ''} ${selectedPlayer?.id === p.id && selectedPlayer?._source === p._source ? 'bg-gray-700/50' : ''}`}
                   onClick={() => setSelectedPlayer(selectedPlayer?.id === p.id && selectedPlayer?._source === p._source ? null : p)}
                 >
-                  <td className="py-0.5 px-2 font-bold text-xs truncate max-w-[80px]">{p.name}</td>
+                  <td className="own-name py-0.5 pl-2 pr-4 font-bold text-xs truncate max-w-[96px]">{p.name}</td>
                   <td className="py-0.5 px-1 text-center"><AbilityValue value={overallRating(p)} showRank /></td>
                   <td className="py-0.5 px-1 text-center text-gray-300">{POSITION_NAMES[p.position] || p.position}</td>
                   <td className="py-0.5 px-1 text-center text-gray-300">{p.age || '?'}</td>
@@ -450,7 +453,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName }) => {
               )}
             </tbody>
           </table>
-        </div>
+        </div></DataStage>
 
         {selectedPlayer && <PlayerDetailModal player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}
     </ScreenShell>

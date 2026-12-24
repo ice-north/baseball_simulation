@@ -1,3 +1,4 @@
+import DataStage from './motion/DataStage.jsx';
 import { Roll } from './motion/Roll.jsx';
 import React, { useState, useMemo } from 'react';
 import TutorialHint from './TutorialHint.jsx';
@@ -16,7 +17,7 @@ import { eraValue } from '../utils/pitchingRates.js';
 import { shownSeason } from '../season/shownStats.js';
 
 const RANK_COLOR = { S: 'text-yellow-400', A: 'text-orange-400', B: 'text-green-400', C: 'text-blue-400', D: 'text-gray-300' };
-const RANK_BG = { S: 'bg-yellow-900/40 border-yellow-700/60', A: 'bg-orange-900/30 border-orange-700/50', B: 'bg-green-900/30 border-green-700/50', C: 'bg-blue-900/20 border-blue-700/40', D: 'bg-gray-900/20 border-gray-700/30' };
+const RANKS = ['S', 'A', 'B', 'C', 'D'];
 const TYPE_LABEL = { corporate: '社会人', worldUniversity: '大学', university: '大学', independent: '独立' };
 // ⚠ 帯の定義は `corporateYearEnd.RANK_BAND_*` が唯一の権威（`corporateInit` からも読める）。ここに数字を書かないこと
 //    （以前はこのファイルが独自の帯を持っており、画面だけ旧い値を出していた）。
@@ -313,6 +314,10 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
   const totalTeams = enriched.length;
   const rankCounts = { S: 0, A: 0, B: 0, C: 0, D: 0 };
   enriched.forEach(e => { if (rankCounts[e.rank] !== undefined) rankCounts[e.rank]++; });
+  // 帯の上の自分の場所: 帯は5等分なので、自分のランクの帯の中で上から何番目かで決める
+  const markerAt = userEntry
+    ? 20 * (RANKS.indexOf(userEntry.rank) + (enriched.filter(e => e.rank === userEntry.rank && e.position < userEntry.position).length + 0.5) / Math.max(1, rankCounts[userEntry.rank]))
+    : 0;
 
   return (
     <ScreenShell className="text-white">
@@ -332,90 +337,57 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
         </div>
       )}
 
-      {/* User team highlight */}
+      <DataStage>
+      {/* 自分の球団: 球団の色の面に、順位・ランクを大きく */}
       {userEntry && (
-        <div className="mb-4 bg-surface-2 rounded-xl p-1"><div className="p-3 rounded-lg border-2 border-yellow-500/60 bg-yellow-900/20">
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="text-yellow-400 font-bold text-sm">あなたのチーム</div>
-            <div className="font-bold">{userEntry.name}</div>
-            <div className={`font-bold text-lg ${RANK_COLOR[userEntry.rank]}`}>{userEntry.rank}ランク</div>
-            <div className="text-gray-300 text-sm">#{userEntry.position} / {totalTeams}</div>
-            {isProvisional && userEntry.rosterAvg != null && (
-              <div className="text-sm"><span className="text-gray-300">戦力平均 </span><span className="text-white font-bold">{userEntry.rosterAvg}</span></div>
-            )}
-            <div className="ml-auto text-sm">
-              <span className="text-gray-300">{isProvisional ? '戦力スコア ' : 'Eloスコア '}</span>
-              <span className="text-white font-mono font-bold"><Roll value={userEntry.score} /></span>
-            </div>
-            <div className="text-sm text-gray-300">注目度 {userEntry.reputation}</div>
+        <div className="rank-hero open-cut">
+          <div className="rank-hero-place"><Roll value={userEntry.position} /><small>/ {totalTeams}</small></div>
+          <div className="min-w-0">
+            <h2>{userEntry.name}</h2>
+            <dl>
+              <div><dt>{isProvisional ? '戦力スコア' : 'Eloスコア'}</dt><dd><Roll value={userEntry.score} /></dd></div>
+              <div><dt>注目度</dt><dd>{userEntry.reputation}</dd></div>
+              {isProvisional && userEntry.rosterAvg != null && <div><dt>戦力平均</dt><dd>{userEntry.rosterAvg}</dd></div>}
+              {userEntry.roster != null && <div><dt>所属人数</dt><dd>{userEntry.roster}</dd></div>}
+              {userEntry.record && <div><dt>成績</dt><dd>{userEntry.record.wins}−{userEntry.record.losses}−{userEntry.record.draws}</dd></div>}
+              {userEntry.record && userEntry.winRate != null && <div><dt>勝率</dt><dd>{userEntry.winRate.toFixed(3).replace(/^0/, '')}</dd></div>}
+              {userEntry.stats?.avg != null && <div><dt>打率</dt><dd>{userEntry.stats.avg.toFixed(3).replace(/^0/, '')}</dd></div>}
+              {userEntry.stats?.era != null && <div><dt>防御率</dt><dd>{userEntry.stats.era.toFixed(2)}</dd></div>}
+              {userEntry.stats?.homeruns > 0 && <div><dt>本塁打</dt><dd>{userEntry.stats.homeruns}</dd></div>}
+            </dl>
           </div>
-          {(userEntry.record || userEntry.stats?.atBats > 0 || userEntry.stats?.inningsPitched > 0 || userEntry.roster != null) && (
-            <div className="mt-2 pt-2 border-t border-yellow-700/30 flex items-center gap-4 flex-wrap text-xs">
-              {userEntry.roster != null && (
-                <span><span className="text-gray-300">所属人数 </span><span className="text-white font-bold">{userEntry.roster}</span></span>
-              )}
-              {userEntry.record && (
-                <span>
-                  <span className="text-gray-300">成績 </span>
-                  <span className="font-mono font-bold">
-                    <span className="text-green-300">{userEntry.record.wins}</span>
-                    <span className="text-gray-400">−</span>
-                    <span className="text-red-300">{userEntry.record.losses}</span>
-                    <span className="text-gray-400">−</span>
-                    <span className="text-gray-200">{userEntry.record.draws}</span>
-                  </span>
-                  {userEntry.winRate != null && (
-                    <span className="ml-1 text-gray-300">
-                      （勝率<span className="text-white font-bold ml-0.5">{userEntry.winRate.toFixed(3).replace(/^0/, '')}</span>）
-                    </span>
-                  )}
-                </span>
-              )}
-              {userEntry.stats?.avg != null && (
-                <span><span className="text-gray-300">打率 </span><span className="text-blue-300 font-bold font-mono">{userEntry.stats.avg.toFixed(3).replace(/^0/, '')}</span></span>
-              )}
-              {userEntry.stats?.era != null && (
-                <span><span className="text-gray-300">防御率 </span><span className="text-orange-300 font-bold font-mono">{userEntry.stats.era.toFixed(2)}</span></span>
-              )}
-              {userEntry.stats?.homeruns > 0 && (
-                <span><span className="text-gray-300">本塁打 </span><span className="text-white font-bold">{userEntry.stats.homeruns}</span></span>
-              )}
-            </div>
-          )}
+          <div className="rank-hero-rank">{userEntry.rank}<small>ランク</small></div>
           {(() => {
             const alumni = TEAMS_DATA[userTeamName]?.npbAlumni || [];
             const produced = TEAMS_DATA[userTeamName]?.totalProPlayersProduced || alumni.length;
             if (produced <= 0) return null;
-            const recent = [...alumni].slice(-3).reverse();
+            // ⚠ 年は `draftYear`（かつて読んでいた `year` は、消した重複レコードだけが持つ項目で「undefined年目」と出た）
             return (
-              <div className="mt-2 pt-2 border-t border-yellow-700/30 flex items-center gap-2 flex-wrap text-xs">
-                <span className="text-yellow-300 font-bold">NPB輩出 {produced}名</span>
-                {recent.map((a, i) => (
-                  <span key={i} className="text-gray-300 bg-gray-800/60 rounded px-1.5 py-0.5">
-                    {/* ⚠ かつて `a.year` を読んでいたが、それは削除した重複レコード
-                        （`{name, position, npbTeam, draftRound, year}`）だけが持つ
-                        フィールドで、正規のレコードは `draftYear` を持つ。
-                        重複を消した瞬間に「undefined年目」と出た。 */}
-                    {a.name}（{a.draftYear}年目・{a.npbTeam}{a.draftRound ? '/' + a.draftRound : ''}）
-                  </span>
+              <p className="rank-hero-npb">
+                <b>NPB輩出 {produced}名</b>
+                {[...alumni].slice(-3).reverse().map((a, i) => (
+                  <span key={i}>　{a.name}（{a.draftYear}年目・{a.npbTeam}{a.draftRound ? '/' + a.draftRound : ''}）</span>
                 ))}
-              </div>
+              </p>
             );
           })()}
-        </div></div>
+        </div>
       )}
 
-      {/* Rank band summary */}
-      <div className="flex gap-2 mb-4 bg-surface-2 rounded-xl p-2">
-        {['S', 'A', 'B', 'C', 'D'].map(r => (
-          <button key={r} type="button" aria-pressed={filterRank === r} title={filterRank === r ? 'すべてのランクを表示' : `${r}ランクだけを表示`}
-            onClick={() => setFilterRank(filterRank === r ? 'all' : r)}
-            className={`rank-band flex-1 text-center p-2 rounded border ${RANK_BG[r]}`}>
-            <div className={`rank-band-letter ${RANK_COLOR[r]}`}>{r}</div>
-            <div className="text-xs text-gray-300">{rankCounts[r]}チーム</div>
-            <div className="text-xs text-gray-400">{RANK_BAND_PCT[r]}</div>
-          </button>
-        ))}
+      {/* S〜D の帯（押すと絞り込み）。上の印が、自分の順位のところまで走る */}
+      <div className="rank-track">
+        {userEntry && rankCounts[userEntry.rank] > 0 && (
+          <div className="rank-run" aria-hidden="true" style={{ '--x': `${markerAt}%` }}><span>{userEntry.position}位</span></div>
+        )}
+        <div className="rank-track-bands">
+          {RANKS.map(r => (
+            <button key={r} type="button" aria-pressed={filterRank === r} title={filterRank === r ? 'すべてのランクを表示' : `${r}ランクだけを表示`}
+              onClick={() => setFilterRank(filterRank === r ? 'all' : r)}
+              className={`rank-band is-${r.toLowerCase()}`}>
+              <span><b>{r}</b><span>{rankCounts[r]}チーム<small>{RANK_BAND_PCT[r]}</small></span></span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Filters */}
@@ -461,7 +433,7 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
                 return cols.map((c, i) => {
                   const active = c.key && sortKey === c.key;
                   return (
-                    <th key={i} className={`${c.className} ${c.key ? 'cursor-pointer select-none hover:text-white' : ''} ${active ? 'text-cyan-300' : ''}`}
+                    <th key={i} className={`${c.className} ${c.key ? 'cursor-pointer select-none hover:text-white' : ''} ${active ? 'is-sorted' : ''}`}
                       onClick={c.key ? () => toggleSort(c.key) : undefined}>
                       {c.label}{active ? (sortAsc ? ' ↑' : ' ↓') : ''}
                     </th>
@@ -482,16 +454,16 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
               return (
                 <React.Fragment key={entry.name}>
                 <tr
-                  className={`border-b border-gray-800/50 cursor-pointer ${isUser ? 'bg-yellow-900/20' : isExpanded ? 'bg-gray-800/50' : 'hover:bg-gray-800/30'}`}
+                  data-flip={entry.name}
+                  className={`border-b border-gray-800/50 cursor-pointer ${isUser ? 'own-row' : isExpanded ? 'bg-gray-800/50' : 'hover:bg-gray-800/30'}`}
                   onClick={() => setExpandedTeam(isExpanded ? null : entry.name)}
                 >
                   <td className={`text-right pr-2 py-1.5 font-mono ${entry.position <= 10 ? 'text-yellow-400 font-bold' : 'text-gray-300'}`}>
                     #{entry.position}
                   </td>
-                  <td className={`pl-1 py-1.5 ${isUser ? 'font-bold text-yellow-300' : 'text-white'}`}>
+                  <td className={`own-name pl-1 pr-5 py-1.5 ${isUser ? 'font-bold' : 'text-white'}`}>
                     <span className="text-gray-400 mr-1">{isExpanded ? '▾' : '▸'}</span>
                     {entry.name}
-                    {isUser && <span className="ml-1 text-yellow-500 text-xs">★</span>}
                   </td>
                   <td className="text-center py-1.5">
                     <span className={`font-bold text-sm ${RANK_COLOR[entry.rank]}`}>{entry.rank}</span>
@@ -579,7 +551,7 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
                               // ⚠ 行のクリックは展開のトグルなので、必ず stopPropagation すること
                               <button key={j}
                                 onClick={(ev) => { ev.stopPropagation(); setDetailPlayer(player); }}
-                                className="text-xs bg-gray-900 hover:bg-gray-700 transition px-2 py-0.5 rounded inline-flex items-center gap-1"
+                                className="text-xs bg-gray-700 hover:bg-gray-600 transition px-2 py-0.5 rounded inline-flex items-center gap-1"
                                 title="クリックで選手の詳細">
                                 <span className="text-gray-300">{POSITION_NAMES[player.position] || player.position}</span>
                                 <span className="text-white font-bold">{player.name}</span>
@@ -614,6 +586,7 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
         </div>
       )}
 
+      </DataStage>
       {detailPlayer && <PlayerDetailModal player={detailPlayer} onClose={() => setDetailPlayer(null)} />}
     </ScreenShell>
   );

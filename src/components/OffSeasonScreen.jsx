@@ -4,7 +4,9 @@ import { SeasonRace } from './motion/SeasonRace.jsx';
 import { seasonRace } from '../season/seasonRace.js';
 import { Roll } from './motion/Roll.jsx';
 import React, { useState, useMemo } from 'react';
-import { ScreenShell } from './GameUIComponents.jsx';
+import { ScreenHeader, ScreenShell } from './GameUIComponents.jsx';
+import DataStage from './motion/DataStage.jsx';
+import { NextBar, Tally } from './motion/YearBoard.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { POSITION_NAMES } from '../utils/constants.js';
 import { advanceToNextYear, advanceToNextYearSandbox } from '../season/yearProgressionSystem.js';
@@ -251,10 +253,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
   const slotNames = ['スロット1', 'スロット2', 'スロット3'];
 
   const SaveSlotSelector = () => (
-    <div className="bg-surface-2 rounded-xl border border-gray-600/40 p-4 mb-5">
-      <h3 className="text-base font-black text-white mb-3 flex items-center gap-2">
-        セーブ
-      </h3>
+    <div className="bg-surface-2 ">
+      <h3 className="mb-2">セーブ</h3>
       <div className="flex gap-2 mb-3">
         {slotNames.map((name, idx) => {
           const info = saveSlots?.[idx];
@@ -307,235 +307,169 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
     return (
       <>
       {sendOff.length > 0 && <SendOff title="卒業" people={sendOff} onDone={() => setSendOff([])} />}
-      <ScreenShell width="form">
-          <div className="screen-head is-plain mb-6">
-            <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Graduation Report</p>
-            <h1 className="text-xl font-bold text-ink">卒業・入部レポート</h1>
-          </div>
-
-          {/* サマリー */}
-          <div className="grid grid-cols-3 gap-3 mb-5">
-            <div className="bg-surface-2 rounded-xl p-3 text-center border border-gray-700/40">
-              <div className="text-gray-300 text-xs mb-1">卒業生</div>
-              <div className="text-white font-black text-2xl"><Roll value={r.graduated.length} /></div>
-            </div>
-            <div className="bg-surface-2 rounded-xl p-3 text-center border border-red-800/30">
-              <div className="text-red-400 text-xs mb-1">NPB指名</div>
-              <div className="text-red-300 font-black text-2xl"><Roll value={npbDrafted.length} /></div>
-            </div>
-            <div className="bg-surface-2 rounded-xl p-3 text-center border border-emerald-800/30">
-              <div className="text-emerald-400 text-xs mb-1">新入生</div>
-              <div className="text-emerald-300 font-black text-2xl"><Roll value={r.recruited.length} /></div>
-            </div>
-          </div>
-
-          {/* NPB指名 */}
-          {npbDrafted.length > 0 && (
-            <div className="bg-surface-2 border border-red-800/30 rounded-xl p-4 mb-5">
-              <h3 className="text-sm font-black text-red-400 mb-3 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-400"></span>
-                NPBドラフト指名
-              </h3>
-              <div className="space-y-1.5">
-                {npbDrafted.map((d, i) => (
-                  <div key={i} className="flex items-center gap-2 bg-red-900/25 rounded-lg px-3 py-2 text-sm">
-                    <span className="text-red-300/70 text-xs font-bold w-20 shrink-0">{d.draftRound}</span>
-                    <span className="text-white font-bold flex-1">{d.name}</span>
-                    <span className="text-gray-300 text-xs">{posLabel[d.position] || d.position}</span>
-                    <span className="text-gray-400 text-xs">{d.team}</span>
-                    <span className="text-red-300 font-bold text-xs shrink-0">→ {d.npbTeam}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 卒業生進路一覧（チーム別） */}
-          {r.graduated.length > 0 && (
-            <div className="bg-surface-2 border border-amber-700/30 rounded-xl p-4 mb-5">
-              <h3 className="text-sm font-black text-amber-400 mb-1 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                卒業生の進路
-              </h3>
-              <p className="text-xs text-gray-400 mb-3">
-                社会人 {r.postGradPaths.corporate}名 / 独立リーグ {r.postGradPaths.independent}名 / クラブ {r.postGradPaths.club || 0}名 / 引退 {r.postGradPaths.retired}名
-              </p>
-              {Object.entries(teamGroups).map(([team, grads]) => (
-                <div key={team} className="mb-3 last:mb-0">
-                  <div className="text-xs font-bold text-gray-300 mb-1 px-1">{team}</div>
-                  <div className="space-y-1">
-                    {grads.map((g, i) => (
-                      <div key={i} className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${
-                        g.path === 'corporate' ? 'bg-blue-900/20' :
-                        g.path === 'independent' ? 'bg-green-900/20' :
-                        g.path === 'club' ? 'bg-cyan-900/20' :
-                        'bg-gray-800/30'
-                      }`}>
-                        <span className={`font-bold text-xs w-14 text-center rounded px-1 py-0.5 ${
-                          g.path === 'corporate' ? 'bg-blue-800/50 text-blue-300' :
-                          g.path === 'independent' ? 'bg-green-800/50 text-green-300' :
-                          g.path === 'club' ? 'bg-cyan-800/50 text-cyan-300' :
-                          'bg-gray-700/50 text-gray-300'
-                        }`}>{pathLabel[g.path]}</span>
-                        <span className="text-white font-bold flex-1">{g.name}</span>
-                        <span className="text-gray-300 text-xs w-6 text-center">{posLabel[g.position] || g.position}</span>
-                        {g.nextYearTeam && (
-                          <span className="text-amber-400/80 text-xs font-bold shrink-0">→ {g.nextYearTeam}</span>
-                        )}
-                        {g.stats && (
-                          <span className="text-gray-400 text-xs tabular-nums w-28 text-right">
-                            {g.position === 'pitcher'
-                              ? `${g.stats.velocity}km / 制球${g.stats.control}`
-                              : `M${g.stats.meet} P${g.stats.power} E${g.stats.eye} S${g.stats.speed}`
-                            }
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* 新入生 */}
-          {r.recruited.length > 0 && (() => {
-            const recTeamGroups = {};
-            r.recruited.forEach(p => {
-              if (!recTeamGroups[p.team]) recTeamGroups[p.team] = [];
-              recTeamGroups[p.team].push(p);
-            });
-            return (
-              <div className="bg-surface-2 border border-emerald-700/30 rounded-xl p-4 mb-5">
-                <h3 className="text-sm font-black text-emerald-400 mb-1 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                  新入生
-                </h3>
-                <p className="text-xs text-gray-400 mb-3">
-                  推薦入学 {r.recruited.filter(p => p.type === 'scouted').length}名 / セレクション {r.recruited.filter(p => p.type === 'selection').length}名 / 一般入部 {r.recruited.filter(p => p.type === 'general').length}名
+      <ScreenShell>
+        <ScreenHeader title="卒業・入部レポート" sub={myTeamName} />
+        <Tally items={[
+          { label: '卒業生', value: r.graduated.length, unit: '人' },
+          npbDrafted.length > 0 && { label: 'プロ野球へ', value: npbDrafted.length, unit: '人', tone: 'warn' },
+          { label: '新入生', value: r.recruited.length, unit: '人' },
+        ]} />
+        <DataStage className="year-cols">
+          <div>
+            {(npbDrafted.length > 0 || r.graduated.length > 0) && (
+              <div className="bg-surface-2">
+                <h3>卒業生の進路</h3>
+                <p className="text-xs text-gray-400 mb-2">
+                  社会人 {r.postGradPaths.corporate}名 / 独立リーグ {r.postGradPaths.independent}名 / クラブ {r.postGradPaths.club || 0}名 / 引退 {r.postGradPaths.retired}名
                 </p>
-                {Object.entries(recTeamGroups).map(([team, players]) => (
-                  <div key={team} className="mb-2 last:mb-0">
-                    <div className="text-xs font-bold text-gray-300 mb-1 px-1">{team}</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {players.map((p, i) => (
-                        <span key={i} className={`text-xs rounded px-2 py-1 ${
-                          p.type === 'scouted'
-                            ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-700/40'
-                            : 'bg-gray-800/60 text-gray-300'
-                        }`}>
-                          {p.name}
-                          <span className="text-gray-400 ml-1">{posLabel[p.position] || p.position}</span>
-                          {p.type === 'scouted' && <span className="ml-1 text-emerald-500 font-bold">推</span>}
-                        </span>
+                <div className="fx-list">
+                  {npbDrafted.map((d, i) => (
+                    <div key={`npb${i}`} className="path-row">
+                      <i className="is-npb">プロ</i><b>{d.name}</b><small>{posLabel[d.position] || d.position}</small>
+                      <span>{d.npbTeam}（{d.draftRound}）</span><small>{Object.keys(teamGroups).length > 1 ? d.team : ''}</small>
+                    </div>
+                  ))}
+                  {Object.entries(teamGroups).map(([team, grads]) => (
+                    <div key={team}>
+                      {Object.keys(teamGroups).length > 1 && <p className="text-sm font-bold mt-3">{team}</p>}
+                      {grads.map((g, i) => (
+                        <div key={i} className="path-row">
+                          <i className={`is-${g.path}`}>{pathLabel[g.path]}</i><b>{g.name}</b><small>{posLabel[g.position] || g.position}</small>
+                          <span>{g.nextYearTeam || ''}</span>
+                          <small className="tabular-nums">{g.stats && (g.position === 'pitcher'
+                            ? `${g.stats.velocity}km 制球${g.stats.control}`
+                            : `ミート${g.stats.meet} パワー${g.stats.power} 走力${g.stats.speed}`)}</small>
+                        </div>
                       ))}
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            );
-          })()}
-
-          <div className="text-center">
-            <button
-              onClick={() => { if (onStartNextSeason) onStartNextSeason(); }}
-              className="btn-primary px-12 py-4 rounded-xl font-black text-xl transition-all duration-200 shadow-xl hover:scale-105 active:scale-95"
-            >
-              キャンプへ進む →
-            </button>
+            )}
           </div>
+          <div>
+            {r.recruited.length > 0 && (() => {
+              const recTeamGroups = {};
+              r.recruited.forEach(p => { (recTeamGroups[p.team] ||= []).push(p); });
+              const count = (type) => r.recruited.filter(p => p.type === type).length;
+              return (
+                <div className="bg-surface-2">
+                  <h3>新入生</h3>
+                  <p className="text-xs text-gray-400 mb-2">
+                    推薦入学 {count('scouted')}名（球団の色の札） / セレクション {count('selection')}名 / 一般入部 {count('general')}名
+                  </p>
+                  {Object.entries(recTeamGroups).map(([team, players]) => (
+                    <div key={team} className="mb-3 last:mb-0">
+                      {Object.keys(recTeamGroups).length > 1 && <p className="text-sm font-bold mb-1">{team}</p>}
+                      <ul className="freshmen fx-list">
+                        {players.map((p, i) => (
+                          <li key={i} className={p.type === 'scouted' ? 'is-scouted' : undefined}><b>{p.name}</b><small>{posLabel[p.position] || p.position}</small></li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+        </DataStage>
+        <NextBar>
+          <button onClick={() => { if (onStartNextSeason) onStartNextSeason(); }} className="btn-primary">キャンプへ進む →</button>
+        </NextBar>
       </ScreenShell>
       </>
     );
   }
 
+  // 自分の球団の順位と成績（大学は秋季。春季は下の1行）
+  const rankOf = (rows) => { const i = (rows || []).findIndex((x) => x.team === myTeamName); return i < 0 ? null : { ...rows[i], rank: i + 1 }; };
+  const mine = rankOf(seasonSummary?.standings);
+  const springMine = gameMode === 'university' && rankOf([...(seasonData.springStandings || [])].sort((a, b) => b.winRate - a.winRate));
+  const champion = seasonSummary?.champion;
+  const won = !!mine && champion?.team === myTeamName; // 優勝した年は1枚の琥珀の面にまとめる
+  const record = (x) => (
+    <div className="year-record">{x.wins}<small>勝</small>{x.losses}<small>敗</small>{x.draws > 0 && <>{x.draws}<small>分</small></>}{(x.winRate || 0).toFixed(3)}</div>
+  );
+  const corporate = (TEAMS_DATA[seasonData.settings?.teamNames?.[0] || Object.keys(TEAMS_DATA)[0]] || {}).corporateData;
+
   return (
-    <div className="p-4">
-      <style>{`
-        @keyframes championGlow {
-          0%, 100% { box-shadow: 0 0 20px rgba(234,179,8,0.3), 0 0 40px rgba(234,179,8,0.1); }
-          50%       { box-shadow: 0 0 30px rgba(234,179,8,0.5), 0 0 60px rgba(234,179,8,0.2); }
-        }
-        @keyframes trophyBounce {
-          0%, 100% { transform: translateY(0) scale(1); }
-          50%       { transform: translateY(-6px) scale(1.08); }
-        }
-        .trophy-icon   { animation: trophyBounce 2s ease-in-out infinite; }
-      `}</style>
-
-      <div className="fx-screen max-w-3xl mx-auto">
-        {/* ヘッダー */}
-        <div className="screen-head is-plain mb-6">
-          <p className="text-ink-sub text-sm font-semibold tracking-[0.15em] uppercase">Off Season</p>
-          <h1 className="text-xl font-bold text-ink">{seasonData.year}年目 シーズン終了</h1>
-          {gameMode === 'sandbox' && (
-            <span className="inline-block mt-1 bg-orange-900 text-orange-100 border border-orange-700 text-sm font-bold px-3 py-0.5 rounded-full">
-              箱庭モード
-            </span>
-          )}
-        </div>
-
-        {/* 優勝チームカード */}
-        {seasonSummary?.champion && (
-          <div className="season-crown overflow-hidden bg-gradient-to-r from-yellow-950 via-yellow-900 to-yellow-950 rounded-2xl border border-yellow-500/50 p-5 mb-5 text-center">
-            <div className="trophy-icon text-5xl mb-2 inline-block">🏆</div>
-            <p className="text-yellow-400/80 text-sm font-bold tracking-widest uppercase mb-1">Champion</p>
-            <h2 className="text-3xl font-black text-white mb-1">{seasonSummary.champion.team}</h2>
-            <p className="text-yellow-300 text-base font-semibold">
-              {seasonSummary.champion.wins}勝 {seasonSummary.champion.losses}敗
-              {seasonSummary.champion.draws > 0 ? ` ${seasonSummary.champion.draws}分` : ''}
-              {'　'}勝率 {(seasonSummary.champion.winRate || 0).toFixed(3)}
-            </p>
-            {seasonSummary.byPlayoff && (
-              <p className="text-yellow-300 text-sm font-semibold mt-1">
-                プレーオフ優勝
-                {seasonSummary.leagueFirst.team === seasonSummary.champion.team
-                  ? '・レギュラーシーズン1位'
-                  : `・レギュラーシーズン1位は ${seasonSummary.leagueFirst.team}（${seasonSummary.leagueFirst.wins}勝${seasonSummary.leagueFirst.losses}敗）`}
-              </p>
+    <ScreenShell>
+      <ScreenHeader title={`${seasonData.year}年目 シーズン終了`} sub={gameMode === 'sandbox' ? '箱庭モード' : myTeamName} />
+      <DataStage>
+        {(mine || champion || corporate) && (
+          <div className="year-hero">
+            {(mine || corporate) && (
+              <section className={won ? 'is-crowned' : 'year-own'}>
+                {mine
+                  ? <div className="year-rank"><Roll value={mine.rank} /><small>位</small></div>
+                  : <div className="year-rank">{corporate.rank}<small>級</small></div>}
+                <div>
+                  {won && <p>優勝{seasonSummary.byPlayoff && '（プレーオフ）'}</p>}
+                  <h2>{myTeamName}</h2>
+                  {mine && record(mine)}
+                  {won && seasonSummary.byPlayoff && seasonSummary.leagueFirst.team === myTeamName && <p>レギュラーシーズンも1位</p>}
+                  {springMine && <p>春季は{springMine.rank}位（{springMine.wins}勝{springMine.losses}敗）</p>}
+                  {corporate && (
+                    <div className="trade-value"><span>注目度</span><b>{Math.round(corporate.reputation)}</b><i style={{ '--n': Math.min(1, corporate.reputation / 100) }} /></div>
+                  )}
+                </div>
+              </section>
+            )}
+            {champion && !won && (
+              <section className="year-champion">
+                <div>
+                  <p>優勝{seasonSummary.byPlayoff && '（プレーオフ）'}</p>
+                  <h2>{champion.team}</h2>
+                  {record(champion)}
+                  {seasonSummary.byPlayoff && <p>
+                    {seasonSummary.leagueFirst.team === champion.team
+                      ? 'レギュラーシーズンも1位'
+                      : `レギュラーシーズン1位は ${seasonSummary.leagueFirst.team}（${seasonSummary.leagueFirst.wins}勝${seasonSummary.leagueFirst.losses}敗）`}
+                  </p>}
+                </div>
+              </section>
             )}
           </div>
         )}
-
+        <div className="year-cols">
+        <div>
         {/* 個人タイトルハイライト */}
         {seasonSummary?.awards && (() => {
           const a = seasonSummary.awards;
           const titles = [
-            a.battingChampion && { label: '🏏 首位打者', name: a.battingChampion.name, team: a.battingChampion.team, value: a.battingChampion.avg, border: 'border-blue-500/30', titleColor: 'text-blue-400', valueColor: 'text-blue-300' },
-            a.homeRunKing && { label: '💣 本塁打王', name: a.homeRunKing.name, team: a.homeRunKing.team, value: `${a.homeRunKing.homeruns}本`, border: 'border-red-500/30', titleColor: 'text-red-400', valueColor: 'text-red-300' },
-            a.rbiKing && { label: '🎯 打点王', name: a.rbiKing.name, team: a.rbiKing.team, value: `${a.rbiKing.rbis}打点`, border: 'border-orange-500/30', titleColor: 'text-orange-400', valueColor: 'text-orange-300' },
-            a.stolenBaseKing && a.stolenBaseKing.stolenBases > 0 && { label: '💨 盗塁王', name: a.stolenBaseKing.name, team: a.stolenBaseKing.team, value: `${a.stolenBaseKing.stolenBases}盗塁`, border: 'border-cyan-500/30', titleColor: 'text-cyan-400', valueColor: 'text-cyan-300' },
-            a.eraChampion && { label: '⚾ 防御率王', name: a.eraChampion.name, team: a.eraChampion.team, value: `ERA ${a.eraChampion.era}`, border: 'border-green-500/30', titleColor: 'text-green-400', valueColor: 'text-green-300' },
-            a.winsLeader && { label: '🏆 最多勝', name: a.winsLeader.name, team: a.winsLeader.team, value: `${a.winsLeader.wins}勝`, border: 'border-yellow-500/30', titleColor: 'text-yellow-400', valueColor: 'text-yellow-300' },
-            a.savesLeader && { label: '🔒 最多セーブ', name: a.savesLeader.name, team: a.savesLeader.team, value: `${a.savesLeader.saves}S`, border: 'border-purple-500/30', titleColor: 'text-purple-400', valueColor: 'text-purple-300' },
-            a.strikeoutKing && { label: '🔥 最多奪三振', name: a.strikeoutKing.name, team: a.strikeoutKing.team, value: `${a.strikeoutKing.strikeouts}K`, border: 'border-pink-500/30', titleColor: 'text-pink-400', valueColor: 'text-pink-300' },
+            a.battingChampion && ['首位打者', a.battingChampion, a.battingChampion.avg, ''],
+            a.homeRunKing && ['本塁打王', a.homeRunKing, a.homeRunKing.homeruns, '本'],
+            a.rbiKing && ['打点王', a.rbiKing, a.rbiKing.rbis, '打点'],
+            a.stolenBaseKing?.stolenBases > 0 && ['盗塁王', a.stolenBaseKing, a.stolenBaseKing.stolenBases, '盗塁'],
+            a.eraChampion && ['防御率王', a.eraChampion, a.eraChampion.era, ''],
+            a.winsLeader && ['最多勝', a.winsLeader, a.winsLeader.wins, '勝'],
+            a.savesLeader && ['最多セーブ', a.savesLeader, a.savesLeader.saves, 'S'],
+            a.strikeoutKing && ['最多奪三振', a.strikeoutKing, a.strikeoutKing.strikeouts, '個'],
           ].filter(Boolean);
-
           return titles.length > 0 && (
-            <div className="grid grid-cols-4 gap-2.5 mb-5">
-              {titles.map((t, i) => (
-                <div key={i} style={{ '--i': i }} className={`title-card bg-surface-2 rounded-xl border ${t.border} p-2.5 text-center${t.team === myTeamName ? ' is-own' : ''}`}>
-                  <p className={`${t.titleColor} text-xs font-bold tracking-wide mb-0.5`}>{t.label}</p>
-                  <p className="text-white font-black text-sm leading-tight">{t.name}</p>
-                  <p className={`${t.valueColor} text-lg font-black mt-0.5`}>{t.value}</p>
-                </div>
+            <ul className="year-titles">
+              {titles.map(([label, who, value, unit], i) => (
+                <li key={label} style={{ '--i': i }} className={who.team === myTeamName ? 'is-own' : undefined}>
+                  <span>{label}</span><strong>{value}<small>{unit}</small></strong><b>{who.name}</b><small title={who.team}>{who.team}</small>
+                </li>
               ))}
-            </div>
+            </ul>
           );
         })()}
 
         {/* 年間表彰・節目の記録（E1） */}
         {seasonSummary?.awards && (seasonSummary.awards.honors || seasonSummary.awards.milestones) && (
-          <div className="mb-5">
-            <h3 className="text-sm font-bold text-ink mb-2">年間表彰</h3>
+          <div>
             <SoloHonors awards={seasonSummary.awards} userTeamName={myTeamName} />
           </div>
         )}
 
+        </div>
+        <div>
         {races.length > 0 && <SeasonRace races={races} userTeamName={myTeamName} />}
 
-        {/* 順位表（コンパクト） */}
-        {seasonSummary?.standings && seasonSummary.standings.length > 1 && (() => {
+        {/* 順位表。「順位の1年」が出せた年は、その終わりが最終順位なので出さない */}
+        {races.length === 0 && seasonSummary?.standings && seasonSummary.standings.length > 1 && (() => {
           const renderStandingsRows = (rows) => rows.map((s, idx) => (
             <div
               key={s.team}
@@ -577,36 +511,6 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
               <h3 className="text-base font-black text-white mb-3">{fallLabel}</h3>
               <div className="space-y-1.5">
                 {renderStandingsRows(seasonSummary.standings)}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* 社会人モード: チーム注目度・ランク */}
-        {(() => {
-          const userTeamName = seasonData.settings?.teamNames?.[0] || Object.keys(TEAMS_DATA)[0];
-          const cd = TEAMS_DATA[userTeamName]?.corporateData;
-          if (!cd) return null;
-          const rankColors = { S: 'text-yellow-400 border-yellow-500/40 bg-surface-2', A: 'text-blue-400 border-blue-500/40 bg-surface-2', B: 'text-green-400 border-green-500/40 bg-surface-2', C: 'text-gray-300 border-gray-500/40 bg-surface-2', D: 'text-gray-400 border-gray-600/40 bg-surface-2' };
-          const colors = rankColors[cd.rank] || rankColors.C;
-          return (
-            <div className={`rounded-xl border p-4 mb-5 ${colors}`}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-gray-300 mb-1">チームランク・注目度</h3>
-                  <div className="flex items-center gap-3">
-                    <span className={`text-3xl font-black ${colors.split(' ')[0]}`}>{cd.rank}</span>
-                    <div>
-                      <div className="text-white text-sm font-bold">{userTeamName}</div>
-                      <div className="text-gray-300 text-xs">注目度: {Math.round(cd.reputation)} / 100</div>
-                    </div>
-                  </div>
-                </div>
-                <div className="w-32">
-                  <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
-                    <div className="stat-grow h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all" style={{width: `${cd.reputation}%`}} />
-                  </div>
-                </div>
               </div>
             </div>
           );
@@ -703,14 +607,12 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
           </div>
         )}
 
-        {/* 大学モード: 卒業レポートは年度進行後に専用画面で表示 */}
-
-        <div className="text-center">
-          <button
-            onClick={handleAdvanceYear}
-            disabled={processing}
-            className="btn-primary px-12 py-4 rounded-xl font-black text-xl transition-all duration-200 shadow-xl hover:scale-105 active:scale-95 disabled:opacity-60"
-          >
+        </div>
+        </div>
+      </DataStage>
+      {/* 大学モード: 卒業レポートは年度進行後に専用画面で表示 */}
+      <NextBar>
+          <button onClick={handleAdvanceYear} disabled={processing} className="btn-primary disabled:opacity-60">
             {processing ? (
               <span className="flex items-center gap-2">
                 <span className="inline-block w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -722,9 +624,8 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
               `${seasonData.year + 1}年目へ進む →`
             )}
           </button>
-        </div>
-      </div>
-    </div>
+      </NextBar>
+    </ScreenShell>
   );
 };
 

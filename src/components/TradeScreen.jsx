@@ -1,3 +1,5 @@
+import DataStage from './motion/DataStage.jsx';
+import { toneVars, versusTones } from '../season/teamTone.js';
 import { ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -76,17 +78,6 @@ const keyAbilities = (player) => {
     { label: '肩', value: player.physical?.arm || 0 },
   ];
 };
-
-// 主要能力を横並びで色付き表示する小コンポーネント。
-const AbilityLine = ({ player }) => (
-  <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs mt-2 tabular-nums">
-    {keyAbilities(player).map(a => (
-      <span key={a.label} className="text-gray-300">
-        {a.label} <StatVal value={a.value} isPitcherVelocity={a.isVel} />
-      </span>
-    ))}
-  </div>
-);
 
 const TradeContent = ({ userTeamName, seasonData, onBack }) => {
   const [selectedMyPlayer, setSelectedMyPlayer] = useState(null);
@@ -377,22 +368,25 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
     return { games, line: parts.join(' / ') };
   };
 
-  const PlayerRow = ({ player, isSelected, onSelect, teamName }) => {
+  // ⚠ 部品（<TeamTable/>）にしない: この関数の中で定義した部品は描くたびに別物になり、選ぶたびに表が
+  //    作り直されて、表の中の送った位置が上へ戻っていた
+  const renderPlayerRow = ({ player, isSelected, onSelect, teamName, key }) => {
     const val = getPlayerValue(player);
     const order = getLineupOrder(player, teamName);
     const season = getSeasonLine(player);
 
     return (
       <tr
+        key={key}
+        data-flip={`${teamName}:${player.id}`}
+        data-fly={player.name}
         onClick={() => onSelect(player)}
-        className={`cursor-pointer transition ${
-          isSelected ? 'bg-blue-900/50 ring-1 ring-blue-500/40' : 'hover:bg-gray-700/40'
-        } border-b border-gray-700/30`}
+        className={`cursor-pointer ${isSelected ? 'is-picked' : ''} border-b border-gray-700/30`}
       >
         <td className="py-1.5 px-2">
           <div className="flex items-center gap-1.5">
             {order ? (
-              <span className="text-xs bg-blue-600/50 text-blue-300 w-4 h-4 rounded flex items-center justify-center font-bold shrink-0">{order}</span>
+              <span className="text-xs bg-blue-600 text-white w-4 h-4 rounded flex items-center justify-center font-bold shrink-0">{order}</span>
             ) : (
               <span className="text-xs text-gray-400 w-4 text-center shrink-0">控</span>
             )}
@@ -414,7 +408,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         <td className="py-1.5 px-0.5 text-xs text-center"><StatVal value={player.pitching?.stamina || 0} /></td>
         {/* 出場 */}
         <td className="py-1.5 px-1 text-xs text-center text-gray-300 border-l border-gray-700/30">{season.games || '-'}</td>
-        <td className="py-1.5 px-1 text-xs text-gray-300 truncate max-w-[120px]">{season.line || '-'}</td>
+        <td className="py-1.5 px-1 text-xs text-gray-300 truncate max-w-[72px] 2xl:max-w-[120px]" title={season.line}>{season.line || '-'}</td>
         {/* 評価 */}
         <td className={`py-1.5 px-1.5 text-xs font-bold text-center border-l border-gray-700/30 ${tradeValueColor(val)}`}>{Math.round(val)}</td>
       </tr>
@@ -428,15 +422,15 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
    *    `header` / `emptyMessage` で受け取る形にして1つに畳んである。
    *    **列を足すときに片方だけ直す事故が起きるので、表をもう1つ作らないこと。**
    */
-  const TeamTable = ({
-    players, teamName, selectedPlayer, onSelect, title, titleColor,
+  const renderTeamTable = ({
+    players, teamName, selectedPlayer, onSelect, title, tone,
     header, emptyMessage, keyPrefix,
   }) => (
-    <div className="bg-surface-2 rounded-xl border border-gray-700/50 overflow-hidden flex flex-col">
+    <div className="bg-surface-2 rounded-xl overflow-hidden flex flex-col" style={toneVars(tone)}>
       {header || (
-        <div className="px-4 py-3 border-b border-gray-700/50 flex items-center gap-2">
-          <h2 className={`font-semibold text-sm ${titleColor}`}>{title}</h2>
-          <span className="text-xs text-gray-400">{players.length}人</span>
+        <div className="trade-head">
+          <h2>{title}</h2>
+          <span className="text-xs">{players.length}人</span>
         </div>
       )}
       {emptyMessage ? (
@@ -471,15 +465,13 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
             </tr>
           </thead>
           <tbody>
-            {players.map((p, idx) => (
-              <PlayerRow
-                key={`${keyPrefix || teamName}-${p.id}-${idx}`}
-                player={p}
-                isSelected={selectedPlayer === p}
-                onSelect={onSelect}
-                teamName={teamName}
-              />
-            ))}
+            {players.map((p, idx) => renderPlayerRow({
+              key: `${keyPrefix || teamName}-${p.id}-${idx}`,
+              player: p,
+              isSelected: selectedPlayer === p,
+              onSelect,
+              teamName,
+            }))}
           </tbody>
         </table>
       </div>
@@ -487,37 +479,25 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
     </div>
   );
 
-  const renderPlayerCard = (player, label, labelColor, bgColor, teamName) => {
-    if (!player) return <div className="text-gray-400 text-sm text-center py-4">選手を選択してください</div>;
-    const val = getPlayerValue(player);
-    const order = getLineupOrder(player, teamName);
-    const season = getSeasonLine(player);
+  // 向かい合う2つの面。選んだ選手の名札が、下の表からここへ飛んでくる（`motion/rowFlip.js` の data-fly）
+  const [myTone, theirTone] = versusTones(userTeamName, selectedTargetTeam || '相手', userTeamName);
+  const valueMax = Math.max(1, ...[selectedMyPlayer, selectedTargetPlayer].filter(Boolean).map(getPlayerValue));
+  const renderSide = (player, label, tone, teamName, theirs) => {
+    const val = player && getPlayerValue(player);
+    const season = player && getSeasonLine(player);
     return (
-      <div className={`${bgColor} rounded-xl p-4 border border-gray-700/50`}>
-        <div className={`text-xs font-medium ${labelColor} mb-2`}>{label}</div>
-        <div className="flex items-center gap-2 mb-2">
-          {order && <span className="text-xs bg-blue-600/50 text-blue-300 px-1.5 py-0.5 rounded font-bold">{order}番</span>}
-          <span className="text-white font-bold text-lg">{player.name}</span>
-        </div>
-        <div className="text-gray-300 text-sm mb-3">{POSITION_NAMES[player.position]} / {player.age}歳</div>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs mb-3">
-          <span className="text-gray-300">ミ <StatVal value={player.batting?.meet || 0} /></span>
-          <span className="text-gray-300">パ <StatVal value={player.batting?.power || 0} /></span>
-          <span className="text-gray-300">走 <StatVal value={player.physical?.speed || 0} /></span>
-          <span className="text-gray-300">肩 <StatVal value={player.physical?.arm || 0} /></span>
-          <span className="text-gray-300">守 <StatVal value={player.fielding?.defense || 0} /></span>
-          <span className="text-gray-300">球速 <StatVal value={player.pitching?.velocity || 0} isPitcherVelocity /></span>
-          <span className="text-gray-300">制球 <StatVal value={player.pitching?.control || 0} /></span>
-          <span className="text-gray-300">スタ <StatVal value={player.pitching?.stamina || 0} /></span>
-        </div>
-        {season.games > 0 && (
-          <div className="text-xs text-gray-400 mb-2">
-            {season.games}試合 {season.line}
-          </div>
-        )}
-        <div className={`text-sm font-bold ${tradeValueColor(val)}`}>
-          評価: {Math.round(val)}pt
-        </div>
+      <div className={`trade-side${theirs ? ' is-theirs' : ''}`} style={toneVars(tone)}>
+        <p>{label}{teamName ? `　${teamName}` : ''}</p>
+        {player ? (
+          <>
+            <div className="trade-name" key={player.id} data-flip={`${teamName}:${player.id}`} data-fly={player.name}>
+              {player.name}<small>{POSITION_NAMES[player.position]}・{player.age}歳</small>
+            </div>
+            <ul>{keyAbilities(player).map((a) => <li key={a.label}>{a.label}<b>{a.value}</b></li>)}</ul>
+            {season.games > 0 && <p className="tabular-nums">{season.line}</p>}
+            <div className="trade-value">評価<b>{Math.round(val)}</b><i style={{ '--n': Math.max(0, val) / valueMax }} /></div>
+          </>
+        ) : <p className="trade-wait">{theirs && !selectedTargetTeam ? '相手チームを選んでください' : '下の表から選んでください'}</p>}
       </div>
     );
   };
@@ -537,7 +517,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         right={onBack && <button onClick={onBack} className="btn-secondary px-3 py-1.5 rounded-lg transition text-sm">← 戻る</button>}
       />
 
-
+      <DataStage>
       {tradeTab === 'inbox' && tradeResult?.where === 'inbox' && <div className="mb-4">{resultNote('inbox')}</div>}
       {tradeTab === 'inbox' && (
         <div className="bg-surface-2 rounded-xl border border-gray-700/50 overflow-hidden mb-5">
@@ -551,7 +531,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
             <div className="divide-y divide-gray-700/40">
               {aiProposals.map((proposal, i) => (
                 <div key={i} className="p-4 hover:bg-gray-700/20 transition">
-                  <div className="flex items-center gap-2 mb-3">
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
                     <span className="text-xs font-semibold text-yellow-400 bg-yellow-900/40 px-2 py-0.5 rounded-lg border border-yellow-700/40">
                       {proposal.fromTeam}
                     </span>
@@ -560,24 +540,16 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
                       <span className="text-xs text-gray-300 ml-1">・{proposal.reason}</span>
                     )}
                   </div>
-                  <div className="grid grid-cols-[1fr_auto_1fr] gap-4 items-center mb-4">
-                    {/* 放出 (ユーザー側) */}
-                    <div className="bg-red-950/40 rounded-xl p-3 border border-red-900/40">
-                      <div className="text-xs text-red-400 font-medium mb-1">放出（あなたの選手）</div>
-                      <div className="font-bold text-white">{proposal.wantedPlayer.name}</div>
-                      <div className="text-xs text-gray-300 mt-0.5">{POSITION_NAMES[proposal.wantedPlayer.position]} / {proposal.wantedPlayer.age}歳</div>
-                      <AbilityLine player={proposal.wantedPlayer} />
-                      <div className={`text-xs font-bold mt-2 ${tradeValueColor(proposal.wantedVal)}`}>評価 {proposal.wantedVal}pt</div>
-                    </div>
-                    <div className="text-xl text-yellow-400/70 font-bold text-center">⇄</div>
-                    {/* 獲得 (AI側) */}
-                    <div className="bg-blue-950/40 rounded-xl p-3 border border-blue-900/40">
-                      <div className="text-xs text-blue-400 font-medium mb-1">獲得（相手の選手）</div>
-                      <div className="font-bold text-white">{proposal.offeredPlayer.name}</div>
-                      <div className="text-xs text-gray-300 mt-0.5">{POSITION_NAMES[proposal.offeredPlayer.position]} / {proposal.offeredPlayer.age}歳</div>
-                      <AbilityLine player={proposal.offeredPlayer} />
-                      <div className={`text-xs font-bold mt-2 ${tradeValueColor(proposal.offeredVal)}`}>評価 {proposal.offeredVal}pt</div>
-                    </div>
+                  <div className="trade-duel">
+                    {[[proposal.wantedPlayer, proposal.wantedVal, '放出（あなたの選手）', false], [proposal.offeredPlayer, proposal.offeredVal, '獲得（相手の選手）', true]].map(([player, val, label, theirs]) => (
+                      <div key={label} className={`trade-side${theirs ? ' is-theirs' : ''}`} style={toneVars(versusTones(userTeamName, proposal.fromTeam, userTeamName)[theirs ? 1 : 0])}>
+                        <p>{label}</p>
+                        <div className="trade-name">{player.name}<small>{POSITION_NAMES[player.position]}・{player.age}歳</small></div>
+                        <ul>{keyAbilities(player).map((x) => <li key={x.label}>{x.label}<b>{x.value}</b></li>)}</ul>
+                        <div className="trade-value">評価<b>{val}</b><i style={{ '--n': Math.max(0, val) / Math.max(1, proposal.wantedVal, proposal.offeredVal) }} /></div>
+                      </div>
+                    ))}
+                    <span className="trade-mark is-ready" aria-hidden="true">⇄</span>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -588,7 +560,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
                     </button>
                     <button
                       onClick={() => changeTab('propose')}
-                      className="px-4 py-1.5 bg-gray-700/80 hover:bg-gray-600 text-gray-300 rounded-lg text-sm transition"
+                      className="btn-secondary px-4 py-1.5 rounded-lg text-sm transition"
                     >
                       断る
                     </button>
@@ -600,31 +572,55 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         </div>
       )}
 
+      {tradeTab === 'propose' && (
+        <>
+          <div className="trade-duel">
+            {renderSide(selectedMyPlayer, '放出', myTone, userTeamName, false)}
+            {renderSide(selectedTargetPlayer, '獲得', theirTone, selectedTargetTeam, true)}
+            <span className={`trade-mark${canTrade() ? ' is-ready' : ''}`} aria-hidden="true">⇄</span>
+          </div>
+          <div className="trade-foot">
+            <button
+              onClick={() => canTrade() && setPendingTrade({ type: 'propose' })}
+              disabled={!canTrade()}
+              className="btn-primary px-6 py-2 rounded-lg text-sm transition"
+            >
+              トレード提案
+            </button>
+            <p className="text-xs text-gray-400">
+              相手の球団が受けるかどうかは、出す選手ともらう選手の評価の差と年齢で決まります
+            </p>
+            {tradeResult?.where === 'propose' && <div className="w-full">{resultNote('propose')}</div>}
+          </div>
+        </>
+      )}
+
       {/* ⚠ md 未満は自チーム・相手を縦に積む（390幅で2つ並べると1つ約170pxで、名前と能力の列が潰れた） */}
       {tradeTab === 'propose' && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-        <TeamTable
-          players={myTeam.players || []}
-          teamName={userTeamName}
-          selectedPlayer={selectedMyPlayer}
-          onSelect={selectMyPlayer}
-          title={`${userTeamName}（自チーム）`}
-          titleColor="text-blue-400"
-        />
+        {renderTeamTable({
+          players: myTeam.players || [],
+          teamName: userTeamName,
+          selectedPlayer: selectedMyPlayer,
+          onSelect: selectMyPlayer,
+          title: `${userTeamName}（自チーム）`,
+          tone: myTone,
+        })}
 
-        <TeamTable
-          players={TEAMS_DATA[selectedTargetTeam]?.players || []}
-          teamName={selectedTargetTeam}
-          selectedPlayer={selectedTargetPlayer}
-          onSelect={selectTargetPlayer}
-          keyPrefix="target"
-          emptyMessage={selectedTargetTeam && TEAMS_DATA[selectedTargetTeam] ? null : 'チームを選択してください'}
-          header={
-            <div className="px-4 py-3 border-b border-gray-700/50 flex items-center gap-3">
-              <h2 className="font-semibold text-sm text-red-400">相手チーム</h2>
+        {renderTeamTable({
+          players: TEAMS_DATA[selectedTargetTeam]?.players || [],
+          teamName: selectedTargetTeam,
+          selectedPlayer: selectedTargetPlayer,
+          onSelect: selectTargetPlayer,
+          tone: theirTone,
+          keyPrefix: 'target',
+          emptyMessage: selectedTargetTeam && TEAMS_DATA[selectedTargetTeam] ? null : 'チームを選択してください',
+          header: (
+            <div className="trade-head">
+              <h2>相手チーム</h2>
               <select
                 value={selectedTargetTeam}
                 onChange={(e) => changeTargetTeam(e.target.value)}
-                className="bg-gray-700/80 border border-gray-600/50 text-white text-sm px-2.5 py-1 rounded-lg"
+                aria-label="相手チーム" className="border text-sm px-2.5 py-1"
               >
                 <option value="">-- 選択 --</option>
                 {tradeGroups.map(([label, teams]) => (
@@ -634,37 +630,11 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
                 ))}
               </select>
             </div>
-          }
-        />
+          ),
+        })}
       </div>}
 
-      {tradeTab === 'propose' && (
-        /* トレード内容 */
-        <div className="bg-surface-2 rounded-xl border border-gray-700/50 p-5">
-          <h3 className="font-semibold text-white text-sm mb-4">トレード内容</h3>
-          <div className="grid grid-cols-[1fr_auto_1fr] gap-4 items-start">
-            {renderPlayerCard(selectedMyPlayer, '放出', 'text-blue-400', 'bg-blue-950/40', userTeamName)}
-            <div className="flex items-center justify-center pt-8 text-2xl text-yellow-400/70 font-bold">⇄</div>
-            {renderPlayerCard(selectedTargetPlayer, '獲得', 'text-red-400', 'bg-red-950/40', selectedTargetTeam)}
-          </div>
-          <div className="text-center mt-5">
-            <button
-              onClick={() => canTrade() && setPendingTrade({ type: 'propose' })}
-              disabled={!canTrade()}
-              className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition ${
-                'btn-primary'
-              }`}
-            >
-              トレード提案
-            </button>
-            <p className="text-xs text-gray-400 mt-2">
-              相手の球団が受けるかどうかは、出す選手ともらう選手の評価の差と年齢で決まります
-            </p>
-            {tradeResult?.where === 'propose' && <div className="mt-3 text-left">{resultNote('propose')}</div>}
-          </div>
-        </div>
-      )}
-
+      </DataStage>
       {tradeTab === 'propose' && pendingTrade?.type === 'propose' && canTrade() && (
         <ConfirmBar
           title={`${selectedTargetTeam}にトレードを申し込みますか？`}

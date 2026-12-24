@@ -1,12 +1,14 @@
 // キャンプ画面（一人用）: 派遣の結果。入口は `src/components/CampScreen.jsx`。
-
+import DataStage from '../motion/DataStage.jsx';
+import '../motion/year.css';
 
 export default function DispatchResultsView({ dispatchResults, setViewMode }) {
   return (
     <>
-            <div className="bg-surface-2 rounded-lg overflow-hidden mb-3">
-              <div className="px-3 py-2 bg-orange-700/80 border-b border-orange-600">
-                <h2 className="text-sm font-bold text-white">派遣結果報告</h2>
+            <DataStage>
+            <div className="bg-surface-2 overflow-hidden mb-3">
+              <div className="px-3 py-2">
+                <h2>派遣結果報告</h2>
               </div>
               <div className="p-3 space-y-3">
                 {dispatchResults.map((result, idx) => {
@@ -27,7 +29,7 @@ export default function DispatchResultsView({ dispatchResults, setViewMode }) {
                         <div className="flex flex-wrap gap-1">
                           {result.growthReport.map((g, gIdx) => (
                             <span key={gIdx} className={`px-1.5 py-0.5 rounded text-xs font-bold ${
-                              g.isAwakening ? 'bg-yellow-500 text-black' : 'bg-green-700 text-green-100'
+                              g.isAwakening ? 'gain is-awake' : 'gain is-up'
                             }`}>
                               {g.statName}: {g.before}→{g.after} +{g.growth}{g.isAwakening && ' 覚醒!'}
                             </span>
@@ -41,10 +43,11 @@ export default function DispatchResultsView({ dispatchResults, setViewMode }) {
                 })}
               </div>
             </div>
-            <div className="text-center">
+            </DataStage>
+            <div className="next-bar">
               <button
                 onClick={() => setViewMode('summary')}
-                className="btn-primary px-10 py-2.5 rounded-lg text-base transition shadow"
+                className="btn-primary"
               >
                 成長確認へ
               </button>

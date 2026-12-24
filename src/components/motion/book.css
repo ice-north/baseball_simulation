@@ -1,0 +1,170 @@
+/* 調べもの・設定の紙の板（`BookStage.jsx`。2026-12-23）。色の土台は shell/paper.css と motion/data.css。
+   毎日は開かない画面なので、動きは「板が斜めに開く」「面が1回走る」だけ（決まりは motion.css の頭） */
+.book > * + * { margin-top: 12px; }
+.paper.book :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) { border-radius: 0; }
+.book .bg-surface-2 > h2, .book .book-h { margin-bottom: 10px; padding-left: 12px; border-left: 8px solid var(--team); font: 700 18px/1.4 var(--sans); }
+.book .book-note { font-size: 13px; line-height: 1.7; color: #283848; }
+.book .book-scroll { overflow-x: auto; }
+.book-blank { padding: 44px 20px; text-align: center; }
+.book-blank b { font: 700 19px/1.5 var(--sans); }
+.book-blank p { margin-top: 4px; font-size: 14px; color: #344454; }
+
+/* 絞り込みの行（年・項目・球団） */
+.book-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.paper.book .book-pick button { padding: 5px 14px; font: 700 14px/1.5 var(--sans); }
+.book-pick > span { width: 3em; font: 700 14px/1.5 var(--sans); }
+.book-pick b { font: 700 18px/1.2 var(--num); }
+
+/* 球団の色の札 */
+.team-plate { display: inline-block; padding: 2px 24px 2px 12px; font-weight: 700; color: var(--ct); background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.paper.book .team-plate, .paper.book .team-plate * { color: var(--ct); }
+.team-plate small { margin-left: 8px; font-size: 12px; font-weight: 500; }
+
+/* ---- 資料室: ドラフト・入団（球団ごとの札） ---- */
+.book .picks { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.book .picks header { gap: 8px; }
+.book .picks header img { width: 27px; height: 18px; object-fit: contain; }
+.book .picks button { grid-template-columns: 42px minmax(6em, auto) 2.4em 2.6em 2.8em minmax(0, 1fr); padding: 5px 12px; }
+.book .picks .is-blank { padding: 12px 14px; font-size: 13px; color: #344454; background: none; }
+.book .picks .is-train > :first-child { color: #0a4f2a; }
+.book .picks li { display: grid; grid-template-columns: 26px minmax(6em, auto) 3em 3em minmax(0, 1fr); align-items: baseline; gap: 6px; padding: 5px 12px; font-size: 13px; border-top: 1px solid rgba(14, 36, 56, 0.14); }
+.book .picks li > :first-child { font: 700 17px/1.2 var(--num); }
+.book .picks li b { font-size: 15px; }
+.book .picks li > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book summary { padding: 10px 16px; font-weight: 700; cursor: pointer; }
+
+/* ---- 資料室: 順位と歴代の優勝 ---- */
+.place-1, .place-2, .place-3, .place-n { font: 700 20px/1.2 var(--num); }
+.paper.book .place-1 { display: inline-block; min-width: 1.6em; padding: 0 5px; text-align: center; color: #0e2438; background: #ffb020; transform: skewX(-13deg); }
+.book .year-line { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 10px 16px; text-align: left; }
+.book .year-line:hover { background: var(--surface-1); }
+.book .year-line > b, .book .year-tag { font: 700 30px/1 var(--num); white-space: nowrap; }
+.book .year-line > b small, .book .year-tag small { margin-left: 2px; font: 700 13px/1 var(--sans); }
+.book .year-line svg { width: 16px; transition: transform 0.2s; }
+.book .year-line[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+/* ---- 資料室: 年鑑 ---- */
+.record-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.record-grid li { padding: 10px 14px; background: var(--surface-1); border-top: 4px solid var(--team); }
+.record-grid span { font: 700 13px/1.4 var(--sans); }
+.record-grid strong { display: block; font: 700 38px/1.1 var(--num); }
+.record-grid b { font-size: 15px; }
+.record-grid small { display: block; font-size: 12px; color: #344454; }
+.champ-bars { display: grid; gap: 6px; }
+.champ-bars li { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 3.4em; align-items: center; gap: 12px; font-weight: 700; }
+.champ-bars i { height: 20px; background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); transform-origin: 0 50%; animation: fx-grow-x 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
+.champ-bars b { font: 700 24px/1 var(--num); }
+.champ-bars small { margin-left: 2px; font: 700 12px/1 var(--sans); }
+
+/* ---- 資料室: 大会 ---- */
+.cup-year { display: grid; grid-template-columns: 130px minmax(0, 1fr); }
+.cup-year > header { padding: 16px; color: #f4f1e8; background: #143250; }
+.paper.book .cup-year > header * { color: inherit; }
+.cup-year > header > small { display: block; margin-top: 4px; font-size: 13px; }
+.paper.book .cup-year > header .is-now { display: inline-block; margin-top: 8px; padding: 1px 10px; font: 700 13px/1.6 var(--sans); color: #0e2438; background: #ffb020; }
+.cup-line { display: grid; grid-template-columns: 11em minmax(0, 1fr); align-items: center; gap: 4px 14px; padding: 9px 16px; border-bottom: 1px solid rgba(14, 36, 56, 0.16); }
+.cup-line:last-child { border-bottom: 0; }
+.cup-line dt { font-weight: 700; font-size: 14px; }
+.cup-line dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; }
+.cup-line dd small { font-size: 13px; }
+
+/* ---- セーブ ---- */
+:root[data-app='solo'] .paper.book .save-slot { background: var(--surface-2); border: 0; clip-path: none; animation: panel-cut 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 0.06s); }
+.paper.book .save-slot > header { min-height: 76px; color: var(--ct); background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.paper.book .save-slot > header b { font-size: 54px; color: inherit; }
+.paper.book .save-slot > header span { font: 700 19px/1.35 var(--sans); color: inherit; }
+.paper.book .save-slot.is-empty > header { color: #0e2438; background: var(--surface-0); }
+.paper.book .save-slot.is-empty > header :is(b, span), .paper.book .save-slot .save-slot-date, .paper.book .save-slot .save-slot-date b { color: #0e2438; }
+.paper.book .save-slot .save-slot-date { font-weight: 700; }
+.paper.book .save-slot .save-slot-date b { font-size: 42px; }
+.save-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; }
+.save-links button { text-decoration: underline; text-underline-offset: 3px; }
+.save-links button:hover:not(:disabled) { color: #951a14; }
+.save-links button:disabled { color: #59636d; text-decoration: none; cursor: not-allowed; }
+.save-auto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 16px; }
+.save-auto b { font: 700 17px/1.4 var(--sans); }
+/* 保存の知らせ: 面が左から走って止まる */
+.save-note { position: relative; padding: 14px 40px 14px 22px; font: 700 18px/1.5 var(--sans); color: #f4f1e8; background: #0e2438; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); animation: tally-run 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.paper.book .save-note * { color: inherit; }
+.save-note.is-saved { color: #f4f1e8; background: #11683a; }
+.save-note.is-deleted { color: #0e2438; background: #ffb020; }
+.save-note.is-error { color: #fff; background: #951a14; }
+.save-note small { display: block; font-size: 14px; font-weight: 500; }
+.save-note .save-bar { height: 10px; margin-top: 8px; background: rgba(244, 241, 232, 0.25); }
+.save-note .save-bar i { display: block; height: 100%; background: #ffb020; transform: scaleX(var(--n)); transform-origin: 0 50%; transition: transform 0.3s; }
+
+/* ---- 設定（レギュレーション・箱庭） ---- */
+.set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 50px; padding: 7px 0; border-bottom: 1px solid rgba(14, 36, 56, 0.16); }
+.set-row > label { font: 700 15px/1.4 var(--sans); }
+.set-note { padding: 6px 0; font-size: 13px; color: #283848; }
+.paper.book :is(select, input:not([type='checkbox'])) { padding: 6px 10px; font-size: 15px; color: #0e2438; background-color: #ebe8df; border: 1px solid rgba(14, 36, 56, 0.45); }
+.paper.book :is(select, input):disabled { color: #344454; background-color: var(--surface-1); border-color: rgba(14, 36, 56, 0.2); opacity: 1; }
+.book input[type='checkbox'] { width: 24px; height: 24px; accent-color: #0e2438; }
+.name-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; }
+.name-rows > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) 72px; align-items: center; gap: 8px; }
+.name-rows > div > span { font: 700 22px/1 var(--num); text-align: center; }
+.name-rows input:last-child { text-align: center; }
+.set-now { display: flex; flex-wrap: wrap; gap: 4px 30px; }
+.set-now dt { font-size: 12px; color: #283848; }
+.set-now dd { font: 700 17px/1.4 var(--sans); }
+.book-warn { padding: 10px 16px; font-weight: 700; color: #0e2438; background: #ffb020; }
+.book-warn small { display: block; font-size: 13px; font-weight: 500; }
+/* 入力欄の多い設定では、下に残るボタンが欄を隠すので動かさない */
+.book:has(.set-row) .next-bar { position: static; }
+.book .next-bar { display: flex; align-items: center; justify-content: center; gap: 22px; }
+
+/* ---- 箱庭のチーム設定: 球団のタブと選手の札 ---- */
+.club-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+.club-tabs button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 14px; text-align: left; font: 700 15px/1.3 var(--sans); color: #0e2438; background: var(--surface-2); border-bottom: 5px solid var(--c); transition: background 0.15s; }
+.club-tabs button[aria-pressed='true'], .paper.book .club-tabs button[aria-pressed='true'] * { color: var(--ct); background: var(--c); }
+.club-tabs i { font: 700 15px/1.2 var(--sans); white-space: nowrap; }
+.club-tabs .is-short { color: #951a14; }
+.maker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.maker-row > span { margin-right: 4px; font: 700 14px/1.4 var(--sans); }
+.maker-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
+.maker-cards > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; background: var(--surface-1); border-left: 6px solid var(--c); }
+.maker-cards > div:hover { background: var(--surface-0); }
+.maker-cards .is-open { padding: 8px 12px; text-align: left; }
+.maker-cards .is-open b { font-size: 15px; }
+.maker-cards .is-open small { margin-left: 8px; font-size: 12px; }
+.maker-cards .is-open span { display: block; font-size: 13px; color: #283848; }
+.maker-cards .is-drop { padding: 0 13px; font-size: 14px; color: #344454; }
+.maker-cards .is-drop:hover { color: #fff; background: #951a14; }
+
+/* ---- マニュアル ---- */
+.paper.manual .text-blue-700 { color: #163c92; }
+.manual { display: grid; grid-template-columns: 216px minmax(0, 1fr); align-items: start; gap: 14px; }
+.manual > * + * { margin-top: 0; }
+.manual nav { position: sticky; top: 8px; max-height: calc(100dvh - 24px); overflow-y: auto; background: var(--surface-2); }
+.manual nav button { display: block; width: 100%; padding: 6px 14px; text-align: left; font: 700 14px/1.45 var(--sans); color: #0e2438; border-left: 5px solid transparent; }
+.manual nav button:hover { background: var(--surface-0); }
+.paper.manual nav button[aria-current='page'] { color: #f4f1e8; background: #0e2438; border-left-color: #ffb020; }
+.manual [data-manual-body] { padding: 20px 26px 26px; font-size: 15px; animation: panel-cut 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.paper.manual [data-manual-body] > h2 { margin-bottom: 18px; padding: 0; border: 0; font: 900 30px/1.3 var(--head); }
+.manual h3 { margin-top: 22px; padding-left: 10px; border: 0; border-left: 7px solid var(--team); font: 700 17px/1.5 var(--sans); }
+.paper.manual h3 { color: #0e2438; }
+.manual .manual-entry { padding: 10px 0; border-bottom: 1px solid rgba(14, 36, 56, 0.18); }
+.manual .manual-entry > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.manual .manual-entry h4 { font: 700 16px/1.6 var(--sans); }
+.manual .manual-entry h4 + span { padding: 1px 8px; font-size: 13px; background: var(--surface-0); }
+.manual .manual-entry > div:last-child { font-size: 15px; line-height: 1.8; }
+.manual [data-manual-body] table { font-size: 14px; }
+
+@media (max-width: 767px) {
+  .book .picks, .record-grid, .name-rows { grid-template-columns: minmax(0, 1fr); }
+  .record-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-grid strong { font-size: 28px; }
+  .cup-year, .cup-line { grid-template-columns: minmax(0, 1fr); }
+  .book .year-line { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+  .book .year-line > b { font-size: 24px; }
+  .champ-bars li { grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3em; }
+  .manual { grid-template-columns: minmax(0, 1fr); }
+  .manual nav { position: static; display: flex; max-height: none; overflow-x: auto; }
+  .manual nav button { width: auto; flex: none; padding: 9px 13px; border-left: 0; }
+  .manual [data-manual-body] { padding: 14px; overflow-x: auto; }
+  .paper.manual [data-manual-body] > h2 { font-size: 24px; }
+  .book .next-bar { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper.book .save-slot, .save-note, .manual [data-manual-body], .champ-bars i { animation: none !important; }
+}

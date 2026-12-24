@@ -1,3 +1,5 @@
+import DataStage, { StackBars } from './motion/DataStage.jsx';
+import { dateDiffDays } from '../game/scoutReport.js';
 import { Roll } from './motion/Roll.jsx';
 import React, { useState } from 'react';
 import SortHeader from './SortHeader.jsx';
@@ -8,8 +10,20 @@ import { getReputationScoutBonus, getReputationRecruitBonus, budgetBreakdown, SP
 import { getAbilityColor, POSITION_NAMES, getPositionSortIndex } from '../utils/constants.js';
 import { SCOUT_TARGETS, startInvestigation, setAutoInvestigationFilter, getAutoInvestigationFilter, toggleFavoritePlayer, getFavoriteBonus, getAllScoutedPlayers, calculateRecruitSuccessRate, getScoutRecommendation, estimateRivalCount, assignScoutTask, cancelScoutTask, releaseScout, MAX_FAVORITES_PER_SCOUT } from '../corporate/scoutingSystem.js';
 import { getUniversityPipes } from '../university/universityPipeSystem.js';
-import { SPECIALTY_LABELS, SPECIALTY_ICONS } from '../university/universityTeamsData.js';
+import { SPECIALTY_LABELS } from '../university/universityTeamsData.js';
 import ConfirmBar, { keepAboveConfirmBar } from './ConfirmBar.jsx';
+
+/** 派遣・調査がどこまで進んだか（出た日から戻る日まで） */
+const Trip = ({ mission, today, label }) => {
+  const whole = mission.dispatchDate ? dateDiffDays(mission.dispatchDate, mission.returnDate) : 0;
+  const done = whole > 0 && today ? Math.max(0, Math.min(1, dateDiffDays(mission.dispatchDate, today) / whole)) : 0;
+  return (
+    <>
+      <span className="text-xs text-gray-400 whitespace-nowrap">{label}</span>
+      {whole > 0 && <span className="trip" role="img" aria-label={`${Math.round(done * 100)}%`}><i style={{ '--n': done }} /></span>}
+    </>
+  );
+};
 
 const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   const teamNames = Object.keys(TEAMS_DATA || {});
@@ -140,6 +154,8 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
         tabs={<ScreenTabs label="チーム運営の切り替え" items={tabs} value={tab} onChange={changeTab} />}
       />
 
+      <DataStage key={tab}>
+
       {/* ===== スタッフタブ ===== */}
       {tab === 'staff' && (
         <div>
@@ -261,13 +277,13 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                 <div className="flex gap-2">
                   <button
                     onClick={refreshMarket}
-                    className="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded text-xs"
+                    className="px-3 py-1 btn-secondary rounded text-xs"
                   >
                     更新
                   </button>
                   <button
                     onClick={closeMarket}
-                    className="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded text-xs"
+                    className="px-3 py-1 btn-secondary rounded text-xs"
                   >
                     閉じる
                   </button>
@@ -408,18 +424,14 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                               {SCOUT_TARGETS[task.target]?.label || task.target}巡回中
                             </span>
                             {activeMission && (
-                              <span className="text-xs text-gray-400">
-                                帰還: {activeMission.returnDate.month}/{activeMission.returnDate.day}
-                              </span>
+                              <Trip mission={activeMission} today={seasonData?.currentDate} label={`帰還: ${activeMission.returnDate.month}/${activeMission.returnDate.day}`} />
                             )}
                           </>
                         ) : (
                           <>
                             <span className="text-cyan-400 text-xs font-bold">自動調査中</span>
                             {activeMission?.type === 'investigation' ? (
-                              <span className="text-xs text-gray-400">
-                                {activeMission.targetPlayerName}を調査中 ({activeMission.returnDate.month}/{activeMission.returnDate.day}完了)
-                              </span>
+                              <Trip mission={activeMission} today={seasonData?.currentDate} label={`${activeMission.targetPlayerName}を調査中 (${activeMission.returnDate.month}/${activeMission.returnDate.day}完了)`} />
                             ) : (
                               <span className="text-xs text-gray-400">調査対象待ち</span>
                             )}
@@ -445,9 +457,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                             : `${SCOUT_TARGETS[activeMission.target]?.label || '?'}に派遣中`
                           }
                         </span>
-                        <span className="text-xs text-gray-400">
-                          {activeMission.returnDate.month}/{activeMission.returnDate.day} 帰還
-                        </span>
+                        <Trip mission={activeMission} today={seasonData?.currentDate} label={`${activeMission.returnDate.month}/${activeMission.returnDate.day} 帰還`} />
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
@@ -635,7 +645,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                       setFilterDraft({ ageMin: '', ageMax: '', positions: [], abilities: {} });
                       setShowFilterPanel(false);
                       setRefreshTick(t => t + 1);
-                    }} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded text-xs">
+                    }} className="px-3 py-1.5 btn-secondary rounded text-xs">
                       フィルタ解除
                     </button>
                   </div>
@@ -967,7 +977,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                       <div className="flex gap-1 mb-2">
                         {pipe.specialties.map(sp => (
                           <span key={sp} className="text-xs bg-gray-700 text-gray-300 px-1.5 py-0.5 rounded">
-                            {SPECIALTY_ICONS[sp] || ''} {SPECIALTY_LABELS[sp] || sp}
+                            {SPECIALTY_LABELS[sp] || sp}
                           </span>
                         ))}
                       </div>
@@ -989,7 +999,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                         })}
                         {(pipe.obStaff || []).map(ob => (
                           <span key={`s-${ob.id}`} className="text-xs text-purple-300">
-                            <span className="text-purple-500">コーチ</span>
+                            <span className="text-purple-400">コーチ</span>
                             {' '}{ob.name}
                           </span>
                         ))}
@@ -1009,39 +1019,24 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
           {/* 予算サマリー */}
           <div className="bg-surface-2 rounded-lg p-4 mb-4">
             <h2 className="text-sm font-bold text-gray-300 mb-3">{seasonData?.year || 1}年目 予算</h2>
-            <div className="grid grid-cols-5 gap-2 mb-3">
-              <div className="bg-gray-750 rounded p-2">
-                <div className="text-xs text-gray-300 mb-1">基本予算 <span className="text-gray-400">({cd.rank}ランク)</span></div>
-                <div className="text-sm font-bold text-white">{baseBudget.toLocaleString()}<span className="text-xs text-gray-300">万</span></div>
-              </div>
-              <div className="bg-gray-750 rounded p-2">
-                <div className="text-xs text-gray-300 mb-1">注目度</div>
-                <div className="text-sm font-bold text-green-400">+{reputationBonus.toLocaleString()}<span className="text-xs text-gray-300">万</span></div>
-              </div>
-              <div className="bg-gray-750 rounded p-2">
-                <div className="text-xs text-gray-300 mb-1">マネージング<span className="text-gray-400">({managingValue})</span></div>
-                <div className="text-sm font-bold text-cyan-400">+{managingBonus.toLocaleString()}<span className="text-xs text-gray-300">万</span></div>
-              </div>
-              <div className="bg-gray-750 rounded p-2">
-                <div className="text-xs text-gray-300 mb-1">大会ボーナス</div>
-                <div className="text-sm font-bold text-yellow-400">+{tournamentBonus.toLocaleString()}<span className="text-xs text-gray-300">万</span></div>
-              </div>
-              <div className="bg-gray-750 rounded p-2">
-                <div className="text-xs text-gray-300 mb-1">スポンサー</div>
-                <div className="text-sm font-bold text-purple-400">+{sponsorIncome.toLocaleString()}<span className="text-xs text-gray-300">万</span></div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between bg-gray-750 rounded p-3">
-              <div>
-                <div className="text-xs text-gray-300">総予算</div>
-                <div className="text-xl font-bold text-white"><Roll value={totalBudget.toLocaleString()} /><span className="text-sm text-gray-300">万円</span></div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-gray-300">残額</div>
-                <div className={`text-xl font-bold ${budgetBalance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                  <Roll value={`${budgetBalance >= 0 ? '+' : ''}${budgetBalance.toLocaleString()}`} /><span className="text-sm text-gray-300">万円</span>
-                </div>
-              </div>
+            <StackBars unit="万円" rows={[
+              { label: '総予算', total: totalBudget, parts: [
+                { label: `基本予算（${cd.rank}ランク）`, value: baseBudget, tone: 0 },
+                { label: '注目度', value: reputationBonus, tone: 1 },
+                { label: `マネージング（${managingValue}）`, value: managingBonus, tone: 3 },
+                { label: '大会ボーナス', value: tournamentBonus, tone: 2 },
+                { label: 'スポンサー', value: sponsorIncome, tone: 4 },
+              ] },
+              { label: '人件費', total: totalSalary, parts: [
+                { label: `選手（${players.length}名）`, value: playerSalaryTotal, tone: 0 },
+                { label: `スタッフ（${staff.length}名）`, value: staffSalaryTotal, tone: 1 },
+              ] },
+            ]} />
+            <div className="flex items-baseline gap-3 mt-4 pt-3 border-t border-gray-700">
+              <span className="text-sm font-bold">残額</span>
+              <span className={`budget-left ${budgetBalance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                <Roll value={`${budgetBalance >= 0 ? '+' : ''}${budgetBalance.toLocaleString()}`} /><small>万円</small>
+              </span>
             </div>
             <div className="text-xs text-gray-400 flex gap-3 mt-1">
               <span>ランク別基本予算:</span>
@@ -1205,6 +1200,8 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
         </div>
       )}
 
+      </DataStage>
+
       {/* 雇う前の帯 */}
       {confirmHire && (
         <ConfirmBar
@@ -1304,7 +1301,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                   );
                 })}
               </div>
-              <button onClick={() => setFavoriteSelectId(null)} className="mt-3 w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded text-sm">
+              <button onClick={() => setFavoriteSelectId(null)} className="mt-3 w-full px-4 py-2 btn-secondary rounded text-sm">
                 キャンセル
               </button>
             </div>

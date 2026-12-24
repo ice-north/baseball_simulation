@@ -1,4 +1,6 @@
 // キャンプ画面（一人用）: クールの結果（伸びた能力の表）。入口は `src/components/CampScreen.jsx`。
+import DataStage from '../motion/DataStage.jsx';
+import '../motion/year.css';
 import { POSITION_ORDER } from '../../utils/constants.js';
 import { getCampCoachComment } from './campScreenData.js';
 import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
@@ -27,13 +29,14 @@ const Gain = ({ g, sub }) => {
 export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleNextRound, isPitcher, roundResults, setShowCampReview }) {
   return (
     <>
+            <DataStage>
             {/* 練習結果。先に目玉の3人を動きで見せ、全員分は下の表 */}
             <GrowthSpotlight key={currentRound} picks={growthPicks((roundResults || []).map((r) => ({
               player: r.player, growths: [...r.growthReport, ...(r.subGrowthReport || [])],
             })))} />
             <div className="bg-surface-2 rounded-lg overflow-hidden mb-3">
-              <div className="px-3 py-2 bg-gray-700/80 border-b border-gray-600">
-                <h2 className="text-sm font-bold text-white">第{currentRound}クール 練習結果</h2>
+              <div className="px-3 py-2">
+                <h2>第{currentRound}クール 練習結果</h2>
               </div>
               <table className="w-full text-xs">
                 <thead>
@@ -99,19 +102,20 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                 </tbody>
               </table>
             </div>
+            </DataStage>
 
-            <div className="text-center">
+            <div className="next-bar">
               {currentRound < MAX_CAMP_ROUNDS ? (
                 <button
                   onClick={handleNextRound}
-                  className="btn-primary px-10 py-2.5 rounded-lg text-base transition shadow"
+                  className="btn-primary"
                 >
                   次のクールへ（第{currentRound + 1}クール）
                 </button>
               ) : (
                 <button
                   onClick={() => setShowCampReview(true)}
-                  className="btn-primary px-10 py-2.5 rounded-lg text-base transition shadow"
+                  className="btn-primary"
                 >
                   キャンプ終了 → 成長確認
                 </button>

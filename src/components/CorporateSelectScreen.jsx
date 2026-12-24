@@ -89,6 +89,7 @@ const ModeSelectScreen = ({ onSelectIndependent, onSelectCorporate, onSelectUniv
               {/* 3つの軸で並べると、モード間の違いが縦に読み比べられる */}
               <span className="mode-points">{m.points.map(([k, v]) => <span key={k}><b>{k}</b>{v}</span>)}</span>
               <span className="mode-level">難易度の目安 {DIFF_DOTS(m.difficulty)}</span>
+              <span className="mode-go" aria-hidden="true"><b>この球界で始める →</b></span>
             </button>
           ))}
         </div>
