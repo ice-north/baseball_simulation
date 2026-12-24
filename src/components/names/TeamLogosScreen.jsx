@@ -124,10 +124,20 @@ const TeamLogosScreen = ({ onBack }) => {
           </div>
         </section>
 
-        <section className="names-file logo-many">
-          <p><b>画像をまとめて入れる</b>ファイル名を球団の名前にしておくと、自動で当てはめます（例: {every[0].name}.png）。フォルダごとでも、何枚でも選べます。この画面へ落としても入ります。</p>
-          {CAN_FOLDER && <button type="button" onClick={() => folderRef.current?.click()}>フォルダを選ぶ</button>}
-          <button type="button" onClick={() => imagesRef.current?.click()}>画像を選ぶ</button>
+        <section className="logo-many" aria-labelledby="logo-many-title">
+          <h2 id="logo-many-title">ロゴを全部まとめて替えるには</h2>
+          <ol>
+            <li><b>名前を付ける</b><p>ファイル名を球団の名前にします。</p><code>{every[0].name}.png</code></li>
+            <li><b>1つのフォルダに入れる</b><p>大学・社会人・プロなどを、中でフォルダに分けてもかまいません。一部の球団だけでも大丈夫です。</p></li>
+            <li>
+              <b>ここで選ぶ</b><p>{CAN_FOLDER ? 'フォルダを選ぶか、この画面へ落とします。' : '画像を全部選びます。'}一覧を確かめて決めると、一気に替わります。</p>
+              <div>
+                {CAN_FOLDER && <button type="button" onClick={() => folderRef.current?.click()}>フォルダを選ぶ</button>}
+                <button type="button" onClick={() => imagesRef.current?.click()}>画像を選ぶ</button>
+              </div>
+            </li>
+          </ol>
+          <p>使える画像は PNG・JPEG・WebP。余白は自動で切り、白い背景は透明にします。名前が当たらなかった画像は、一覧で球団を選べます。1球団だけ替えるときは、下の球団を押します。</p>
           <input ref={folderRef} type="file" webkitdirectory="" multiple hidden data-testid="logo-folder" onChange={(e) => { pickImages(e.target.files); e.target.value = ''; }} />
           <input ref={imagesRef} type="file" accept={IMAGE_ACCEPT} multiple hidden data-testid="logo-images" onChange={(e) => { pickImages(e.target.files); e.target.value = ''; }} />
         </section>
@@ -174,7 +184,7 @@ const TeamLogosScreen = ({ onBack }) => {
         </div>
 
         <section className="names-file">
-          <p><b>ロゴのファイル</b>入れた画像と作ったロゴを1つのファイルに残して、別の端末で読めます。</p>
+          <p><b>ロゴのファイル</b>入れた画像と作ったロゴを、全部まとめて1つのファイルに残せます。別の端末や、ほかの人の画面で読むと、同じロゴに一度で替わります。</p>
           <button type="button" disabled={made + auto === 0} onClick={async () => downloadJson(await logoFileBlob(), 'team-logos.json')}>ファイルに書き出す</button>
           <button type="button" onClick={() => fileRef.current?.click()}>ファイルから読む</button>
           <input ref={fileRef} type="file" accept=".json,application/json" onChange={readFile} hidden data-testid="logos-file" />

@@ -161,7 +161,19 @@ img.solo-crest { object-fit: contain; }
 .logo-bulk small { display: block; overflow: hidden; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
 .logo-bulk input { width: 100%; padding: 4px 8px; }
 .logo-bulk em { font-size: 13px; font-style: normal; font-weight: 700; color: #951a14; }
-.logo-many button { color: #0e2438; background: #ffb020; }
+.logo-many { padding: 14px 20px 12px; background: #e4e1d8; }
+.logo-many h2 { margin-bottom: 8px; font: 900 22px/1.3 var(--head); }
+.logo-many ol { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; counter-reset: step; }
+.logo-many li { position: relative; padding: 10px 14px 12px 58px; counter-increment: step; background: #f4f1e8; }
+.logo-many li::before { content: counter(step); position: absolute; inset: 0 auto 0 0; display: grid; place-items: center; width: 44px; font: 700 26px/1 var(--num); color: #f4f1e8; background: #0e2438; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.logo-many li b { font-size: 16px; }
+.logo-many p { font-size: 14px; line-height: 1.6; }
+.logo-many code { display: inline-block; margin-top: 4px; padding: 2px 10px; font: 700 14px/1.5 var(--sans); overflow-wrap: anywhere; background: #d4d1c8; }
+.logo-many li > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.logo-many > p { margin-top: 8px; font-size: 13px; }
+.logo-many button { padding: 9px 20px; font-size: 15px; color: #0e2438; background: #ffb020; transition: background 0.15s, color 0.15s; }
+.logo-many button:hover { color: #f4f1e8; background: #143250; }
+@media (max-width: 900px) { .logo-many { padding: 12px 14px; } .logo-many ol { grid-template-columns: minmax(0, 1fr); } }
 
 /* ロゴを作る小窓（オンラインの LogoEditor）を、紙の白に濃紺の字にする */
 .online.logo-paper {

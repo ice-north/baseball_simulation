@@ -52,6 +52,7 @@ try {
   const league = (await page.locator('.names nav button').first().innerText()).trim();
   assert.ok(names.length >= 6);
 
+  await shot('screen');
   // 1. 1球団。白い背景は初めから透明。外すと残る
   await tile(names[0]).getByRole('button').click();
   await shot('window');
