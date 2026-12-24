@@ -31,7 +31,7 @@ import ProDraftResult from './ProDraftResult.jsx';
 import { nextAdvanceText, STATUS } from './api.js';
 import { formatTurn, turnOfDate, TURN_MINUTES } from './shared.js';
 import { SEASON_TURNS } from './pyramidLeague.js';
-import { teamLabel } from './gameText.js';
+import { teamCity, teamLabel } from './gameText.js';
 import { noticeCounts, packWaiting, pendingProcedure } from './notices.js';
 import { formatDeadline, packStartText } from './LeaguePanels.jsx';
 import { Page, PageTabs } from './Page.jsx';
@@ -222,12 +222,26 @@ const UnsavedDot = () => (
  * 左メニューの上の「いまの状況」。⚠ **ここ1か所だけに出す**
  * （以前は全ページの本文の上に同じ帯があった）。
  */
+function breakableName(view) {
+  const label = teamLabel(view.teamName);
+  const city = teamCity(view.teamName);
+  if (!label.startsWith(city)) return label;
+  return (
+    <>
+      {city}
+      <wbr />
+      {label.slice(city.length)}
+    </>
+  );
+}
+
 function NavStatus({ view, busy, run, reload, showTimes, onRename, onLogo }) {
   const waiting = packWaiting(view);
   return (
     <div className="online-nav-context">
       <TeamMark team={view.teamName} size={48} className="online-nav-mark" />
-      <strong>{teamLabel(view.teamName)}</strong>
+      {/* 長い名前は、土地と愛称の間で折る */}
+      <strong>{breakableName(view)}</strong>
       {/* ⚠ 順位と勝敗は**出さない**（ホームの順位表に自球団を黄色で出している）。
           代わりに、この遊び方の骨格——1週間で1シーズン——をここに書く。
           ⚠ 数は書かずに定数から作る（刻みを変えたときに取り残される）。

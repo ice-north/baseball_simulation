@@ -100,7 +100,7 @@ html.online-look-root { color-scheme: light; scrollbar-color: #7f94a8 transparen
 .online.online-look .online-nav-context { position: relative; z-index: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; margin: 0; padding: 0; border: 0; }
 .online.online-look .online-nav-context::before { content: ''; z-index: -1; grid-area: 1 / 1 / 3 / 3; align-self: stretch; background: var(--team); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%); }
 .online.online-look .online-nav-context > .online-nav-mark { grid-area: 1 / 1 / 3 / 2; margin: 14px 0 30px 14px; }
-.online.online-look .online-nav-context > strong { grid-area: 1 / 2; align-self: end; padding: 12px 6px 0 0; font-size: 19px; line-height: 1.2; color: var(--on-team); overflow-wrap: anywhere; word-break: keep-all; }
+.online.online-look .online-nav-context > strong { grid-area: 1 / 2; align-self: end; padding: 12px 4px 0 0; font-size: 17px; line-height: 1.2; color: var(--on-team); overflow-wrap: anywhere; word-break: keep-all; }
 .online.online-look .online-nav-context > small:not(.online-nav-waiting) { grid-area: 2 / 2; align-self: start; padding: 2px 10px 24px 0; font-size: 11px; color: var(--on-team); }
 .online.online-look .online-nav-context > .online-nav-waiting { grid-column: 1 / 3; padding: 4px 16px; }
 .online.online-look.online-desktop .online-page-nav .online-nav-link { grid-column: 1 / 3; grid-row: 3; justify-self: start; margin: 0 0 0 16px; color: #cbd8e4; }
@@ -234,6 +234,59 @@ html.online-look-root { color-scheme: light; scrollbar-color: #7f94a8 transparen
 .online.online-look.online-mobile.online-gate .online-login h1 { font-size: 25px; }
 .online.online-look.online-mobile.online-gate .online-header nav > a { color: #f4f1e8; }
 .online.online-look.online-mobile.online-gate main { padding: 52px 20px 40px; }
+
+/* ===== 小窓の表・切り替え ======================================================= */
+.online.online-look dialog table:not(:where(.online-paper *, .online-scoreboard, .online-scoreboard *, .online-live *, .online-replay-board *)) thead th { background: #143250; border-color: #143250; }
+.online.online-look dialog table:not(:where(.online-paper *, .online-scoreboard, .online-scoreboard *, .online-live *, .online-replay-board *)) thead :is(th, th button, th small, th span) { color: #f4f1e8; }
+.online.online-look dialog:not(.online-replay-dialog) > .online-replay-launch { padding: 0; gap: 0; border: 1px solid rgba(14, 36, 56, 0.35); border-radius: 0; background: #dcd7c9; }
+.online.online-look dialog > .online-replay-launch button[aria-pressed='true'] { background: #143250; border-color: #143250; color: #f4f1e8; box-shadow: none; }
+
+/* ===== 評価と守備位置の色（部品が Tailwind の明るい字のクラスで持つ） ======================= */
+.online.online-look .text-pink-400 { color: #a3216c; }
+.online.online-look :is(.text-red-400, .text-red-300) { color: #b3261e; }
+.online.online-look .text-orange-400 { color: #974006; }
+.online.online-look :is(.text-yellow-400, .text-yellow-300) { color: #755000; }
+.online.online-look :is(.text-green-400, .text-green-300) { color: #0f6236; }
+.online.online-look :is(.text-blue-400, .text-blue-500, .text-sky-300) { color: #1c4bb0; }
+.online.online-look :is(.text-gray-300, .text-gray-400, .text-gray-500) { color: #4b5c6d; }
+.online.online-look :is(.online-live, .online-page-nav, .online-event-stage) .text-gray-300 { color: #cbd8e4; }
+.online.online-look .online-rank-chip[style] > span { color: #0e2438; }
+.online.online-look .is-pos-pitcher { --pos-soft: #8f1027; }
+.online.online-look .is-pos-catcher { --pos-soft: #173f9e; }
+.online.online-look .is-pos-infield { --pos-soft: #664600; }
+.online.online-look .is-pos-outfield { --pos-soft: #0b5229; }
+
+/* ===== 細かい所 ================================================================ */
+/* 率の棒・列のまとまりの見出し */
+.online.online-look .online-standings td.online-standings-rate { background-image: linear-gradient(to right, var(--accent) 0 var(--rate, 0%), rgba(14, 36, 56, 0.12) var(--rate, 0%) 100%); }
+.online.online-look .online-look-bar { background-image: linear-gradient(to right, var(--accent) 0 var(--look-bar, 0%), rgba(14, 36, 56, 0.12) var(--look-bar, 0%) 100%); }
+.online.online-look .online-look-section::before { color: #b4c6d8; }
+/* ホームは1画面に収める（`online-lineup-board-ui-check`） */
+.online.online-look.online-desktop .online-board .online-card > h2 { margin-bottom: 6px; }
+.online.online-look.online-desktop .online-board .online-leader-section > h3 { margin: 8px 0 6px; }
+/* 4部門が横に並ばない幅では 2×2（3つと1つに割れて右が空くため） */
+.online.online-look.online-desktop .online-board-main .online-leader-section { container-type: inline-size; }
+@container (max-width: 655px) { .online.online-look.online-desktop .online-board-main .online-leaders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 板の中の小さな枠も角を立て、地の上に直に出る知らせは紙に載せる */
+.online.online-look :is(.online-leader-box, .online-staff-card, .online-chart, .online-lineup-field, .online-tap-row, .online-trade-partner, .online-score, .online-detail-block, .online-replay-team, .online-game-summary small, .online-game-summary strong, .online-camp-bulk, .online-camp-gains, .online-contract-staff, .online-identity, .online-phase-contents, .online-live) { border-radius: 0; }
+.online.online-look.online-desktop .online-page > .online-edit-notice { background: #f4f1e8; color: #0e2438; border-left: 10px solid #ffb020; }
+.online.online-look :is(.online-slot-decision, .online-slot-homeruns) > b { color: #0e2438; }
+.online.online-look .online-lineup-field-head b { padding: 0 7px; background: #143250; }
+.online.online-look .online-tap-notes { border: 0; border-left: 8px solid #ffb020; border-radius: 0; background: #f4f1e8; }
+.online.online-look .online-count { background: #c81e1e; }
+.online.online-look.online-mobile .online-segments:not(:where(.online-sp *)) button { font-size: 13px; }
+.online.online-look .online-nav-context > small { word-break: keep-all; }
+.online.online-look .online-trade-partner small, .online.online-look .online-trade-need small { white-space: normal; }
+/* 背の低い画面では左メニューを詰める（1280×800 で下のログアウトと重なるため） */
+@media (max-height: 900px) {
+  .online.online-look .online-nav-context > .online-nav-mark { margin: 8px 0 22px 12px; }
+  .online.online-look .online-nav-context > strong { padding-top: 6px; }
+  .online.online-look .online-nav-context > small:not(.online-nav-waiting) { padding-bottom: 16px; }
+  .online.online-look .online-nav-clock { margin: 6px 0 2px; padding: 8px 16px; }
+  .online.online-look.online-desktop .online-nav-group > button { min-height: 25px; padding-top: 0; padding-bottom: 0; font-size: 14px; }
+  .online.online-look.online-desktop .online-page-nav > .online-nav-home { min-height: 32px; }
+  .online.online-look.online-desktop .online-nav-group > p { padding-top: 4px; padding-bottom: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .online.online-look :is(.online-today-vs, .online-nav-home, .online-nav-group > button)::before,

@@ -347,4 +347,25 @@ assert.ok(!faceArt({ seed: 'c1', look: NEUTRAL_LOOK, age: 60, level: 3 }).items.
   assert.equal(scene.star.seed, 'p1', '主役の顔の種が選手の顔と違う');
 }
 
+// 画面の球団の色（`teamPaint.js`）: 面の上の字も、紙の上の字も読める（4.5:1）。紙の役割の名前は全部に値がある
+{
+  const { teamPaint, contrast, PAPER_LOW } = await import('../../src/online/look/teamPaint.js');
+  const labels = {};
+  PALETTES.forEach((colors, i) => { labels[`色${i}`] = { label: `色${i}`, logo: { layers: [{}], colors } }; });
+  labels.黒 = { label: '黒', logo: { layers: [{}], colors: ['#111111', '#eeeeee', '#888888'] } };
+  labels.黄 = { label: '黄', logo: { layers: [{}], colors: ['#ffff00', '#ffffff', '#ffffff'] } };
+  setTeamLooks(labels);
+  for (const name of [...Object.keys(labels), '無い球団']) {
+    const c = teamPaint(name);
+    assert.ok(contrast(c.team, c.onTeam) >= 4.5, `${name}: 面の上の字が読めない ${JSON.stringify(c)}`);
+    assert.ok(contrast(c.accent, PAPER_LOW) >= 4.5, `${name}: 紙の上の字が読めない ${JSON.stringify(c)}`);
+  }
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../../src/online/', import.meta.url);
+  const paper = readFileSync(new URL('look/paper.css', dir), 'utf8');
+  const styles = readdirSync(new URL('styles/', dir)).map((f) => readFileSync(new URL(`styles/${f}`, dir), 'utf8')).join('') + readFileSync(new URL('look/feel.css', dir), 'utf8');
+  for (const [, t] of styles.matchAll(/var\((--t-[a-z0-9]+)/g)) assert.ok(paper.split(`${t}:`).length >= 3, `${t} の値が paper.css（紙・暗い盤）に無い`);
+  // 評価の色（Tailwind の明るい字のクラス）は紙の上の色に読み替える
+  for (const c of ['pink', 'red', 'orange', 'yellow', 'green', 'blue']) assert.ok(paper.includes(`.text-${c}-400`), `text-${c}-400 の読み替えが無い`);
+}
 console.log('online-look-check: ok');
