@@ -1,22 +1,23 @@
 // 球団史（`HallOfFameScreen.jsx`）の表の決まり（NPB 12球団の並び・指名の巡目・出どころの名前・通算防御率の規定）。
 
+import { npbRow } from '../../season/npbTeams.js';
 
 const NPB_TEAMS_CE = [
-  { name: '読売ジャイアンツ', short: '読売', color: '#FF6600', ink: '#0e2438', flag: 'giants' },
-  { name: '阪神タイガース', short: '阪神', color: '#FFD700', ink: '#0e2438', flag: 'tigers' },
-  { name: '横浜DeNAベイスターズ', short: '横浜DeNA', color: '#003DA5', flag: 'baystars' },
-  { name: '広島東洋カープ', short: '広島東洋', color: '#CC0000', flag: 'carp' },
-  { name: '中日ドラゴンズ', short: '中日', color: '#003DA5', flag: 'dragons' },
-  { name: 'ヤクルトスワローズ', short: '東京ヤクルト', color: '#006633', flag: 'swallows' },
+  npbRow({ color: '#FF6600', ink: '#0e2438', flag: 'giants' }),
+  npbRow({ color: '#FFD700', ink: '#0e2438', flag: 'tigers' }),
+  npbRow({ color: '#003DA5', flag: 'baystars' }),
+  npbRow({ color: '#CC0000', flag: 'carp' }),
+  npbRow({ color: '#003DA5', flag: 'dragons' }),
+  npbRow({ color: '#006633', flag: 'swallows' }),
 ];
 
 const NPB_TEAMS_PA = [
-  { name: 'ソフトバンクホークス', short: '福岡ソフトバンク', color: '#DAA520', ink: '#0e2438', flag: 'hawks' },
-  { name: 'オリックス・バファローズ', short: 'オリックス', color: '#002D62', flag: 'buffaloes' },
-  { name: '西武ライオンズ', short: '埼玉西武', color: '#003366', flag: 'lions' },
-  { name: '楽天ゴールデンイーグルス', short: '東北楽天', color: '#8B0000', flag: 'eagles' },
-  { name: '千葉ロッテマリーンズ', short: '千葉ロッテ', color: '#5f6368', flag: 'marines' },
-  { name: '日本ハムファイターズ', short: '北海道日本ハム', color: '#004080', flag: 'fighters' },
+  npbRow({ color: '#DAA520', ink: '#0e2438', flag: 'hawks' }),
+  npbRow({ color: '#002D62', flag: 'buffaloes' }),
+  npbRow({ color: '#003366', flag: 'lions' }),
+  npbRow({ color: '#8B0000', flag: 'eagles' }),
+  npbRow({ color: '#5f6368', flag: 'marines' }),
+  npbRow({ color: '#004080', flag: 'fighters' }),
 ];
 
 export const NPB_TEAMS_GRID = [

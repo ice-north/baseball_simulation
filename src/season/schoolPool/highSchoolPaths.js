@@ -1,4 +1,5 @@
 // 高校3年生の進路（NPBドラフト・大学のランク別の枠・社会人／独立／引退への振り分け）。入口は `src/season/universityPool.js`。
+import { npbClubNames } from '../npbTeams.js';
 import { UNIVERSITY_TEAMS } from '../../university/universityTeamsData.js';
 import { buildToolNorms, toolProfile } from '../../game/scoutTools.js';
 import { highSchoolPool } from '../../state/schoolPools.js';
@@ -33,12 +34,7 @@ export function getUniversitySlotsByRank() {
  * @returns {{ drafted: Array, remaining: Array }}
  */
 export function processHighSchoolNPBDraft() {
-  const NPB_TEAMS = [
-    '読売ジャイアンツ', '阪神タイガース', '横浜DeNAベイスターズ',
-    '広島東洋カープ', '中日ドラゴンズ', 'ヤクルトスワローズ',
-    'オリックス・バファローズ', 'ソフトバンクホークス', '西武ライオンズ',
-    '楽天ゴールデンイーグルス', '千葉ロッテマリーンズ', '日本ハムファイターズ'
-  ];
+  const NPB_TEAMS = npbClubNames();
 
   // 高校生用の閾値（社会人/大学よりやや低い → 将来性重視）
   const HS_PITCHER_THRESHOLD = 200;

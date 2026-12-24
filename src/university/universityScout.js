@@ -179,7 +179,7 @@ export function discoverNewScoutCandidates(rank, reputation, month) {
 
 // ---- 選手を探しに行く（スカウトを送り出す） ----
 // 名簿が最初の候補だけで終わりに見えないよう、自分から探しに行ける（いしだ 2026-12-24）。
-// 1回に出せるのは1組。10月の終わりまで出せて、戻った日に候補が名簿へ加わる（進むのは `processUniversityScoutDay`）
+// 出せるのは1組。10日ごとに候補を届け、そのまま次を探しに行く（10月の終わりか、やめるまで。進むのは `processUniversityScoutDay`）
 export const SCOUT_TRIP_DAYS = 10;
 const TRIP_FOUND = { S: 4, A: 3, B: 3, C: 2, D: 2 };
 const INFIELD = ['first', 'second', 'third', 'short'];
@@ -202,6 +202,10 @@ export function startScoutTrip(scout, target, date) {
   scout._trip = { target, start: { year: date.year, month: date.month, day: date.day }, back: { year: back.getFullYear(), month: back.getMonth() + 1, day: back.getDate() } };
   scout._trips = (scout._trips || 0) + 1;
   return true;
+}
+/** 探しに出ているスカウトの狙いを替える（次に届く日は変わらない） */
+export function aimScoutTrip(scout, target) {
+  if (scout?._trip && SCOUT_TRIP_TARGETS[target]) scout._trip.target = target;
 }
 /** 見つけた候補を名簿へ足す（月初の発見と、スカウトの帰りで共通） */
 function addFound(scout, candidates, found, date) {
@@ -301,13 +305,14 @@ export function processUniversityScoutDay(candidates, currentDate, uniRank, repu
     }
   }
 
-  // 送り出したスカウトが戻る日
+  // 送り出したスカウトの報告の日。候補を届けて、そのまま次を探しに行く
   const scout = WORLD_DATA._universityScout;
   if (scout?._trip && cd >= dayNumber(scout._trip.back)) {
     const { target } = scout._trip;
     delete scout._trip;
     const found = discoverCandidatesFromPool(scoutTripFinds(uniRank), uniRank, reputation, 10, SCOUT_TRIP_TARGETS[target]?.match);
     addFound(scout, candidates, found, currentDate);
+    startScoutTrip(scout, target, currentDate);
   }
 
   for (const c of candidates) {

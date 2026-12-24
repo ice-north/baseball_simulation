@@ -7,6 +7,7 @@
 // こちらから一方向に import する（yps は本関数を内部呼び出ししないため循環参照なし）。
 // ============================================================
 
+import { NPB_CLUBS, npbClubNames } from './npbTeams.js';
 import { generateHighSchoolClass, HIGH_SCHOOL_CLASS_SIZE } from './universityPool.js';
 import { universityPool, highSchoolPool } from '../state/schoolPools.js';
 import { WORLD_DATA } from '../corporate/worldData.js';
@@ -51,12 +52,7 @@ export const IKU_SOURCE_BONUS = { highschool: 22, independent: 12, club: 18 };
  * @returns {Object} - { draftedPlayers, nearMissPlayers, proBonus, draftBySource }
  */
 export function processNPBDraft(allTeams, gameYear = 1) {
-  const NPB_TEAMS = [
-    '読売ジャイアンツ', '阪神タイガース', '横浜DeNAベイスターズ',
-    '広島東洋カープ', '中日ドラゴンズ', 'ヤクルトスワローズ',
-    'オリックス・バファローズ', 'ソフトバンクホークス', '西武ライオンズ',
-    '楽天ゴールデンイーグルス', '千葉ロッテマリーンズ', '日本ハムファイターズ'
-  ];
+  const NPB_TEAMS = npbClubNames();
 
   const awardBonusMap = computeSeasonAwardBonuses(allTeams);
 
@@ -189,7 +185,7 @@ export function processNPBDraft(allTeams, gameYear = 1) {
   const baseIkuPicks = Math.max(1, Math.round(targetIku / numTeams));
 
   // 球団ごとの指名枠を個別に設定
-  const IKU_HEAVY_TEAMS = new Set(['読売ジャイアンツ', 'ソフトバンクホークス', '西武ライオンズ', 'オリックス・バファローズ']);
+  const IKU_HEAVY_TEAMS = new Set(NPB_CLUBS.filter(c => ['giants', 'hawks', 'lions', 'buffaloes'].includes(c.flag)).map(c => c.name));
   const teamDraftLimits = {};
   NPB_TEAMS.forEach(team => {
     // 本指名: baseMainRounds ± 1のバラつき

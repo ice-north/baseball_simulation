@@ -1,7 +1,10 @@
 // 球団の色（一人用）。左メニュー・帯・「1日進める」・対戦の表示が、選んだ球団の色になる。
-// 表示専用で保存しない。同じ球団はいつも同じ色になるよう、名前から決める。
+// 表示専用で保存しない。名簿の球団は番号ごとの表（`teamToneTable.js`。名前を変えても同じ色）、ほかは名前から決める。
 //   accent: 暗い板の上の字と線 / solid: 塗り / on: 塗りの上の字
 // ⚠ 色を足したら `solo-motion-check` が読みやすさ（4.5:1）を見る。オンラインの色（`online/look/teamLook.js`）とは別
+
+import { teamKeyOf } from '../names/nameBook.js';
+import { toneIndexOf } from './teamToneTable.js';
 
 const DARK = '#06232b';
 const LIGHT = '#ffffff';
@@ -22,10 +25,8 @@ const TONES = [
 export const TEAM_TONES = TONES;
 const byKey = new Map(TONES.map((t) => [t.key, t]));
 
-// 色がよく知られた大学と、名前に色が入っている球団。上から順に見て、当たったものを使う
+// 自分で名前を付けた球団で、名前に色が入っているもの。上から順に見て、当たったものを使う
 const KNOWN = [
-  [/^早稲田/, 'crimson'], [/^慶應/, 'blue'], [/^明治大/, 'violet'], [/^法政/, 'orange'], [/^立教/, 'magenta'], [/^東京大学/, 'sky'],
-  [/^青山学院/, 'green'], [/^専修/, 'green'], [/^同志社/, 'violet'], [/^立命館/, 'crimson'], [/^関西学院/, 'blue'],
   [/インディゴ|ブルー|ネイビー/, 'blue'], [/マンダリン|オレンジ/, 'orange'], [/オリーブ|グリーン/, 'green'], [/レッド|灼熱|ヒート|フェニックス/, 'red'],
   [/ゴールド|ゴールデン/, 'gold'], [/ピーチ/, 'magenta'],
 ];
@@ -38,6 +39,9 @@ const hash = (s) => {
 
 export function teamTone(name) {
   if (!name) return byKey.get('cyan');
+  const key = teamKeyOf(name);
+  const listed = key ? toneIndexOf(key) : -1;
+  if (listed >= 0) return TONES[listed];
   const known = KNOWN.find(([re]) => re.test(name));
   return known ? byKey.get(known[1]) : TONES[hash(name) % TONES.length];
 }

@@ -7,6 +7,7 @@ import Briefing, { BriefingFirst } from './select/Briefing.jsx';
 import { Roll } from './motion/Roll.jsx';
 import TeamSelectCard from './select/TeamSelectCard.jsx';
 import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
+import { applyChosenNames } from '../names/nameBook.js';
 import { createSeasonData } from '../season/seasonManager.js';
 import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup } from '../game/lineupGenerator.js';
 import { openSoloSeason } from '../season/soloSeasonSteps.js';
@@ -69,8 +70,8 @@ const GameFlowScreens = ({
   // TITLE: スタート画面
   if (gameFlowState === 'title') {
     return <StartScreen
-      onNewGame={() => { setGameMode('normal'); setGameFlowState('newgame_mode_select'); }}
-      onSandbox={() => { setGameMode('sandbox'); setGameFlowState('sandbox_regulations'); }}
+      onNewGame={() => { applyChosenNames(); setGameMode('normal'); setGameFlowState('newgame_mode_select'); }}
+      onSandbox={() => { applyChosenNames(); setGameMode('sandbox'); setGameFlowState('sandbox_regulations'); }}
       onContinue={async (slotIndex) => {
         const result = await loadGame(slotIndex);
         if (!result?.success) tell('ロードできませんでした', result?.error);
@@ -84,7 +85,7 @@ const GameFlowScreens = ({
           tell('ロードできませんでした', result?.error);
         }
       }}
-      onEditCorporateNames={() => setGameFlowState('edit_corporate_names')}
+      onEditCorporateNames={() => { applyChosenNames(); setGameFlowState('edit_corporate_names'); }}
       onManual={() => setGameFlowState('manual')}
       onContinueAutosave={async () => {
         const result = await loadAutosave();

@@ -532,7 +532,7 @@ export function scoutNotes(scout, date) {
   if (!scout?.initialized || !date) return [];
   const go = { view: 'university_scout', label: 'スカウトへ' };
   if (scout._newDiscoveries > 0) return [{ level: 'info', text: `スカウトの新しい候補が${scout._newDiscoveries}人見つかりました`, go }];
-  if (!scout._trips && canStartScoutTrip(scout, date)) return [{ level: 'info', text: 'スカウトを出すと、推薦の候補を増やせます', go }];
+  if (!scout._trips && canStartScoutTrip(scout, date)) return [{ level: 'info', text: 'スカウトに任せると、推薦の候補を自動で探し続けます', go }];
   return [];
 }
 

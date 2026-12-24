@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../../teams-data.js';
 import { ensureCompleteLineup } from '../../game/lineup.js';
 import { getScheduleByDate } from '../../season/scheduleGenerator.js';
@@ -7,7 +7,9 @@ import './preGame.css';
 import { POSITION_COLORS, POSITION_NAMES, FORM_SHORT } from '../../utils/constants.js';
 import { getPitchTypeName } from '../../season/yearProgressionSystem.js';
 import { AbilityRadar, teamRadarAxes } from '../AbilityRadar.jsx';
-import { overallRating } from '../AbilityValue.jsx';
+import { AbilityValue, overallRating } from '../AbilityValue.jsx';
+import { candidatesForSlot } from '../lineup/soloLineupOrder.js';
+import { positionFitness } from '../../online/lineupEdit.js';
 import { useEscapeToClose } from '../useEscapeToClose.js';
 import { getAutoManagerPref } from '../../game/managedGamePrefs.js';
 import { formatEra } from '../../utils/pitchingRates.js';
@@ -26,6 +28,20 @@ const Bat = ({ player }) => {
   const b = shownSeason(player)?.batting;
   if (!b?.atBats) return <span className="pg-bat is-none">―</span>;
   return <span className="pg-bat"><b>{(b.hits / b.atBats).toFixed(3).replace(/^0/, '')}</b><span>{b.homeruns || 0}本</span><span>{b.rbis || 0}点</span></span>;
+};
+
+/** その守備位置をどれだけ守れるか。`only` は心配なときだけ出す（スタメンの行） */
+const FITS = [[90, '得意', 'is-good'], [80, '守れる', ''], [50, '不安', 'is-low'], [0, '苦手', 'is-bad']];
+const Fit = ({ player, pos, only = false }) => {
+  if (pos === 'dh' || pos === 'pitcher') return only ? null : <span className="pg-fit">DH</span>;
+  const value = positionFitness(player, pos);
+  if (only && value >= 80) return null;
+  const [, label, tone] = FITS.find(([min]) => value >= min);
+  return <span className={`pg-fit ${tone}`} title={`${POSITION_NAMES[pos]}の適性 ${Math.round(value)}`}>{label}</span>;
+};
+const avgOf = (player) => {
+  const b = shownSeason(player)?.batting;
+  return b?.atBats ? (b.hits / b.atBats).toFixed(3).replace(/^0/, '') : '―';
 };
 
 /** 先発どうしの対決の片方 */
@@ -49,15 +65,23 @@ const Duelist = ({ pitcher, side }) => {
 };
 
 const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher, handleGameChoice, setShowGameChoiceModal, tournamentInfo }) => {
+  // 選んでいるもの: スタメンの打順（swapTarget）か、控えの選手（selectedBench）のどちらか1つ。もう1人を押すと入れ替わる
   const [swapTarget, setSwapTarget] = useState(null);
   const [selectedBench, setSelectedBench] = useState(null);
+  const [swapKind, setSwapKind] = useState('order'); // スタメンどうしで替えるもの: order 打順・pos 守備位置
   const [, setTick] = useState(0);
-  const [benchFilter, setBenchFilter] = useState('fielder');
-  const [scoutTab, setScoutTab] = useState('lineup'); // 相手: スタメン・控え投手・戦力
+  // 右の列: bench 控え／相手の lineup スタメン・bullpen 投手・power 戦力。スタメンを選んでいる間は、いつも控え
+  const [sideTab, setSideTab] = useState('lineup');
   // おまかせ采配の入／切。以前は「試合采配」のあとの2つ目のスタメン画面で選んでいた（UI点検 S9）。
   // 初期値は前の試合で選んだもの（保存はしない）
   const [autoManager, setAutoManager] = useState(getAutoManagerPref);
   useEscapeToClose(() => setShowGameChoiceModal(false));
+  // 狭い画面では候補の表が下から出て重なるので、スタメンを上へ送って両方を見せる
+  const lineupRef = useRef(null);
+  const picking = swapTarget !== null;
+  useEffect(() => {
+    if (picking && window.matchMedia('(max-width: 767px)').matches) lineupRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [picking]);
 
   const isTournament = !!tournamentInfo;
   // ⚠ 相手の名簿が無い大会（大学の全国大会）では「試合采配」を出さない。以前は押しても窓が閉じるだけだった
@@ -108,6 +132,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
 
   const userStarters = getStarters(userTeam, userTeamName);
   const lineup = userTeam?.lineupSettings?.battingOrder || [];
+  const [before] = useState(() => lineup.map(e => ({ ...e }))); // 窓を開いたときの打順（元に戻す・変えた印）
   const starterIds = new Set(lineup.map(e => e.playerId));
   const currentStarter = getStartingPitcher(userTeamName);
   if (currentStarter) starterIds.add(currentStarter.id);
@@ -144,7 +169,9 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
     } else {
       const entry1 = lineup.find(e => e.battingOrder === swapTarget);
       const entry2 = lineup.find(e => e.battingOrder === order);
-      if (entry1 && entry2) {
+      if (entry1 && entry2 && swapKind === 'pos') {
+        [entry1.position, entry2.position] = [entry2.position, entry1.position];
+      } else if (entry1 && entry2) {
         entry1.battingOrder = order;
         entry2.battingOrder = swapTarget;
         lineup.sort((a, b) => a.battingOrder - b.battingOrder);
@@ -164,6 +191,12 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
       }
     }
   };
+
+  const isMoved = (e) => !before.some(b => b.playerId === e.playerId && b.battingOrder === e.battingOrder && b.position === e.position);
+  const movedCount = lineup.filter(e => e.position !== 'pitcher' && isMoved(e)).length;
+  const clearPick = () => { setSwapTarget(null); setSelectedBench(null); };
+  // ⚠ 配列は同じまま中身だけ戻す（参照を握っている側とずれないように。`soloLineupOrder.js` の注意と同じ）
+  const undoAll = () => { lineup.splice(0, lineup.length, ...before.map(e => ({ ...e }))); clearPick(); setTick(t => t + 1); };
 
   // ⚠ 打順の補完は窓を開く前に済んでいる。ここで先発を選び直して、その人が打順（二刀流・DH）にも居ると
   //    1人足りない打順で始まっていたので、始める直前にもう一度通す
@@ -191,38 +224,47 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
     const Row = fixed ? 'div' : 'button';
     return (
       <Row key={player.id} {...(fixed ? {} : { type: 'button', onClick: () => handleSwap(order), 'aria-pressed': picked, 'data-flip': player.id })}
-        className={`pg-row ${picked ? 'is-picked' : open ? 'is-open' : ''}`}>
+        className={`pg-row ${picked ? 'is-picked' : open ? 'is-open' : ''} ${!fixed && lineup.some(e => e.playerId === player.id && isMoved(e)) ? 'is-moved' : ''}`}>
         <span className="pg-order">{order}</span>
         <Pos pos={pos} />
         <b className="pg-name">{player.name}</b>
         <CondMark level={player.condition} size={17} />
         <span className="pg-hand">{pos === 'pitcher' ? '' : BATS[player.batting?.bats] || '右'}</span>
         {pos !== 'pitcher' && <Tired value={player.fatigue} />}
+        {isUser && pos !== 'pitcher' && <Fit player={player} pos={pos} only />}
         {isUser && <small className="pg-sub">{getSubPositions(player, pos)}</small>}
         {pos === 'pitcher' ? <span className="pg-bat"><b>{player.pitching?.velocity || 0}</b><span>km/h</span></span> : <Bat player={player} />}
       </Row>
     );
   };
 
-  const benchRow = (player) => {
-    const picked = selectedBench === player.id;
+  const target = swapTarget !== null ? lineup.find(e => e.battingOrder === swapTarget) : null;
+  const targetPlayer = target && userTeam.players.find(p => p.id === target.playerId);
+  // 控えの1行。スタメンを選んでいる間は、その守備位置の適性が先頭に出る。`now` はいま出ている選手（見比べる相手）
+  const benchRow = (player, now = false) => {
+    const picked = !now && selectedBench === player.id;
     const pick = () => {
-      if (swapTarget !== null) handleSubstitute(player.id, swapTarget);
+      if (target) handleSubstitute(player.id, swapTarget);
       else { setSelectedBench(picked ? null : player.id); setSwapTarget(null); }
     };
+    const Row = now ? 'div' : 'button';
     return (
-      <button key={player.id} type="button" onClick={pick} aria-pressed={picked} data-flip={player.id}
-        className={`pg-row ${picked ? 'is-picked' : swapTarget !== null ? 'is-open' : ''}`}>
-        <Pos pos={player.position} />
+      <Row key={now ? 'now' : player.id} {...(now ? {} : { type: 'button', onClick: pick, 'aria-pressed': picked, 'data-flip': player.id })}
+        className={`pg-row ${now || picked ? 'is-picked' : target ? 'is-open' : ''}`}>
+        {target ? <Fit player={player} pos={target.position} /> : <Pos pos={player.position} />}
         <b className="pg-name">{player.name}</b>
         <CondMark level={player.condition} size={17} />
         <span className="pg-hand">{BATS[player.batting?.bats] || '右'}</span>
         <Tired value={player.fatigue} />
-        <small className="pg-sub">{getSubPositions(player, player.position)}</small>
-        <Bat player={player} />
-      </button>
+        <span className="pg-abil">
+          <AbilityValue value={player.batting?.meet} /><AbilityValue value={player.batting?.power} /><AbilityValue value={player.physical?.speed} /><AbilityValue value={player.fielding?.defense} />
+          <b>{avgOf(player)}</b>
+        </span>
+      </Row>
     );
   };
+  const benchList = target ? candidatesForSlot(benchFielders, target.position) : benchFielders;
+  const side = target ? 'bench' : sideTab;
 
   const pitcherRow = (pitcher, teamRotation) => {
     const role = teamRotation?.pitcherRoles?.[pitcher.id];
@@ -297,42 +339,51 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
           )}
 
           <div className="pg-cols">
-            <section>
+            <section ref={lineupRef}>
               <h3>スタメン
-                <small>{selectedBench !== null ? '代える選手を押す' : swapTarget !== null ? '入れ替える相手を押す（控えも可）' : '押すと入れ替えられます'}</small>
-              </h3>
-              <div>{userStarters.map((p, i) => starterRow(p, i, true))}</div>
-              <h3>控え
-                <span role="group" aria-label="控えの種類">
-                  <button type="button" onClick={() => setBenchFilter('fielder')} aria-pressed={benchFilter === 'fielder'} className={benchFilter === 'fielder' ? 'seg-on' : 'seg'}>野手</button>
-                  <button type="button" onClick={() => setBenchFilter('pitcher')} aria-pressed={benchFilter === 'pitcher'} className={benchFilter === 'pitcher' ? 'seg-on' : 'seg'}>投手</button>
-                </span>
-              </h3>
-              <div>
-                {benchFilter === 'fielder' ? benchFielders.map(benchRow) : benchPitchers.map(p => pitcherRow(p, rotation))}
-                {(benchFilter === 'fielder' ? benchFielders : benchPitchers).length === 0 && <p className="pg-none">控えの{benchFilter === 'fielder' ? '野手' : '投手'}はいません</p>}
-              </div>
-            </section>
-
-            <section>
-              <h3>相手
-                <span role="group" aria-label="相手の見るもの">
-                  {[['lineup', 'スタメン'], ['bullpen', '控え投手'], ['power', '戦力']].map(([id, label]) => (
-                    <button key={id} type="button" onClick={() => setScoutTab(id)} aria-pressed={scoutTab === id} className={scoutTab === id ? 'seg-on' : 'seg'}>{label}</button>
+                <span role="group" aria-label="スタメンどうしで入れ替えるもの">
+                  {[['order', '打順'], ['pos', '守備位置']].map(([id, label]) => (
+                    <button key={id} type="button" onClick={() => setSwapKind(id)} aria-pressed={swapKind === id} className={swapKind === id ? 'seg-on' : 'seg'}>{label}を入れ替え</button>
                   ))}
                 </span>
               </h3>
-              {scoutTab === 'lineup' && <div>
+              <div>{userStarters.map((p, i) => starterRow(p, i, true))}</div>
+              <p className="pg-hint" role="status">
+                <span>{selectedBench !== null ? '代える選手を、スタメンから押してください'
+                  : target ? `もう1人押すと${swapKind === 'pos' ? '守備位置' : '打順'}を入れ替え。控えを押すと交代`
+                  : '選手を押すと、代わりの候補が出ます'}</span>
+                {movedCount > 0 && <button type="button" onClick={undoAll}>変更を元に戻す（{movedCount}）</button>}
+              </p>
+            </section>
+
+            <section className={target ? 'pg-side is-picking' : 'pg-side'}>
+              <h3>{target ? <>{target.battingOrder}番・{POSITION_NAMES[target.position]}の候補</> : side === 'bench' ? '控え' : '相手'}
+                {target ? <span><button type="button" onClick={clearPick} className="seg">選ぶのをやめる</button></span> : (
+                  <span role="group" aria-label="右に出すもの">
+                    {[['bench', '控え'], ['lineup', '相手スタメン'], ['bullpen', '相手投手'], ['power', '戦力']].map(([id, label]) => (
+                      <button key={id} type="button" onClick={() => { setSideTab(id); clearPick(); }} aria-pressed={side === id} className={side === id ? 'seg-on' : 'seg'}>{label}</button>
+                    ))}
+                  </span>
+                )}
+              </h3>
+              {side === 'bench' && <div key={target ? 'pick' : 'bench'}>
+                <p className="pg-legend" aria-hidden="true"><span>ミ</span><span>パ</span><span>走</span><span>守</span><b>打率</b></p>
+                {targetPlayer && benchRow(targetPlayer, true)}
+                {benchList.map(p => benchRow(p))}
+                {benchList.length === 0 && <p className="pg-none">控えの野手はいません</p>}
+                {!target && benchPitchers.length > 0 && <><h4>控えの投手</h4>{benchPitchers.map(p => pitcherRow(p, rotation))}</>}
+              </div>}
+              {side === 'lineup' && <div>
                 {opponentStarters.map((p, i) => starterRow(p, i))}
                 {opponentStarters.length === 0 && <p className="pg-none">スタメンはまだ決まっていません</p>}
                 {opponentStarters.length > 0 && !opponentTeam?.lineupSettings?.battingOrder?.length && <p className="pg-none">予想です。試合の直前に組み直します</p>}
               </div>}
-              {scoutTab === 'bullpen' && <div>
+              {side === 'bullpen' && <div>
                 {oppBullpen.map(p => pitcherRow(p, opponentTeam?.pitchingRotation))}
                 {oppBullpen.length === 0 && <p className="pg-none">情報がありません</p>}
               </div>}
-              {scoutTab === 'power' && (opponentTeam ? <div className="pg-power"><AbilityRadar axes={teamRadarAxes(opponentTeam)} size={250} /></div> : <p className="pg-none">情報がありません</p>)}
-              {keyHitter && (
+              {side === 'power' && (opponentTeam ? <div className="pg-power"><AbilityRadar axes={teamRadarAxes(opponentTeam)} size={250} /></div> : <p className="pg-none">情報がありません</p>)}
+              {side !== 'bench' && keyHitter && (
                 <p className="pg-key"><small>気をつける打者</small><b>{keyHitter.name}</b><span>ミート{keyHitter.batting?.meet || 0}　パワー{keyHitter.batting?.power || 0}</span></p>
               )}
             </section>

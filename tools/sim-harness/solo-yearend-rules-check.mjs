@@ -6,8 +6,9 @@
 //   社会人: ⑤ スカウトした選手は、いまの本人（成績・成長つき）が入団し、元の居場所に残らない
 //           ⑥ 赤字の翌年は巡回の候補が減る  ⑦ 移籍した年に企業の戦力外を2度しない
 //   独立: ⑧ 同じリーグの中の移籍で、球団の顔ぶれと規定が変わらない
-//   大学のスカウト: ⑪ 選手を探しに出すと、10日後に狙った守備位置の候補が名簿に加わる（1組だけ・10月まで）
+//   大学のスカウト: ⑪ 選手を探しに出すと、10日ごとに狙った守備位置の候補が名簿に加わる（1組だけ・10月まで続く）
 //   大学の始まり: ⑫ 打順はベンチ登録の選手から組む
+//   大学の移籍: ⑬ 全国の大学から選べて、ほかの地区の在学生が本人のまま名簿に入り、翌年の打順が組める
 //           ⑨ 始まりの補充が企業にも回る  ⑩ プロ指名で抜けた先発・抑えの空きは、その日のうちに埋まる
 import './lib/bootstrap.mjs';
 import assert from 'node:assert/strict';
@@ -23,7 +24,8 @@ import { advanceToNextYear, generateAprilHighSchoolClass } from '../../src/seaso
 import { cleanupPlayerReferences } from '../../src/season/yearEnd/playerSeason.js';
 import { refillAfterDraft } from '../../src/game/lineupGenerator.js';
 import { processNPBDraft } from '../../src/season/npbDraft.js';
-import { transferManagerTo } from '../../src/game/managerTransfer.js';
+import { transferManagerTo, getTransferCandidates } from '../../src/game/managerTransfer.js';
+import { countUniversityStudents } from '../../src/season/schoolPool/universityYear.js';
 import * as uniScout from '../../src/university/universityScout.js';
 import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS } from '../../src/university/universityTeamsData.js';
 import { initializeUniversityGame, getUniversityLeagueStandings } from '../../src/university/universityInit.js';
@@ -80,7 +82,13 @@ quiet(() => withSeededRandom(31, () => {
     assert.ok(found.every((p) => p.position === 'catcher'), '⑪ 狙った守備位置でない選手が来た');
     assert.equal(new Set(scout.candidates.map((p) => p.id)).size, scout.candidates.length, '⑪ 同じ選手が2度載った');
     assert.equal(scout._newDiscoveries, scout.candidates.length, '⑪ 月初の発見と帰りの発見が足し合わさっていない');
-    assert.ok(uniScout.canStartScoutTrip(scout, on(5, 5)), '⑪ 戻った後にまた出せない');
+    assert.deepEqual([scout._trip.target, scout._trip.back.month, scout._trip.back.day], ['catcher', 5, 15], '⑪ 届けた後に、そのまま探し続けない');
+    uniScout.aimScoutTrip(scout, 'pitcher');
+    const seen = scout.candidates.length;
+    day(on(5, 15));
+    assert.ok(scout.candidates.length > seen && scout.candidates.slice(seen).every((p) => p.position === 'pitcher'), '⑪ 途中で替えた狙いで探さない');
+    scout._trip.back = on(11, 3); day(on(11, 3));
+    assert.equal(scout._trip, undefined, '⑪ 11月も探し続けている');
   }
 
   // ② いちばん上の高校生を確保しておくと、ドラフトで指名される
@@ -126,6 +134,29 @@ quiet(() => withSeededRandom(31, () => {
   openSoloSeason({ userTeamName: to, year: 3, resetCondition: false, preserveUserLineup: true, snapshotYear: 3 });
   assert.ok(TEAMS_DATA[to].players.filter(p => p.isActive !== false).length <= 25, '④ 移った先のベンチ登録も25人まで');
   assert.ok(TEAMS_DATA[user].players.every(p => p.isActive !== false), '④ 離れた大学にベンチ外の印が残らない');
+
+  // ⑬ 移籍先は全国の大学から選べる（前は同じ地区だけ）。ほかの地区を選ぶと、在学生がプールから名簿へ移る
+  {
+    const list = getTransferCandidates(to).university;
+    assert.equal(list.length, UNIVERSITY_TEAMS.length - 1, '⑬ 移籍先に全国の大学が並ぶ');
+    assert.equal(new Set(list.map(t => t.name)).size, list.length, '⑬ 同じ大学が2度並ぶ');
+    const def = UNIVERSITY_TEAMS.find(t => t.region !== region.id && !TEAMS_DATA[t.name] && t.rank === 'A');
+    const poolOf = (name) => Object.values(universityPool).flat().filter(e => e.universityTeamName === name).map(e => e.player);
+    const students = poolOf(def.name);
+    assert.ok(students.length > 20, '⑬ 前提: 在学生はプールに居る');
+    const all = countUniversityStudents();
+    const moved = transfer(adv.newSeasonData, def.name);
+    assert.ok(students.every(p => TEAMS_DATA[def.name].players.includes(p)), '⑬ 在学生の本人が名簿に居る');
+    assert.equal(poolOf(def.name).length, 0, '⑬ プールに残っていない');
+    assert.equal(countUniversityStudents(), all, '⑬ 学生の総数は変わらない');
+    assert.ok(moved.settings.teamNames.length >= 4 && moved.settings.teamNames.every(n => TEAMS_DATA[n]?.players.length >= 15), '⑬ 対戦相手にも名簿がある');
+    const next = nextYear(moved);
+    openSoloSeason({ userTeamName: def.name, year: 4, resetCondition: false, preserveUserLineup: true, snapshotYear: 4 });
+    const own = TEAMS_DATA[def.name], ids = new Set(own.players.map(p => p.id));
+    assert.ok(own.players.length >= 25 && own.players.length <= 60, `⑬ 翌年の人数 ${own.players.length}`);
+    assert.ok(own.lineupSettings.battingOrder.length >= 9 && own.lineupSettings.battingOrder.every(e => ids.has(e.playerId)), '⑬ 翌年の打順が組める');
+    assert.equal(next.newSeasonData.settings.teamNames[0], def.name, '⑬ 翌年は移った大学を率いる');
+  }
 }));
 
 // ---- 社会人 ----

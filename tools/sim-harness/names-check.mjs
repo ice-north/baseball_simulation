@@ -1,0 +1,92 @@
+// 名前の入れ替え（src/names/nameBook.js）: 鍵がそろう・入れ替えて戻せる・色が変わらない・保存が自分の名前を持つ
+import './lib/bootstrap.mjs';
+import assert from 'node:assert/strict';
+
+const stored = new Map();
+globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => { stored.set(k, String(v)); }, removeItem: (k) => { stored.delete(k); } };
+const book = await import('../../src/names/nameBook.js');
+const { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS } = await import('../../src/university/universityTeamsData.js');
+const { CORPORATE_TEAMS } = await import('../../src/corporate/corporateTeamsData.js');
+const { INDEPENDENT_LEAGUES } = await import('../../src/corporate/independentLeagueData.js');
+const { REGULATION_PRESETS } = await import('../../src/season/regulationSettings.js');
+const { npbRow } = await import('../../src/season/npbTeams.js');
+const { teamTone } = await import('../../src/season/teamTone.js');
+const { toneIndexOf } = await import('../../src/season/teamToneTable.js');
+
+// ① 名簿の全部に鍵がある。球団の名前は重ならず、色の表に全部載っている
+const real = book.shippedNames();
+const keys = Object.keys(real);
+const teams = keys.filter(book.isTeamKey);
+const indie = Object.values(INDEPENDENT_LEAGUES).flatMap((l) => l.teams);
+assert.equal(teams.length, UNIVERSITY_TEAMS.length + CORPORATE_TEAMS.length + indie.length);
+assert.equal(new Set(teams.map((k) => real[k])).size, teams.length, '球団の名前が重なっている');
+assert.equal(keys.filter((k) => k.startsWith('uniLeague.')).length, UNIVERSITY_REGIONS.length);
+assert.deepEqual(teams.filter((k) => toneIndexOf(k) < 0), [], '色の表（teamToneTable.js）に無い球団');
+
+// ② 全部を別の名前にして、名簿・リーグ・規定・プロの球団がそろって変わる。色は変わらない
+const tones = teams.map((k) => teamTone(real[k]).key);
+const made = Object.fromEntries(keys.map((k) => [k, `名${k}`.slice(0, book.NAME_MAX)]));
+const row = npbRow({ flag: 'giants', color: '#000' });
+book.applyNames(made);
+assert.equal(UNIVERSITY_TEAMS[0].name, made[`uni.${UNIVERSITY_TEAMS[0].id}`]);
+assert.equal(CORPORATE_TEAMS[0].name, made[`corp.${CORPORATE_TEAMS[0].id}`]);
+assert.equal(INDEPENDENT_LEAGUES.bc.name, made['league.bc']);
+assert.equal(REGULATION_PRESETS.bc.name, made['league.bc'], '規定の表のリーグ名が古いまま');
+assert.deepEqual(REGULATION_PRESETS.bc.regulations.leagueNames, INDEPENDENT_LEAGUES.bc.leagueNames);
+assert.equal(row.name, made['pro.giants']);
+assert.equal(row.abbr, made['proScout.giants']);
+assert.deepEqual(teams.map((k) => teamTone(made[k]).key), tones, '名前を変えたら球団の色が変わった');
+assert.equal(book.teamKeyOf(real[teams[0]]), null, '前の名前で引けている');
+book.applyNames(null);
+assert.deepEqual(book.currentNames(), real, '配布の名前に戻らない');
+
+// ③ 名前ファイル: 書いて読める。壊れたもの・重なる名前・長すぎる名前は使わない
+const text = book.nameFileText('実名');
+assert.deepEqual(book.readNameFile(text).names, real);
+const file = (names) => JSON.stringify({ format: book.NAME_FILE_FORMAT, title: 't', names });
+for (const bad of ['', '{}', 'null', file({}), file({ 'uni.1': '' }), file({ 'uni.1': 5 }), file({ 'uni.1': 'あ'.repeat(book.NAME_MAX + 1) }), file({ 'uni.1': real['uni.2'] })]) assert.equal(book.readNameFile(bad).ok, false, bad);
+assert.deepEqual(book.readNameFile(file({ 'uni.1': '甲大学', 'uni.99999': '無い' })).names, { 'uni.1': '甲大学' });
+assert.equal(book.readNameFile(file({ 'uni.1': real['uni.2'], 'uni.2': real['uni.1'] })).ok, true, '入れ替えは使える');
+
+// ④ 選んだ名前はこの端末に残り、壊れていれば配布の名前になる
+assert.equal(book.chooseNames(file({ 'uni.1': '甲大学' })).ok, true);
+assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
+
+// ⑤ 保存は始めたときの名前を持つ。別の名前を選んでいてもその名前で開き、次に始めるときは選んだ名前に戻る
+{
+  const save = await import('../../src/game/saveSystem.js');
+  const { TEAMS_DATA } = await import('../../src/teams-data.js');
+  const quiet = console.log; console.log = () => {};
+  const uni = UNIVERSITY_TEAMS.find((t) => t.id === 1);
+  uni.rankPosition = 7;
+  TEAMS_DATA['甲大学'] = { name: '甲大学', universityTeamId: 1, players: [] };
+  const state = { seasonData: { year: 1, settings: { teamNames: ['甲大学'] } }, gameMode: 'university' };
+  assert.equal((await save.saveGameToSlot(0, state)).success, true);
+  assert.equal(book.chooseNames(null).ok, true);
+  assert.equal(uni.name, real['uni.1']);
+  const loaded = await save.loadGameFromSlot(0);
+  console.log = quiet;
+  assert.equal(loaded.success, true, loaded.error);
+  assert.equal(uni.name, '甲大学', '保存した名前で開かない');
+  assert.ok(TEAMS_DATA['甲大学']);
+  book.applyChosenNames();
+  assert.equal(uni.name, real['uni.1'], '次に始めるゲームに、前の保存の名前が残った');
+}
+
+// ⑥ オリジナル名の案（tools/names/original-names.json）: 全部そろい、実名と同じ球団・リーグが無く、大学は「大学」で終わる
+{
+  const { readFileSync } = await import('node:fs');
+  const original = book.readNameFile(readFileSync(new URL('../names/original-names.json', import.meta.url), 'utf8'));
+  assert.equal(original.ok, true, original.error);
+  assert.deepEqual(keys.filter((k) => !original.names[k]), [], 'オリジナル名が足りない');
+  assert.deepEqual(keys.filter((k) => k.startsWith('uni.') && !original.names[k].endsWith('大学')), []);
+  book.applyNames(original.names);
+  const { generateLeagueAbbreviations } = await import('../../src/university/universityTeamsData.js');
+  for (const r of UNIVERSITY_REGIONS) {
+    const names = UNIVERSITY_TEAMS.filter((t) => t.region === r.id).map((t) => t.name);
+    assert.equal(new Set(Object.values(generateLeagueAbbreviations(names))).size, names.length, `${r.name} の略称が重なる`);
+  }
+  book.applyNames(null);
+}
+
+console.log(`names-check PASS（球団 ${teams.length}・名前 ${keys.length}）`);

@@ -5,21 +5,22 @@ import DataStage from './motion/DataStage.jsx';
 import { NextBar, Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader, ScreenShell } from './GameUIComponents.jsx';
 import { useEscapeToClose } from './useEscapeToClose.js';
+import { npbRow } from '../season/npbTeams.js';
 import { POSITION_NAMES, getAbilityColor, getPitchTypeName, FORM_SHORT } from '../utils/constants.js';
 
 const NPB_TEAMS_INFO = [
-  { name: '読売ジャイアンツ', short: '読売', color: '#FF6600', textColor: '#000', league: 'ce', flag: 'giants' },
-  { name: '阪神タイガース', short: '阪神', color: '#FFD700', textColor: '#000', league: 'ce', flag: 'tigers' },
-  { name: '横浜DeNAベイスターズ', short: '横浜DeNA', color: '#003DA5', textColor: '#fff', league: 'ce', flag: 'baystars' },
-  { name: '広島東洋カープ', short: '広島東洋', color: '#CC0000', textColor: '#fff', league: 'ce', flag: 'carp' },
-  { name: '中日ドラゴンズ', short: '中日', color: '#003DA5', textColor: '#fff', league: 'ce', flag: 'dragons' },
-  { name: 'ヤクルトスワローズ', short: '東京ヤクルト', color: '#006633', textColor: '#fff', league: 'ce', flag: 'swallows' },
-  { name: 'オリックス・バファローズ', short: 'オリックス', color: '#002D62', textColor: '#fff', league: 'pa', flag: 'buffaloes' },
-  { name: 'ソフトバンクホークス', short: '福岡ソフトバンク', color: '#DAA520', textColor: '#000', league: 'pa', flag: 'hawks' },
-  { name: '西武ライオンズ', short: '埼玉西武', color: '#003366', textColor: '#fff', league: 'pa', flag: 'lions' },
-  { name: '楽天ゴールデンイーグルス', short: '東北楽天', color: '#8B0000', textColor: '#fff', league: 'pa', flag: 'eagles' },
-  { name: '千葉ロッテマリーンズ', short: '千葉ロッテ', color: '#808080', textColor: '#fff', league: 'pa', flag: 'marines' },
-  { name: '日本ハムファイターズ', short: '北海道日本ハム', color: '#004080', textColor: '#fff', league: 'pa', flag: 'fighters' },
+  npbRow({ color: '#FF6600', textColor: '#000', league: 'ce', flag: 'giants' }),
+  npbRow({ color: '#FFD700', textColor: '#000', league: 'ce', flag: 'tigers' }),
+  npbRow({ color: '#003DA5', textColor: '#fff', league: 'ce', flag: 'baystars' }),
+  npbRow({ color: '#CC0000', textColor: '#fff', league: 'ce', flag: 'carp' }),
+  npbRow({ color: '#003DA5', textColor: '#fff', league: 'ce', flag: 'dragons' }),
+  npbRow({ color: '#006633', textColor: '#fff', league: 'ce', flag: 'swallows' }),
+  npbRow({ color: '#002D62', textColor: '#fff', league: 'pa', flag: 'buffaloes' }),
+  npbRow({ color: '#DAA520', textColor: '#000', league: 'pa', flag: 'hawks' }),
+  npbRow({ color: '#003366', textColor: '#fff', league: 'pa', flag: 'lions' }),
+  npbRow({ color: '#8B0000', textColor: '#fff', league: 'pa', flag: 'eagles' }),
+  npbRow({ color: '#808080', textColor: '#fff', league: 'pa', flag: 'marines' }),
+  npbRow({ color: '#004080', textColor: '#fff', league: 'pa', flag: 'fighters' }),
 ];
 
 const shuffle = (arr) => {
@@ -68,8 +69,9 @@ const DRAFT_POSITION_NAMES = {
   left: '外野手', center: '外野手', right: '外野手', dh: 'DH',
 };
 
-// 競合した選手ごとの色（枠と「競合」の札。紙の上で読める濃さ）
-const COLLISION_COLORS = ['#a3261c', '#0b5d73', '#11683a', '#7a5000', '#5a32a3'];
+// 競合した選手ごとの札の地の色（中継と同じ桃・水色…。濃紺の字が読める明るさ。琥珀は自分の選手の色なので使わない）
+const COLLISION_COLORS = ['#ff9ebd', '#86d6f5', '#a9e08a', '#cdb4f6', '#f3ec86'];
+const hitColor = (idx) => (idx === undefined ? null : COLLISION_COLORS[idx % COLLISION_COLORS.length]);
 
 const getTeamInfo = (name) => NPB_TEAMS_INFO.find(t => t.name === name) || { short: name, color: '#666', textColor: '#fff' };
 // 球団の色（見た目は year.css の --c / --ct）。白い字が読めない明るさの灰色だけ濃くする
@@ -372,8 +374,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
       return <DraftCard key={team.name} team={team} rank={rank} className={pick.teamName === userTeamName ? 'is-own' : ''}><PickedPlayer {...pick} /></DraftCard>;
     }
     const open = phaseRevealed.has(team.name);
-    const colorIdx = collisionColors[pick.playerId];
-    const hit = colorIdx !== undefined ? COLLISION_COLORS[colorIdx % COLLISION_COLORS.length] : null;
+    const hit = hitColor(collisionColors[pick.playerId]);
     const drawn = phaseState === 'lotteryShown';
     const isLoser = hasLottery && currentPhase.lotteryResults.some(r => r.competitors.includes(team.name) && r.winner !== team.name);
     const isWinner = hasLottery && currentPhase.lotteryResults.some(r => r.winner === team.name);
@@ -442,7 +443,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
         <h2>{drawn ? '抽選結果' : '競合指名'}</h2>
         <ul>
           {currentPhase.lotteryResults.map((lr, idx) => (
-            <li key={`${drawn}-${idx}`} style={{ '--row': idx, '--n': lr.competitors.length }} className={drawn ? undefined : 'lot-entry'}>
+            <li key={`${drawn}-${idx}`} style={{ '--row': idx, '--n': lr.competitors.length, '--hit': hitColor(collisionColors[lr.playerId]) }} className={drawn ? undefined : 'lot-entry'}>
               <b>{lr.playerName}</b>
               {/* 競合した球団の札が順に光り、当たった球団だけが残る（motion.css の .lot-*） */}
               {lr.competitors.map((t, i) => (
