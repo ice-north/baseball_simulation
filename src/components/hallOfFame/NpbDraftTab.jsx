@@ -1,3 +1,4 @@
+import ClubFlag from '../names/ClubFlag.jsx';
 // 球団史の「NPBドラフト」タブ（年度ごとの12球団の指名表）。入口は `src/components/HallOfFameScreen.jsx`。
 import { sourceKey, SOURCE_LABELS, NPB_TEAMS_GRID, ROUND_ORDER } from './hallOfFameData.js';
 import { exportDraftedPlayers } from '../../game/saveSystem.js';
@@ -50,7 +51,7 @@ export default function NpbDraftTab({ getPositionName, npbDraftGridData, npbDraf
               const picks = data.byTeam[team.name] || [];
               return (
                 <section key={team.name} style={{ '--i': ti, '--c': team.color, '--ct': team.ink || '#fff' }}>
-                  <header><img src={`/flag/${team.flag}.png`} alt="" /><span>{team.short}</span><b>{picks.length}</b></header>
+                  <header><ClubFlag team={team} /><span>{team.short}</span><b>{picks.length}</b></header>
                   {picks.length === 0 && <p className="is-blank">指名なし</p>}
                   {picks.map((entry, pi) => {
                     const rd = entry.draftRound || '';

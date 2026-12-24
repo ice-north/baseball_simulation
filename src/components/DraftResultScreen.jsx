@@ -1,3 +1,4 @@
+import ClubFlag from './names/ClubFlag.jsx';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { FlashBand } from './motion/FlashBand.jsx';
 import './motion/motion.css';
@@ -81,9 +82,8 @@ const TeamFlag = ({ teamName, size = 20 }) => {
   const info = NPB_TEAMS_INFO.find(t => t.name === teamName);
   if (!info?.flag) return null;
   return (
-    <img
-      src={`/flag/${info.flag}.png`}
-      alt=""
+    <ClubFlag
+      team={info}
       className="inline-block shrink-0"
       style={{ height: size, width: size * 1.5, objectFit: 'contain' }}
     />
@@ -109,9 +109,9 @@ const getLotteryMissHistory = (firstRoundData) => {
 /** 会議の球団の札。`cover`: 発表まで旗で隠す、`open`: 旗が退いて中身が見える */
 const DraftCard = ({ team, rank, cover, open, className = '', style, children }) => (
   <div className={`draft-card ${open ? 'is-open' : ''} ${className}`} style={{ ...toneOf(team.name), ...style }}>
-    <header><img src={`/flag/${team.flag}.png`} alt="" /><span>{team.short}</span>{rank && <small>{rank}</small>}</header>
+    <header><ClubFlag team={team} /><span>{team.short}</span>{rank && <small>{rank}</small>}</header>
     <div>{children}</div>
-    {cover && <><div className="draft-wipe" /><div className="draft-cover"><img src={`/flag/${team.flag}.png`} alt={open ? '' : `${team.short}（未発表）`} /></div></>}
+    {cover && <><div className="draft-wipe" /><div className="draft-cover"><ClubFlag team={team} alt={open ? '' : `${team.short}（未発表）`} /></div></>}
   </div>
 );
 const PickedPlayer = ({ name, position, teamName }) => (

@@ -23,7 +23,7 @@
 /* ---- 資料室: ドラフト・入団（球団ごとの札） ---- */
 .book .picks { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .book .picks header { gap: 8px; }
-.book .picks header img { width: 27px; height: 18px; object-fit: contain; }
+.book .picks header :is(img, .club-flag) { width: 27px; height: 18px; object-fit: contain; }
 .book .picks button { grid-template-columns: 42px minmax(6em, auto) 2.4em 2.6em 2.8em minmax(0, 1fr); padding: 5px 12px; }
 .book .picks .is-blank { padding: 12px 14px; font-size: 13px; color: #344454; background: none; }
 .book .picks .is-train > :first-child { color: #0a4f2a; }

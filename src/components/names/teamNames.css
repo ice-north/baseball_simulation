@@ -112,6 +112,57 @@
   .pregame .pg-versus .solo-crest { width: 32px; height: 32px; }
 }
 
+img.solo-crest { object-fit: contain; }
+.logo-tiles i > img.solo-crest { width: 88px; height: 88px; transition: transform 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.logo-tiles button:hover img { transform: scale(1.06); }
+/* プロの12球団は旗（横3:縦2） */
+.club-flag { display: inline-block; overflow: hidden; }
+.club-flag > svg { display: block; width: 100%; height: 100%; }
+.logo-tiles .is-club i { background: #d4d1c8; }
+.logo-tiles .is-club i > :is(img, .club-flag) { width: 138px; height: 92px; object-fit: contain; transition: transform 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
+
+/* 画像を入れる窓（LogoWindow.jsx・LogoBulk.jsx）。body の直下に出すので、地の色はここで決める */
+.logo-back { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: 14px; overflow-y: auto; background: rgba(8, 22, 38, 0.6); }
+.names.logo-window { --deep: #0e2438; width: min(620px, 100%); max-height: calc(100dvh - 28px); overflow-y: auto; gap: 14px; padding: 16px 20px 20px; background: #f4f1e8; }
+.names.logo-window.is-wide { width: min(980px, 100%); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.logo-window:focus { outline: none; }
+.logo-window header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logo-window header button { flex: none; }
+.logo-window h2 { font: 900 26px/1.3 var(--head); }
+.logo-window button { padding: 9px 20px; color: #0e2438; background: #cbc7bb; transition: background 0.15s, color 0.15s; }
+.logo-window button:hover:not(:disabled) { color: #f4f1e8; background: #143250; }
+.logo-window .logo-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.logo-window .logo-acts button { min-height: 44px; font-size: 15px; }
+.logo-window .logo-acts .is-main { flex: 1; min-width: 180px; font-size: 17px; background: #ffb020; }
+.logo-window button:disabled { color: #56636f; background: #d9d6cc; cursor: default; }
+.logo-look { display: grid; grid-template-columns: 1.5fr 1fr; grid-template-rows: 1fr auto; gap: 6px; margin-bottom: 14px; }
+.logo-look i { display: grid; place-items: center; min-height: 110px; font: 900 56px/1 var(--head); }
+.logo-look .is-big { grid-row: 1 / 3; min-height: 210px; font-size: 110px; color: #fff; background: var(--c); }
+.logo-look .is-white { background: #fff; }
+.logo-look .is-small { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; overflow: hidden; font: 700 14px/1.3 var(--sans); background: #e4e1d8; }
+.logo-look .is-big > :is(img, svg, .club-flag) { width: 82%; height: 170px; object-fit: contain; }
+.logo-look .is-white > :is(img, svg, .club-flag) { width: 84px; height: 84px; object-fit: contain; }
+.logo-look .is-small > :is(img, svg, .club-flag) { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.logo-look .is-big > img:not(.solo-crest) { filter: drop-shadow(0 0 0.8px #fff) drop-shadow(0 0 0.8px #fff) drop-shadow(0 0 0.8px #fff); }
+.logo-check { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.logo-check input { width: 20px; height: 20px; accent-color: #0e2438; }
+.logo-hint { margin-top: 10px; font-size: 13px; }
+.logo-error { margin-bottom: 12px; padding: 8px 14px; font-weight: 700; color: #fff; background: #951a14; }
+.logo-bulk-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; font-weight: 700; }
+.logo-bulk-now b { margin-right: 4px; font: 700 30px/1 var(--num); }
+.logo-bulk-now em { margin-left: 14px; font-style: normal; color: #951a14; }
+.logo-bulk-now .logo-check { margin: 0; }
+.logo-bulk { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-content: start; gap: 6px; min-height: 120px; overflow-y: auto; }
+.logo-bulk li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; background: #e4e1d8; border-left: 5px solid #11683a; }
+.logo-bulk li.is-bad { background: #f0d9d0; border-left-color: #951a14; }
+.logo-bulk i { flex: none; display: grid; place-items: center; width: 60px; height: 60px; background: #a9b8c6; }
+.logo-bulk i img { max-width: 52px; max-height: 52px; }
+.logo-bulk li > div { flex: 1; min-width: 0; }
+.logo-bulk small { display: block; overflow: hidden; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.logo-bulk input { width: 100%; padding: 4px 8px; }
+.logo-bulk em { font-size: 13px; font-style: normal; font-weight: 700; color: #951a14; }
+.logo-many button { color: #0e2438; background: #ffb020; }
+
 /* ロゴを作る小窓（オンラインの LogoEditor）を、紙の白に濃紺の字にする */
 .online.logo-paper {
   --surface-2: #e4e1d8; --ink: #0e2438; --accent: #0e2438; --accent-strong: #ffb020; --accent-soft: #ffb020;

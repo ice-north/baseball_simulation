@@ -134,7 +134,7 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   assert.equal(L.logoKeyOf('付け直した名前'), `corp.${first.id}`);
   corp.resetTeamDisplayName(first.id);
   assert.equal(L.logoKeyOf('わたしの球団'), 'name.わたしの球団');
-  const text = L.logoFileText();
+  const text = await (await L.logoFileBlob()).text();
   L.saveLogos(Object.fromEntries(teams.map((k) => [k, L.AUTO])));
   assert.deepEqual(teams.filter((k) => !L.logoOf(real[k])?.layers?.length), [], 'おまかせのロゴを作れない球団');
   L.saveLogos(Object.fromEntries(teams.map((k) => [k, null])));
@@ -143,6 +143,45 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   assert.equal(Object.keys(read.logos).length, 2);
   assert.equal(L.readLogoFile('{}').ok, false);
   assert.equal(L.readLogoFile(JSON.stringify({ format: L.LOGO_FILE_FORMAT, logos: { 'uni.1': { layers: [{ k: '無い' }] } } })).ok, false);
+}
+
+// ⑨ 画像のロゴ: ファイル名から球団を当てる・背景を透明にする・余白を切る・おかしいファイルを断る
+{
+  const { teamMatcher, plainBackground, clearBackground, trimBox } = await import('../../src/names/logoImport.js');
+  const { dataUrlToBlob } = await import('../../src/names/logoImages.js');
+  const clubs = keys.filter((k) => /^(uni|corp|team|pro)\./.test(k));
+  const match = teamMatcher(clubs.map((key) => ({ key, names: [real[key]] })));
+  // どの球団も、名前をそのままファイル名にすれば当たる（Mac の分かれた濁点・全角・拡張子の大文字でも）
+  for (const key of clubs) for (const file of [`${real[key]}.png`, `${real[key].normalize('NFD')}.PNG`, `${real[key]}_ロゴ.webp`, `${real[key].replace(/[/:*?]/g, '_')}.png`, `${key}.png`]) assert.equal(match(file), key, `${file} が ${key} に当たらない`);
+  const small = teamMatcher([{ key: 'uni.1', names: ['山川大学'] }, { key: 'uni.2', names: ['東山川大学'] }, { key: 'corp.1', names: ['甲製鉄', '甲'] }, { key: 'corp.2', names: ['乙製鉄', '甲'] }]);
+  assert.deepEqual(['山川大.png', '山川.png', '東山川大学 2025.png', '甲製鉄(1).jpg', '甲.png', 'IMG_0012.png', '山.png'].map(small), ['uni.1', 'uni.1', 'uni.2', 'corp.1', null, null, null]);
+
+  // 白地に赤い輪（中も白）。外の白だけ消え、輪の中の白は残る
+  const image = (w, h, paint) => { const data = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) data.set(paint(x, y), (y * w + x) * 4); return { data, width: w, height: h }; };
+  const ring = image(40, 40, (x, y) => { const r = Math.hypot(x - 20, y - 20); return r < 12 && r > 7 ? [200, 0, 0, 255] : [255, 255, 255, 255]; });
+  assert.deepEqual(plainBackground(ring), [255, 255, 255]);
+  clearBackground(ring, [255, 255, 255]);
+  const alpha = (x, y) => ring.data[(y * 40 + x) * 4 + 3];
+  assert.deepEqual([alpha(0, 0), alpha(20, 5), alpha(20, 20), alpha(20, 10)], [0, 0, 255, 255]);
+  assert.deepEqual(trimBox(ring), [9, 9, 23, 23]);
+  assert.equal(trimBox(image(4, 4, () => [0, 0, 0, 0])), null);
+  assert.equal(plainBackground(image(4, 4, () => [0, 0, 0, 0])), null, '透明な画像を背景つきと見た');
+  assert.equal(plainBackground(image(4, 4, (x) => (x ? [0, 0, 0, 255] : [255, 255, 255, 255]))), null);
+
+  const png = `data:image/png;base64,${Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1').toString('base64')}`;
+  assert.equal(dataUrlToBlob(png).type, 'image/png');
+  for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,PHN2Zz4=', 'https://example.com/a.png', 1, null]) assert.equal(dataUrlToBlob(bad), null, `${bad} を画像として読んだ`);
+  const L = await import('../../src/names/teamLogos.js');
+  const read = L.readLogoFile(JSON.stringify({ format: L.LOGO_FILE_FORMAT, logos: { 'uni.1': { img: png }, 'uni.2': 1, 'uni.3': { img: 'x' } } }));
+  assert.deepEqual([Object.keys(read.logos), [...read.images.keys()]], [['uni.2'], ['uni.1']]);
+  // プロの12球団: 番号で引ける・付けなければ旗（null）・おまかせで作れる
+  for (const key of keys.filter((k) => k.startsWith('pro.'))) {
+    assert.equal(L.logoKeyOf(real[key]), key);
+    assert.equal(L.logoOf(real[key]), null);
+    L.saveLogos({ [key]: L.AUTO });
+    assert.ok(L.logoOf(real[key]).layers.length);
+    L.saveLogos({ [key]: null });
+  }
 }
 
 console.log(`names-check PASS（球団 ${teams.length}・名前 ${keys.length}）`);
