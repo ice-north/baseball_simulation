@@ -8,7 +8,7 @@ import { ask, tell } from '../shell/ask.js';
 import { downloadJson } from '../../game/saveSystem.js';
 import { teamTone, toneVars } from '../../season/teamTone.js';
 import { isTeamKey, shippedNames } from '../../names/nameBook.js';
-import { isLogoFile } from '../../names/logoImport.js';
+import { filesOfDrop, isLogoFile } from '../../names/logoImport.js';
 import originalNames from '../../names/original-names.json';
 import { nameSections, namesInUse } from '../../names/nameEdit.js';
 import { getAllMasterTeamsEffective } from '../../corporate/corporateTeamsData.js';
@@ -36,6 +36,7 @@ function logoSections() {
   }));
 }
 
+const CAN_FOLDER = typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input');
 const clubRow = (t) => ({ name: t.name, flag: t.key.slice(4) });
 /** 部品で作ったロゴ（画像のロゴは部品に直せないので、始めから作る） */
 const madeLogo = (name) => { const logo = logoOf(name); return logo?.layers ? logo : undefined; };
@@ -59,6 +60,7 @@ const TeamLogosScreen = ({ onBack }) => {
   const [bulk, setBulk] = useState(null); // まとめて入れる画像
   const fileRef = useRef(null);
   const imagesRef = useRef(null);
+  const folderRef = useRef(null);
 
   const section = sections.find((s) => s.id === sectionId);
   const part = section.parts.find((p) => p.id === partId) || section.parts[0];
@@ -94,10 +96,12 @@ const TeamLogosScreen = ({ onBack }) => {
     if (files.length) setBulk(files); else tell('使える画像がありません', 'PNG・JPEG・WebP の画像を選んでください');
   };
   // 札へ1枚落としたらその球団、ほかの所へ落としたら（何枚でも）ファイル名から当てる
-  const drop = (e, team) => {
-    if (!e.dataTransfer.files.length) return;
+  const drop = async (e, team) => {
+    const { files } = e.dataTransfer;
+    if (!files.length) return;
     e.preventDefault();
-    if (team && e.dataTransfer.files.length === 1) { e.stopPropagation(); setOpen({ team, file: e.dataTransfer.files[0] }); } else if (!team) pickImages(e.dataTransfer.files);
+    if (team) { if (files.length === 1 && isLogoFile(files[0])) { e.stopPropagation(); setOpen({ team, file: files[0] }); } return; }
+    try { pickImages(await filesOfDrop(e.dataTransfer)); } catch { tell('フォルダを読めませんでした', '「フォルダを選ぶ」か「画像を選ぶ」で入れてください'); }
   };
   const noPicture = every.filter((t) => !isClubKey(t.key) && !logos[t.key]);
   const markOf = (t) => (isClubKey(t.key) ? <ClubFlag team={clubRow(t)} /> : <TeamCrest key={logos[t.key] ? 'logo' : 'letter'} name={t.name}>{t.name.trim()[0]}</TeamCrest>);
@@ -121,8 +125,10 @@ const TeamLogosScreen = ({ onBack }) => {
         </section>
 
         <section className="names-file logo-many">
-          <p><b>画像をまとめて入れる</b>ファイル名を球団の名前にしておくと、自動で当てはめます（例: {every[0].name}.png）。何枚でも選べます。この画面へ落としても入ります。</p>
+          <p><b>画像をまとめて入れる</b>ファイル名を球団の名前にしておくと、自動で当てはめます（例: {every[0].name}.png）。フォルダごとでも、何枚でも選べます。この画面へ落としても入ります。</p>
+          {CAN_FOLDER && <button type="button" onClick={() => folderRef.current?.click()}>フォルダを選ぶ</button>}
           <button type="button" onClick={() => imagesRef.current?.click()}>画像を選ぶ</button>
+          <input ref={folderRef} type="file" webkitdirectory="" multiple hidden data-testid="logo-folder" onChange={(e) => { pickImages(e.target.files); e.target.value = ''; }} />
           <input ref={imagesRef} type="file" accept={IMAGE_ACCEPT} multiple hidden data-testid="logo-images" onChange={(e) => { pickImages(e.target.files); e.target.value = ''; }} />
         </section>
 

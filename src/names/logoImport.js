@@ -9,7 +9,28 @@ const at = (w, x, y) => (y * w + x) * 4;
 const gap = (d, i, c) => Math.max(Math.abs(d[i] - c[0]), Math.abs(d[i + 1] - c[1]), Math.abs(d[i + 2] - c[2]));
 
 /** 使える画像か。種類が空で届く環境があるので、拡張子でも見る（中身が違えば開くところで断る） */
-export const isLogoFile = (file) => (file.type ? /^image\/(png|jpeg|webp|gif)$/.test(file.type) : /\.(png|jpe?g|webp|gif)$/i.test(file.name));
+export const isLogoFile = (file) => !file.name.startsWith('.') && (file.type ? /^image\/(png|jpeg|webp|gif)$/.test(file.type) : /\.(png|jpe?g|webp|gif)$/i.test(file.name));
+
+/**
+ * 落としたものからファイルを全部集める。フォルダは中のフォルダまで開く。
+ * ⚠ `webkitGetAsEntry` は落とした瞬間（最初の await の前）にしか読めない
+ */
+export async function filesOfDrop(transfer) {
+  const entries = [...(transfer.items || [])].map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.some((entry) => entry.isDirectory)) return [...transfer.files];
+  const files = [];
+  const walk = async (entry) => {
+    if (entry.isFile) { files.push(await new Promise((resolve, reject) => { entry.file(resolve, reject); })); return; }
+    const reader = entry.createReader();
+    for (;;) { // 1回に100個ほどしか返らないので、空になるまで読む
+      const part = await new Promise((resolve, reject) => { reader.readEntries(resolve, reject); });
+      if (!part.length) return;
+      for (const child of part) await walk(child);
+    }
+  };
+  for (const entry of entries) await walk(entry);
+  return files;
+}
 
 /** 四隅が同じ色で塗られていれば、その色（背景つきの画像）。透明や、四隅の色が違うものは null */
 export function plainBackground({ data, width, height }) {

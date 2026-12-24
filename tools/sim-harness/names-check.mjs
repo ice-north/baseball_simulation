@@ -147,7 +147,7 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
 
 // ⑨ 画像のロゴ: ファイル名から球団を当てる・背景を透明にする・余白を切る・おかしいファイルを断る
 {
-  const { teamMatcher, plainBackground, clearBackground, trimBox } = await import('../../src/names/logoImport.js');
+  const { teamMatcher, plainBackground, clearBackground, trimBox, filesOfDrop, isLogoFile } = await import('../../src/names/logoImport.js');
   const { dataUrlToBlob } = await import('../../src/names/logoImages.js');
   const clubs = keys.filter((k) => /^(uni|corp|team|pro)\./.test(k));
   const match = teamMatcher(clubs.map((key) => ({ key, names: [real[key]] })));
@@ -155,6 +155,15 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   for (const key of clubs) for (const file of [`${real[key]}.png`, `${real[key].normalize('NFD')}.PNG`, `${real[key]}_ロゴ.webp`, `${real[key].replace(/[/:*?]/g, '_')}.png`, `${key}.png`]) assert.equal(match(file), key, `${file} が ${key} に当たらない`);
   const small = teamMatcher([{ key: 'uni.1', names: ['山川大学'] }, { key: 'uni.2', names: ['東山川大学'] }, { key: 'corp.1', names: ['甲製鉄', '甲'] }, { key: 'corp.2', names: ['乙製鉄', '甲'] }]);
   assert.deepEqual(['山川大.png', '山川.png', '東山川大学 2025.png', '甲製鉄(1).jpg', '甲.png', 'IMG_0012.png', '山.png'].map(small), ['uni.1', 'uni.1', 'uni.2', 'corp.1', null, null, null]);
+
+  // フォルダを落とす: 中のフォルダまで・1回100個ずつしか返らないぶんも集める
+  const fileEntry = (name) => ({ isFile: true, file: (ok) => ok({ name, type: '' }) });
+  const folder = (list) => ({ isDirectory: true, createReader: () => { const rest = [...list]; return { readEntries: (ok) => ok(rest.splice(0, 100)) }; } });
+  const many = Array.from({ length: 250 }, (_, i) => fileEntry(`${i}.png`));
+  const dropped = await filesOfDrop({ files: [{}], items: [{ webkitGetAsEntry: () => folder([...many, folder([fileEntry('中.png'), fileEntry('._中.png'), fileEntry('メモ.txt')])]) }] });
+  assert.equal(dropped.length, 253);
+  assert.equal(dropped.filter(isLogoFile).length, 251, 'フォルダの中の画像でないもの・隠しファイルが混ざる');
+  assert.deepEqual(await filesOfDrop({ files: [1, 2], items: [] }), [1, 2]);
 
   // 白地に赤い輪（中も白）。外の白だけ消え、輪の中の白は残る
   const image = (w, h, paint) => { const data = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) data.set(paint(x, y), (y * w + x) * 4); return { data, width: w, height: h }; };

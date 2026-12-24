@@ -4,7 +4,9 @@
 // 3. プロの旗も替わる  4. ファイルに書き出して全部消し、読むと戻る
 // 引数: --shots <置き場>（見た目を撮る） --mobile（390幅）
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { driver, launchBrowser, startPreview, BASE } from './lib/singleplayer.mjs';
 
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
@@ -92,6 +94,20 @@ try {
   await page.getByRole('button', { name: '4球団に入れる' }).click();
   await page.locator('.logo-window').waitFor({ state: 'detached' });
   assert.equal(await now(), 5);
+  // フォルダを選ぶ: 中のフォルダの画像まで、画像でないものは飛ばす（名前は番号の鍵で付ける。日本語の名前は上で見た）
+  const dir = mkdtempSync(join(tmpdir(), 'logos-'));
+  mkdirSync(join(dir, 'corp'));
+  writeFileSync(join(dir, 'uni.1.png'), (await picture('', '#ab2f8c')).buffer);
+  writeFileSync(join(dir, 'corp', 'corp.1.png'), (await picture('', '#0f756b')).buffer);
+  writeFileSync(join(dir, 'memo.txt'), 'x');
+  // ⚠ 幅390のままだと、Playwright のブラウザが空のページでもフォルダを受け取れずに止まる
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.getByTestId('logo-folder').setInputFiles(dir);
+  await page.setViewportSize(viewport);
+  await page.getByRole('button', { name: '2球団に入れる' }).waitFor();
+  assert.equal(await page.locator('.logo-bulk li').count(), 2);
+  await page.getByRole('button', { name: 'やめる' }).click();
+  rmSync(dir, { recursive: true });
   await shot('tiles');
   await page.getByRole('button', { name: 'プロ野球', exact: true }).click();
   assert.match(await tile(club).locator('img').getAttribute('src'), /^blob:/, 'プロの旗が替わらない');
