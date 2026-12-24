@@ -29,6 +29,7 @@ const harness = (name) => join('tools', 'sim-harness', `${name}.mjs`);
 const CHECKS = [
   { name: 'lint', group: 'quick', slow: 10, args: ['node_modules/eslint/bin/eslint.js', 'src', 'server', 'api', 'tools', '--quiet'] },
   { name: 'scope-check', group: 'quick', slow: 3 },
+  { name: 'names-check', group: 'quick', slow: 3 },
   { name: 'save-check', group: 'quick', slow: 4 },
   { name: 'review-check', group: 'quick', slow: 1 },
   { name: 'long-run-report-check', group: 'quick', slow: 1 },   // 週1の長期シミュの見張りの表・絵・ずれの決まり（Issue #33）

@@ -1,3 +1,4 @@
+import { npbRow } from '../season/npbTeams.js';
 import DataStage from './motion/DataStage.jsx';
 import React, { useState, useMemo } from 'react';
 import { ScreenShell, ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
@@ -78,7 +79,7 @@ const normalizeUniAbbr = (name) => {
 // 12球団ドラフト戦略プロファイル（実際の傾向に基づく）
 const SCOUT_PROFILES = [
   // ① 素材・長期育成型
-  { abbr: 'オリックス', topN: 15, bias: (p, src) => {
+  { flag: 'buffaloes', topN: 15, bias: (p, src) => {
     let b = src === 'highschool' ? 30 : src === 'university' ? 5 : src === 'corporate' ? -10 : -25;
     if (p.age <= 19) b += 18;
     if (p.position === 'pitcher' && (p.pitching?.velocity || 0) >= 145) b += 18;
@@ -86,7 +87,7 @@ const SCOUT_PROFILES = [
     if ((p.growthPotential || 1) >= 1.1) b += 15;
     return b;
   }},
-  { abbr: '広島', topN: 14, bias: (p, src) => {
+  { flag: 'carp', topN: 14, bias: (p, src) => {
     let b = src === 'highschool' ? 22 : src === 'university' ? 10 : src === 'corporate' ? -5 : -20;
     if (p.age <= 20) b += 12;
     if ((p.growthPotential || 1) >= 1.05) b += 12;
@@ -95,7 +96,7 @@ const SCOUT_PROFILES = [
     return b;
   }},
   // ② 即戦力・センターライン型
-  { abbr: '阪神', topN: 15, bias: (p, src) => {
+  { flag: 'tigers', topN: 15, bias: (p, src) => {
     let b = src === 'university' ? 28 : src === 'corporate' ? 22 : src === 'highschool' ? -12 : -22;
     if (p.age >= 22) b += 12;
     if (['catcher', 'second', 'short', 'center'].includes(p.position)) b += 12;
@@ -104,7 +105,7 @@ const SCOUT_PROFILES = [
     if (p.position !== 'pitcher' && (p.fielding?.defense || 0) >= 55) b += 8;
     return b;
   }},
-  { abbr: '横浜', topN: 15, bias: (p, src) => {
+  { flag: 'baystars', topN: 15, bias: (p, src) => {
     let b = src === 'university' ? 28 : src === 'corporate' ? 18 : src === 'highschool' ? -10 : -22;
     if (p.age >= 22) b += 10;
     if (p.position !== 'pitcher' && (p.batting?.meet || 0) >= 50) b += 12;
@@ -113,14 +114,14 @@ const SCOUT_PROFILES = [
     return b;
   }},
   // ③ 資金力・ハイブリッド型
-  { abbr: 'ソフト', topN: 18, bias: (p, src) => {
+  { flag: 'hawks', topN: 18, bias: (p, src) => {
     let b = src === 'highschool' ? 18 : src === 'university' ? 12 : src === 'corporate' ? 5 : -18;
     if ((p.growthPotential || 1) >= 1.15) b += 18;
     if (p.age <= 19) b += 12;
     if (p.fame >= 20) b += 10;
     return b;
   }},
-  { abbr: '巨人', topN: 16, bias: (p, src) => {
+  { flag: 'giants', topN: 16, bias: (p, src) => {
     let b = src === 'university' ? 22 : src === 'highschool' ? 12 : src === 'corporate' ? 12 : -18;
     if (p.fame >= 15) b += 12;
     if (p.age <= 22 && p.age >= 20) b += 8;
@@ -128,28 +129,28 @@ const SCOUT_PROFILES = [
     return b;
   }},
   // ④ ピンポイント・弱点補強型
-  { abbr: 'ヤクルト', topN: 14, bias: (p, src) => {
+  { flag: 'swallows', topN: 14, bias: (p, src) => {
     let b = src === 'university' ? 18 : src === 'corporate' ? 12 : src === 'highschool' ? 0 : -18;
     if (p.position !== 'pitcher' && (p.batting?.power || 0) >= 55) b += 15;
     if (['first', 'second', 'short', 'third'].includes(p.position)) b += 8;
     if (p.age >= 22) b += 5;
     return b;
   }},
-  { abbr: '中日', topN: 14, bias: (p, src) => {
+  { flag: 'dragons', topN: 14, bias: (p, src) => {
     let b = src === 'university' ? 18 : src === 'corporate' ? 12 : src === 'highschool' ? 5 : -15;
     if (p.position === 'pitcher' && (p.pitching?.velocity || 0) >= 148) b += 12;
     if (p.position === 'pitcher' && (p.pitching?.control || 0) >= 55) b += 10;
     if (p.position !== 'pitcher' && (p.batting?.power || 0) >= 50) b += 8;
     return b;
   }},
-  { abbr: '楽天', topN: 14, bias: (p, src) => {
+  { flag: 'eagles', topN: 14, bias: (p, src) => {
     let b = src === 'university' ? 16 : src === 'corporate' ? 12 : src === 'highschool' ? 5 : -15;
     if (p.position === 'pitcher' && (p.pitching?.velocity || 0) >= 145) b += 12;
     if (p.position === 'pitcher' && (p.pitching?.stamina || 0) >= 70) b += 8;
     if (p.position !== 'pitcher' && (p.batting?.meet || 0) >= 50) b += 8;
     return b;
   }},
-  { abbr: '西武', topN: 14, bias: (p, src) => {
+  { flag: 'lions', topN: 14, bias: (p, src) => {
     let b = src === 'university' ? 16 : src === 'corporate' ? 12 : src === 'highschool' ? 5 : -15;
     if (['catcher', 'second', 'short'].includes(p.position)) b += 10;
     if (p.position !== 'pitcher' && (p.fielding?.defense || 0) >= 55) b += 8;
@@ -157,7 +158,7 @@ const SCOUT_PROFILES = [
     return b;
   }},
   // ⑤ 独自データ・市場連動型
-  { abbr: '日ハム', topN: 15, bias: (p, src) => {
+  { flag: 'fighters', topN: 15, bias: (p, src) => {
     let b = src === 'university' ? 12 : src === 'highschool' ? 12 : src === 'corporate' ? 5 : -8;
     if ((p.physical?.speed || 0) >= 60) b += 15;
     if ((p.fielding?.defense || 0) >= 55) b += 10;
@@ -165,14 +166,14 @@ const SCOUT_PROFILES = [
     if (p.position === 'pitcher' && (p.pitching?.control || 0) >= 60) b += 8;
     return b;
   }},
-  { abbr: 'ロッテ', topN: 15, bias: (p, src) => {
+  { flag: 'marines', topN: 15, bias: (p, src) => {
     let b = src === 'highschool' ? 22 : src === 'university' ? 10 : src === 'corporate' ? 5 : -15;
     if (p.position === 'pitcher' && (p.pitching?.velocity || 0) >= 148) b += 20;
     if (p.age <= 19 && p.position === 'pitcher') b += 12;
     if ((p.growthPotential || 1) >= 1.1) b += 8;
     return b;
   }},
-];
+].map(npbRow);
 
 const getBestBreaking = (player) => {
   const arsenal = player.pitching?.arsenal || [];

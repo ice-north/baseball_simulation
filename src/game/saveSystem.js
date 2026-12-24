@@ -8,6 +8,7 @@ import { serializeUniversityPool, deserializeUniversityPool, seedInitialUniversi
 import { universityPool, highSchoolPool } from '../state/schoolPools.js';
 import { UNIVERSITY_TEAMS, generateLeagueAbbreviations } from '../university/universityTeamsData.js';
 import { isIndexedDBAvailable, idbGetItem, idbSetItem, idbRemoveItem, migrateLocalStorageToIDB, getIDBUsage, requestPersistentStorage } from '../utils/indexedDBStorage.js';
+import { applyNames, currentNames } from '../names/nameBook.js';
 import { migrateSaveData, CURRENT_SAVE_VERSION } from './saveMigration.js';
 import { getPlayerIdCounter, reservePlayerIds, setPlayerIdCounter } from '../state/playerIds.js';
 import { getStaffIdCounter, setStaffIdCounter } from '../corporate/staffData.js';
@@ -424,6 +425,8 @@ export const buildSaveData = (gameState, slotIndex = 0) => {
     releasedPlayersPool: JSON.parse(JSON.stringify(releasedPlayersPool)),
     playerIdCounter: getPlayerIdCounter(),
     staffIdCounter: getStaffIdCounter(),
+    // 球団は名前で引くので、始めたときの名前を一緒に残す（`names/nameBook.js`。無い保存は配布の名前で読む）
+    names: currentNames(),
   };
 };
 
@@ -502,7 +505,9 @@ export const loadGameFromSlot = async (slotIndex, keyOverride = null) => {
       releasedPlayers: [...releasedPlayersPool],
       playerIdCounter: getPlayerIdCounter(),
       staffIdCounter: getStaffIdCounter(),
+      names: currentNames(),
     };
+    applyNames(saveData.names || null);
     Object.keys(TEAMS_DATA).forEach(k => delete TEAMS_DATA[k]);
     Object.assign(TEAMS_DATA, saveData.teamsData);
 
@@ -595,6 +600,7 @@ export const loadGameFromSlot = async (slotIndex, keyOverride = null) => {
     return { success: true, data: saveData };
   } catch (error) {
     if (previousState) {
+      applyNames(previousState.names);
       Object.keys(TEAMS_DATA).forEach(k => delete TEAMS_DATA[k]);
       Object.assign(TEAMS_DATA, previousState.teams);
       Object.keys(WORLD_DATA).forEach(k => delete WORLD_DATA[k]);
