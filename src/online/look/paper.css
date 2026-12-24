@@ -275,6 +275,8 @@ html.online-look-root { color-scheme: light; scrollbar-color: #7f94a8 transparen
 .online.online-look .online-tap-notes { border: 0; border-left: 8px solid #ffb020; border-radius: 0; background: #f4f1e8; }
 .online.online-look .online-count { background: #c81e1e; }
 .online.online-look.online-mobile .online-segments:not(:where(.online-sp *)) button { font-size: 13px; }
+.online.online-look.online-mobile .online-tap .online-segments { width: max-content; max-width: 100%; }
+.online.online-look.online-mobile .online-tap .online-segments button { flex: none; width: auto; padding: 0 10px; }
 .online.online-look .online-nav-context > small { word-break: keep-all; }
 .online.online-look .online-trade-surplus-button small { white-space: normal; line-height: 1.3; text-align: left; }
 /* 背の低い画面では左メニューを詰める（1280×800 で下のログアウトと重なるため） */
