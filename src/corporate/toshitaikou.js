@@ -10,6 +10,7 @@ import { getTeamsByRegion, getAllTeamsEffective } from './corporateTeamsData.js'
 import { autoSimulateGame } from '../game/autoSimulation.js';
 import { TEAMS_DATA } from '../teams-data.js';
 import { recordBracketAchievements } from '../season/achievements.js';
+import { cupShort } from '../season/cupNames.js';
 
 // ============================================================
 // 定数
@@ -509,7 +510,7 @@ export function createMainTournament(qualifiedByRegion, defendingChampionName, c
     seededTop.forEach((t, i) => { appliedSeeds[t.name] = i + 1; });
     bracket.seeds = appliedSeeds;
   }
-  if (bracket) { bracket.achievementTournament = '都市対抗野球'; bracket.achievementGameYear = calendarYear - 2023; }
+  if (bracket) { bracket.achievementTournament = cupShort('toshi'); bracket.achievementGameYear = calendarYear - 2023; }
   assignMainTournamentDates(bracket, { year: calendarYear, month: 7, day: 15 }, 3);
 
   return {
@@ -1034,7 +1035,7 @@ export function createSenshukenMainTournament(qualifiers, calendarYear = 2024, t
     bracket.seeds = appliedSeeds;
   }
   if (bracket) {
-    bracket.achievementTournament = teamType === 'club' ? '社会人クラブ選手権' : '社会人野球日本選手権';
+    bracket.achievementTournament = cupShort(teamType === 'club' ? 'club' : 'nihon');
     bracket.achievementGameYear = calendarYear - 2023;
   }
   assignMainTournamentDates(bracket, { year: calendarYear, month: 10, day: 1 }, 3);

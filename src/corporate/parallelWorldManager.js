@@ -12,6 +12,7 @@ import { generateUniversityChampionship, generateMeijiJinguTournament, autoPlayU
 import { INDEPENDENT_LEAGUES } from './independentLeagueData.js';
 import { recordTeamAchievement } from '../season/achievements.js';
 import { compareStandings, standingWinRate } from '../season/seasonManager.js';
+import { cupShort } from '../season/cupNames.js';
 
 const getScheduleByDateForLeague = (schedule, date) => {
   if (!schedule || !date) return [];
@@ -283,8 +284,8 @@ export const autoPlayGrandChampionship = (gc) => {
         gc.bracket.runnerUp = winner === match.team1 ? match.team2 : match.team1;
         gc.done = true;
         // 独立リーグ日本一を選手経歴に記録
-        recordTeamAchievement(gc.bracket.champion, { tournament: 'グランドチャンピオンシップ', gameYear: gc.achievementGameYear });
-        if (gc.bracket.runnerUp) recordTeamAchievement(gc.bracket.runnerUp, { tournament: 'グランドチャンピオンシップ', gameYear: gc.achievementGameYear, isRunnerUp: true });
+        recordTeamAchievement(gc.bracket.champion, { tournament: cupShort('indep'), gameYear: gc.achievementGameYear });
+        if (gc.bracket.runnerUp) recordTeamAchievement(gc.bracket.runnerUp, { tournament: cupShort('indep'), gameYear: gc.achievementGameYear, isRunnerUp: true });
       }
     }
   }

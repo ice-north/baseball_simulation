@@ -15,6 +15,7 @@ import {
   simulateBracketRoundOnDate,
   getRoundName,
 } from '../corporate/toshitaikou.js';
+import { cupName, cupShort } from '../season/cupNames.js';
 
 // 全26リーグから優勝チームを取得（1部優勝チームのみ）
 export function getLeagueChampions(seasonKey, userSeasonData = null) {
@@ -108,14 +109,14 @@ export function generateUniversityChampionship(userSeasonData, calendarYear = 20
   teamNames.sort((a, b) => (RANK_ORDER[teamDefsMap[a].rank] || 4) - (RANK_ORDER[teamDefsMap[b].rank] || 4));
 
   const bracket = createBracket(teamNames);
-  if (bracket) { bracket.achievementTournament = '全日本大学選手権'; bracket.achievementGameYear = calendarYear - 2023; }
+  if (bracket) { bracket.achievementTournament = cupShort('uniSpring'); bracket.achievementGameYear = calendarYear - 2023; }
   assignMainTournamentDates(bracket, { year: calendarYear, month: 6, day: 10 }, 4);
 
   const userTeamName = WORLD_DATA.universityLeague?.userTeam;
   const userQualified = teamNames.includes(userTeamName);
 
   return {
-    name: '全日本大学野球選手権大会',
+    name: cupName('uniSpring'),
     bracket,
     teams: champions,
     teamDefsMap,
@@ -137,14 +138,14 @@ export function generateMeijiJinguTournament(userSeasonData, calendarYear = 2024
   teamNames.sort((a, b) => (RANK_ORDER[teamDefsMap[a].rank] || 4) - (RANK_ORDER[teamDefsMap[b].rank] || 4));
 
   const bracket = createBracket(teamNames);
-  if (bracket) { bracket.achievementTournament = '明治神宮大会'; bracket.achievementGameYear = calendarYear - 2023; }
+  if (bracket) { bracket.achievementTournament = cupShort('uniAutumn'); bracket.achievementGameYear = calendarYear - 2023; }
   assignMainTournamentDates(bracket, { year: calendarYear, month: 11, day: 10 }, 4);
 
   const userTeamName = WORLD_DATA.universityLeague?.userTeam;
   const userQualified = teamNames.includes(userTeamName);
 
   return {
-    name: '明治神宮野球大会',
+    name: cupName('uniAutumn'),
     bracket,
     teams: champions,
     teamDefsMap,

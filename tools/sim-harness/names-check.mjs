@@ -40,6 +40,29 @@ assert.equal(book.teamKeyOf(real[teams[0]]), null, '前の名前で引けてい�
 book.applyNames(null);
 assert.deepEqual(book.currentNames(), real, '配布の名前に戻らない');
 
+// ②の2 大会の名前: 使う側が控えていない・画面や計算に実名が直に残っていない
+{
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { CUPS, cupName, cupShort } = await import('../../src/season/cupNames.js');
+  book.applyNames({ 'cup.toshi': '甲大会', 'cupShort.toshi': '甲' });
+  assert.deepEqual([cupName('toshi'), cupShort('toshi')], ['甲大会', '甲']);
+  book.applyNames(null);
+  const words = /都市対抗|日本選手権|クラブ選手権|大学選手権|神宮大会|神宮野球|グランドチャンピオンシップ|甲子園|高校野球選手権|高等学校野球選手権/;
+  const left = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const url = new URL(e.name + (e.isDirectory() ? '/' : ''), dir);
+      if (e.isDirectory()) { if (e.name !== 'online') walk(url); continue; } // オンラインは名前の入れ替えの外
+      if (!/\.jsx?$/.test(e.name) || e.name === 'cupNames.js') continue;
+      const code = readFileSync(url, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, '')).split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, ''));
+      code.forEach((l, i) => { if (words.test(l)) left.push(`${e.name}:${i + 1} ${l.trim().slice(0, 80)}`); });
+    }
+  };
+  walk(new URL('../../src/', import.meta.url));
+  assert.deepEqual(left, [], '大会の名前が直に書いてある（season/cupNames.js の cupName・cupShort を使う）');
+  assert.equal(new Set(CUPS.map((c) => c.id)).size, CUPS.length);
+}
+
 // ③ 名前ファイル: 書いて読める。壊れたもの・重なる名前・長すぎる名前は使わない
 const text = book.nameFileText('実名');
 assert.deepEqual(book.readNameFile(text).names, real);

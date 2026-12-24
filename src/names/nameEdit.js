@@ -6,6 +6,7 @@ import { CORPORATE_TEAMS, REGIONS, clearTeamNameOverrides, getAllMasterTeamsEffe
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { NPB_CLUBS } from '../season/npbTeams.js';
 import { chooseNames, currentNames, nameFileText, readNameFile, shippedNames } from './nameBook.js';
+import { CUPS } from '../season/cupNames.js';
 
 /** 球界 → 地区・リーグ（1画面ぶん）→ 行。`sub` はその行と一緒に替わる短い名前 */
 export function nameSections() {
@@ -27,6 +28,8 @@ export function nameSections() {
     })) },
     { id: 'pro', label: 'プロ野球', parts: [{ id: 'npb', name: '12球団',
       rows: NPB_CLUBS.map((c) => row(`pro.${c.flag}`, '', [{ key: `proShort.${c.flag}`, label: '札' }, { key: `proScout.${c.flag}`, label: '短い名前' }])) }] },
+    { id: 'cup', label: '大会', parts: [{ id: 'cup', name: '全国大会',
+      rows: CUPS.map((c) => row(`cup.${c.id}`, '', [{ key: `cupShort.${c.id}`, label: '短い名前' }])) }] },
   ];
 }
 export const keysOfRow = (row) => [row.key, ...row.sub.map((s) => s.key)];

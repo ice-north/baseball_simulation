@@ -1,12 +1,13 @@
 // 球団史の「注目リスト」タブ。入口は `src/components/HallOfFameScreen.jsx`。
 import { resolveWatchList, WATCH_STATUS_LABEL, removeFromWatchList } from '../../game/watchList.js';
 import { Blank } from '../motion/BookStage.jsx';
+import { cupShort } from '../../season/cupNames.js';
 
 export default function WatchTab({ refreshWatch, setRefreshWatch }) {
   const rows = (refreshWatch, resolveWatchList());
   const color = { highschool: 'text-emerald-300', university: 'text-sky-300', team: 'text-cyan-300',
     npb: 'text-amber-300', released: 'text-gray-300', gone: 'text-gray-300' };
-  if (rows.length === 0) return <Blank title="注目している選手はいません">甲子園の結果やスカウト画面の ☆ から登録すると、進路先まで追えます。</Blank>;
+  if (rows.length === 0) return <Blank title="注目している選手はいません">{cupShort('high')}の結果やスカウト画面の ☆ から登録すると、進路先まで追えます。</Blank>;
   return (
     <section className="bg-surface-2 p-4">
       <h2>注目中 <span className="year-tag">{rows.length}</span> 名</h2>

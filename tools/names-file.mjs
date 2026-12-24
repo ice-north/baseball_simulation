@@ -27,7 +27,7 @@ if (mode === 'export') {
   if (mode === 'bake') {
     if (missing.length) die('足りない名前があるので書き換えない');
     const src = (p) => fileURLToPath(new URL(`../src/${p}`, import.meta.url));
-    const files = ['university/universityTeamsData.js', 'corporate/corporateTeamsData.js', 'corporate/independentLeagueData.js', 'season/regulationSettings.js', 'season/npbTeams.js'];
+    const files = ['university/universityTeamsData.js', 'corporate/corporateTeamsData.js', 'corporate/independentLeagueData.js', 'season/regulationSettings.js', 'season/npbTeams.js', 'season/cupNames.js'];
     const quote = (name) => `'${name.replace(/[\\']/g, '\\$&')}'`;
     const to = new Map(Object.keys(shipped).map((key) => [quote(shipped[key]), quote(file.names[key])]));
     // 名前は引用符ごと丸ごと一致したものだけ替える。注記（// の行）は触らないので、残った実名は最後に目で消す。
@@ -39,6 +39,8 @@ if (mode === 'export') {
         if (/^\s*\/\//.test(line)) return line;
         const pro = line.match(/flag: '(\w+)', name: /)?.[1];
         if (pro && f.endsWith('npbTeams.js')) return `  { flag: '${pro}', name: ${quote(file.names[`pro.${pro}`])}, short: ${quote(file.names[`proShort.${pro}`])}, scout: ${quote(file.names[`proScout.${pro}`])} },`;
+        const cup = line.match(/^ {2}\{ id: '(\w+)', name: /)?.[1];
+        if (cup && f.endsWith('cupNames.js')) return `  { id: '${cup}', name: ${quote(file.names[`cup.${cup}`])}, short: ${quote(file.names[`cupShort.${cup}`])} },`;
         let next = line.replace(/\bname: ('(?:[^'\\]|\\.)*')/g, (all, q) => (to.has(q) ? `name: ${to.get(q)}` : all));
         next = next.replace(/\babbreviation: '[^']*'/g, (all) => (f.endsWith('independentLeagueData.js') ? `abbreviation: ${quote(file.names[abbrKeys[abbr++]])}` : all));
         if (/leagueNames: \[/.test(next)) next = next.replace(/'[^']*'/g, (q) => to.get(q) ?? q);

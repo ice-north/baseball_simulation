@@ -1,5 +1,6 @@
 import React from 'react';
 import { Entry } from './Entry.jsx';
+import { cupShort } from '../../season/cupNames.js';
 
 // マニュアル（ManualScreen）の進路とドラフトの項目。項目 id との対応は ManualScreen.jsx の SECTIONS
 
@@ -17,7 +18,7 @@ export const CareerSection = () => (
         <li><b>沖縄の高校の選手は沖縄の姓を引く</b>（比嘉・金城・大城…）</li>
       </ul>
     </Entry>
-    <Entry title="夏の甲子園">
+    <Entry title={cupShort('high')}>
       8月に都道府県予選 → 本戦を消化する。勝ち上がると所属選手の<b>知名度</b>が上がり、
       ドラフト評価とスカウトの発見率に直結する。
       <ul className="list-disc list-inside text-sm space-y-1 mt-1">

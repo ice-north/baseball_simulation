@@ -1,4 +1,4 @@
-// 球団・リーグ・プロの球団の名前の帳面。名簿（`universityTeamsData.js` など）の `name` を、鍵（変わらない番号）で入れ替える。
+// 球団・リーグ・プロの球団・大会の名前の帳面。名簿（`universityTeamsData.js` など）の `name` を、鍵（変わらない番号）で入れ替える。
 //   配布の名前 … 名簿に書いてある名前。公開するときは名簿ごとオリジナル名に書き換える（docs/names.md）
 //   選んだ名前 … 名前ファイルから読んだもの。この端末に覚え、次に始めるゲームから使う
 //   保存の名前 … 保存は球団を名前で引くので、始めたときの名前を保存に入れておき、ロードでその名前に戻す
@@ -8,6 +8,7 @@ import { CORPORATE_TEAMS } from '../corporate/corporateTeamsData.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { REGULATION_PRESETS } from '../season/regulationSettings.js';
 import { NPB_CLUBS } from '../season/npbTeams.js';
+import { CUPS } from '../season/cupNames.js';
 
 export const NAME_FILE_FORMAT = 'baseball-sim-names';
 export const NAME_MAX = 30;
@@ -26,6 +27,7 @@ for (const [id, league] of Object.entries(INDEPENDENT_LEAGUES)) {
 }
 for (const r of UNIVERSITY_REGIONS) add(`uniLeague.${r.id}`, r);
 for (const c of NPB_CLUBS) { add(`pro.${c.flag}`, c); add(`proShort.${c.flag}`, c, 'short'); add(`proScout.${c.flag}`, c, 'scout'); }
+for (const c of CUPS) { add(`cup.${c.id}`, c); add(`cupShort.${c.id}`, c, 'short'); }
 
 const read = (key) => { const [target, field] = slots.get(key)[0]; return target[field]; };
 const TEAM_KEY = /^(uni|corp|team)\./;

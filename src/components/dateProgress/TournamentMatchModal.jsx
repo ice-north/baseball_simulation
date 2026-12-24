@@ -5,6 +5,7 @@ import PreGameModal from './PreGameModal.jsx';
 import { formatDate } from '../../season/seasonManager.js';
 import { getRoundName, simulateQuickMatch, recordResult as recordTournamentResult } from '../../corporate/toshitaikou.js';
 import { getStartingPitcher } from './gameInfo.js';
+import { cupName } from '../../season/cupNames.js';
 
 const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatchModal, seasonData, setSeasonData, userTeamName, startTournamentMatch, executeSkipDay, setSkipNotice }) => {
   const tm = showTournamentMatchModal;
@@ -24,7 +25,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
     const source = isUcType ? seasonData.universityChampionship : seasonData.meijiJingu;
     oppDef = source?.teamDefsMap?.[oppName];
     bracket = source?.bracket;
-    modalTitle = isUcType ? '全日本大学野球選手権大会' : '明治神宮野球大会';
+    modalTitle = cupName(isUcType ? 'uniSpring' : 'uniAutumn');
     const roundName = bracket ? getRoundName(bracket, tm.roundIdx) : '';
     modalSubtitle = roundName;
   } else if (isRtType) {
@@ -48,7 +49,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
       oppDef = srcQ?.teamDefsMap?.[oppName];
       bracket = srcQ?.mainBracket;
     }
-    modalTitle = isCsType ? '全日本クラブ野球選手権' : '日本選手権大会';
+    modalTitle = cupName(isCsType ? 'club' : 'nihon');
     const roundName = bracket ? getRoundName(bracket, tm.roundIdx) : '';
     if (tm.bracketType === mainBt) {
       modalSubtitle = `本戦 - ${roundName}`;
@@ -63,7 +64,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
     bracket = isTdQualifier
       ? (tm.bracketType === 'losers' ? td?.qualifiers?.[tm.regionId]?.losersBracket : td?.qualifiers?.[tm.regionId]?.mainBracket)
       : td?.mainTournament?.bracket;
-    modalTitle = '都市対抗野球大会';
+    modalTitle = cupName('toshi');
     const roundName = bracket ? getRoundName(bracket, tm.roundIdx) : '';
     modalSubtitle = isTdQualifier ? `地区予選 ${td?.qualifiers?.[tm.regionId]?.regionName}${tm.bracketType === 'losers' ? ' 敗者復活' : ''} - ${roundName}` : `本戦 - ${roundName}`;
   }

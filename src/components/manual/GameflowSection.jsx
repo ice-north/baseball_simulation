@@ -1,5 +1,6 @@
 import React from 'react';
 import { Entry } from './Entry.jsx';
+import { cupShort } from '../../season/cupNames.js';
 
 // マニュアル（ManualScreen）のゲームフローの項目。項目 id との対応は ManualScreen.jsx の SECTIONS
 
@@ -25,8 +26,8 @@ export const GameflowSection = () => (
       <ol className="list-decimal list-inside text-sm space-y-1 mt-1">
         <li>企業チーム選択 → キャンプ</li>
         <li>4月: 高校3年生生成（スカウト対象になる）</li>
-        <li>レギュラーシーズン → <b>都市対抗予選</b>（6月）→ <b>都市対抗本戦</b>（8月）</li>
-        <li>10月: NPBドラフト → 11月: 日本選手権</li>
+        <li>レギュラーシーズン → <b>{cupShort('toshi')}予選</b>（6月）→ <b>{cupShort('toshi')}本戦</b>（8月）</li>
+        <li>10月: NPBドラフト → 11月: {cupShort('nihon')}</li>
         <li>11/9 <b>退団</b> → 11/10 <b>スカウト入団</b>（スカウトの眼で能力がぼける）</li>
         <li>オフシーズン → Year 2へ</li>
       </ol>
@@ -34,8 +35,8 @@ export const GameflowSection = () => (
     <Entry title="大学モード">
       <ol className="list-decimal list-inside text-sm space-y-1 mt-1">
         <li>大学チーム選択 → キャンプ</li>
-        <li>春季リーグ（4-6月）→ <b>全日本大学選手権</b>（6月）</li>
-        <li>秋季リーグ（9-11月）→ <b>明治神宮大会</b>（11月）</li>
+        <li>春季リーグ（4-6月）→ <b>{cupShort('uniSpring')}</b>（6月）</li>
+        <li>秋季リーグ（9-11月）→ <b>{cupShort('uniAutumn')}</b>（11月）</li>
         <li>10月: NPBドラフト → 11/10: <b>スポーツ推薦スカウト</b></li>
         <li>オフシーズン（卒業＋入部）→ Year 2へ</li>
       </ol>
@@ -63,7 +64,7 @@ export const GameflowSection = () => (
         </table>
       </div>
       <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-        <li>点数が動く場面: リーグ戦の勝率・最終順位（1位+30）・地域大会・都市対抗予選・
+        <li>点数が動く場面: リーグ戦の勝率・最終順位（1位+30）・地域大会・{cupShort('toshi')}予選・
             全国大会・<b>プロ輩出（1名+15）</b></li>
         <li><b>下位リーグでも優勝すれば昇格できる</b>（順位の加点が大きい）</li>
         <li>目安: 地区大会を毎年勝つDランクのチームは<b>1〜6年（多くは3年）でCへ</b>、
