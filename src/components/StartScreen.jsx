@@ -149,7 +149,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
             <>
               <h2>エディット</h2>
               <button type="button" onClick={onEditNames} className="title-slot">
-                <b>チーム名・大会名</b>
+                <b>チーム名・大会名・高校名</b>
                 <span>実名とオリジナル名を切り替える・自分で名前を付ける</span>
               </button>
               <button type="button" onClick={onEditLogos} className="title-slot">

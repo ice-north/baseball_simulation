@@ -26,7 +26,8 @@ import './teamNames.css';
 function logoSections() {
   const names = namesInUse();
   const custom = getAllMasterTeamsEffective().filter((t) => t.isCustom);
-  return nameSections().map((s) => ({
+  // 大会と高校にはロゴが無い
+  return nameSections().filter((s) => s.id !== 'cup' && s.id !== 'high').map((s) => ({
     id: s.id, label: s.label,
     parts: s.parts.map((p) => ({
       id: p.id, name: p.title ? names[p.title] : p.name,
