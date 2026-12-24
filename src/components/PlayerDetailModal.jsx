@@ -198,7 +198,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
 
   return (
     <div className="fx-modal fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="player-card bg-surface-2 rounded-lg px-6 pb-6 max-w-5xl w-full mx-4 h-[92vh] flex flex-col" style={toneVars(teamTone(ownTeam?.name))} onClick={e => e.stopPropagation()}>
+      <div className="player-card paper paper-soft data-paper bg-surface-2 rounded-lg px-6 pb-6 max-w-5xl w-full mx-4 h-[92vh] flex flex-col" style={toneVars(teamTone(ownTeam?.name))} onClick={e => e.stopPropagation()}>
         {/* 名札: 球団の色の板に背番号（無ければ守備位置）、大きい名前 */}
         <header className="player-plate">
           <b aria-hidden="true">{hasNumber ? player.number : (POSITION_NAMES[player.position] || '')[0]}</b>
@@ -285,10 +285,10 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
         })()}
 
         {/* タブ切り替え */}
-        <div className="flex gap-1 mb-4 border-b border-gray-600 flex-shrink-0">
+        <div className="player-tabs">
           {['ability', 'story', 'stats', 'abilityHistory'].map(tab => (
             <button key={tab}
-              className={`px-4 py-2 text-sm font-bold rounded-t transition ${detailTab === tab ? 'bg-gray-700 text-white' : 'text-gray-300 hover:text-white'}`}
+              className="player-tab" aria-pressed={detailTab === tab}
               onClick={() => setDetailTab(tab)}
             >
               {tab === 'ability' ? '能力' : tab === 'story' ? '物語' : tab === 'stats' ? '年度別成績' : '年度別能力値'}
@@ -302,7 +302,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
           {detailTab === 'ability' && (<>
             {/* 能力の形（中心から広がる）と、将来性・これまでの伸び（左から引かれる線） */}
             <div className="player-summary">
-              <AbilityRadar axes={playerRadarAxes(player)} size={250} accent="var(--team-ink)" />
+              <AbilityRadar axes={playerRadarAxes(player)} size={250} accent="var(--accent)" />
               <div>
                 <PotentialBadge player={player} scoutAccuracy={scoutAccuracy} />
                 <AbilityHistoryChart player={player} isPitcher={isPitcher} short />

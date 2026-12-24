@@ -3,7 +3,8 @@ import DataStage from '../motion/DataStage.jsx';
 import '../motion/year.css';
 import { POSITION_ORDER, POSITION_NAMES } from '../../utils/constants.js';
 import { GrowthSpotlight } from '../motion/GrowthSpotlight.jsx';
-import { growthPicks } from '../../season/growthPicks.js';
+import { Tally } from '../motion/YearBoard.jsx';
+import { growthPicks, growthTotals } from '../../season/growthPicks.js';
 import { getPitchTypeName } from '../../season/yearProgressionSystem.js';
 
 export default function CampSummaryView({ campTitle, completeLabel, isPitcher, onComplete, preCampStats, seasonData, userTeam, userTeamName }) {
@@ -37,20 +38,28 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
     ageReportMap[r.name] = changeMap;
   });
   // 目玉は全クールを通した伸び（スタミナは値の幅がほかと違うので、伸びの大きさ比べに入れない）
-  const picks = growthPicks(currentPlayers.filter((p) => preCampStats[p.id]).map((p) => ({
+  const entries = currentPlayers.filter((p) => preCampStats[p.id]).map((p) => ({
     player: p,
     growths: STAT_DEFS.filter((sd) => !sd.isStamina).map((sd) => {
       const before = sd.get(preCampStats[p.id]), after = sd.get(p);
       return { stat: sd.stat, statName: sd.full, before, after, growth: after - before };
-    }),
-  })));
+    }).concat((p.pitching?.arsenal || [])
+      .filter((a) => !(preCampStats[p.id].pitching?.arsenal || []).some((b) => b.type === a.type))
+      .map((a) => ({ stat: 'newpitch', statName: getPitchTypeName(a.type), before: 0, after: a.level || 1, growth: a.level || 1 }))),
+  }));
+  const sum = growthTotals(entries);
   return (
     <>
       <div className="screen-head flex items-center justify-between mb-2">
         <h1 className="text-xl font-bold text-ink">{campTitle}成長レポート - {userTeamName}</h1>
       </div>
       <DataStage>
-      <GrowthSpotlight picks={picks} />
+      <Tally items={[
+        { label: '伸びた選手', value: sum.people, unit: '人' },
+        { label: '伸びの合計', value: sum.total, note: 'スタミナを除く' },
+        { label: '新しい球種', value: sum.pitches, unit: '個' },
+      ]} />
+      <GrowthSpotlight title={`${campTitle}で目立った選手`} picks={growthPicks(entries)} />
       {/* ⚠ 凡例はカードの中に置く。意味色（green/cyan/red-400）は暗いカード用で、
           地色（明るい紙）の上に直に置くと 1.3〜1.6:1 で読めなかった */}
       <div className="bg-surface-2 rounded-lg overflow-hidden overflow-x-auto mb-3">

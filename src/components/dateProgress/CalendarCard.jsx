@@ -132,8 +132,10 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                           (league1Teams.includes(game.home) && league1Teams.includes(game.away)) ? 'border-l border-blue-500/50 pl-0.5' :
                           (league2Teams.includes(game.home) && league2Teams.includes(game.away)) ? 'border-l border-orange-500/50 pl-0.5' :
                           'border-l border-green-500/50 pl-0.5';
+                        // 狭い幅（1マス約50px）では「徳島-高」と切れるので、自分の試合の相手だけを出す（監査 2026-12-24）
+                        const narrow = isUserInGame && <span className="md:hidden">{game.home === userTeamName ? awayShort : homeShort}</span>;
                         if (showAsScheduled || !game.result) {
-                          return <div key={gIdx} title={fullTitle} className={`text-xs leading-tight text-center font-medium whitespace-nowrap overflow-hidden ${isUserInGame ? 'text-yellow-300' : 'text-white'} ${leagueColor}`}>{awayShort}-{homeShort}</div>;
+                          return <div key={gIdx} title={fullTitle} className={`text-xs leading-tight text-center font-medium whitespace-nowrap overflow-hidden ${isUserInGame ? 'text-yellow-300' : 'text-white'} ${leagueColor}`}><span className="max-md:hidden">{awayShort}-{homeShort}</span>{narrow}</div>;
                         }
                         if (game.result?.cancelled) return null;
                         const awayWin = game.result.awayScore > game.result.homeScore;
@@ -161,7 +163,8 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                         }
                         return (
                           <div key={gIdx} title={fullTitle} className={`leading-tight text-center ${leagueColor}`}>
-                            <div className={`cal-line${isUserInGame ? ' font-bold' : ''}`}>
+                            {isUserInGame && <div className="cal-line font-bold md:hidden"><span className="cal-score">{game.result.awayScore}-{game.result.homeScore}</span><br />{narrow}</div>}
+                            <div className={`cal-line max-md:hidden${isUserInGame ? ' font-bold' : ''}`}>
                               <span className={awayWin ? 'text-green-400 font-bold' : 'text-gray-300'}>{awayShort}</span>
                               <span className="cal-score">{game.result.awayScore}-{game.result.homeScore}</span>
                               <span className={homeWin ? 'text-green-400 font-bold' : 'text-gray-300'}>{homeShort}</span>

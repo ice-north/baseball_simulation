@@ -40,7 +40,7 @@ page.on('dialog', async (d) => {
   await d.accept();
 });
 
-const ui = driver(page);
+const ui = driver(page, { onTell: (text) => errors.push(`知らせの窓: ${text}`) });
 const shot = (name) => page.screenshot({ path: `/tmp/baseball-single-${name}.png` });
 const scene = async (name, note) => {
   if (!writeScenes) return;

@@ -133,7 +133,10 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [seasonData],
   );
-  const leagueKey = leagueNames.includes(selectedTeam) ? leagueNames : [...leagueNames, selectedTeam];
+  // 社会人はリーグが無く、自分のリーグの一覧が自分だけになる（平均＝自分・全部1位と出ていた）。選んだ球団と同じ地区で比べる
+  const regionOf = (n) => TEAMS_DATA[n]?.corporateData?.region;
+  const region = leagueNames.length < 2 ? regionOf(selectedTeam) : null;
+  const leagueKey = region ? teamNames.filter((n) => regionOf(n) === region) : leagueNames.includes(selectedTeam) ? leagueNames : [...leagueNames, selectedTeam];
   const league = useMemo(
     () => leagueViewOf(userTeamName, leagueKey),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -199,7 +202,7 @@ const TeamInfoScreen = ({ gameMode, seasonData }) => {
 
       <PlayerOpenContext.Provider value={openPlayer}>
         <DataStage><div key={tab === 'overview' ? selectedTeam : tab} className="online online-desktop online-embed solo-team-analysis" style={toneVars(teamTone(selectedTeam))}>
-          {tab === 'overview' && <Overview view={league} shown={shown} setTab={() => {}} />}
+          {tab === 'overview' && <Overview view={league} shown={shown} group={region ? '地区' : 'リーグ'} setTab={() => {}} />}
           {tab === 'lineup' && (
             <section className="online-card online-team-lineup-card">
               <TeamLineupBody team={shown} own={selectedTeam === userTeamName} view={league} />

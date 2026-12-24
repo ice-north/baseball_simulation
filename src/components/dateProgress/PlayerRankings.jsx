@@ -71,7 +71,7 @@ const PlayerRankings = ({ seasonData, userTeamName, isTwoLeague, league1Teams, l
   ];
 
   const hasAnyData = [...battingRankings, ...pitchingRankings].some(r => r.rows.length > 0);
-  if (!hasAnyData && !isTwoLeague) return null;
+  if (!hasAnyData && !isTwoLeague) return <div className="home-blank"><b>まだ記録がありません</b><p>試合が始まると、打率や防御率の上位の選手が並びます。</p></div>;
 
   // ⚠ 見た目はオンラインのホームの個人成績ランキングと同じ（#14。`home/SoloHomeBoards.jsx`）
   return (

@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { installClickFeedback } from './components/motion/clickFeedback.js';
 import { installRowFlip } from './components/motion/rowFlip.js';
 import { installSegSlide } from './components/motion/segSlide.js';
+import AskHost from './components/shell/AskHost.jsx';
 import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 
 // 一人用の入口。オンラインは別の配布HTML（`online.html` → `src/onlineMain.jsx`）で、
@@ -24,6 +25,7 @@ if (window.location.pathname.replace(/\/$/, '') === '/online') {
       <AppErrorBoundary>
         <App />
       </AppErrorBoundary>
+      <AskHost />
     </React.StrictMode>,
   );
 }

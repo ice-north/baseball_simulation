@@ -121,16 +121,24 @@
 .data-paper tbody tr.bg-cyan-900\/70 { outline-color: #0e2438; background-color: #ffb020; }
 
 /* ---- キャンプ ---- */
-.data-paper .growth-spotlight li { padding: 14px 20px 16px; color: var(--on-team); background: var(--team); border: 0; border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.growth-top { margin-bottom: 14px; }
+.data-paper .growth-top h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-bottom: 8px; padding: 6px 18px; font: 900 22px/1.4 var(--head); color: #0e2438; background: #f4f1e8; }
+.growth-top h2 small { font: 700 13px/1.4 var(--sans); }
+.growth-why { display: inline-block; margin: -14px 0 8px -20px; padding: 5px 20px 5px 20px; font: 700 15px/1.4 var(--sans); color: #ffb020; background: #0e2438; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.data-paper .growth-spotlight p.is-text { min-height: 52px; align-items: center; font: 900 26px/1.3 var(--head); }
+.data-paper .growth-spotlight p.is-text { max-width: 68%; }
+.data-paper .growth-spotlight p.is-text strong { position: static; font: inherit; color: inherit; }
+.growth-parts { display: flex; flex-wrap: wrap; gap: 0 14px; max-width: 70%; font-size: 17px; font-weight: 700; }
+.data-paper .growth-spotlight li { padding: 14px 20px 16px; color: #0e2438; background: linear-gradient(105deg, transparent 72%, var(--team) 72.2%) #f4f1e8; border: 0; border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
 .data-paper .growth-spotlight :is(header, header b, p small, p strong) { color: inherit; }
 .data-paper .growth-spotlight header b { font: 900 22px/1.3 var(--head); }
 .data-paper .growth-spotlight p { font: 700 58px/0.95 var(--num); }
 .data-paper .growth-spotlight p small { font: 700 22px/1.2 var(--num); }
-.data-paper .growth-spotlight p strong { margin-right: 16px; font: 700 38px/1 var(--num); }
-.data-paper .growth-bar { height: 9px; border-radius: 0; background: color-mix(in srgb, var(--on-team) 24%, transparent); }
-.data-paper .growth-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--on-team) 50%, transparent) var(--fx-split), var(--on-team) var(--fx-split)); }
+.data-paper .growth-spotlight p strong { position: absolute; right: 26px; bottom: 22px; margin: 0; font: 700 50px/1 var(--num); color: var(--on-team); }
+.data-paper .growth-bar { width: 66%; height: 9px; border-radius: 0; background: rgba(14, 36, 56, 0.16); }
+.data-paper .growth-bar i { background: linear-gradient(90deg, #8a97a3 var(--fx-split), var(--team) var(--fx-split)); }
 .data-paper .growth-spotlight li.is-awake { color: #0e2438; background: #ffb020; }
-.data-paper .growth-spotlight .is-awake p strong { color: inherit; }
+.data-paper .growth-spotlight .is-awake :is(p strong, .growth-gain) { color: inherit; }
 .data-paper .growth-spotlight .is-awake header em { border-radius: 0; color: #ffb020; background: #0e2438; }
 .data-paper .is-awake .growth-bar { background: rgba(14, 36, 56, 0.2); }
 .data-paper .is-awake .growth-bar i { background: linear-gradient(90deg, rgba(14, 36, 56, 0.5) var(--fx-split), #0e2438 var(--fx-split)); }
@@ -167,11 +175,14 @@
 .jersey .jersey-none { flex: none; width: 52px; height: 34px; font: 700 20px/32px var(--num); text-align: center; color: #951a14; box-shadow: inset 0 0 0 2px rgba(149, 26, 20, 0.55); }
 .jersey-row { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-bottom: 1px solid rgba(14, 36, 56, 0.12); }
 .jersey-row:hover { background: var(--surface-1); }
+.jersey-row { cursor: pointer; }
+.jersey-row[aria-pressed='true'] { background: linear-gradient(100deg, #ffb020 calc(100% - 74px), transparent calc(100% - 73.5px)); }
+.jersey-row[aria-pressed='true'] * { color: #0e2438; }
+.jersey-row[aria-pressed='true'] .jersey-chip { color: var(--on-team); }
 .jersey-group { margin: 0 0 4px; padding: 4px 12px; font: 700 14px/1.4 'Solo Num', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; color: #f4f1e8; background: #143250; }
 /* 背中: いま触っている選手の名前と番号 */
-.jersey-back { position: relative; flex: none; height: 168px; margin-bottom: 10px; padding-top: 16px; text-align: center; color: var(--on-team); background: var(--team); clip-path: polygon(26% 0, 40% 5%, 60% 5%, 74% 0, 100% 16%, 90% 42%, 82% 36%, 82% 100%, 18% 100%, 18% 36%, 10% 42%, 0 16%); }
-.jersey-back p { font: 900 20px/1.2 var(--head); }
-.jersey-back b { display: block; font: 700 112px/0.98 var(--num); animation: jersey-in 0.32s cubic-bezier(0.2, 1.2, 0.3, 1) backwards; }
+.jersey-back { position: relative; flex: none; height: 168px; margin-bottom: 10px; padding-top: 21px; text-align: center; color: var(--on-team); background: var(--team); clip-path: polygon(26% 0, 40% 5%, 60% 5%, 74% 0, 100% 16%, 90% 42%, 82% 36%, 82% 100%, 18% 100%, 18% 36%, 10% 42%, 0 16%); }
+.jersey-back b { display: block; font: 700 136px/1 var(--num); animation: jersey-in 0.32s cubic-bezier(0.2, 1.2, 0.3, 1) backwards; }
 @keyframes jersey-in { from { opacity: 0; transform: scale(1.35); } }
 
 /* ---- ドラフト会議 ---- */
@@ -277,6 +288,7 @@
 @media (max-width: 640px) {
   .next-bar .btn-primary { padding: 11px 22px; font-size: 17px; }
   .data-paper .growth-spotlight li { padding: 8px 20px 10px 14px; }
+  .growth-why { margin: -8px 0 4px -14px; padding-left: 14px; }
   .data-paper .growth-spotlight p { font-size: 38px; }
   .data-paper .growth-spotlight p strong { font-size: 28px; }
   .tally { padding: 10px 34px 10px 14px; }

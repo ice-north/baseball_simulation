@@ -1,3 +1,4 @@
+import { tell } from './shell/ask.js';
 import React from 'react';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import BookStage from './motion/BookStage.jsx';
@@ -141,12 +142,12 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
     const settings = fixExtra(tempSettings);
     const validation = validateRegulations(settings);
     if (!validation.valid) {
-      alert('設定エラー:\n' + validation.errors.join('\n'));
+      tell('設定を直してください', validation.errors);
       return;
     }
     setTempSettings(settings);
     setSeasonData({ ...seasonData, settings });
-    alert('レギュレーション設定を保存しました');
+    tell('レギュレーションを保存しました');
   };
 
   return (
@@ -334,7 +335,7 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
             onClick={() => {
               const { settings, errors } = checkBeforeConfirm();
               if (errors.length > 0) {
-                alert('設定エラー:\n' + errors.join('\n'));
+                tell('設定を直してください', errors);
                 return;
               }
               // 球団の顔ぶれが変わるとき（改名・解散・新規参入）は取り消せないので、帯で決める。
@@ -368,7 +369,7 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
             const { settings, errors } = checkBeforeConfirm();
             setReviewing(false);
             if (errors.length > 0) {
-              alert('設定エラー:\n' + errors.join('\n'));
+              tell('設定を直してください', errors);
               return;
             }
             commit(settings);

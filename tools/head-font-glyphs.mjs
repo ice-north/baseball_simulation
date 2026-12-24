@@ -15,4 +15,4 @@ for (let k = 32; k < 127; k += 1) text += String.fromCharCode(k);
 const jis = new TextDecoder('euc-jp');
 for (let a = 16; a < 48; a += 1) for (let b = 1; b < 95; b += 1) text += jis.decode(new Uint8Array([a + 160, b + 160]));
 for (let k = 0x3041; k < 0x30ff; k += 1) text += String.fromCharCode(k);
-process.stdout.write([...new Set(`${text}　・＆（）`.replace(/\uFFFD/g, ''))].join(''));
+process.stdout.write([...new Set(`${text}　・＆（）？！…「」～：`.replace(/\uFFFD/g, ''))].join(''));

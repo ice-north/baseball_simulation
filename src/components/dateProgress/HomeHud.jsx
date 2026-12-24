@@ -1,4 +1,4 @@
-// 日程画面の一番上の帯: 今日の日付・次の試合・自分の順位・日を進めるボタン。
+// 日程画面の一番上の帯: 日を進めるボタン・今日の日付・次の試合・自分の順位。
 // 下へ送っても上に残るので、「次に何があるか」と「進める」がいつも見える。
 import { TEAMS_DATA } from '../../teams-data.js';
 import { shownSeason } from '../../season/shownStats.js';
@@ -31,6 +31,19 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
   const [awayTone, homeTone] = fixture ? versusTones(fixture.away, fixture.home, userTeamName) : [];
   return (
     <section className={`home-hud${running ? ' is-running' : ''}`} aria-label="今日と次の試合">
+      {/* 進めるボタンは左メニュー「日程進行」のすぐ隣に置く（いしだ 2026-12-24。右の端にあって、押しに行くのが遠かった） */}
+      <div className="hud-actions">
+        <button type="button" className="hud-go" data-quiet onClick={() => handleProgressDate(1)} disabled={isSimulating || running}
+          title="1日進める（Space か Enter キーでも進みます）">
+          {/* 残りは「試合日まで」で数える（`autoAdvanceLeft` は試合日に呼ぶ1回分を含む） */}
+          {autoAdvanceLeft > 1 ? `進行中… 残り${autoAdvanceLeft - 1}日` : running ? '進行中…' : '1日進める'}
+          {!running && <kbd aria-hidden="true">Space</kbd>}
+        </button>
+        <button type="button" className="hud-skip" onClick={startAutoAdvance} disabled={isSimulating || running || days < 1}
+          title={days === 0 ? '今日が試合の日です（「1日進める」で試合へ）' : days < 0 ? '次の試合が予定されていません' : `${days}日進めて、次の試合の前で止まります`}>
+          次の試合まで
+        </button>
+      </div>
       <div className="hud-date">
         <span>{d.year}年</span>
         <b key={d.day}>{d.month}<i>/</i>{d.day}</b>
@@ -53,18 +66,6 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
         ) : <p className="hud-none">この先に決まっている試合はありません</p>}
       </div>
       {rows && <StandingHeadline seasonData={seasonData} rows={rows} userTeamName={userTeamName} />}
-      <div className="hud-actions">
-        <button type="button" className="hud-go" data-quiet onClick={() => handleProgressDate(1)} disabled={isSimulating || running}
-          title="1日進める（Space か Enter キーでも進みます）">
-          {/* 残りは「試合日まで」で数える（`autoAdvanceLeft` は試合日に呼ぶ1回分を含む） */}
-          {autoAdvanceLeft > 1 ? `進行中… 残り${autoAdvanceLeft - 1}日` : running ? '進行中…' : '1日進める'}
-          {!running && <kbd aria-hidden="true">Space</kbd>}
-        </button>
-        <button type="button" className="hud-skip" onClick={startAutoAdvance} disabled={isSimulating || running || days < 1}
-          title={days === 0 ? '今日が試合の日です（「1日進める」で試合へ）' : days < 0 ? '次の試合が予定されていません' : `${days}日進めて、次の試合の前で止まります`}>
-          次の試合まで
-        </button>
-      </div>
     </section>
   );
 }

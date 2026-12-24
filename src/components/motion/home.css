@@ -1,7 +1,6 @@
 /* メイン画面と編成の動き（2026-12-23）。オープニングと同じ文法: 平らな面が斜めの切り口で走り、極太の字がその後に付く。
    ⚠ 帯と板の外へはみ出して動かさない（横幅が増えると、自動倍率が画面ごと縮める）。面は clip-path で走らせる */
 @keyframes plane-l { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } }
-@keyframes plane-r { from { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); } }
 @keyframes crash-l { from { transform: translateX(-100%); } }
 @keyframes crash-r { from { transform: translateX(100%); } }
 @keyframes panel-cut { from { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } to { clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); } }
@@ -9,8 +8,8 @@
 
 /* ---- 上の帯 ---- */
 .home-hud { --ease-cut: cubic-bezier(0.2, 0.9, 0.2, 1); }
-.hud-date { animation: plane-l 0.45s var(--ease-cut) backwards; }
-.hud-actions { animation: plane-r 0.45s var(--ease-cut) 0.08s backwards; }
+.hud-date { animation: plane-l 0.45s var(--ease-cut) 0.08s backwards; }
+.hud-actions { animation: plane-l 0.45s var(--ease-cut) backwards; }
 .home-hud .standing-headline { animation: fx-lift-in 0.4s var(--ease-cut) 0.25s backwards; }
 .home-hud .hud-side { animation: crash-r 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.1s backwards; }
 .home-hud .hud-side:first-child { animation-name: crash-l; }
@@ -24,7 +23,7 @@
 /* 進めるボタン: 乗せると球団の色の面が斜めに走り、字が前へ出る */
 .hud-actions button { position: relative; isolation: isolate; }
 .hud-actions button::before { content: ''; position: absolute; z-index: -1; inset: 0 -20px; background: var(--team); transform: skewX(-14deg) scaleX(0); transform-origin: 0 50%; transition: transform 0.28s var(--ease-cut); }
-.hud-skip::before { background: #ffb020; }
+.hud-actions .hud-skip::before { background: #ffb020; }
 .hud-actions button:hover:not(:disabled)::before, .hud-actions button:focus-visible:not(:disabled)::before { transform: skewX(-14deg); }
 .hud-go:hover:not(:disabled) { background: var(--paper); }
 .hud-skip:hover:not(:disabled) { background: var(--deep); }

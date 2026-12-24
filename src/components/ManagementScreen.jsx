@@ -24,7 +24,6 @@ import PlayerStatsScreen from './PlayerStatsScreen.jsx';
 import HallOfFameScreen from './HallOfFameScreen.jsx';
 import SaveLoadScreen from './SaveLoadScreen.jsx';
 import EditScreen from './EditScreen.jsx';
-import { ToshitaikouQualifierScreen, ToshitaikouMainScreen } from './ToshitaikouScreen.jsx';
 import CorporateDepartureScreen from './CorporateDepartureScreen.jsx';
 import AbilityRankingScreen from './AbilityRankingScreen.jsx';
 import CorporateScoutScreen from './CorporateScoutScreen.jsx';
@@ -206,6 +205,7 @@ const ManagementScreen = ({
     setSeasonData={setSeasonData}
     onSetupManagedGame={setupManagedGame}
     onOpenRoster={() => setManagementView('roster')}
+    onOpen={setManagementView}
     onForceEvent={(eventType) => {
       // 済んでいない年度末の手続きの印。⚠ 画面を持つ手続きは、画面を開いたときでなく終えたとき（各 onComplete）に消す。
       //    以前は開いたときに消していて、契約更改などの途中で閉じて読み直すと、その年の手続きが飛んだ（監査 2026-12-22）
@@ -434,16 +434,6 @@ const ManagementScreen = ({
   if (managementView === 'regulations') return <RegulationsScreen
     seasonData={seasonData}
     setSeasonData={setSeasonData}
-  />;
-  if (managementView === 'toshitaikou_qualifier') return <ToshitaikouQualifierScreen
-    toshitaikou={seasonData?.toshitaikou}
-    userTeamName={userTeamName}
-    onContinue={() => setManagementView('dateprogress')}
-  />;
-  if (managementView === 'toshitaikou_main') return <ToshitaikouMainScreen
-    toshitaikou={seasonData?.toshitaikou}
-    userTeamName={userTeamName}
-    onContinue={() => setManagementView('dateprogress')}
   />;
   if (managementView === 'edit') return <EditScreen
     generateOptimalLineup={generateOptimalLineup}

@@ -25,6 +25,9 @@ const Trip = ({ mission, today, label }) => {
   );
 };
 
+// 市場は所属スタッフの表の下に開くので、開いたときに見える所まで送る（押しても何も起きないように見えていた。監査 2026-12-24）
+const showMarket = (el) => el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+
 const CorporateManagementScreen = ({ seasonData, gameMode }) => {
   const teamNames = Object.keys(TEAMS_DATA || {});
   const userTeamName = teamNames[0] || '';
@@ -202,7 +205,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                     {/* ⚠ 狭い画面では折り返す（名前は折らない）。以前は1行に詰めて、390幅で名前が1字ずつ縦に並んだ */}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm whitespace-nowrap">
                       <span className={`font-bold ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
-                      <span className="text-yellow-400 text-xs w-16">{roleLabel(s.role)}</span>
+                      <span className="text-yellow-400 text-xs min-w-[80px]">{roleLabel(s.role)}</span>
                       <span className="text-white font-medium flex-1">{s.name}</span>
                       <span className="text-gray-400 text-xs">{s.age}歳</span>
                       <span className="text-gray-400 text-xs">経験{s.experience}年</span>
@@ -271,7 +274,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
 
           {/* スタッフ市場 */}
           {marketStaff && (
-            <div className="bg-surface-2 rounded-lg p-4">
+            <div ref={showMarket} className="bg-surface-2 rounded-lg p-4">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-bold text-gray-300">スタッフ市場</h2>
                 <div className="flex gap-2">
@@ -294,7 +297,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                   // ⚠ md 未満は得意分野の札を2段目に回す（1行に詰めると、390幅で札が1字ずつ縦に並んだ）
                   <div key={s.id} className="flex flex-wrap md:flex-nowrap items-center gap-x-2 gap-y-1 p-2 bg-gray-750 rounded text-xs hover:bg-gray-700 transition whitespace-nowrap">
                     <span className={`font-bold w-8 ${gradeColor(s.grade)}`}>{STAFF_GRADES[s.grade]?.label || s.grade}</span>
-                    <span className="text-yellow-400 w-16">{roleLabel(s.role)}</span>
+                    <span className="text-yellow-400 min-w-[80px] whitespace-nowrap">{roleLabel(s.role)}</span>
                     <span className="text-white font-medium w-20">{s.name}</span>
                     <span className="text-gray-400 w-10">{s.age}歳</span>
                     <span className="text-gray-400 w-12">経験{s.experience}年</span>
@@ -1241,7 +1244,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
         if (!target) return null;
         return (
           <div className="fx-modal fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFavoriteSelectId(null)}>
-            <div className="bg-surface-2 rounded-lg p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
+            <div className="paper paper-soft solo-window bg-surface-2 rounded-lg p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
               <h3 className="text-lg font-bold text-white mb-1">担当スカウトを選択</h3>
               <p className="text-sm text-gray-300 mb-1">
                 <span className="text-yellow-400 font-bold">{target.name}</span>

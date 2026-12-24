@@ -5,7 +5,7 @@ import React from 'react';
 import { moundPitcherOf } from '../game/managed/onField.js';
 import { FORM_SHORT, getPitchTypeName, POSITION_NAMES, sortBenchByPosition, formatAtBatResult, atBatResultColor } from '../utils/constants.js';
 import { formatInnings, getAbilityTextColor } from '../utils/physics.js';
-import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../game/condition.js';
+import { CondMark } from './CondMark.jsx';
 import { calculateDefensiveFitness } from '../simulation-logic.js';
 import { canModifyRegulations } from '../season/regulationSettings.js';
 import { formatEra } from '../utils/pitchingRates.js';
@@ -842,7 +842,7 @@ export const TeamMemberPanel = ({
                       </button>
                       <span className="font-medium text-base truncate flex-1">
                         {player.name}
-                        <span className={`ml-0.5 text-xs ${CONDITION_COLORS[player.condition ?? CONDITION_LEVELS.NORMAL]}`}>{CONDITION_ICONS[player.condition ?? CONDITION_LEVELS.NORMAL]}</span>
+                        <span className="ml-1"><CondMark level={player.condition} size={15} /></span>
                       </span>
                       <span className="text-xs text-gray-400 font-mono font-bold">{jerseyLabel(player)}</span>
 <span className="text-sm text-gray-300 font-semibold">{throwHand}{batHand}</span>
@@ -956,7 +956,7 @@ export const TeamMemberPanel = ({
                   <span className={`w-6 shrink-0 text-center rounded text-sm py-0.5 font-bold ${getPosColor(shownPos)}`}>{posNames[shownPos]}</span>
                 )}
                 <span className="font-bold truncate">{player.name}</span>
-                <span className={`text-xs shrink-0 ${CONDITION_COLORS[player.condition ?? CONDITION_LEVELS.NORMAL]}`}>{CONDITION_ICONS[player.condition ?? CONDITION_LEVELS.NORMAL]}</span>
+                <CondMark level={player.condition} size={15} />
                 <span className={`text-xs shrink-0 ${isCurrentBatter ? '' : isSelected ? 'text-blue-200' : 'text-gray-300'}`}>{throwHand}{batHand}</span>
                 <span className="flex-1"></span>
                 {isSubbedOut && <span className="text-red-400 text-xs shrink-0">交代済</span>}

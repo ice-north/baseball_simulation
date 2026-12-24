@@ -1,0 +1,98 @@
+/* 試合前の窓（PreGameModal.jsx）。上から 対戦 → 先発の対決 → 両チームの顔ぶれ → 進むボタン。縦に送るのは pg-body だけ */
+.paper.pregame { display: flex; flex-direction: column; width: min(1180px, 100%); max-height: 100%; overflow: hidden; font-variant-numeric: tabular-nums; background: #e4e1d8; border-top-width: 0; }
+.pg-head { flex: none; color: #f4f1e8; background: #0e2438; }
+.pg-head > p { display: flex; align-items: center; gap: 4px 16px; padding: 8px 8px 8px 20px; font-size: 14px; }
+.pg-head > p > b { font-size: 16px; white-space: nowrap; }
+.pg-head > p > span { min-width: 0; padding: 1px 14px; font-weight: 700; color: #0e2438; background: #ffb020; }
+.pg-head > p > button { flex: none; margin-left: auto; width: 36px; height: 32px; font-size: 18px; color: #f4f1e8; }
+.pg-head > p > button:hover { color: #0e2438; background: #ffb020; }
+.pg-versus { position: relative; display: flex; }
+.pregame .pg-versus h2 { flex: 1; min-width: 0; padding: 8px 40px 10px 22px; font: 900 clamp(18px, 2.6vw, 34px)/1.2 var(--head); color: var(--on-team); background: var(--team); }
+.pregame .pg-versus h2.vs-left { clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+.pregame .pg-versus h2.vs-right { margin-left: -18px; padding: 8px 22px 10px 40px; text-align: right; clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%); }
+.pg-versus small { display: block; font: 700 13px/1.5 var(--sans); }
+.pg-versus .vs-mark { position: absolute; z-index: 1; left: 50%; top: 50%; margin: -22px 0 0 -30px; width: 52px; padding: 7px 0; font: 700 26px/30px var(--num); text-align: center; color: #0e2438; background: #ffb020; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+
+.pg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.pg-duel { display: grid; grid-template-columns: 1fr 1fr; color: #f4f1e8; background: linear-gradient(98deg, #143250 calc(50% - 1px), #1f4466 50%); }
+.pg-duelist { min-width: 0; padding: 10px 22px 12px; animation: fx-from-far-left 0.35s cubic-bezier(0.15, 0.85, 0.2, 1) 0.15s backwards; }
+.pg-duelist.is-other { padding-left: 38px; animation-name: fx-from-right; }
+.pg-duelist > p:first-child { display: flex; align-items: baseline; gap: 14px; }
+.pg-duelist > p b { font: 900 26px/1.3 var(--head); }
+.pg-duelist small { font-size: 13px; }
+.pg-duelist dl { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.pg-duelist dt { font-size: 12px; }
+.pg-duelist dd { font: 700 28px/1 var(--num); color: #ffb020; }
+.pg-duelist .pg-balls { margin-top: 6px; font-size: 13px; }
+
+.pg-rotation { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 8px 20px; background: #d4d1c8; }
+.pg-rotation > span { margin-right: 12px; font-size: 13px; font-weight: 700; }
+.pg-rotation button { display: flex; align-items: center; gap: 10px; padding: 6px 18px; font-size: 14px; color: #0e2438; background: #f4f1e8; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.pg-rotation button:hover:enabled { background: #ffb020; }
+.pg-rotation button[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
+.pg-rotation button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.pg-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; padding: 4px 20px 16px; }
+.pg-cols > section { min-width: 0; }
+.pregame .pg-cols h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 12px 0 6px; font: 900 20px/1.4 var(--head); }
+.pg-cols h3 small { font: 700 13px/1.4 var(--sans); }
+.pg-cols h3 > span { display: flex; gap: 2px; margin-left: auto; }
+.pg-cols h3 button { padding: 4px 14px; font: 700 13px/1.4 var(--sans); }
+.pg-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 2px 10px; font-size: 14px; text-align: left; color: #0e2438; background: #f4f1e8; border-bottom: 1px solid #d4d1c8; }
+button.pg-row:hover { background: #ffe0a3; }
+.pg-row.is-open { box-shadow: inset 5px 0 0 #ffb020; }
+.pg-row.is-picked, button.pg-row.is-picked:hover { color: #0e2438; background: #ffb020; }
+.pg-order { flex: none; width: 18px; font: 700 20px/1 var(--num); text-align: center; }
+.pg-pos { flex: none; width: 28px; padding: 1px 0; font-size: 13px; font-weight: 700; text-align: center; }
+.pg-name { flex: none; width: 6.4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.pg-hand { flex: none; width: 1em; }
+.pg-tired { flex: none; display: inline-block; width: 34px; height: 6px; background: rgba(92, 106, 120, 0.35); }
+.pg-tired::before { content: ''; display: block; width: calc(var(--n) * 100%); height: 100%; background: #2c8a52; }
+.pg-tired.is-warn::before { background: #c25a08; }
+.pg-tired.is-heavy::before { background: #c2231b; }
+.pg-sub { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; }
+.pg-role { flex: none; width: 4em; font-size: 12px; }
+.pg-bat { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; margin-left: auto; white-space: nowrap; font-size: 13px; }
+.pg-bat b { font: 700 18px/1 var(--num); }
+.pg-bat > span { min-width: 2.2em; text-align: right; }
+.pg-none { padding: 10px 12px; font-size: 13px; }
+.pg-power { display: grid; place-items: center; padding: 6px 0; background: #f4f1e8; }
+.pg-key { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 10px; padding: 8px 16px; font-size: 14px; background: #f4f1e8; border-left: 8px solid #b3261e; }
+.pg-key b { font: 900 20px/1.3 var(--head); }
+
+.pg-foot { flex: none; display: flex; align-items: stretch; min-height: 64px; background: #0e2438; }
+.pg-foot > p { align-self: center; padding: 0 22px; font-size: 14px; color: #f4f1e8; }
+.pg-foot button { position: relative; isolation: isolate; overflow: hidden; padding: 8px 30px; font: 900 20px/1.3 var(--head); white-space: nowrap; transition: color 0.15s; }
+.pg-foot button::before { content: ''; position: absolute; z-index: -1; inset: 0 -30px; background: #ffb020; transform: translateX(-112%) skewX(-14deg); transition: transform 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.pg-foot button:is(:hover, :focus-visible) { color: #0e2438; outline: none; }
+.pg-foot button:is(:hover, :focus-visible)::before { transform: skewX(-14deg); }
+.pg-foot .pg-auto { font-size: 15px; color: #f4f1e8; }
+.pg-auto b { margin-left: 6px; padding: 2px 12px; color: #0e2438; background: #8a97a3; }
+.pg-auto[aria-pressed='true'] b { background: #f4f1e8; }
+.pg-foot .pg-skip { margin-left: auto; padding-right: 50px; color: #0e2438; background: #d4d1c8; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); padding-left: 48px; }
+.pg-foot .pg-go { padding: 8px 60px 8px 66px; font-size: 26px; color: var(--on-team); background: var(--team); clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%); }
+.pg-foot .pg-skip + .pg-go { margin-left: -20px; }
+.pg-foot p + .pg-go { margin-left: auto; }
+
+@media (max-width: 767px) {
+  .pg-head > p { flex-wrap: wrap; padding-left: 12px; }
+  .pregame .pg-versus h2 { padding: 6px 30px 8px 12px; }
+  .pregame .pg-versus h2.vs-right { padding: 6px 12px 8px 30px; }
+  .pg-versus small { font-size: 12px; }
+  .pg-duelist, .pg-duelist.is-other { padding: 8px 10px 10px 12px; }
+  .pg-duelist > p:first-child { display: block; }
+  .pg-duelist > p b { display: block; font-size: 20px; }
+  .pg-duelist dl { gap: 2px 12px; }
+  .pg-duelist dd { font-size: 22px; }
+  .pg-rotation { padding: 8px 12px; }
+  .pg-rotation > span { width: 100%; }
+  .pg-rotation button { padding: 6px 12px; }
+  .pg-cols { grid-template-columns: 1fr; padding: 0 12px 14px; }
+  .pg-row { gap: 6px; padding: 2px 6px; }
+  .pg-sub { display: none; }
+  .pg-row .pg-tired { width: 24px; }
+  .pg-foot { flex-wrap: wrap; }
+  .pg-foot .pg-auto { width: 100%; padding: 8px; font-size: 14px; }
+  .pg-foot .pg-skip, .pg-foot .pg-go { flex: 1; min-height: 56px; margin-left: 0; padding: 6px 16px 6px 26px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .pg-duelist { animation: none; } .pg-foot button::before { transition: none; } }

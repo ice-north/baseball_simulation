@@ -15,7 +15,7 @@ import { statGrade } from './statGrade.js';
  */
 export function PosChip({ position, label }) {
   const { on } = useLook();
-  const text = label ?? (POS[position] || position) ?? null;
+  const text = label ?? (POS[position] || (position === 'dh' ? 'DH' : position)) ?? null;
   const tone = posTone(position);
   if (!on || !tone) return text;
   return <span className={`online-pos-chip ${tone}`}>{text}</span>;

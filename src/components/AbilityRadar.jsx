@@ -100,10 +100,10 @@ export function AbilityRadar({ axes = [], size = 200, showValues = true, accent 
         const anchor = Math.abs(cos) < 0.3 ? 'middle' : cos > 0 ? 'start' : 'end';
         return (
           <text key={i} x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle"
-            fontSize="12" fill="#d1d5db">
+            fontSize="12" fill="var(--chart-ink)">
             {a.label}
             {showValues && a.raw != null && (
-              <tspan x={lx} dy="14" fontSize="12" fontWeight="700" fill="#f3f4f6">{a.raw}</tspan>
+              <tspan x={lx} dy="14" fontSize="12" fontWeight="700" fill="var(--ink)">{a.raw}</tspan>
             )}
           </text>
         );

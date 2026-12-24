@@ -2,13 +2,16 @@
 // DateProgressScreen.jsx から切り出した。中身を作るのは newsFeed.js。
 
 const NewsPanels = ({ seasonData, newsFeed, setShowNewspaper }) => {
+  if (newsFeed.length === 0 && !seasonData.results?.length) {
+    return <div className="home-blank"><b>まだニュースはありません</b><p>試合が始まると、チームの状況やリーグの話題が並びます。</p></div>;
+  }
   return (
     <>
       {/* スポーツ新聞ボタン（ニュースが無い時のフォールバック） */}
       {newsFeed.length === 0 && (seasonData.results?.length || 0) > 0 && (
         <div className="mt-3 text-center">
           <button onClick={() => setShowNewspaper(true)} className="btn-warn text-xs px-4 py-1.5 rounded-lg border transition-colors">
-            📰 スポーツ新聞を読む
+            スポーツ新聞を読む
           </button>
         </div>
       )}
@@ -41,13 +44,13 @@ const NewsPanels = ({ seasonData, newsFeed, setShowNewspaper }) => {
 };
 
 /** 気になる所（次の試合の前に手を打てること）。無ければ出さない */
-export const AttentionNotes = ({ notes, onOpenRoster }) => {
+export const AttentionNotes = ({ notes, onOpenRoster, onOpen }) => {
   if (notes.length === 0) return null;
   return (
     <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl p-3 shadow-xl border border-amber-700/30 mb-3" data-testid="attention-notes">
       <h2 className="text-sm font-bold text-white mb-2 flex items-center gap-1.5">
         気になる所
-        {onOpenRoster && (
+        {onOpenRoster && notes.some((n) => !n.go) && (
           <button type="button" onClick={onOpenRoster} className="btn-secondary ml-auto text-xs px-2 py-0.5 rounded-lg">編成へ</button>
         )}
       </h2>
@@ -60,6 +63,7 @@ export const AttentionNotes = ({ notes, onOpenRoster }) => {
           }`}>
             <span className="shrink-0">{n.level === 'danger' ? '⚠️' : n.level === 'warning' ? '💤' : 'ℹ️'}</span>
             <span>{n.text}</span>
+            {n.go && onOpen && <button type="button" onClick={() => onOpen(n.go.view)} className="btn-secondary ml-auto shrink-0 text-xs px-2 rounded">{n.go.label}</button>}
           </li>
         ))}
       </ul>

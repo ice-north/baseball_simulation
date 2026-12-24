@@ -1,3 +1,4 @@
+import { tell } from './shell/ask.js';
 import React, { useState } from 'react';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
 import { rosterShortage } from '../game/lineup.js';
@@ -161,7 +162,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
       });
       addManyToRoster(TEAMS_DATA[activeTeam], converted);
       forceUpdate();
-      alert(`${converted.length}名のドラフト指名選手を「${activeTeam}」にインポートしました`);
+      tell(`ドラフト指名選手を${converted.length}人読み込みました`, `「${activeTeam}」に入りました。`);
     });
   };
 
@@ -261,7 +262,7 @@ const SandboxSetupScreen = ({ allTeams, onComplete, generateOptimalLineup, gener
             onClick={() => {
               const problems = startProblems();
               if (problems.length > 0) {
-                alert(problems.join('\n'));
+                tell('まだ始められません', problems);
                 return;
               }
               onComplete();

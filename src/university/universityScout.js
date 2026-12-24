@@ -36,7 +36,8 @@ export function initUniversityScoutList(teamData, rank) {
   return candidates;
 }
 
-function discoverCandidatesFromPool(count, rank, reputation, initialGauge = 0) {
+/** `match`: 探す選手を絞る（スカウトを出すときの守備位置）。渡さなければ全員から */
+function discoverCandidatesFromPool(count, rank, reputation, initialGauge = 0, match = null) {
   if (!highSchoolPool.players || highSchoolPool.players.length === 0) return [];
 
   const existingIds = new Set(
@@ -110,7 +111,7 @@ function discoverCandidatesFromPool(count, rank, reputation, initialGauge = 0) {
   //    「最も突出した道具の偏差」で素直に並べると **max(8個) > max(4個)** で
   //    野手が構造的に勝つ（ドラフトの `HUNT_PITCHER_SHARE` と同じ話）
   const pick = (rows, k, scoreFn, balance = false) => {
-    let cand = rows.filter(r => !taken.has(r.player.id))
+    let cand = rows.filter(r => !taken.has(r.player.id) && (!match || match(r.player)))
       .map(r => ({ ...r, s: scoreFn(r) + (Math.random() - 0.5) * 12 }))
       .sort((a, b) => b.s - a.s);
     if (balance) cand = balanceRankByPosition(cand);
@@ -174,6 +175,42 @@ export function discoverNewScoutCandidates(rank, reputation, month) {
 
   // 月次追加は10%スタート（途中から注目した選手）
   return discoverCandidatesFromPool(count, rank, reputation, 10);
+}
+
+// ---- 選手を探しに行く（スカウトを送り出す） ----
+// 名簿が最初の候補だけで終わりに見えないよう、自分から探しに行ける（いしだ 2026-12-24）。
+// 1回に出せるのは1組。10月の終わりまで出せて、戻った日に候補が名簿へ加わる（進むのは `processUniversityScoutDay`）
+export const SCOUT_TRIP_DAYS = 10;
+const TRIP_FOUND = { S: 4, A: 3, B: 3, C: 2, D: 2 };
+const INFIELD = ['first', 'second', 'third', 'short'];
+export const SCOUT_TRIP_TARGETS = {
+  any: { label: 'おまかせ', match: null },
+  pitcher: { label: '投手', match: (p) => p.position === 'pitcher' },
+  catcher: { label: '捕手', match: (p) => p.position === 'catcher' },
+  infield: { label: '内野手', match: (p) => INFIELD.includes(p.position) },
+  outfield: { label: '外野手', match: (p) => p.position !== 'pitcher' && p.position !== 'catcher' && !INFIELD.includes(p.position) },
+};
+const dayNumber = (d) => d.year * 10000 + d.month * 100 + d.day;
+export const scoutTripFinds = (rank) => TRIP_FOUND[rank] || 2;
+/** いま送り出せるか（高校生の名簿が届いてから10月まで・1組だけ） */
+export function canStartScoutTrip(scout, date) {
+  return !!scout?.initialized && !scout._trip && highSchoolPool.players?.length > 0 && date.month >= 4 && date.month <= 10;
+}
+export function startScoutTrip(scout, target, date) {
+  if (!canStartScoutTrip(scout, date) || !SCOUT_TRIP_TARGETS[target]) return false;
+  const back = new Date(date.year, date.month - 1, date.day + SCOUT_TRIP_DAYS);
+  scout._trip = { target, start: { year: date.year, month: date.month, day: date.day }, back: { year: back.getFullYear(), month: back.getMonth() + 1, day: back.getDate() } };
+  scout._trips = (scout._trips || 0) + 1;
+  return true;
+}
+/** 見つけた候補を名簿へ足す（月初の発見と、スカウトの帰りで共通） */
+function addFound(scout, candidates, found, date) {
+  if (!found.length) return;
+  for (const c of found) c._foundOn = dayNumber(date);
+  candidates.push(...found);
+  if (!scout) return;
+  scout._newDiscoveries = (scout._newDiscoveries || 0) + found.length;
+  scout._lastFoundOn = dayNumber(date);
 }
 
 /**
@@ -258,13 +295,19 @@ export function processUniversityScoutDay(candidates, currentDate, uniRank, repu
     if (currentDate.month > lastDiscoveryMonth) {
       const newCandidates = discoverNewScoutCandidates(uniRank, reputation, currentDate.month);
       if (newCandidates.length > 0) {
-        candidates.push(...newCandidates);
-        if (WORLD_DATA._universityScout) {
-          WORLD_DATA._universityScout._lastDiscoveryMonth = currentDate.month;
-          WORLD_DATA._universityScout._newDiscoveries = newCandidates.length;
-        }
+        addFound(WORLD_DATA._universityScout, candidates, newCandidates, currentDate);
+        if (WORLD_DATA._universityScout) WORLD_DATA._universityScout._lastDiscoveryMonth = currentDate.month;
       }
     }
+  }
+
+  // 送り出したスカウトが戻る日
+  const scout = WORLD_DATA._universityScout;
+  if (scout?._trip && cd >= dayNumber(scout._trip.back)) {
+    const { target } = scout._trip;
+    delete scout._trip;
+    const found = discoverCandidatesFromPool(scoutTripFinds(uniRank), uniRank, reputation, 10, SCOUT_TRIP_TARGETS[target]?.match);
+    addFound(scout, candidates, found, currentDate);
   }
 
   for (const c of candidates) {

@@ -5,6 +5,8 @@ import { TEAMS_DATA, getTeamAbbreviation } from '../../teams-data.js';
 import { SCOUT_TARGETS } from '../../corporate/scoutingSystem.js';
 import { formatInnings } from '../../utils/physics.js';
 import { eraOf } from '../../utils/pitchingRates.js';
+import { WORLD_DATA } from '../../corporate/worldData.js';
+import { canStartScoutTrip } from '../../university/universityScout.js';
 import { ACTIVE_LIMIT } from '../../university/activeRoster.js';
 import { getStartingPitcher } from './gameInfo.js';
 import { shownSeason } from '../../season/shownStats.js';
@@ -525,6 +527,15 @@ export function buildNewsFeed(teamReport, scoutReportNotifications, cachedTopics
 
 // 「気になる所」（UI点検 S10。オンラインのスマホ版の編成にある知らせと同じ役目）。
 // 次の試合の前に手を打てること（疲れた先発・スタメンの疲労・ベンチ登録の空き）だけを出す。読むだけ
+/** 大学のスカウトの知らせ: 新しい候補が届いた・まだ一度も探しに行っていない */
+export function scoutNotes(scout, date) {
+  if (!scout?.initialized || !date) return [];
+  const go = { view: 'university_scout', label: 'スカウトへ' };
+  if (scout._newDiscoveries > 0) return [{ level: 'info', text: `スカウトの新しい候補が${scout._newDiscoveries}人見つかりました`, go }];
+  if (!scout._trips && canStartScoutTrip(scout, date)) return [{ level: 'info', text: 'スカウトを出すと、推薦の候補を増やせます', go }];
+  return [];
+}
+
 export function buildAttentionNotes(userTeamName, nextUserGame, isUniversity) {
   const notes = [];
   const team = TEAMS_DATA[userTeamName];
@@ -577,7 +588,8 @@ export function useNewsFeed({ seasonData, userTeamName, scoutReportNotifications
   [seasonData.results?.length, seasonData.standings, seasonData.currentDate?.month, seasonData.currentDate?.day]);
   const newsFeed = useMemo(() => buildNewsFeed(teamReport, scoutReportNotifications, cachedTopics),
     [teamReport, scoutReportNotifications, cachedTopics]);
-  const attentionNotes = useMemo(() => buildAttentionNotes(userTeamName, nextUserGame, isUniversity),
+  const attentionNotes = useMemo(() => [...buildAttentionNotes(userTeamName, nextUserGame, isUniversity),
+    ...(isUniversity ? scoutNotes(WORLD_DATA._universityScout, seasonData.currentDate) : [])],
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [userTeamName, nextUserGame, seasonData.results?.length, seasonData.currentDate?.day, isUniversity]);
   return { newsFeed, attentionNotes };

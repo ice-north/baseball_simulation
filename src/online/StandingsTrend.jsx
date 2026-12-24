@@ -54,7 +54,7 @@ export default function StandingsTrend({ series, ownTeam, year, colorOf = lookCo
                 <polyline
                   key={team}
                   fill="none"
-                  stroke={colorOf(team)}
+                  stroke={own ? `var(--trend-own, ${colorOf(team)})` : colorOf(team)}
                   strokeWidth={own ? 3.2 : 1.4}
                   strokeOpacity={own ? 1 : 0.75}
                   strokeLinejoin="round"

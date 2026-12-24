@@ -10,7 +10,7 @@ export default function DispatchUniversityPicker({ dispatchConfirm, setDispatchC
   const uniOptions = getUniversityDispatchOptions(userTeam);
   return (
     <div className="fx-modal fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-      <div className="bg-surface-2 rounded-xl max-w-lg w-full p-5">
+      <div className="paper paper-soft solo-window bg-surface-2 rounded-xl max-w-lg w-full p-5">
         <h2 className="text-base font-bold text-white mb-3 text-center">派遣先大学を選択</h2>
         <div className="bg-gray-700/60 rounded-lg p-3 mb-3 text-center">
           <div className="text-white font-bold text-lg mb-1">{player.name}</div>

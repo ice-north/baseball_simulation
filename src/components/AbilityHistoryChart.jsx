@@ -10,16 +10,16 @@ import React from 'react';
 const velIndex = (v) => Math.max(0, Math.min(100, Math.round(((v || 0) - 115) * 2.5)));
 
 const BATTER_LINES = [
-  { key: 'meet', label: 'ミート', color: '#38bdf8' },
-  { key: 'power', label: 'パワー', color: '#fb7185' },
-  { key: 'speed', label: '走力', color: '#4ade80' },
-  { key: 'defense', label: '守備', color: '#a78bfa' },
-  { key: 'eye', label: '選球眼', color: '#22d3ee' },
+  { key: 'meet', label: 'ミート', color: '#0b6aa8' },
+  { key: 'power', label: 'パワー', color: '#b3261e' },
+  { key: 'speed', label: '走力', color: '#11683a' },
+  { key: 'defense', label: '守備', color: '#5a32a3' },
+  { key: 'eye', label: '選球眼', color: '#a85a00' },
 ];
 const PITCHER_LINES = [
-  { key: 'velocity', label: '球速', color: '#f43f5e', vel: true },
-  { key: 'control', label: '制球', color: '#38bdf8' },
-  { key: 'stamina', label: 'スタミナ', color: '#4ade80' },
+  { key: 'velocity', label: '球速', color: '#b3261e', vel: true },
+  { key: 'control', label: '制球', color: '#0b6aa8' },
+  { key: 'stamina', label: 'スタミナ', color: '#11683a' },
 ];
 
 /** `short`: 選手の画面の先頭に置く低い形（記録が1年ぶんしか無ければ何も出さない） */
@@ -72,11 +72,11 @@ export default function AbilityHistoryChart({ player, isPitcher, short = false }
           {/* grid */}
           {[20, 40, 60, 80].map(v => (
             <g key={v}>
-              <line x1={padL} y1={ys(v)} x2={W - padR} y2={ys(v)} stroke="rgba(255,255,255,.06)" strokeWidth="1" />
+              <line x1={padL} y1={ys(v)} x2={W - padR} y2={ys(v)} stroke="var(--chart-grid)" strokeWidth="1" />
               <text x={padL - 6} y={ys(v) + 4} textAnchor="end" fill="var(--chart-ink, #64748b)" fontSize="12" className="tnum">{v}</text>
             </g>
           ))}
-          <line x1={padL} y1={ys(0)} x2={W - padR} y2={ys(0)} stroke="rgba(255,255,255,.18)" strokeWidth="1" />
+          <line x1={padL} y1={ys(0)} x2={W - padR} y2={ys(0)} stroke="var(--chart-axis)" strokeWidth="1" />
           {/* x labels */}
           {series.map((p, i) => (
             (n <= 12 || i % 2 === 0 || i === n - 1) && (

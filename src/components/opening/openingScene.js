@@ -1,8 +1,8 @@
 // 一人用のオープニングの絵。時刻 `t`（秒）だけで1枚が決まる（乱数も前のコマの覚えも使わない）ので、
 // どの時刻でも描けて、飛ばしても止めても崩れない。並べるのは `Opening.jsx`。
-//   球が迫る → 打って画面が割れる → 打球が球場を越える → 3つの球界 → 題字 → 斜めに開いてタイトル画面
+//   「野球界を支えているのは…」「アマチュアだ！」（時刻は負）→ 球が迫る → 打って画面が割れる → 打球が球場を越える → 3つの球界 → 題字 → 斜めに開いてタイトル画面
 
-export const AT = { crack: 2.0, worlds: 4.1, title: 6.2, reveal: 7.6, end: 8.3 };
+export const AT = { from: -3.9, answer: -1.9, go: -0.45, crack: 2.0, worlds: 4.1, title: 6.2, reveal: 7.6, end: 8.3 };
 const WORLD_S = (AT.title - AT.worlds) / 3;
 /** 3つの球界。色は「はじめ方を選ぶ」画面（`select.css` の --tone）と同じ */
 export const WORLDS = [
@@ -79,8 +79,65 @@ function tunnel(c, w, h, run, twist, alpha) {
   c.restore();
 }
 
+// ---- 0. 言葉（0秒より前） ----
+/** 1字ずつ、下（`dir` が -1 なら上）からせり上がる1行。右端の x を返す */
+function rising(c, text, x, y, size, t, from, gap, dir = 1) {
+  c.font = `900 ${size}px ${HEAD}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+  [...text].forEach((ch, i) => {
+    const q = outExpo(seg(t, from + i * gap, from + 0.45 + i * gap)), cw = c.measureText(ch).width;
+    c.save(); c.beginPath(); c.rect(x - size * 0.1, y - size * 0.62, cw + size * 0.2, size * 1.24); c.clip();
+    c.fillText(ch, x, y + (1 - q) * size * 1.25 * dir); c.restore();
+    x += cw;
+  });
+  return x;
+}
+function words(c, w, h, t) {
+  const s = Math.hypot(w, h);
+  // 問い: 紙の白に濃紺の字。縦に長い画面では2行に分ける。「…」は1つずつ打つ
+  fill(c, w, h, PAPER);
+  const lines = h > w ? ['野球界を', '支えているのは'] : ['野球界を支えているのは'], tail = lines[lines.length - 1];
+  const size = fit(c, `${tail}ああ`, HEAD, 900, w * 0.86, h * 0.14);
+  c.fillStyle = INK; c.font = `900 ${size}px ${HEAD}`;
+  const left = (w - c.measureText(tail).width - size * 1.3) / 2, top = h / 2 - ((lines.length - 1) * size * 1.4) / 2;
+  let end = 0, n = 0;
+  lines.forEach((l, i) => { end = rising(c, l, left, top + i * size * 1.4, size, t, AT.from + 0.15 + n * 0.045, 0.045); n += l.length; });
+  for (let i = 0; i < 3; i += 1) {
+    const q = outExpo(seg(t, AT.answer - 0.95 + i * 0.22, AT.answer - 0.7 + i * 0.22));
+    c.fillStyle = WORLDS[i].tone; c.beginPath(); c.arc(end + size * (0.3 + i * 0.4), top + (lines.length - 1) * size * 1.4 + size * 0.3, size * 0.11 * q, 0, 7); c.fill();
+  }
+  // 答え: 琥珀の面が走り、1字ずつ叩きつける。「！」の点は野球の球
+  const a = AT.answer;
+  if (t < a) return;
+  c.save(); slash(c, w, h, outExpo(seg(t, a, a + 0.4))); c.fillStyle = INK; c.fill(); c.restore();
+  c.save(); slash(c, w, h, outExpo(seg(t, a + 0.06, a + 0.46))); c.fillStyle = WORLDS[0].tone; c.fill(); c.restore();
+  const go = seg(t, AT.go, 0), text = 'アマチュアだ', big = fit(c, `${text}ア`, HEAD, 900, w * 0.9, h * 0.4), y = h / 2;
+  c.font = `900 ${big}px ${HEAD}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const wide = c.measureText(text).width, x0 = (w - wide - big * 0.62) / 2;
+  // 抜けるとき、字は左へ流れながら、次の場面の斜めの面に消される
+  const leave = -inCubic(go) * (w + big);
+  let x = x0;
+  [...text].forEach((ch, i) => {
+    const from = a + 0.14 + i * 0.07, q = seg(t, from, from + 0.24), cw = c.measureText(ch).width;
+    if (q > 0) { c.save(); c.translate(x + cw / 2 + leave, y); const k = lerp(4, 1, outExpo(q)); c.scale(k, k); c.globalAlpha = clamp(q * 4); c.fillStyle = INK; c.fillText(ch, 0, 0); c.restore(); }
+    x += cw;
+  });
+  const hit = a + 0.62, q = seg(t, hit, hit + 0.2), bx = x + big * 0.34, by = y + big * 0.31;
+  if (q > 0) {
+    const drop = (1 - outExpo(q)) * -h * 0.7;
+    c.save(); c.translate(bx + leave, y + drop); c.beginPath();
+    c.moveTo(-big * 0.06, -big * 0.44); c.lineTo(big * 0.19, -big * 0.44); c.lineTo(big * 0.07, big * 0.13); c.lineTo(-big * 0.08, big * 0.13); c.closePath();
+    c.fillStyle = RED; c.fill(); c.restore();
+  }
+  if (go > 0) { c.save(); slash(c, w, h, inOut(go)); c.clip(); pitch(c, w, h, 0, false); c.restore(); }
+  if (q > 0) {
+    // 球だけが残って、次の場面の奥（画面の真ん中）へ吸い込まれる
+    const k = inOut(go);
+    drawBall(c, lerp(bx, w / 2, k), lerp(by + (1 - outExpo(q)) * -h * 0.7, h / 2, k), lerp(big * 0.12, s * 0.004, k), t * 9);
+  }
+}
+
 // ---- 1. 球が迫る ----
-function pitch(c, w, h, t) {
+function pitch(c, w, h, t, ball = true) {
   const s = Math.hypot(w, h), p = clamp(t / AT.crack);
   const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, s * 0.6);
   g.addColorStop(0, '#2d6293'); g.addColorStop(1, NIGHT);
@@ -107,7 +164,7 @@ function pitch(c, w, h, t) {
   c.font = `700 ${size * 0.13}px ${NUM}`; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText('km/h', Math.min(size * 0.72, w * 0.42), size * 0.5);
   c.restore();
   const r = s * (0.004 + 0.13 * inCubic(clamp(t / 1.35)) + 0.05 * seg(t, 1.35, 1.88) + 1.1 * inCubic(seg(t, 1.86, AT.crack)));
-  drawBall(c, w / 2, h / 2 + s * 0.02 * Math.sin(p * 3), r, t < 1.35 ? t * 17 : 1.35 * 17 + (t - 1.35) * 2.6);
+  if (ball) drawBall(c, w / 2, h / 2 + s * 0.02 * Math.sin(p * 3), r, t < 1.35 ? t * 17 : 1.35 * 17 + (t - 1.35) * 2.6);
 }
 
 /** 打った瞬間: 画面が白い破片に割れて飛ぶ */
@@ -296,10 +353,10 @@ export function drawOpening(c, w, h, t, letters = []) {
   c.save();
   // 打った瞬間と題字がそろった瞬間だけ、画面が短く揺れる
   const shake = (at, amp) => { const p = t - at; return p < 0 || p > 0.35 ? 0 : amp * (1 - p / 0.35) * Math.sin(p * 95); };
-  const j = shake(AT.crack, h * 0.022) + shake(AT.title + 0.95, h * 0.008);
+  const j = shake(AT.crack, h * 0.022) + shake(AT.title + 0.95, h * 0.008) + shake(AT.answer + 0.68, h * 0.014);
   // 揺れたときに端が切れないよう、少し大きく描く
   if (j) { const k = 1 + (Math.abs(j) * 2.4) / Math.min(w, h); c.translate(w / 2, h / 2); c.scale(k, k); c.translate(-w / 2, -h / 2); }
-  if (t < AT.crack) pitch(c, w, h, t);
+  if (t < 0) { if (j) c.translate(0, j); words(c, w, h, t); } else if (t < AT.crack) pitch(c, w, h, t);
   else if (t < AT.title + 0.4) {
     if (j) c.translate(j, j * 0.6);
     if (t < AT.worlds + 0.42) flight(c, w, h, t);

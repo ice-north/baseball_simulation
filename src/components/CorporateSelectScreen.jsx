@@ -1,3 +1,4 @@
+import { tell } from './shell/ask.js';
 import React, { useState } from 'react';
 import { RANK_COLORS, RANK_LABELS, RANK_ORDER } from '../utils/constants.js';
 import SelectShell from './select/SelectShell.jsx';
@@ -124,7 +125,7 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
       // ⚠ 名前はチームの鍵になる。ほかのチームと同じ名前にすると2球団が重なる
       const clash = findTeamNameClash(editNameValue, teamId);
       if (clash) {
-        alert(`「${editNameValue.trim()}」は既に別のチームが使っています。別の名前にしてください`);
+        tell(`「${editNameValue.trim()}」はほかのチームが使っています`, '別の名前にしてください。');
         return;
       }
       setTeamDisplayName(teamId, editNameValue.trim());
@@ -147,11 +148,11 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
 
   const handleCreateTeam = () => {
     if (!createForm.name.trim() || !createForm.city.trim()) {
-      alert('チーム名と都市名を入力してください');
+      tell('チーム名と都市名を入力してください');
       return;
     }
     if (findTeamNameClash(createForm.name)) {
-      alert(`「${createForm.name.trim()}」は既に別のチームが使っています。別の名前にしてください`);
+      tell(`「${createForm.name.trim()}」はほかのチームが使っています`, '別の名前にしてください。');
       return;
     }
     const newTeam = addGameSessionCustomTeam({
@@ -363,12 +364,12 @@ const CorporateNameEditScreen = ({ onBack }) => {
     //    なるので、同名にすると2球団が1つに重なり、片方の選手と成績が消える
     const newName = String(editForm.name ?? '').trim();
     if (!newName) {
-      alert('チーム名を入力してください');
+      tell('チーム名を入力してください');
       return;
     }
     const clash = findTeamNameClash(newName, teamId, { masterOnly: true });
     if (clash) {
-      alert(`「${newName}」は既に別のチームが使っています。別の名前にしてください`);
+      tell(`「${newName}」はほかのチームが使っています`, '別の名前にしてください。');
       return;
     }
     const orig = CORPORATE_TEAMS.find(t => t.id === teamId);
@@ -407,11 +408,11 @@ const CorporateNameEditScreen = ({ onBack }) => {
 
   const handleAdd = () => {
     if (!addForm.name.trim() || !addForm.city.trim()) {
-      alert('チーム名と都市名を入力してください');
+      tell('チーム名と都市名を入力してください');
       return;
     }
     if (findTeamNameClash(addForm.name, null, { masterOnly: true })) {
-      alert(`「${addForm.name.trim()}」は既に別のチームが使っています。別の名前にしてください`);
+      tell(`「${addForm.name.trim()}」はほかのチームが使っています`, '別の名前にしてください。');
       return;
     }
     addCustomTeam({

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../../teams-data.js';
 import { ensureCompleteLineup } from '../../game/lineup.js';
 import { getScheduleByDate } from '../../season/scheduleGenerator.js';
-import { CONDITION_LEVELS, CONDITION_COLORS, CONDITION_ICONS } from '../../game/condition.js';
-import { POSITION_NAMES, getAbilityColor, FORM_SHORT } from '../../utils/constants.js';
+import { CondMark } from '../CondMark.jsx';
+import './preGame.css';
+import { POSITION_COLORS, POSITION_NAMES, FORM_SHORT } from '../../utils/constants.js';
 import { getPitchTypeName } from '../../season/yearProgressionSystem.js';
 import { AbilityRadar, teamRadarAxes } from '../AbilityRadar.jsx';
 import { overallRating } from '../AbilityValue.jsx';
@@ -13,16 +14,38 @@ import { formatEra } from '../../utils/pitchingRates.js';
 import { shownSeason } from '../../season/shownStats.js';
 import { toneVars, versusTones } from '../../season/teamTone.js';
 
-// 行の列幅は1箇所で決める。⚠ **表を二重に作らないこと**——ここを直せば
-// スタメン・控え・先発投手選択・相手控え投手の4種の行が同時に揃う。
-// 以前は 名前が `4rem` と `3.5rem`、球速・制球は幅指定なしで、
-// 桁数（2桁/3桁）や名前の文字数で縦の位置がずれていた。
-const COL = {
-  name: 'w-16 shrink-0 truncate',        // 選手名（4rem）。溢れたら「…」
-  age: 'w-5 shrink-0 text-right',        // 年齢（2桁）
-  velo: 'w-12 shrink-0 text-right',      // 球速（3桁＋km）
-  stat: 'w-10 shrink-0 text-right',      // 制球など2桁の能力値
-  line: 'w-24 shrink-0 text-right',      // 防御率＋勝敗
+const ROLE_LABEL = { ace: '先発', complete: '先発', quality: '先発', short: '先発', opener: '先発', auto_s: '先発', auto_r: '中継', closer: '抑え', setup: 'セット', ace_relief: '中エース', long: 'ロング', onepoint: 'ワンポ', behind: 'ビハ', mopup: '敗処' };
+const BATS = { left: '左', switch: '両' };
+
+const Tired = ({ value }) => {
+  const f = Math.round(value || 0);
+  return <i className={`pg-tired ${f >= 80 ? 'is-heavy' : f >= 60 ? 'is-warn' : ''}`} title={`疲労 ${f}`} style={{ '--n': Math.min(1, f / 150) }} />;
+};
+const Pos = ({ pos }) => <span className={`pg-pos ${POSITION_COLORS[pos] || 'bg-gray-700'}`}>{POSITION_NAMES[pos] || pos}</span>;
+const Bat = ({ player }) => {
+  const b = shownSeason(player)?.batting;
+  if (!b?.atBats) return <span className="pg-bat is-none">―</span>;
+  return <span className="pg-bat"><b>{(b.hits / b.atBats).toFixed(3).replace(/^0/, '')}</b><span>{b.homeruns || 0}本</span><span>{b.rbis || 0}点</span></span>;
+};
+
+/** 先発どうしの対決の片方 */
+const Duelist = ({ pitcher, side }) => {
+  if (!pitcher) return <div className={`pg-duelist ${side}`}><p>先発は未定</p></div>;
+  const s = shownSeason(pitcher)?.pitching;
+  const p = pitcher.pitching || {};
+  return (
+    <div key={pitcher.id} className={`pg-duelist ${side}`}>
+      <p><small>先発・{pitcher.physical?.throws === 'left' ? '左' : '右'}{FORM_SHORT[p.form] ? `・${FORM_SHORT[p.form]}` : ''}</small><b>{pitcher.name}</b></p>
+      <dl>
+        <div><dt>球速</dt><dd>{p.velocity || 0}</dd></div>
+        <div><dt>制球</dt><dd>{p.control || 0}</dd></div>
+        <div><dt>スタミナ</dt><dd>{p.stamina || 0}</dd></div>
+        <div><dt>防御率</dt><dd>{formatEra(s)}</dd></div>
+        <div><dt>勝敗</dt><dd>{s?.wins || 0}-{s?.losses || 0}</dd></div>
+      </dl>
+      <p className="pg-balls">{(p.arsenal || []).filter(a => a.type !== 'straight').map(a => `${getPitchTypeName(a.type)}${a.level}`).join('　') || '変化球なし'}</p>
+    </div>
+  );
 };
 
 const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher, handleGameChoice, setShowGameChoiceModal, tournamentInfo }) => {
@@ -30,6 +53,7 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   const [selectedBench, setSelectedBench] = useState(null);
   const [, setTick] = useState(0);
   const [benchFilter, setBenchFilter] = useState('fielder');
+  const [scoutTab, setScoutTab] = useState('lineup'); // 相手: スタメン・控え投手・戦力
   // おまかせ采配の入／切。以前は「試合采配」のあとの2つ目のスタメン画面で選んでいた（UI点検 S9）。
   // 初期値は前の試合で選んだもの（保存はしない）
   const [autoManager, setAutoManager] = useState(getAutoManagerPref);
@@ -50,7 +74,6 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   }
   const userTeam = TEAMS_DATA[userTeamName];
   const opponentTeam = TEAMS_DATA[opponentName];
-  const FORM_LABELS = FORM_SHORT;
   const isPitcherPlayer = (p) => p.position === 'pitcher';
 
   const getStarters = (team, teamName) => {
@@ -103,9 +126,8 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
       .filter(pos => pos !== mainPosition && (player.positionFitness[pos] ?? 0) >= 80)
       .map(pos => {
         const fitness = player.positionFitness[pos] ?? 0;
-        const color = fitness >= 100 ? 'text-white' : fitness >= 90 ? 'text-yellow-400' : 'text-orange-400';
-        return { label: POSITION_NAMES[pos], color };
-      });
+        return `${POSITION_NAMES[pos]}${fitness < 100 ? '△' : ''}`;
+      }).join('');
   };
 
   const handleSwap = (order) => {
@@ -159,160 +181,73 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
     }
   };
 
-  const FatigueBar = ({ fatigue, width = 28 }) => {
-    const f = fatigue || 0;
-    const ratio = Math.min(1, f / 150);
-    const barW = Math.round(ratio * width);
-    const barColor = f >= 100 ? 'bg-red-500' : f >= 80 ? 'bg-orange-400' : f >= 60 ? 'bg-yellow-400' : f >= 40 ? 'bg-green-400' : 'bg-green-600';
-    // ⚠ 疲労100超の「⚠」は条件付きなので、**外枠の幅を固定**しないと
-    //    その行だけ以降の列が右へずれる。バーの右に警告用の場所を常に取る。
-    return (
-      <span className="shrink-0 flex items-center gap-0.5" style={{ width: width + 14 }} title={`疲労: ${f}`}>
-        <span className="relative bg-gray-700 rounded-sm overflow-hidden shrink-0" style={{ width, height: 5 }}>
-          <span className={`absolute left-0 top-0 h-full rounded-sm ${barColor}`} style={{ width: barW }} />
-        </span>
-        <span className="text-xs text-red-400 w-3 text-center">{f >= 100 ? '⚠' : ''}</span>
-      </span>
-    );
-  };
-
-  const PosBadge = ({ pos }) => (
-    <span className={`text-xs px-1 py-0.5 rounded shrink-0 w-7 text-center ${
-      pos === 'pitcher' ? 'bg-red-800 text-red-200' :
-      pos === 'catcher' ? 'bg-blue-800 text-blue-200' :
-      ['left','center','right'].includes(pos) ? 'bg-green-800 text-green-200' :
-      pos === 'dh' ? 'bg-purple-800 text-purple-200' :
-      'bg-yellow-800 text-yellow-200'
-    }`}>{POSITION_NAMES[pos] || pos}</span>
-  );
-
-  const BatsLabel = ({ bats }) => {
-    const label = bats === 'left' ? '左' : bats === 'switch' ? '両' : '右';
-    const color = bats === 'left' ? 'text-blue-400' : bats === 'switch' ? 'text-purple-400' : 'text-gray-400';
-    return <span className={`text-xs ${color} shrink-0 w-3`}>{label}</span>;
-  };
-
-  const BattingStats = ({ player }) => {
-    const bs = shownSeason(player)?.batting;
-    if (!bs || !bs.atBats) return <span className="text-gray-400 text-xs">-</span>;
-    const avg = (bs.hits / bs.atBats).toFixed(3);
-    return (
-      <span className="text-xs text-gray-300 font-mono tabular-nums">
-        <span className="text-blue-300 inline-block w-9 text-right">{avg}</span>
-        <span className="inline-block w-7 text-right">{bs.homeruns || 0}本</span>
-        <span className="inline-block w-7 text-right">{bs.rbis || 0}点</span>
-      </span>
-    );
-  };
-
-  const renderPlayerRow = (player, i, { isUser = false } = {}) => {
+  // 打順の1行。`isUser` は押して入れ替えられる。`player.id` で滑らせる（`motion/rowFlip.js`）
+  const starterRow = (player, i, isUser = false) => {
     const order = player._battingOrder || (i + 1);
     const pos = player._position || player.position;
-    const cond = player.condition ?? CONDITION_LEVELS.NORMAL;
-    const isSelected = isUser && swapTarget === order && selectedBench === null;
-    const isSwapCandidate = isUser && pos !== 'pitcher' && (
-      (swapTarget !== null && swapTarget !== order) || selectedBench !== null
-    );
+    const fixed = !isUser || pos === 'pitcher';
+    const picked = isUser && swapTarget === order && selectedBench === null;
+    const open = !fixed && !picked && (swapTarget !== null || selectedBench !== null);
+    const Row = fixed ? 'div' : 'button';
     return (
-      <div key={player.id}
-        onClick={() => isUser && pos !== 'pitcher' && handleSwap(order)}
-        className={`flex items-center gap-1 rounded px-1.5 py-1 transition-all ${
-          !isUser ? 'bg-gray-800/60' :
-          pos === 'pitcher' ? 'bg-gray-800/50 cursor-default' :
-          isSelected ? 'bg-blue-900 ring-1 ring-blue-400 cursor-pointer' :
-          isSwapCandidate ? 'bg-surface-2 hover:bg-blue-900/50 ring-1 ring-blue-800/50 cursor-pointer' :
-          'bg-surface-2 hover:bg-gray-700 cursor-pointer'
-        }`}
-      >
-        <span className={`w-4 text-center font-mono shrink-0 text-xs ${isSwapCandidate ? 'text-blue-400' : 'text-gray-400'}`}>{order}</span>
-        <PosBadge pos={pos} />
-        <span className={`font-bold text-white text-xs ${COL.name}`}>{player.name}</span>
-        <span className={`text-xs text-gray-400 ${COL.age}`}>{player.age || ''}</span>
-        <span className={`shrink-0 text-xs ${CONDITION_COLORS[cond]}`}>{CONDITION_ICONS[cond]}</span>
-        <BatsLabel bats={player.batting?.bats || 'right'} />
-        {pos !== 'pitcher' && <FatigueBar fatigue={player.fatigue} />}
-        {isUser && pos !== 'pitcher' && (() => {
-          const subs = getSubPositions(player, pos);
-          return subs.length > 0 ? <span className="text-xs shrink-0">{subs.map((s, j) => <span key={j} className={s.color}>{s.label}</span>)}</span> : null;
-        })()}
-        <span className="flex-1" />
-        {pos === 'pitcher' ? (
-          <span className={`text-xs text-gray-300 font-mono ${COL.velo}`}>{player.pitching?.velocity || 0}<span className="text-gray-400">km</span></span>
-        ) : <BattingStats player={player} />}
-        {isUser && isSelected && pos !== 'pitcher' && (
-          <button onClick={(e) => { e.stopPropagation(); }} className="btn-warn shrink-0 px-1 py-0.5 text-xs rounded ml-0.5">交代</button>
-        )}
-      </div>
+      <Row key={player.id} {...(fixed ? {} : { type: 'button', onClick: () => handleSwap(order), 'aria-pressed': picked, 'data-flip': player.id })}
+        className={`pg-row ${picked ? 'is-picked' : open ? 'is-open' : ''}`}>
+        <span className="pg-order">{order}</span>
+        <Pos pos={pos} />
+        <b className="pg-name">{player.name}</b>
+        <CondMark level={player.condition} size={17} />
+        <span className="pg-hand">{pos === 'pitcher' ? '' : BATS[player.batting?.bats] || '右'}</span>
+        {pos !== 'pitcher' && <Tired value={player.fatigue} />}
+        {isUser && <small className="pg-sub">{getSubPositions(player, pos)}</small>}
+        {pos === 'pitcher' ? <span className="pg-bat"><b>{player.pitching?.velocity || 0}</b><span>km/h</span></span> : <Bat player={player} />}
+      </Row>
     );
   };
 
-  const renderBenchPlayer = (player) => {
-    const isSelectedBench = selectedBench === player.id;
-    const canSwap = swapTarget !== null;
-    const handleBenchClick = () => {
-      if (canSwap) {
-        handleSubstitute(player.id, swapTarget);
-      } else if (isSelectedBench) {
-        setSelectedBench(null);
-      } else {
-        setSelectedBench(player.id);
-        setSwapTarget(null);
-      }
+  const benchRow = (player) => {
+    const picked = selectedBench === player.id;
+    const pick = () => {
+      if (swapTarget !== null) handleSubstitute(player.id, swapTarget);
+      else { setSelectedBench(picked ? null : player.id); setSwapTarget(null); }
     };
     return (
-    <div key={player.id}
-      onClick={handleBenchClick}
-      className={`flex items-center gap-1 rounded px-1.5 py-1 transition-all cursor-pointer ${
-        isSelectedBench ? 'bg-blue-900 ring-1 ring-blue-400' :
-        canSwap ? 'bg-surface-2 hover:bg-blue-900 ring-1 ring-blue-800/50' :
-        'bg-gray-800/60 hover:bg-gray-700'
-      }`}
-    >
-      <PosBadge pos={player.position} />
-      <span className={`font-bold text-white text-xs ${COL.name}`}>{player.name}</span>
-      <span className={`text-xs text-gray-400 ${COL.age}`}>{player.age || ''}</span>
-      <span className={`shrink-0 text-xs ${CONDITION_COLORS[player.condition ?? CONDITION_LEVELS.NORMAL]}`}>
-        {CONDITION_ICONS[player.condition ?? CONDITION_LEVELS.NORMAL]}
-      </span>
-      <BatsLabel bats={player.batting?.bats || 'right'} />
-      <FatigueBar fatigue={player.fatigue} width={24} />
-      {(() => {
-        const subs = getSubPositions(player, player.position);
-        return subs.length > 0 ? <span className="text-xs">{subs.map((s, j) => <span key={j} className={s.color}>{s.label}</span>)}</span> : null;
-      })()}
-      <span className="flex-1" />
-      <BattingStats player={player} />
-    </div>
-  );
+      <button key={player.id} type="button" onClick={pick} aria-pressed={picked} data-flip={player.id}
+        className={`pg-row ${picked ? 'is-picked' : swapTarget !== null ? 'is-open' : ''}`}>
+        <Pos pos={player.position} />
+        <b className="pg-name">{player.name}</b>
+        <CondMark level={player.condition} size={17} />
+        <span className="pg-hand">{BATS[player.batting?.bats] || '右'}</span>
+        <Tired value={player.fatigue} />
+        <small className="pg-sub">{getSubPositions(player, player.position)}</small>
+        <Bat player={player} />
+      </button>
+    );
   };
 
-  const renderPitcherRow = (pitcher, { showRole = false, teamRotation = null } = {}) => {
+  const pitcherRow = (pitcher, teamRotation) => {
     const role = teamRotation?.pitcherRoles?.[pitcher.id];
-    // ⚠ 欄は w-12（48px）なので略称だけ。「クローザー」（5字）ははみ出した。略称はオンラインの札（ROLE_SHORT）と同じ「抑え」
-    const roleLabel = { ace: '先発', complete: '先発', quality: '先発', short: '先発', opener: '先発', auto_s: '先発', auto_r: '中継', closer: '抑え', setup: 'セット', ace_relief: '中エース', long: 'ロング', onepoint: 'ワンポ', behind: 'ビハ', mopup: '敗処' };
-    const ps = shownSeason(pitcher)?.pitching;
-    const era = formatEra(ps, null);
+    const s = shownSeason(pitcher)?.pitching;
+    const era = formatEra(s, null);
     return (
-      <div key={pitcher.id} className="flex items-center gap-1 rounded px-1.5 py-0.5 bg-gray-800/40 text-xs">
-        <span className={`px-1 py-0.5 rounded font-bold ${pitcher.physical?.throws === 'left' ? 'bg-blue-600/80 text-white' : 'bg-orange-600/80 text-white'}`}>
-          {pitcher.physical?.throws === 'left' ? '左' : '右'}
-        </span>
-        <span className={`text-white font-bold ${COL.name}`}>{pitcher.name}</span>
-        {/* ⚠ ロール枠は**中身が無くても場所を空けておく**。条件付きで消すと
-            その行だけ球速と防御率が左へ寄って、縦に読めなくなる
-            （CLAUDE.md「フッターを条件付きにしないこと」と同じ理由）。 */}
-        {showRole && (
-          <span className="w-12 shrink-0 text-center">
-            {role ? <span className="text-xs px-0.5 rounded bg-gray-700 text-gray-300">{roleLabel[role] || role}</span> : null}
-          </span>
-        )}
-        <FatigueBar fatigue={pitcher.fatigue} width={20} />
-        <span className={`text-gray-300 ${COL.velo}`}>{pitcher.pitching?.velocity || 0}<span className="text-gray-400">km</span></span>
-        <span className="flex-1" />
-        {era && <span className={`text-gray-400 ${COL.line}`}>{era} {ps.wins||0}勝{ps.losses||0}敗{(ps.saves||0) > 0 ? ` ${ps.saves}S` : ''}</span>}
+      <div key={pitcher.id} className="pg-row">
+        <span className="pg-hand">{pitcher.physical?.throws === 'left' ? '左' : '右'}</span>
+        <b className="pg-name">{pitcher.name}</b>
+        <small className="pg-role">{role ? ROLE_LABEL[role] || role : ''}</small>
+        <Tired value={pitcher.fatigue} />
+        <span className="pg-bat"><b>{pitcher.pitching?.velocity || 0}</b><span>km/h</span></span>
+        <span className="pg-bat">{era ? <><b>{era}</b><span>{s.wins || 0}勝{s.losses || 0}敗</span>{(s.saves || 0) > 0 && <span>{s.saves}S</span>}</> : '―'}</span>
       </div>
     );
   };
+
+  const recordOf = (name) => {
+    const st = (seasonData.standings || []).find(s => s.team === name);
+    return st ? `${st.wins ?? 0}勝${st.losses ?? 0}敗${st.draws ? `${st.draws}分` : ''}` : '';
+  };
+  // 警戒する打者: スタメンでいちばん総合力の高い野手
+  const keyHitter = opponentStarters.filter(p => p.position !== 'pitcher').reduce((best, p) => ((overallRating(p) ?? 0) > (best ? overallRating(best) ?? 0 : -1) ? p : best), null);
+  const oppStarterIds = new Set(opponentStarters.map(p => p.id));
+  const oppBullpen = (opponentTeam?.players || []).filter(p => isPitcherPlayer(p) && !oppStarterIds.has(p.id) && p.id !== opponentStarter?.id).slice(0, 8);
 
   // ⚠ **3段（ヘッダー / 本文 / フッター）の flex 列にして、スクロールするのは本文だけにする。**
   //    以前はカードの高さが中身なりに伸び、実測で自然高 **1060px**。1536×730 では
@@ -324,247 +259,100 @@ const PreGameModal = ({ seasonData, userTeamName, formatDate, getStartingPitcher
   //      高さは自前で閉じること。
   const [ownTone, otherTone] = versusTones(userTeamName, opponentName, userTeamName);
   return (
-    <div className="fx-modal fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
-      {/* ⚠ `tabular-nums` はカードの根に1つだけ置く。継承するので全ての数字が揃い、
-          行を足すたびに付け忘れる事故が起きない（CLAUDE.md の「表自身に付ける」と同じ理由）。
-          日本語の選手名は数字を含まないので影響しない。 */}
-      <div className="paper bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl max-w-5xl w-full max-h-full flex flex-col shadow-2xl border border-gray-600/50 tabular-nums">
-        {/* ヘッダー（固定） */}
-        {/* 390幅では対戦の行を2段目に回す（日付と ✕ に挟まれて、両球団の名前が「…」だけになっていた） */}
-        <div className="shrink-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 border-b border-gray-700">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold text-white whitespace-nowrap">{formatDate(seasonData.currentDate)} の試合</h2>
-            {isTournament && tournamentInfo.title && (
-              <div className={`text-sm font-bold truncate ${tournamentInfo.titleColor || 'text-yellow-400'}`}>{tournamentInfo.title}{tournamentInfo.subtitle ? ` - ${tournamentInfo.subtitle}` : ''}</div>
-            )}
+    <div className="fx-modal fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-2 md:p-3">
+      <div className="paper solo-window pregame" role="dialog" aria-modal="true" aria-label={`${formatDate(seasonData.currentDate)}の試合`}>
+        {/* 見出し（固定）: 日付と対戦。球団名は切らずに折り返す */}
+        <header className="pg-head">
+          <p>
+            <b>{formatDate(seasonData.currentDate)} の試合</b>
+            {isTournament && tournamentInfo.title && <span>{tournamentInfo.title}{tournamentInfo.subtitle ? `　${tournamentInfo.subtitle}` : ''}</span>}
+            <button type="button" onClick={() => setShowGameChoiceModal(false)} aria-label="閉じる">✕</button>
+          </p>
+          <div className="pg-versus">
+            <h2 style={toneVars(ownTone)} className="vs-left"><small>{isHome ? 'ホーム' : 'ビジター'}　{recordOf(userTeamName)}</small>{userTeamName}</h2>
+            <span className="vs-mark">VS</span>
+            <h2 style={toneVars(otherTone)} className="vs-right"><small>{!isHome ? 'ホーム' : 'ビジター'}　{recordOf(opponentName)}</small>{opponentName}</h2>
           </div>
-          {/* ⚠ チーム名だけを伸縮させる（`truncate min-w-0`）。長い名前に押されて
-              VS が折り返すと、ヘッダーが2段になって本文の高さを食う。 */}
-          <div className="flex items-center gap-3 min-w-0 flex-1 justify-center order-last basis-full md:order-none md:basis-auto">
-            <span style={toneVars(ownTone)} className="vs-left vs-slab font-bold truncate min-w-0 text-right"><small className="text-xs mr-1.5">{isHome ? 'ホーム' : 'ビジター'}</small>{userTeamName}</span>
-            <span className="vs-mark text-xl text-gray-400 font-bold shrink-0">VS</span>
-            <span style={toneVars(otherTone)} className="vs-right vs-slab font-bold truncate min-w-0">{opponentName}<small className="text-xs ml-1.5">{!isHome ? 'ホーム' : 'ビジター'}</small></span>
-          </div>
-          <button onClick={() => setShowGameChoiceModal(false)} className="text-gray-400 hover:text-white text-lg px-2 shrink-0">✕</button>
-        </div>
+        </header>
 
         {/* 本文（ここだけスクロールする） */}
-        {/* ⚠ `flex-1`(= flex:1 1 0%) ではなく `flex-auto`(= 1 1 auto) を使う。
-            カードの高さは中身で決まるので、basis 0% だと**中身が短いときに本文が潰れる**。
-            auto なら「中身なりの高さ。溢れたら縮んでスクロール」になる。 */}
-        <div className="flex-auto min-h-0 overflow-y-auto px-4 py-3">
-        {/* ⚠ md（768px）未満は1列に積む。2列のままだと390幅で1列が約170pxになり、スタメンと相手の
-            先発の札が重なって読めなかった */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* === 左カラム: 自チーム === */}
-          <div className="space-y-2">
-            {/* 先発投手選択 */}
-            <div className="bg-surface-1 rounded-lg p-2.5 border border-gray-700">
-              <h3 className="text-xs font-bold text-gray-300 mb-1.5">先発投手選択</h3>
-              <div className="space-y-0.5">
-                {rotationStarters.map(pitcher => {
-                  const isSelected = pitcher.id === currentStarter?.id;
-                  const f = pitcher.fatigue || 0;
-                  const tooTired = f >= 80;
-                  const ps = shownSeason(pitcher)?.pitching;
-                  const era = formatEra(ps, null);
-                  return (
-                    <div key={pitcher.id} onClick={() => !tooTired && handleSelectStarter(pitcher.id)}
-                      className={`flex items-center gap-1.5 rounded px-2 py-1 transition-all text-xs ${
-                        // ⚠ 選んだ先発は、打順・控えの選択と同じ青にする。以前は濃い赤で、誤りの印に見えた（UI点検 S9）
-                        isSelected ? 'bg-blue-900 ring-1 ring-blue-400' :
-                        tooTired ? 'bg-gray-800/30 opacity-50 cursor-not-allowed' :
-                        'bg-surface-2 hover:bg-blue-900/50 cursor-pointer'
-                      }`}
-                    >
-                      <span className={`w-3 h-3 rounded-full border-2 shrink-0 ${isSelected ? 'border-blue-400 bg-blue-400' : 'border-gray-600'}`} />
-                      <span className={`text-xs px-1 py-0.5 rounded font-bold ${pitcher.physical?.throws === 'left' ? 'bg-blue-600 text-white' : 'bg-orange-600 text-white'}`}>
-                        {pitcher.physical?.throws === 'left' ? '左' : '右'}
-                      </span>
-                      <span className={`text-white font-bold ${COL.name}`}>{pitcher.name}</span>
-                      <span className={`text-xs text-gray-400 ${COL.age}`}>{pitcher.age}</span>
-                      <FatigueBar fatigue={f} width={24} />
-                      <span className={`text-xs text-gray-300 ${COL.velo}`}>{pitcher.pitching?.velocity || 0}<span className="text-gray-400">km</span></span>
-                      <span className={`text-xs text-gray-300 ${COL.stat}`}>制<span className="text-blue-300">{pitcher.pitching?.control || 0}</span></span>
-                      <span className="flex-1" />
-                      {era && <span className={`text-xs text-gray-400 ${COL.line}`}>{era} {ps.wins||0}勝{ps.losses||0}敗</span>}
-                    </div>
-                  );
-                })}
-              </div>
+        <div className="pg-body">
+          <section className="pg-duel" aria-label="先発の対決">
+            <Duelist pitcher={currentStarter} side="is-own" />
+            <Duelist pitcher={opponentStarter} side="is-other" />
+          </section>
+          {rotationStarters.length > 0 && (
+            <div className="pg-rotation" role="group" aria-label="先発を選ぶ">
+              <span>先発を選ぶ</span>
+              {rotationStarters.map(p => {
+                const f = p.fatigue || 0;
+                return (
+                  <button key={p.id} type="button" aria-pressed={p.id === currentStarter?.id} disabled={f >= 80} onClick={() => handleSelectStarter(p.id)}
+                    title={f >= 80 ? '疲れていて投げられません' : `疲労 ${Math.round(f)}`}>
+                    <b>{p.name}</b><Tired value={f} />
+                  </button>
+                );
+              })}
             </div>
+          )}
 
-            {/* スタメン */}
-            <div className="bg-surface-1 rounded-lg p-2.5">
-              <h3 className="text-xs font-bold text-gray-300 mb-1">スタメン
-                <span className="text-gray-400 font-normal ml-1">
-                  {selectedBench !== null ? '（交代先をタップ）' : swapTarget !== null ? '（入替先をタップ）' : '（タップで打順入替）'}
+          <div className="pg-cols">
+            <section>
+              <h3>スタメン
+                <small>{selectedBench !== null ? '代える選手を押す' : swapTarget !== null ? '入れ替える相手を押す（控えも可）' : '押すと入れ替えられます'}</small>
+              </h3>
+              <div>{userStarters.map((p, i) => starterRow(p, i, true))}</div>
+              <h3>控え
+                <span role="group" aria-label="控えの種類">
+                  <button type="button" onClick={() => setBenchFilter('fielder')} aria-pressed={benchFilter === 'fielder'} className={benchFilter === 'fielder' ? 'seg-on' : 'seg'}>野手</button>
+                  <button type="button" onClick={() => setBenchFilter('pitcher')} aria-pressed={benchFilter === 'pitcher'} className={benchFilter === 'pitcher' ? 'seg-on' : 'seg'}>投手</button>
                 </span>
               </h3>
-              <div className="space-y-0.5">{userStarters.map((p, i) => renderPlayerRow(p, i, { isUser: true }))}</div>
-            </div>
-
-            {/* 控え */}
-            <div className="bg-surface-1 rounded-lg p-2.5">
-              <div className="flex items-center justify-between mb-1">
-                <h3 className="text-xs font-bold text-gray-300">
-                  控え{swapTarget !== null
-                    ? <span className="text-blue-400 ml-1">→ {swapTarget}番と交代</span>
-                    : selectedBench !== null
-                    ? <span className="text-blue-400 ml-1">（スタメンをタップして交代）</span>
-                    : null}
-                </h3>
-                <div className="flex gap-1">
-                  <button onClick={() => setBenchFilter('fielder')}
-                    className={`text-xs px-1.5 py-0.5 rounded ${benchFilter === 'fielder' ? 'seg-on' : 'seg'}`}>野手</button>
-                  <button onClick={() => setBenchFilter('pitcher')}
-                    className={`text-xs px-1.5 py-0.5 rounded ${benchFilter === 'pitcher' ? 'seg-on' : 'seg'}`}>投手</button>
-                </div>
+              <div>
+                {benchFilter === 'fielder' ? benchFielders.map(benchRow) : benchPitchers.map(p => pitcherRow(p, rotation))}
+                {(benchFilter === 'fielder' ? benchFielders : benchPitchers).length === 0 && <p className="pg-none">控えの{benchFilter === 'fielder' ? '野手' : '投手'}はいません</p>}
               </div>
-              <div className="space-y-0.5 text-xs">
-                {benchFilter === 'fielder' ? (
-                  benchFielders.length === 0 ? <div className="text-gray-400 text-center py-1">控え野手なし</div> :
-                  benchFielders.map(p => renderBenchPlayer(p))
-                ) : (
-                  benchPitchers.length === 0 ? <div className="text-gray-400 text-center py-1">控え投手なし</div> :
-                  benchPitchers.map(p => renderPitcherRow(p, { showRole: true, teamRotation: rotation }))
-                )}
-              </div>
-            </div>
-          </div>
+            </section>
 
-          {/* === 右カラム: 相手チーム === */}
-          <div className="space-y-2">
-            {/* スカウトレポート: 相手戦力レーダー＋成績＋警戒打者 */}
-            {opponentTeam && (() => {
-              const st = (seasonData.standings || []).find(s => s.team === opponentName);
-              const w = st?.wins ?? 0, l = st?.losses ?? 0, dr = st?.draws ?? 0;
-              const wr = st ? (st.winRate ?? (w + l > 0 ? w / (w + l) : 0)) : null;
-              // 最警戒打者: スタメンから総合力最大
-              let keyHitter = null, keyRating = -1;
-              for (const p of opponentStarters) {
-                if (p.position === 'pitcher') continue;
-                const r = overallRating(p) ?? 0;
-                if (r > keyRating) { keyRating = r; keyHitter = p; }
-              }
-              return (
-                <div className="bg-surface-1 rounded-lg p-2.5 border border-cyan-800/40">
-                  <h3 className="text-xs font-bold text-cyan-300 mb-1">スカウトレポート — {opponentName}</h3>
-                  <div className="flex items-center gap-3">
-                    <AbilityRadar axes={teamRadarAxes(opponentTeam)} size={190} />
-                    <div className="text-xs text-gray-300 space-y-1.5 flex-1">
-                      {st && (
-                        <div>
-                          <span className="text-gray-300">今季成績 </span>
-                          <span className="text-white font-bold tabular-nums">{w}勝{l}敗{dr > 0 ? `${dr}分` : ''}</span>
-                          {wr != null && <span className="text-gray-300 ml-1">（{wr.toFixed(3)}）</span>}
-                        </div>
-                      )}
-                      {keyHitter && (
-                        <div>
-                          <span className="text-gray-300">警戒打者 </span>
-                          <span className="text-red-300 font-bold">{keyHitter.name}</span>
-                          <span className="text-gray-300 ml-1 tabular-nums">ミ{keyHitter.batting?.meet || 0}/パ{keyHitter.batting?.power || 0}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-            {/* 相手先発投手 */}
-            <div className="bg-surface-1 rounded-lg p-2.5 border border-gray-700">
-              <h3 className="text-xs font-bold text-gray-300 mb-1.5">相手先発投手</h3>
-              {opponentStarter ? (() => {
-                const ps = shownSeason(opponentStarter)?.pitching;
-                const era = formatEra(ps);
-                return (<>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className={`text-xs px-1 py-0.5 rounded font-bold ${opponentStarter.physical?.throws === 'left' ? 'bg-blue-600 text-white' : 'bg-orange-600 text-white'}`}>
-                      {opponentStarter.physical?.throws === 'left' ? '左' : '右'}
-                    </span>
-                    <span className="text-xs px-1 py-0.5 rounded bg-gray-700 text-gray-300">{FORM_LABELS[opponentStarter.pitching?.form] || '-'}</span>
-                    <span className="text-white font-bold text-xs">{opponentStarter.name}</span>
-                    <span className="text-xs text-gray-400">{opponentStarter.age}</span>
-                    <div className="flex gap-1.5 text-xs text-gray-300">
-                      <span>{opponentStarter.pitching?.velocity || 0}<span className="text-gray-400">km</span></span>
-                      <span>制<span className="text-blue-300">{opponentStarter.pitching?.control || 0}</span></span>
-                      <span>ス<span className="text-green-300">{opponentStarter.pitching?.stamina || 0}</span></span>
-                    </div>
-                  </div>
-                  <div className="flex gap-1.5 text-xs text-gray-400 mt-1">
-                    <span>防<span className="text-orange-300">{era}</span></span>
-                    <span>{ps?.wins || 0}勝{ps?.losses || 0}敗</span>
-                    {(ps?.saves || 0) > 0 && <span>{ps.saves}S</span>}
-                    <span>{ps?.strikeouts || 0}K</span>
-                  </div>
-                  {opponentStarter.pitching?.arsenal && (
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {opponentStarter.pitching.arsenal.filter(a => a.type !== 'straight').map((a, i) => (
-                        <span key={i} className={`text-xs px-1 py-0.5 rounded bg-gray-700 ${getAbilityColor(a.level || 0)}`}>{getPitchTypeName(a.type)}{a.level}</span>
-                      ))}
-                    </div>
-                  )}
-                </>);
-              })() : <span className="text-gray-400 text-xs">情報なし</span>}
-            </div>
-
-            {/* 相手スタメン */}
-            <div className="bg-surface-1 rounded-lg p-2.5">
-              <h3 className="text-xs font-bold text-gray-300 mb-1">
-                相手スタメン{opponentTeam?.lineupSettings?.battingOrder?.length ? '' : '（予想。試合の直前に組み直します）'}
+            <section>
+              <h3>相手
+                <span role="group" aria-label="相手の見るもの">
+                  {[['lineup', 'スタメン'], ['bullpen', '控え投手'], ['power', '戦力']].map(([id, label]) => (
+                    <button key={id} type="button" onClick={() => setScoutTab(id)} aria-pressed={scoutTab === id} className={scoutTab === id ? 'seg-on' : 'seg'}>{label}</button>
+                  ))}
+                </span>
               </h3>
-              <div className="space-y-0.5">
-                {opponentStarters.length > 0
-                  ? opponentStarters.map((p, i) => renderPlayerRow(p, i))
-                  : <div className="text-gray-400 text-center py-2 text-xs">ラインナップ未確定</div>}
-              </div>
-            </div>
-
-            {/* 相手控え投手 */}
-            <div className="bg-surface-1 rounded-lg p-2.5">
-              <h3 className="text-xs font-bold text-gray-300 mb-1">相手控え投手</h3>
-              <div className="space-y-0.5">
-                {(() => {
-                  const oppStarterIds = new Set(opponentStarters.map(p => p.id));
-                  const oppBullpen = (opponentTeam?.players || []).filter(p => isPitcherPlayer(p) && !oppStarterIds.has(p.id));
-                  if (oppBullpen.length === 0) return <div className="text-gray-400 text-center py-1 text-xs">情報なし</div>;
-                  const oppRotation = opponentTeam?.pitchingRotation;
-                  return oppBullpen.slice(0, 8).map(p => renderPitcherRow(p, { showRole: true, teamRotation: oppRotation }));
-                })()}
-              </div>
-            </div>
+              {scoutTab === 'lineup' && <div>
+                {opponentStarters.map((p, i) => starterRow(p, i))}
+                {opponentStarters.length === 0 && <p className="pg-none">スタメンはまだ決まっていません</p>}
+                {opponentStarters.length > 0 && !opponentTeam?.lineupSettings?.battingOrder?.length && <p className="pg-none">予想です。試合の直前に組み直します</p>}
+              </div>}
+              {scoutTab === 'bullpen' && <div>
+                {oppBullpen.map(p => pitcherRow(p, opponentTeam?.pitchingRotation))}
+                {oppBullpen.length === 0 && <p className="pg-none">情報がありません</p>}
+              </div>}
+              {scoutTab === 'power' && (opponentTeam ? <div className="pg-power"><AbilityRadar axes={teamRadarAxes(opponentTeam)} size={250} /></div> : <p className="pg-none">情報がありません</p>)}
+              {keyHitter && (
+                <p className="pg-key"><small>気をつける打者</small><b>{keyHitter.name}</b><span>ミート{keyHitter.batting?.meet || 0}　パワー{keyHitter.batting?.power || 0}</span></p>
+              )}
+            </section>
           </div>
         </div>
-        </div>
 
-        {/* フッター（固定）＝この画面で「次に押すもの」。常に見えていること */}
-        {/* ⚠ 手書きの `bg-gray-700 …` だったので `.btn-secondary` へ寄せた。
-            `.btn-primary` はこの階層に1つ（試合采配）だけ。 */}
-        {/* ⚠ 390幅では3つが1行に収まらず、「試合スキップ」が1字ずつ縦に折れていた。折り返して字は横のまま */}
-        <div className="shrink-0 flex flex-wrap gap-2 md:gap-3 justify-center items-center px-4 py-3 border-t border-gray-700">
-          {/* おまかせ采配（采配の試合で、代打・継投・守備固めをベンチに任せる）。「試合采配」の隣で選ぶ */}
-          {!canManage && <p className="text-sm text-gray-300">この大会の試合は、結果だけを決めて進みます</p>}
-          {canManage && <>
-          <button type="button" onClick={() => setAutoManager(v => !v)} aria-pressed={autoManager}
-            title={autoManager
-              ? '代打・継投・守備固めを、相手の球団と同じ決まりでベンチが決めます'
-              : '自分の球団の選手交代は手動で行います（相手の球団はベンチが決めます）'}
-            className={`px-3 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap ${autoManager ? 'seg-on' : 'seg'}`}>
-            おまかせ采配 {autoManager ? '入' : '切'}
-          </button>
-          <button onClick={() => start('manage', { autoManager })}
-            className="group btn-primary py-3 px-5 md:px-8 rounded-xl transition-all text-lg shadow-lg active:scale-95 flex items-center gap-2 whitespace-nowrap"
-          >
-            試合采配
-          </button>
-          </>}
-          <button onClick={() => start('skip')}
-            className={`${canManage ? 'btn-secondary' : 'btn-primary'} py-3 px-5 md:px-8 rounded-xl transition-all text-lg active:scale-95 flex items-center gap-2 whitespace-nowrap`}
-          >
-            試合スキップ
-          </button>
-        </div>
+        {/* 次に押すもの（固定） */}
+        <footer className="pg-foot">
+          {!canManage && <p>この大会の試合は、結果だけを決めて進みます</p>}
+          {canManage && (
+            <button type="button" onClick={() => setAutoManager(v => !v)} aria-pressed={autoManager} className="pg-auto"
+              title={autoManager
+                ? '代打・継投・守備固めを、相手の球団と同じ決まりでベンチが決めます'
+                : '自分の球団の選手交代は手動で行います（相手の球団はベンチが決めます）'}>
+              おまかせ采配 <b>{autoManager ? '入' : '切'}</b>
+            </button>
+          )}
+          <button type="button" onClick={() => start('skip')} className={canManage ? 'pg-skip' : 'pg-go'}>試合スキップ</button>
+          {canManage && <button type="button" onClick={() => start('manage', { autoManager })} className="pg-go">試合采配</button>}
+        </footer>
       </div>
     </div>
   );

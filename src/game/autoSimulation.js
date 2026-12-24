@@ -95,8 +95,10 @@ export const generateAILineup = (teamData, teamName) => {
   }
 
   // 野手を取得（投手登録の二刀流は今日の先発でなければ野手として起用）
+  // ⚠ ベンチ外（大学の練習生。`isActive === false`）は使わない。前は投手だけ外していて、大学で始めた直後の打順に
+  //    ベンチ外の選手が入り、日程画面に「ベンチ登録に入っていません」の赤い知らせが出ていた（2026-12-24）
   const fieldPlayers = players.filter(p => {
-    if (starter && p.id === starter.id) return false;
+    if (p.isActive === false || (starter && p.id === starter.id)) return false;
     if (p.isTwoWay) return true;
     return !isPitcherPlayer(p);
   });

@@ -19,7 +19,7 @@ export const KoshienNoticeModal = ({ notice, year, gameYear, watchTick, onClose,
   if (!notice) return null;
   return (
   <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => onClose()}>
-    <div className="bg-surface-2 rounded-xl shadow-2xl border border-gray-700 max-w-3xl w-full flex flex-col"
+    <div className="paper solo-window bg-surface-2 rounded-xl max-w-3xl w-full flex flex-col"
          style={{ maxHeight: '85vh' }} onClick={e => e.stopPropagation()}>
       <div className="px-5 py-3 border-b border-gray-700 shrink-0">
         <div className="text-xs text-amber-300 font-bold tracking-widest">全国高等学校野球選手権</div>
@@ -95,7 +95,7 @@ export const PhaseTransitionModal = ({ event, onClose, onProceed }) => {
   if (!event) return null;
   return (
   <div className="fx-modal fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-    <div className="bg-surface-2 rounded-xl shadow-2xl border border-gray-700 max-w-sm w-full">
+    <div className="paper solo-window bg-surface-2 rounded-xl max-w-sm w-full">
       <div className="px-5 py-4 border-b border-gray-700">
         <h3 className="text-white font-bold text-lg">{event.label}</h3>
         <p className="text-gray-300 text-sm mt-1">{event.desc}</p>

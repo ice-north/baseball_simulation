@@ -36,9 +36,9 @@ const getPositionColor = (pos) => POSITION_COLORS[pos] || 'bg-gray-700';
 const getPositionColorHighlighted = (pos, isCurrentBatter) => {
   if (!isCurrentBatter) return POSITION_COLORS[pos] || 'bg-gray-700';
   if (pos === 'pitcher') return 'bg-red-600 text-white';
-  if (pos === 'catcher') return 'bg-blue-500 text-white';
+  if (pos === 'catcher') return 'bg-sky-700 text-white';
   if (['first', 'second', 'third', 'short'].includes(pos)) return 'bg-yellow-400 text-black';
-  if (['left', 'center', 'right'].includes(pos)) return 'bg-green-500 text-white';
+  if (['left', 'center', 'right'].includes(pos)) return 'bg-green-700 text-white';
   if (pos === 'dh') return 'bg-purple-500 text-white';
   return 'bg-gray-700';
 };

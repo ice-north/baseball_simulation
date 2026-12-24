@@ -49,20 +49,48 @@ assert.equal(matchStory([game(9, 'A', 'B', 0, 0, { result: { cancelled: true } }
 assert.equal(matchStory(all, after, 999, 'A', before), null);
 assert.equal(gamesBetween({ wins: 5, losses: 3 }, { wins: 4, losses: 3 }), 0.5);
 
-// --- 伸びた選手の目玉: 1人1つ・覚醒が先・下がった能力と球種の習得は入れない ---
-const { growthPicks } = await import('../../src/season/growthPicks.js');
-const g = (stat, before, after, isAwakening = false) => ({ stat, statName: stat, before, after, growth: after - before, isAwakening });
-const picks = growthPicks([
-  { player: { id: 1, name: 'a' }, growths: [g('meet', 40, 43), g('power', 40, 47)] },
-  { player: { id: 2, name: 'b' }, growths: [g('meet', 40, 44, true), g('power', 40, 45)] },
-  { player: { id: 3, name: 'c' }, growths: [g('newpitch', 0, 30), g('eye', 50, 48)] },
-  { player: { id: 4, name: 'd' }, growths: [g('speed', 50, 51)] },
-  { player: { id: 5, name: 'e' }, growths: [g('speed', 50, 52)] },
-]);
-assert.deepEqual(picks.map((p) => [p.name, p.stat]), [['b', 'meet'], ['a', 'power'], ['e', 'speed']]);
-assert.equal(growthPicks([{ player: { id: 1, name: 'a' }, growths: [g('bodyStamina', 40, 45), g('meet', 40, 43)] }])[0].stat, 'meet', '体力ばかりが目玉になる');
-assert.equal(growthPicks([{ player: { id: 1, name: 'a' }, growths: [{ statName: '体力', before: 40, after: 44, growth: 4 }, g('meet', 40, 41)] }])[0].stat, 'meet', 'サブ練習の体力（stat が無い）が目玉になる');
-assert.deepEqual(growthPicks([]), []);
+// --- 目立った選手: 覚醒 → 新しい球種 → 1つの能力の1番 → 合計の上位。1人1回で、札の理由が本当のこと ---
+const { growthPicks, growthTotals } = await import('../../src/season/growthPicks.js');
+{
+  const g = (stat, before, after, isAwakening = false) => ({ stat, statName: stat, before, after, growth: after - before, isAwakening });
+  const man = (id, ...growths) => ({ player: { id, name: id, position: 'short' }, growths });
+  const kinds = (list) => growthPicks(list).map((p) => `${p.name}:${p.kind}`);
+  const squad = [
+    man('a', g('meet', 40, 43), g('power', 40, 47)), man('b', g('meet', 40, 44, true), g('power', 40, 45)),
+    man('c', g('newpitch', 0, 30), g('eye', 50, 48)), man('d', g('speed', 50, 51)),
+  ];
+  assert.deepEqual(kinds(squad), ['b:awake', 'c:pitch', 'a:total']);
+  assert.deepEqual(kinds([man('a', g('meet', 40, 43)), man('b', g('meet', 40, 45)), man('d', g('bodyStamina', 40, 49))]), ['b:stat', 'd:total', 'a:total']);
+  assert.equal(growthPicks([man('a', g('meet', 40, 43)), man('b', g('meet', 40, 45))])[0].reason, 'meetの伸びがチーム1番');
+  // +1 どうしは「1番」と言わず、合計で選ぶ。同じ合計なら同じ順位
+  const small = growthPicks([man('a', g('meet', 40, 41)), man('b', g('meet', 40, 41)), man('c', g('meet', 40, 41), g('体力', 40, 44))]);
+  assert.deepEqual(small.map((p) => p.reason), ['伸びの合計がチーム1番', '伸びの合計がチーム2番タイ', '伸びの合計がチーム2番タイ']);
+  // サブ練習の球種は statName だけ。失敗は数えない。フォームの変更は覚醒に数えない
+  const sub = (after, isAwakening = false) => ({ statName: '新球種', before: '-', after, growth: 0, isAwakening });
+  assert.deepEqual(kinds([man('a', sub('習得失敗')), man('b', sub('カーブLv32(成功)'))]), ['b:pitch']);
+  assert.deepEqual(growthTotals([man('a', sub('カーブLv32'), g('meet', 40, 42)), man('b', { statName: '打席', before: '右', after: '両', growth: 0, isAwakening: true })]),
+    { people: 1, total: 2, awake: 0, pitches: 1 });
+  // メインとサブで同じ能力が伸びたら、足して1つに
+  const both = growthPicks([man('a', g('meet', 40, 42), g('meet', 42, 43)), man('b', g('meet', 40, 42))])[0];
+  assert.deepEqual([both.name, both.before, both.after, both.growth], ['a', 40, 43, 3]);
+  assert.deepEqual(growthPicks([]), []);
+}
+
+// --- 確認の窓: 1枚ずつ出す。同じ問いは二重に出さず、答えは頼んだ側へ返る ---
+{
+  const { ask, tell, currentAsk, answerAsk, subscribeAsk } = await import('../../src/components/shell/ask.js');
+  const off = subscribeAsk(() => {});
+  const a = ask({ title: '消しますか？' }), again = ask({ title: '消しますか？' }), b = tell('済みました', ['一', '二']);
+  assert.equal(a, again);
+  assert.equal(currentAsk().title, '消しますか？');
+  answerAsk(currentAsk(), false);
+  assert.equal(await a, false);
+  assert.deepEqual([currentAsk().kind, currentAsk().detail], ['tell', '一\n二']);
+  answerAsk(currentAsk(), true);
+  assert.equal(await b, true);
+  assert.equal(currentAsk(), null);
+  off();
+}
 
 // --- 采配の試合の帯 ---
 const { playFlash } = await import('../../src/game/managed/playFlash.js');
@@ -335,6 +363,19 @@ const { flightOf, heatOf, runnerMoves } = await import('../../src/game/managed/f
   assert.deepEqual(moves(on('a', null, null), on('z', null, null), { special: true }), [], '代走が本塁から走った');
   assert.equal(flightOf(null, 'ball') ?? null, null, '打っていないのに打球が出た');
 }
+// --- 就任の案内: 選手がちょうど1回ずつ並び、次に始まることに合った一言が出る ---
+const { briefingOf } = await import('../../src/season/briefing.js');
+{
+  const positions = ['pitcher', 'catcher', 'first', 'short', 'left', 'center', 'dh'];
+  const players = positions.map((position, i) => ({ id: i, position, batting: { meet: 40 + i, power: 40 }, pitching: { velocity: 140, control: 50 } }));
+  const camp = briefingOf({ teamName: '法政大学', players, next: 'camp' });
+  assert.equal(camp.title, '法政大学の監督となりました');
+  assert.match(camp.sub, /所属している選手を確認して、キャンプへ/);
+  assert.deepEqual(camp.groups.flatMap((g) => g.players.map((p) => p.id)).sort(), players.map((p) => p.id));
+  assert.equal(camp.stars.size, 3);
+  assert.match(briefingOf({ teamName: '徳島', players: [], next: 'tryout' }).sub, /トライアウトで選手を集め/);
+  assert.equal(briefingOf({ teamName: '徳島', players, next: 'camp', drafted: true }).title, '7人の選手がそろいました');
+}
 // --- オープニング: どの時刻・どの画面の形でも、座標が数になっていて、同じ時刻は同じ絵 ---
 const { AT, drawOpening } = await import('../../src/components/opening/openingScene.js');
 {
@@ -350,7 +391,7 @@ const { AT, drawOpening } = await import('../../src/components/opening/openingSc
     return log;
   };
   const letters = [...'NEXTSTAGE'].map((ch, i) => ({ ch, x: 500 + i * 50, y: 120, size: 72, font: '900 72px sans-serif' }));
-  for (const [w, h] of [[1440, 900], [390, 844], [2560, 1080]]) for (let t = 0; t <= AT.end; t += 0.05) assert.ok(film(w, h, t, letters).length > 0);
+  for (const [w, h] of [[1440, 900], [390, 844], [2560, 1080]]) for (let t = AT.from; t <= AT.end; t += 0.05) assert.ok(film(w, h, t, letters).length > 0);
   film(1440, 900, AT.title + 0.5, []); // 題字の場所が読めなくても落ちない
   assert.deepEqual(film(1440, 900, 3.3, letters), film(1440, 900, 3.3, letters));
 }

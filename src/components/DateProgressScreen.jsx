@@ -45,7 +45,7 @@ import TournamentMatchModal from './dateProgress/TournamentMatchModal.jsx';
 //    → 大会が終わったら畳む → キー操作）に合わせてある。並べ替えないこと
 const HOME_TABS = [['table', '順位'], ['news', 'ニュース'], ['leaders', '個人成績'], ['worlds', 'ほかの球界']];
 
-const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupManagedGame, onOpenRoster }) => {
+const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupManagedGame, onOpenRoster, onOpen }) => {
   const [selectedMonth, setSelectedMonth] = useState(seasonData?.currentDate?.month || 4);
   const [isSimulating, setIsSimulating] = useState(false);
   const [showGameChoiceModal, setShowGameChoiceModal] = useState(false);  // 試合選択モーダル
@@ -193,10 +193,10 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   return (
     <ScreenShell width="panel">
       <TutorialHint id="dateprogress-intro" title="シーズンの進め方">
-        ここが基本画面です。右上の<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。自分の試合は采配してプレイすることもできます。左のメニューから編成・チーム・成績などへ移動できます。
+        ここが基本画面です。左上の<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。自分の試合は采配してプレイすることもできます。左のメニューから編成・チーム・成績などへ移動できます。
       </TutorialHint>
 
-      {/* 一番上の帯（日付・次の試合・順位・進めるボタン）→ 左に暦と今日の対戦、右は切り替え。
+      {/* 一番上の帯（進めるボタン・日付・次の試合・順位）→ 左に暦と今日の対戦、右は切り替え。
           ⚠ 縦に並べ続けない: 前は順位・ニュース・個人成績・ほかの球界を全部縦に積み、読むのに長く送っていた。
           足すものは右の切り替えの中へ。すぐ手を打てる「気になる所」だけは暦の下に出したままにする */}
       <HomeHud
@@ -225,7 +225,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
             league2Teams={league2Teams}
           />
 
-          <AttentionNotes notes={attentionNotes} onOpenRoster={onOpenRoster} />
+          <AttentionNotes notes={attentionNotes} onOpenRoster={onOpenRoster} onOpen={onOpen} />
 
           {/* 本日の対戦（無い日は出さない。次の試合は上の帯に出る） */}
           {todaysGames.length + todaysTournamentMatches.length > 0 && <TodaysGames

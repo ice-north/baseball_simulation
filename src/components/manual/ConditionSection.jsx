@@ -1,3 +1,4 @@
+import { CondMark } from '../CondMark.jsx';
 import React from 'react';
 import { Entry } from './Entry.jsx';
 
@@ -23,11 +24,11 @@ export const ConditionSection = () => (
           </tr>
         </thead>
         <tbody className="text-gray-300">
-          <tr><td className="py-1 px-2 text-red-500 font-bold">絶好調</td><td className="px-2">🔥</td><td className="px-2 text-green-400">+10</td><td className="px-2 text-green-400">+5</td><td className="px-2 text-green-400">+10</td><td className="px-2">10%</td></tr>
-          <tr><td className="py-1 px-2 text-orange-400 font-bold">好調</td><td className="px-2">😊</td><td className="px-2 text-green-400">+4</td><td className="px-2 text-green-400">+2</td><td className="px-2 text-green-400">+5</td><td className="px-2">15%</td></tr>
-          <tr><td className="py-1 px-2 text-yellow-300 font-bold">普通</td><td className="px-2">😐</td><td className="px-2">±0</td><td className="px-2">±0</td><td className="px-2">±0</td><td className="px-2">50%</td></tr>
-          <tr><td className="py-1 px-2 text-blue-400 font-bold">不調</td><td className="px-2">😞</td><td className="px-2 text-red-400">-4</td><td className="px-2 text-red-400">-2</td><td className="px-2 text-red-400">-5</td><td className="px-2">15%</td></tr>
-          <tr><td className="py-1 px-2 text-blue-700 font-bold">絶不調</td><td className="px-2">😰</td><td className="px-2 text-red-400">-10</td><td className="px-2 text-red-400">-5</td><td className="px-2 text-red-400">-10</td><td className="px-2">10%</td></tr>
+          <tr><td className="py-1 px-2 text-red-500 font-bold">絶好調</td><td className="px-2"><CondMark level={4} /></td><td className="px-2 text-green-400">+10</td><td className="px-2 text-green-400">+5</td><td className="px-2 text-green-400">+10</td><td className="px-2">10%</td></tr>
+          <tr><td className="py-1 px-2 text-orange-400 font-bold">好調</td><td className="px-2"><CondMark level={3} /></td><td className="px-2 text-green-400">+4</td><td className="px-2 text-green-400">+2</td><td className="px-2 text-green-400">+5</td><td className="px-2">15%</td></tr>
+          <tr><td className="py-1 px-2 text-yellow-300 font-bold">普通</td><td className="px-2"><CondMark level={2} /></td><td className="px-2">±0</td><td className="px-2">±0</td><td className="px-2">±0</td><td className="px-2">50%</td></tr>
+          <tr><td className="py-1 px-2 text-blue-400 font-bold">不調</td><td className="px-2"><CondMark level={1} /></td><td className="px-2 text-red-400">-4</td><td className="px-2 text-red-400">-2</td><td className="px-2 text-red-400">-5</td><td className="px-2">15%</td></tr>
+          <tr><td className="py-1 px-2 text-blue-700 font-bold">絶不調</td><td className="px-2"><CondMark level={0} /></td><td className="px-2 text-red-400">-10</td><td className="px-2 text-red-400">-5</td><td className="px-2 text-red-400">-10</td><td className="px-2">10%</td></tr>
         </tbody>
       </table>
     </div>
@@ -46,9 +47,9 @@ export const ConditionSection = () => (
             <th className="text-right py-1 px-2">打率</th><th className="text-right py-1 px-2">長打率</th>
           </tr></thead>
           <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2 text-red-500 font-bold">絶好調</td><td className="text-right px-2 text-green-400">.280</td><td className="text-right px-2 text-green-400">.436</td></tr>
-            <tr><td className="py-0.5 px-2 text-yellow-300 font-bold">普通</td><td className="text-right px-2">.244</td><td className="text-right px-2">.347</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-700 font-bold">絶不調</td><td className="text-right px-2 text-red-400">.214</td><td className="text-right px-2 text-red-400">.276</td></tr>
+            <tr><td className="py-0.5 px-2 text-red-500 font-bold"><CondMark level={4} /> 絶好調</td><td className="text-right px-2 text-green-400">.280</td><td className="text-right px-2 text-green-400">.436</td></tr>
+            <tr><td className="py-0.5 px-2 text-yellow-300 font-bold"><CondMark level={2} /> 普通</td><td className="text-right px-2">.244</td><td className="text-right px-2">.347</td></tr>
+            <tr><td className="py-0.5 px-2 text-blue-700 font-bold"><CondMark level={0} /> 絶不調</td><td className="text-right px-2 text-red-400">.214</td><td className="text-right px-2 text-red-400">.276</td></tr>
           </tbody>
         </table>
       </div>
