@@ -152,6 +152,10 @@ jobs:
       - name: Single-player managed game UI
         run: node tools/sim-harness/managed-game-ui-check.mjs
 
+      # エディットのロゴに画像を入れる（約20秒）
+      - name: Single-player logo UI
+        run: node tools/sim-harness/solo-logo-ui-check.mjs
+
       - name: Upload UI evidence
         if: always()
         uses: actions/upload-artifact@v4

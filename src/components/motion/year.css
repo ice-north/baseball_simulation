@@ -209,7 +209,7 @@
 /* 抽選の板が出ている間は低くして、12球団を1画面に残す */
 .lot-panel ~ .draft-grid .draft-card { max-height: max(112px, calc((100vh - 390px) / 3)); }
 .draft-card > header { display: flex; align-items: center; gap: 8px; padding: 3px 10px; font-size: 13px; font-weight: 700; color: var(--ct); background: var(--c); white-space: nowrap; }
-.draft-card > header img { height: 18px; width: 27px; object-fit: contain; }
+.draft-card > header :is(img, .club-flag) { height: 18px; width: 27px; object-fit: contain; }
 .draft-card > header small { margin-left: auto; font-size: 12px; }
 .draft-card > div { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; padding: 6px 14px; }
 .draft-card .draft-name { font: 900 27px/1.25 var(--head); }
@@ -226,7 +226,7 @@
 .draft-card.is-own .draft-name { animation: fx-slam 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) 0.45s backwards; }
 /* 発表: 旗の面が斜めに切れて退き、球団の色の面が後から追いかける */
 .draft-card > .draft-cover, .draft-card > .draft-wipe { position: absolute; inset: 0; z-index: 2; padding: 0; clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); }
-.draft-cover img { width: 100%; height: 100%; object-fit: cover; }
+.draft-cover :is(img, .club-flag) { width: 100%; height: 100%; object-fit: cover; }
 .draft-card > .draft-wipe { z-index: 1; background: var(--c); }
 .draft-card.is-open > :is(.draft-cover, .draft-wipe) { pointer-events: none; clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%); transition: clip-path 0.45s cubic-bezier(0.6, 0.05, 0.2, 1); }
 .draft-card.is-open > .draft-wipe { transition-delay: 0.13s; }
