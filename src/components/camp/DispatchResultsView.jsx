@@ -18,7 +18,7 @@ export default function DispatchResultsView({ dispatchResults, setViewMode }) {
                     <div className="flex flex-wrap gap-1">
                       {result.growthReport.map((g, gIdx) => (
                         <span key={gIdx} className={`text-xs font-bold ${g.isAwakening ? 'gain is-awake' : 'gain is-up'}`}>
-                          {g.statName}: {g.before}→{g.after} +{g.growth}{g.isAwakening && ' 覚醒!'}
+                          {g.statName}: {g.before}→{g.after}（+{g.growth}）{g.isAwakening && ' 覚醒!'}
                         </span>
                       ))}
                     </div>

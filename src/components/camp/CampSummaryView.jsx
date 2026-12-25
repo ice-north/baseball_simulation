@@ -64,6 +64,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
           地色（明るい紙）の上に直に置くと 1.3〜1.6:1 で読めなかった */}
       <div className="bg-surface-2 rounded-lg overflow-hidden overflow-x-auto mb-3">
         <div className="flex gap-4 text-xs px-2 py-1.5 border-b border-gray-700/50">
+          <span>上の数字 今の値</span>
           <span className="text-green-400">■ 伸びた量</span>
           <span className="text-cyan-400">( ) うち年齢による変化</span>
           <span className="text-red-400">■ 下がった量</span>
@@ -120,16 +121,15 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
                       <td key={d.key} style={{ '--h': h, '--row': Math.min(row, 25) }} className={`grow-cell py-1 px-1 text-center font-mono text-xs${big ? ' is-big' : ''}${d.diff < -2 ? ' bg-red-900/20' : ''}`}>
                         {h > 0 && <i aria-hidden="true" />}
                         {d.diff !== 0 ? (
-                          <span>
-                            <span className={`font-bold text-xs ${d.diff > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                              {d.diff > 0 ? `+${d.diff}` : d.diff}
-                            </span>
-                            <span className="text-gray-400 ml-0.5 text-xs">{d.after}</span>
-                            {d.naturalDiff !== 0 && (
-                              <span className={`ml-0.5 text-xs ${d.naturalDiff > 0 ? 'text-cyan-400' : 'text-red-300'}`}>
-                                ({d.naturalDiff > 0 ? `+${d.naturalDiff}` : d.naturalDiff})
-                              </span>
-                            )}
+                          // ⚠ 今の値と伸びは段を分ける。横に「+2 45」と並べると、245上がったように読める
+                          <span title={`${d.full} ${d.before}→${d.after}`}>
+                            <b>{d.after}</b>
+                            <small>
+                              <span className={d.diff > 0 ? 'text-green-400' : 'text-red-400'}>{d.diff > 0 ? `+${d.diff}` : d.diff}</span>
+                              {d.naturalDiff !== 0 && (
+                                <span className={d.naturalDiff > 0 ? 'text-cyan-400' : 'text-red-300'}> ({d.naturalDiff > 0 ? `+${d.naturalDiff}` : d.naturalDiff})</span>
+                              )}
+                            </small>
                           </span>
                         ) : (
                           <span className="text-gray-400">-</span>
