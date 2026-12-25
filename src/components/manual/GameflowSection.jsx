@@ -1,97 +1,69 @@
-import React from 'react';
-import { Entry } from './Entry.jsx';
+import { Entry, Table, Steps } from './Entry.jsx';
 import { cupShort } from '../../season/cupNames.js';
 
-// マニュアル（ManualScreen）のゲームフローの項目。項目 id との対応は ManualScreen.jsx の SECTIONS
+// マニュアル（ManualScreen）の「1年の流れ」「チームランク」。項目 id との対応は ManualScreen.jsx の SECTIONS
 
 export const GameflowSection = () => (
-  <div className="space-y-4">
-    <Entry title="どのモードでも「1つの日本球界」が動いている">
-      どのモードで始めても、独立26・社会人300・大学234の全カテゴリが生成され、
-      選手プール（高校生・大学・リリース）も共有される。
-      <b className="text-yellow-300">モードの違いは「どのチームを操作し、どのカレンダーで進むか」だけ</b>。
-      <p className="text-sm mt-2">オフシーズンの「監督移籍」で別カテゴリのチームへ移ることもできる。</p>
+  <>
+    <Entry title="どこで始めても、同じ1つの球界">
+      独立リーグ26・社会人300・大学234の全チームが、いつも同じ世界で動いている。<b>違うのは、どのチームを預かり、どのカレンダーで進むか</b>だけ。年度末の「監督移籍」で、別の球界のチームへ移ることもできる。
     </Entry>
-    <Entry title="独立リーグモード">
-      <ol className="list-decimal list-inside text-sm space-y-1 mt-1">
-        <li>レギュレーション設定 → <b>トライアウト</b>（24人ドラフト）→ キャンプ</li>
-        <li>4月: 高校3年生5,000人が生成される</li>
-        <li>レギュラーシーズン（日付進行で消化）→ プレーオフ</li>
-        <li>10月: <b>NPBドラフト</b>（チーム選手＋高校生から指名）</li>
-        <li>11/9 契約更改 → 11/10 トライアウト</li>
-        <li>オフシーズン（表彰・引退・高校生の進路振り分け）→ Year 2へ</li>
-      </ol>
-    </Entry>
-    <Entry title="社会人モード">
-      <ol className="list-decimal list-inside text-sm space-y-1 mt-1">
-        <li>企業チーム選択 → キャンプ</li>
-        <li>4月: 高校3年生生成（スカウト対象になる）</li>
-        <li>レギュラーシーズン → <b>{cupShort('toshi')}予選</b>（6月）→ <b>{cupShort('toshi')}本戦</b>（8月）</li>
-        <li>10月: NPBドラフト → 11月: {cupShort('nihon')}</li>
-        <li>11/9 <b>退団</b> → 11/10 <b>スカウト入団</b>（スカウトの眼で能力がぼける）</li>
-        <li>オフシーズン → Year 2へ</li>
-      </ol>
-    </Entry>
-    <Entry title="大学モード">
-      <ol className="list-decimal list-inside text-sm space-y-1 mt-1">
-        <li>大学チーム選択 → キャンプ</li>
-        <li>春季リーグ（4-6月）→ <b>{cupShort('uniSpring')}</b>（6月）</li>
-        <li>秋季リーグ（9-11月）→ <b>{cupShort('uniAutumn')}</b>（11月）</li>
-        <li>10月: NPBドラフト → 11/10: <b>スポーツ推薦スカウト</b></li>
-        <li>オフシーズン（卒業＋入部）→ Year 2へ</li>
-      </ol>
-      <p className="text-sm mt-2">
-        推薦スカウトはシーズン通年で動かせる。<b>低ランク大学ほど、
-        無名の逸材を早期に発掘して注目を続け、交渉率を上げてから確保する</b>のが要になる。
-      </p>
-    </Entry>
+    <h3>大学野球</h3>
+    <Steps items={[
+      ['1〜3月　キャンプ', '4クールで鍛える'],
+      ['4〜6月　春季リーグ', `勝てば6月の${cupShort('uniSpring')}へ`],
+      ['8月　夏季合宿', '2クールのキャンプ'],
+      ['9〜11月　秋季リーグ', `勝てば11月の${cupShort('uniAutumn')}へ`],
+      ['10月　ドラフト会議', '4年生がプロに呼ばれる'],
+      ['11月29日　スポーツ推薦', 'スカウトで追ってきた高校生の入学が決まる'],
+      ['年度末', '4年生が卒業し、新入生が入る'],
+    ]} />
+    <h3>社会人野球</h3>
+    <Steps items={[
+      ['1〜3月　キャンプ', '企業チームだけ。クラブチームは自然成長'],
+      [`6月　${cupShort('toshi')}の予選`, '負けても、代表の枠が残っていれば敗者復活に回る'],
+      [`8月　${cupShort('toshi')}`, '予選を勝ち抜いたチームの本戦'],
+      ['10月　ドラフト会議', '高校・大学・社会人・独立から指名される'],
+      [`11月　${cupShort('nihon')}`, 'もう1つの全国大会'],
+      ['11月9日　退団 → 10日　入団交渉', '1年追ってきた候補に打診する。クラブは入部希望者から選ぶ'],
+      ['11月30日　決算', '赤字だと注目度が下がり、翌年のスカウトにも響く（企業チーム）'],
+    ]} />
+    <h3>独立リーグ</h3>
+    <Steps items={[
+      ['はじめに　トライアウト', '24人を指名してチームを作る'],
+      ['1〜3月　キャンプ', '2年目からは選手を派遣できる'],
+      ['4〜9月　リーグ戦 → 10月　プレーオフ', '試合数・DH・プレーオフの形は、始めるときのレギュレーションで決める'],
+      ['10月　ドラフト会議', '教え子がプロに呼ばれる'],
+      ['11月9日　契約更改 → 10日　トライアウト', '残す選手を決めて、空いた枠を埋める'],
+      ['年度末', '表彰と引退。4月には新しい高校3年生が入ってくる'],
+    ]} />
+  </>
+);
+
+export const RankSection = () => (
+  <>
     <Entry title="チームランクは勝てば上がる">
       すべてのチームが強さの点数を持ち、年度末に全体の中の位置でランクが決まる。
-      <div className="bg-gray-700/50 rounded-lg p-2 mt-2">
-        <table className="w-full text-sm">
-          <thead><tr className="text-gray-300 border-b border-gray-600">
-            <th className="text-left py-1 px-2">ランク</th>
-            <th className="text-right py-1 px-2">S</th><th className="text-right py-1 px-2">A</th>
-            <th className="text-right py-1 px-2">B</th><th className="text-right py-1 px-2">C</th>
-            <th className="text-right py-1 px-2">D</th>
-          </tr></thead>
-          <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2 text-green-300">全体での位置</td>
-              <td className="text-right px-2">上位4%</td><td className="text-right px-2">5-12%</td>
-              <td className="text-right px-2">13-28%</td><td className="text-right px-2">29-56%</td>
-              <td className="text-right px-2">下位44%</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-        <li>点数が動く場面: リーグ戦の勝率・最終順位（1位+30）・地域大会・{cupShort('toshi')}予選・
-            全国大会・<b>プロ輩出（1名+15）</b></li>
-        <li><b>下位リーグでも優勝すれば昇格できる</b>（順位の加点が大きい）</li>
-        <li>目安: 地区大会を毎年勝つDランクのチームは<b>1〜6年（多くは3年）でCへ</b>、
-            さらに3〜8年でBへ。ほかのチームは10年で16%ほどが昇格する</li>
-        <li><b>注目度はランクとは別のもの</b>。
-            スカウト・予算・入団交渉の成功率にだけ効く</li>
+      <Table head={['ランク', 'S', 'A', 'B', 'C', 'D']} rows={[['全体での位置', '上位4%', '〜12%', '〜28%', '〜56%', 'その下']]} />
+      <ul>
+        <li>点数が動くのは、リーグ戦の勝率と最終順位・地域の大会・{cupShort('toshi')}の予選・全国大会・<b>プロへ送り出した人数</b></li>
+        <li>下のリーグでも、優勝すれば上がれる（順位の点が大きい）</li>
+        <li><b>注目度はランクとは別のもの</b>。スカウト・予算・入団交渉の成功率に効く</li>
       </ul>
     </Entry>
-    <Entry title="能力値ランク">
-      <div className="bg-gray-700/50 rounded-lg p-2 mt-1">
-        <table className="w-full text-sm">
-          <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2 text-pink-400 font-bold">S</td><td className="px-2">90〜99</td><td className="px-2 text-gray-300">超一流</td></tr>
-            <tr><td className="py-0.5 px-2 text-red-400 font-bold">A</td><td className="px-2">80〜89</td><td className="px-2 text-gray-300">一流</td></tr>
-            <tr><td className="py-0.5 px-2 text-orange-400 font-bold">B</td><td className="px-2">70〜79</td><td className="px-2 text-gray-300">好選手</td></tr>
-            <tr><td className="py-0.5 px-2 text-yellow-400 font-bold">C</td><td className="px-2">60〜69</td><td className="px-2 text-gray-300">平均以上</td></tr>
-            <tr><td className="py-0.5 px-2 text-green-400 font-bold">D</td><td className="px-2">50〜59</td><td className="px-2 text-gray-300">平均的</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-400 font-bold">E</td><td className="px-2">40〜49</td><td className="px-2 text-gray-300">やや劣る</td></tr>
-            <tr><td className="py-0.5 px-2 text-gray-300 font-bold">F</td><td className="px-2">1〜39</td><td className="px-2 text-gray-300">苦手</td></tr>
-          </tbody>
-        </table>
-      </div>
+    <Entry title="能力の S〜F">
+      <Table
+        head={['札', '能力', '目安']}
+        rows={[
+          ['S', '90〜99', '超一流'],
+          ['A', '80〜89', '一流'],
+          ['B', '70〜79', '好選手'],
+          ['C', '60〜69', '平均以上'],
+          ['D', '50〜59', '平均的'],
+          ['E', '40〜49', 'やや劣る'],
+          ['F', '1〜39', '苦手'],
+        ]}
+      />
     </Entry>
-    <Entry title="疲労システム">
-      試合に出場すると疲労が蓄積。疲労が高いと能力が低下する。
-      回復力が高い選手ほど疲労の回復が早い。連戦時はローテーション管理が重要。
-      詳細は「体力・スタミナ・疲労」ページを参照。
-    </Entry>
-  </div>
+  </>
 );
