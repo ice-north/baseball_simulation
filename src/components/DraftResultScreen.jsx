@@ -4,6 +4,7 @@ import { FlashBand } from './motion/FlashBand.jsx';
 import './motion/motion.css';
 import DataStage from './motion/DataStage.jsx';
 import DraftTelop from './motion/DraftTelop.jsx';
+import { draftWords } from '../season/draftCall.js';
 import { NextBar, Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader, ScreenShell } from './GameUIComponents.jsx';
 import { useEscapeToClose } from './useEscapeToClose.js';
@@ -267,8 +268,11 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     if (!isFirstRound || phaseState !== 'revealing') return;
     if (phaseRevealOrder.length === 0) return;
     if (!phaseRevealOrder.every(n => phaseRevealed.has(n))) return;
-    setPhaseState(hasLottery ? 'allRevealed' : 'noLotteryDone');
-  }, [isFirstRound, phaseState, phaseRevealed, phaseRevealOrder, hasLottery]);
+    // 最後の1球団を読み上げ終わってから、競合の板に替える（一斉発表はすぐ）
+    if (!hasLottery || calling === 'all') { setPhaseState(hasLottery ? 'allRevealed' : 'noLotteryDone'); return; }
+    const timer = setTimeout(() => setPhaseState('allRevealed'), 1700);
+    return () => clearTimeout(timer);
+  }, [isFirstRound, phaseState, phaseRevealed, phaseRevealOrder, hasLottery, calling]);
 
   useEffect(() => {
     if (isFirstRound || roundComplete) return;
@@ -469,16 +473,25 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     );
   };
 
-  // 競合の板（renderLotteryPanel）が出ている間は、同じ場所をそちらに譲る
+  // テロップ: 上段の司会の言葉はいつも出す。下段は、競合の板（renderLotteryPanel）が出ている間はそちらに譲る
   const renderTelop = () => {
-    if (isFirstRound && hasLottery && ['allRevealed', 'lotteryShown'].includes(phaseState)) return null;
-    const order = isFirstRound ? phaseRevealOrder : waiverRevealOrder;
-    const club = calling && calling !== 'all' ? getTeamInfo(calling) : null;
-    const pick = club && (isFirstRound ? (settled[calling] || currentPhase?.picks.find(p => p.npbTeam === calling)) : currentTeamMap[calling]?.[0]);
+    const lottery = isFirstRound && hasLottery && ['allRevealed', 'lotteryShown'].includes(phaseState);
+    const again = isFirstRound && phaseIdx > 0;
+    const ended = isFirstRound && phaseState === 'roundDone';
+    const club = calling && calling !== 'all' && !lottery && !ended ? getTeamInfo(calling) : null;
+    const pick = club && (isFirstRound ? currentPhase?.picks.find(p => p.npbTeam === calling) : currentTeamMap[calling]?.[0]);
+    const count = (isFirstRound ? phaseRevealOrder : waiverRevealOrder).length;
+    const shownPick = pick ? { name: pick.name, position: DRAFT_POSITION_NAMES[pick.position] || pick.position, teamName: pick.teamName } : null;
+    const open = (isFirstRound ? phaseRevealed : waiverRevealed).has(calling);
+    const drawn = lottery && phaseState === 'lotteryShown';
+    const scene = ended ? 'end' : drawn ? 'drawn' : lottery ? 'clash' : club ? 'call' : calling === 'all' ? 'all' : 'start';
+    const words = draftWords(scene, currentRound, {
+      again, losers: count, count, club: club?.short, open, pick: shownPick,
+      lots: lottery ? currentPhase.lotteryResults.map(lr => ({ name: lr.playerName, teams: lr.competitors.length, club: getTeamInfo(lr.winner).short })) : [],
+    });
     return (
-      <DraftTelop round={currentRound} again={isFirstRound ? phaseIdx : 0} club={club} tone={club ? toneOf(calling) : undefined}
-        pick={pick ? { name: pick.name, position: DRAFT_POSITION_NAMES[pick.position] || pick.position, teamName: pick.teamName } : null}
-        open={(isFirstRound ? phaseRevealed : waiverRevealed).has(calling)} all={calling === 'all' ? order.length : 0} />
+      <DraftTelop words={words} wordsKey={`${currentRound}-${phaseIdx}-${scene}-${club?.name || ''}`} wait={drawn ? 1.3 : 0} line={!lottery && !ended}
+        again={again && !ended} club={club} tone={club ? toneOf(calling) : undefined} pick={shownPick} open={open} all={scene === 'all' ? count : 0} />
     );
   };
 
