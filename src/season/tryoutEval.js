@@ -54,11 +54,17 @@ const VALUES = {
   velocity: (p) => p.pitching?.velocity || 0, control: (p) => p.pitching?.control || 0, stamina: (p) => p.pitching?.stamina || 0, spinRate: (p) => p.pitching?.spinRate ?? 50,
   mental: mentalScore, fielderOverall, pitcherOverall, overall: overallOf,
 };
-export function sortCandidates(list, key, dir) {
-  const value = VALUES[key] || overallOf, sign = dir === 'desc' ? -1 : 1;
+// 投手だけ・野手だけに出す能力。混ざった一覧をこれで並べ替えたら、その能力を出していない選手は向きによらず後ろ
+const ONLY = { velocity: true, control: true, stamina: true, spinRate: true, meet: false, power: false, speed: false, defense: false };
+/** 候補の並べ替え。`squad` は「うちで何番手か」（rank）のときだけ使う */
+export function sortCandidates(list, key, dir, squad = []) {
+  const ranks = key === 'rank' ? new Map(list.map((p) => [p, standingOf(p, squad).rank])) : null;
+  const value = ranks ? (p) => ranks.get(p) : VALUES[key] || overallOf, sign = dir === 'desc' ? -1 : 1;
+  const missing = (p) => (key in ONLY && ONLY[key] !== (p.position === 'pitcher') ? 1 : 0);
   return [...list].sort((a, b) => {
+    if (missing(a) !== missing(b)) return missing(a) - missing(b);
     const x = value(a), y = value(b);
-    return sign * (typeof x === 'string' ? x.localeCompare(y) : x - y);
+    return sign * (typeof x === 'string' ? x.localeCompare(y) : x - y) || overallOf(b) - overallOf(a);
   });
 }
 

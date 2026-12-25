@@ -15,12 +15,14 @@ export function SourceTag({ player }) {
 }
 
 export default function CandidateTable({ candidates, group, squad, pendingId, lookId, canPick, onRow, onDetail, sortKey, sortDir, onSort }) {
-  // 全選手は投手と野手が混ざるので、能力の名前は行の中に出す（守備位置を選べば見出しに出て、押して並べ替えられる）
+  // 全選手は投手と野手が混ざるので、能力の名前は行の中にも出し、見出しは列ごとに野手と投手の2段にする
   const mixed = group === 'all';
   const keys = abilityKeysOf(group);
-  const head = (key, label, className) => (
-    <th key={key || label} className={`${className || ''}${key && sortKey === key ? ' is-sorted' : ''}`} aria-sort={key && sortKey === key ? (sortDir === 'desc' ? 'descending' : 'ascending') : undefined}>
-      {key ? <button type="button" onClick={() => onSort(key)}>{label}{sortKey === key ? (sortDir === 'desc' ? ' ▼' : ' ▲') : ''}</button> : label}
+  const label = (key, text) => `${text}${sortKey === key ? (sortDir === 'desc' ? ' ▼' : ' ▲') : ''}`;
+  const sortButton = (key, text) => <button key={key} type="button" aria-pressed={sortKey === key} onClick={() => onSort(key)}>{label(key, text)}</button>;
+  const head = (key, text, className) => (
+    <th key={key || text} className={`${className || ''}${key && sortKey === key ? ' is-sorted' : ''}`} aria-sort={key && sortKey === key ? (sortDir === 'desc' ? 'descending' : 'ascending') : undefined}>
+      {key ? <button type="button" onClick={() => onSort(key)}>{label(key, text)}</button> : text}
     </th>
   );
   return (
@@ -29,12 +31,15 @@ export default function CandidateTable({ candidates, group, squad, pendingId, lo
         <tr>
           {head('overall', '総合')}
           <th className={`cand-who-head${['position', 'age', 'name'].includes(sortKey) ? ' is-sorted' : ''}`}>
-            {[['name', '名前'], ['position', '守備'], ['age', '年齢']].map(([k, label]) => <button key={k} type="button" aria-pressed={sortKey === k} onClick={() => onSort(k)}>{label}{sortKey === k ? (sortDir === 'desc' ? ' ▼' : ' ▲') : ''}</button>)}
+            {[['name', '名前'], ['position', '守備'], ['age', '年齢']].map(([k, text]) => sortButton(k, text))}
           </th>
-          {mixed ? <th colSpan={5}>能力</th> : keys.map((k) => head(k, TRYOUT_ABILITIES[k].label))}
+          {mixed ? abilityKeysOf('all').map((k, i) => {
+            const pair = [k, abilityKeysOf('pitcher')[i]];
+            return <th key={k} className={`cand-pair${pair.includes(sortKey) ? ' is-sorted' : ''}`}>{pair.map((one) => sortButton(one, TRYOUT_ABILITIES[one].label))}</th>;
+          }) : keys.map((k) => head(k, TRYOUT_ABILITIES[k].label))}
           {head('mental', '精神')}
           {head(null, 'スカウトの評価', 'cand-say')}
-          {head(null, 'うちで', 'cand-rank')}
+          {head('rank', 'うちで', 'cand-rank')}
         </tr>
       </thead>
       <tbody>

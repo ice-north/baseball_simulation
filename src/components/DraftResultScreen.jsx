@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { FlashBand } from './motion/FlashBand.jsx';
 import './motion/motion.css';
 import DataStage from './motion/DataStage.jsx';
+import DraftTelop from './motion/DraftTelop.jsx';
 import { NextBar, Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader, ScreenShell } from './GameUIComponents.jsx';
 import { useEscapeToClose } from './useEscapeToClose.js';
@@ -131,6 +132,9 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
   const [isRevealing, setIsRevealing] = useState(false);
   const waiverRevRef = useRef(waiverRevealed);
   waiverRevRef.current = waiverRevealed;
+
+  // テロップで読み上げている球団の名前（'all' は一斉発表、null はまだ）
+  const [calling, setCalling] = useState(null);
 
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [phaseState, setPhaseState] = useState('revealing');
@@ -278,6 +282,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
       const unrevealed = phaseRevealOrder.filter(n => !phaseRevRef.current.has(n));
       if (unrevealed.length === 0) return;
       setIsRevealing(true);
+      setCalling(unrevealed[0]);
       timerRef.current = setTimeout(() => {
         setPhaseRevealed(prev => new Set([...prev, unrevealed[0]]));
         setIsRevealing(false);
@@ -286,6 +291,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
       const unrevealed = waiverRevealOrder.filter(n => !waiverRevRef.current.has(n));
       if (unrevealed.length === 0) return;
       setIsRevealing(true);
+      setCalling(unrevealed[0]);
       timerRef.current = setTimeout(() => {
         setWaiverRevealed(prev => new Set([...prev, unrevealed[0]]));
         setIsRevealing(false);
@@ -295,6 +301,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
 
   const revealAll = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    setCalling('all');
     if (isFirstRound) {
       setPhaseRevealed(new Set(phaseRevealOrder));
     } else {
@@ -320,6 +327,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     setSettled(newSettled);
     if (phaseIdx < firstRoundData.phases.length - 1) {
       setPhaseIdx(prev => prev + 1);
+      setCalling(null);
       setPhaseState('revealing');
       setPhaseRevealed(new Set());
     } else {
@@ -331,6 +339,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     if (timerRef.current) clearTimeout(timerRef.current);
     if (currentRoundIdx < activeRounds.length - 1) {
       setCurrentRoundIdx(prev => prev + 1);
+      setCalling(null);
       setWaiverRevealed(new Set());
       setRoundComplete(false);
       setIsRevealing(false);
@@ -460,6 +469,19 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     );
   };
 
+  // 競合の板（renderLotteryPanel）が出ている間は、同じ場所をそちらに譲る
+  const renderTelop = () => {
+    if (isFirstRound && hasLottery && ['allRevealed', 'lotteryShown'].includes(phaseState)) return null;
+    const order = isFirstRound ? phaseRevealOrder : waiverRevealOrder;
+    const club = calling && calling !== 'all' ? getTeamInfo(calling) : null;
+    const pick = club && (isFirstRound ? (settled[calling] || currentPhase?.picks.find(p => p.npbTeam === calling)) : currentTeamMap[calling]?.[0]);
+    return (
+      <DraftTelop round={currentRound} again={isFirstRound ? phaseIdx : 0} club={club} tone={club ? toneOf(calling) : undefined}
+        pick={pick ? { name: pick.name, position: DRAFT_POSITION_NAMES[pick.position] || pick.position, teamName: pick.teamName } : null}
+        open={(isFirstRound ? phaseRevealed : waiverRevealed).has(calling)} all={calling === 'all' ? order.length : 0} />
+    );
+  };
+
   const statusText = () => {
     if (isFirstRound) {
       const phaseLabel = phaseIdx === 0 ? '' : `外れ${'外れ'.repeat(phaseIdx - 1)}1位 — `;
@@ -492,6 +514,7 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
         </div>
         <div className="draft-go">{renderButtons()}{skipButton}</div>
       </div>
+      {renderTelop()}
       {renderLotteryPanel()}
       <div className="draft-grid">
         {gridOrder.map(team => isFirstRound ? renderFirstRoundCard(team) : renderWaiverCard(team))}

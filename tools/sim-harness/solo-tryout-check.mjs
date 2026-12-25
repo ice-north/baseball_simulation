@@ -1,6 +1,7 @@
 // 一人用のトライアウトの候補の見方（`src/season/tryoutEval.js`）と、キャンプの「何を」の選択肢（`src/season/campTargets.js`）。
 import assert from 'node:assert/strict';
 import { groupOf, overallOf, promiseOf, sortCandidates, standingOf, talentOf } from '../../src/season/tryoutEval.js';
+import { draftCall } from '../../src/season/draftCall.js';
 import { pitchTargets, subTargets } from '../../src/season/campTargets.js';
 import { SUB_TRAINING_MENUS } from '../../src/season/campTraining.js';
 import { generateScoutComment } from '../../src/game/scoutComment.js';
@@ -19,6 +20,19 @@ assert.equal(groupOf('second'), 'infielder');
 assert.equal(overallOf(second), 50);
 assert.deepEqual(sortCandidates(squad.slice(0, 3), 'meet', 'desc').map((p) => p.id), ['c', 'a', 'b']);
 assert.deepEqual(sortCandidates(squad.slice(0, 3), 'meet', 'asc').map((p) => p.id), ['b', 'a', 'c']);
+
+// 投手と野手が混ざった一覧: 投手の能力で並べたら、向きによらず野手は後ろ（逆も同じ）
+const mixed = [...squad, pitcher('e', 120, 30)];
+assert.deepEqual(sortCandidates(mixed, 'velocity', 'desc').map((p) => p.id).slice(0, 2), ['d', 'e']);
+assert.deepEqual(sortCandidates(mixed, 'velocity', 'asc').map((p) => p.id).slice(0, 2), ['e', 'd']);
+assert.deepEqual(sortCandidates(mixed, 'meet', 'asc').map((p) => p.id).slice(0, 3), ['b', 'a', 'c']);
+assert.equal(sortCandidates(mixed, 'mental', 'desc').length, mixed.length);
+assert.deepEqual(sortCandidates([fielder('x', 'third', 50), fielder('w', 'third', 70)], 'rank', 'asc', squad).map((p) => p.id), ['w', 'x'], '「うちで何番手か」の順にならない');
+// ドラフト会議の読み上げ
+assert.equal(draftCall('ドラフト1位'), '第一巡選択希望選手');
+assert.equal(draftCall('ドラフト10位'), '第十巡選択希望選手');
+assert.equal(draftCall('育成12位'), '育成第十二巡選択希望選手');
+assert.equal(draftCall('育成20位'), '育成第二十巡選択希望選手');
 
 // 伸びしろの札は、スカウトが言ったときだけ（言わないのに出すと、隠れた素質が漏れる）
 assert.equal(promiseOf({ potentialHint: '', potentialLevel: 4 }), null, 'スカウトが言っていない伸びしろを出している');

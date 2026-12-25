@@ -17,13 +17,14 @@ import { getLeagueRankFromTeams } from '../corporate/corporateInit.js';
 import { RosterBoard, ROSTER_GROUPS } from './RosterBoard.jsx';
 import { ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
 import { affiliationOf, groupOf, overallOf, sortCandidates } from '../season/tryoutEval.js';
+import { abilityKeysOf } from './tryout/abilities.jsx';
 import CandidateTable, { ScoutTags } from './tryout/CandidateTable.jsx';
 import CandidateCard from './tryout/CandidateCard.jsx';
 import { DraftSheet, SquadView, TeamsView } from './tryout/TryoutTabs.jsx';
 import './tryout/tryout.css';
 import { packTryoutDraft, unpackTryoutDraft } from '../season/tryoutDraftState.js';
 
-const SHARED_SORTS = ['overall', 'name', 'position', 'age', 'mental']; // どの守備位置でも効く並べ替え
+const SHARED_SORTS = ['overall', 'name', 'position', 'age', 'mental', 'rank']; // どの守備位置でも効く並べ替え
 const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = false, onComplete, initializeAllPitchingRotations, onSave, saveSlots }) => {
   const tryoutYear = isInitialTryout ? 1 : (seasonData?.year || 1);
   // 途中で保存したトライアウトの続き（無ければ null で、候補を作るところから始める）。
@@ -370,12 +371,11 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
       setSortDir(sortDir === 'desc' ? 'asc' : 'desc');
     } else {
       setSortKey(key);
-      setSortDir('desc');
+      setSortDir(key === 'rank' ? 'asc' : 'desc'); // 「うちで何番手か」は1番手から
     }
   };
 
 
-  const filteredCandidates = sortCandidates(tryoutCandidates.filter(p => positionTab === 'all' || groupOf(p.position) === positionTab), sortKey, sortDir);
 
   const currentTeam = currentPick < draftOrder.length ? draftOrder[currentPick].team : null;
   const isUserTurn = currentTeam === 'ユーザー' && !userDone;
@@ -390,6 +390,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
   const endShortage = isUserTurn ? getUserShortage() : [];
   const endBlocked = endShortage.length > 0 && tryoutCandidates.length > 0;
   const composition = userComposition();
+  const filteredCandidates = sortCandidates(tryoutCandidates.filter(p => positionTab === 'all' || groupOf(p.position) === positionTab), sortKey, sortDir, composition.players);
   // 右の板に出す候補。まだ押していなければ、並びの先頭
   const lookPlayer = tryoutCandidates.find(p => p.id === look) || filteredCandidates[0];
   const pickedIds = new Set(userRoster.map(p => p.id));
@@ -486,7 +487,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
           <>
             <div className="cand-tabs" role="group" aria-label="候補の守備位置">
               {[{ key: 'all', label: '全選手' }, ...ROSTER_GROUPS].map(tab => (
-                <button key={tab.key} type="button" aria-label={tab.label} aria-pressed={positionTab === tab.key} onClick={() => { setPositionTab(tab.key); setLook(null); if (!SHARED_SORTS.includes(sortKey)) { setSortKey('overall'); setSortDir('desc'); } }}>
+                <button key={tab.key} type="button" aria-label={tab.label} aria-pressed={positionTab === tab.key} onClick={() => { setPositionTab(tab.key); setLook(null); if (tab.key !== 'all' && !SHARED_SORTS.includes(sortKey) && !abilityKeysOf(tab.key).includes(sortKey)) { setSortKey('overall'); setSortDir('desc'); } }}>
                   {tab.label}<b>{tab.key === 'all' ? tryoutCandidates.length : tryoutCandidates.filter(p => groupOf(p.position) === tab.key).length}</b>
                 </button>
               ))}
