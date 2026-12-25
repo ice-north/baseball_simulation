@@ -405,6 +405,15 @@ async function runIndependent(page, t) {
   // 以前は自責点÷アウト数×9 で、契約更改の画面の3分の1（2.89 が 0.96）に出ていた
   const pitcherTab = page.getByRole('button', { name: /^投手\s*\d+/ });
   if (await pitcherTab.count()) await pitcherTab.first().click();
+  // 一覧の札を押して机で練習を選ぶと、その選手の札だけが替わる
+  const second = page.getByTestId('camp-list').locator('li').nth(1);
+  const others = async () => (await page.getByTestId('camp-list').locator('li:not(:nth-child(2)) [data-pick="main"]').allInnerTexts()).join();
+  const keep = await others();
+  await second.locator('[data-pick="main"]').click();
+  await page.getByTestId('camp-desk').locator('.menu-pick li button').filter({ hasText: '制球集中' }).click();
+  assert.equal((await second.locator('[data-pick="main"]').innerText()).trim(), '制球集中', 'キャンプの机で選んだ練習が、一覧の札に出ない');
+  assert.equal(await others(), keep, 'キャンプの机で1人の練習を選んだら、ほかの選手の練習も替わった');
+  await page.getByRole('button', { name: '数字の表で見る' }).click();
   const campEra = await page.locator('table').filter({ hasText: 'メイン' }).locator('tbody tr').evaluateAll((trs) => trs
     .map((tr) => [tr.children[0]?.innerText.trim(), (tr.innerText.match(/(\d+\.\d\d) \d+勝\d+S/) || [])[1]])
     .filter(([, era]) => era));

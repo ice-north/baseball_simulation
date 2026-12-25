@@ -1,0 +1,129 @@
+/* キャンプ（一人用）の選手の一覧と、右の机（練習の札）。紙の白・濃紺・球団の色の面・斜めの切り口（camp.css と同じ組） */
+/* 下に残る帯: 組の意欲の内訳と、実行のボタン */
+.next-bar.camp-go { display: flex; align-items: center; gap: 16px; margin: 12px -16px 0; padding: 8px 16px; pointer-events: auto; background: #0e2438; }
+.next-bar.camp-go button { flex: none; padding: 9px 34px; box-shadow: none; }
+.camp-meter { flex: 1; display: flex; gap: 3px; min-width: 0; font-size: 13px; font-weight: 700; }
+.camp-meter span { min-width: max-content; padding: 4px 16px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); transition: flex-grow 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.camp-meter b { margin-left: 4px; font: 700 18px/1 var(--num); }
+.camp-meter .is-good { color: #f4f1e8; background: #11683a; }
+.camp-meter .is-mid { color: #0e2438; background: #c9c5ba; }
+.camp-meter .is-bad { color: #0e2438; background: #ffb020; }
+.camp-empty { padding: 28px; text-align: center; color: #0e2438; background: #e4e1d8; }
+
+.camp-floor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); align-items: start; gap: 12px; }
+.camp-list { min-width: 0; color: #0e2438; background: #e4e1d8; }
+.camp-list > header, .camp-list li { display: grid; grid-template-columns: minmax(150px, 1.5fr) minmax(250px, 2.4fr) 92px 112px 112px; align-items: stretch; }
+.camp-list > header { position: sticky; top: 0; z-index: 5; align-items: center; min-height: 32px; font-size: 13px; font-weight: 700; color: #d0dbe6; background: #143250; }
+.camp-list > header > button { padding-left: 14px; text-align: left; }
+.camp-list > header > span { text-align: center; }
+.camp-list > header button:hover, .camp-list > header .is-sorted { color: #ffb020; }
+.camp-list > header > div, .camp-nums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.camp-list > header > div > * { white-space: nowrap; font-size: 12px; text-align: center; }
+.camp-list li { position: relative; border-bottom: 1px solid rgba(14, 36, 56, 0.16); }
+.camp-list li:hover { background: #efece2; }
+.camp-list li.is-on { background: #f8f5ec; }
+.camp-who { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-content: center; column-gap: 8px; min-height: 46px; padding: 3px 14px 4px 10px; text-align: left; }
+.camp-who::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--team); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); transform: translateX(-101%); transition: transform 0.24s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.is-on > .camp-who { color: var(--on-team); }
+.is-on > .camp-who::before { transform: none; }
+.camp-who i { grid-row: span 2; align-self: center; font: 700 17px/26px var(--sans); text-align: center; color: #f4f1e8; background: #143250; }
+.camp-who b { overflow: hidden; font-size: 16px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.camp-who small { font-size: 12px; line-height: 1.3; white-space: nowrap; color: #4a5b6b; }
+.is-on > .camp-who small { color: inherit; }
+.camp-nums span { display: grid; place-items: center; font: 700 19px/1 var(--num); }
+/* いまの練習で伸びる能力 */
+.camp-nums > .is-up { background: rgba(255, 176, 32, 0.34); box-shadow: inset 0 -3px 0 #ffb020; animation: fx-rise 0.25s ease-out; }
+.camp-mood { align-self: center; justify-self: center; font-size: 13px; font-style: normal; font-weight: 700; line-height: 1.3; text-align: center; color: #30435a; }
+.camp-mood.is-good { color: #11683a; }
+.camp-mood.is-bad { color: #9c4207; }
+.camp-set { position: relative; margin: 6px 3px; padding: 0 8px; overflow: hidden; font-size: 14px; font-weight: 700; white-space: nowrap; color: #f4f1e8; background: #143250; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); transition: background 0.12s; }
+.camp-set.is-sub { color: #0e2438; background: #c9c5ba; }
+.camp-set:hover, .camp-set:focus-visible { color: #0e2438; background: #ffb020; }
+.camp-set span { display: block; animation: fx-rise 0.22s ease-out; }
+
+/* 机 */
+.camp-desk { position: sticky; top: 8px; display: flex; flex-direction: column; max-height: calc(100vh - 82px); overflow: hidden auto; color: #0e2438; background: #f4f1e8; scrollbar-width: thin; }
+.camp-desk > header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 8px 10px; color: var(--on-team); background: var(--team); }
+.camp-desk > header > div { flex: 1; min-width: 0; animation: fx-from-far-left 0.3s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.camp-desk > header small { display: block; font-size: 13px; }
+.camp-desk > header h3 { overflow: hidden; font: 900 24px/1.2 var(--head); text-overflow: ellipsis; white-space: nowrap; }
+.camp-desk > header > span { font: 700 16px/1 var(--num); }
+.camp-desk > header button { width: 34px; height: 38px; font-size: 14px; color: #f4f1e8; background: #0e2438; }
+.camp-desk > header button:hover, .camp-desk > header button:focus-visible { color: #0e2438; background: #ffb020; }
+.camp-desk > header .desk-close { display: none; }
+.desk-wish { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 14px; font-size: 13px; background: #e4e1d8; }
+.desk-wish b { margin-left: 4px; font-size: 14px; }
+.desk-wish em { padding: 2px 14px; color: #0e2438; background: #c9c5ba; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); animation: fx-slam 0.25s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.desk-wish em.is-good { color: #f4f1e8; background: #11683a; }
+.desk-wish em.is-bad { color: #0e2438; background: #ffb020; }
+.desk-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 14px; padding: 9px 14px 6px; }
+.desk-nums > div { display: flex; flex-wrap: wrap; align-items: baseline; padding: 0 4px; }
+.desk-nums dt { font-size: 12px; }
+.desk-nums dd { margin-left: auto; font: 700 18px/1.15 var(--num); }
+.desk-nums i { position: relative; width: 100%; height: 3px; background: #cfcabb; }
+.desk-nums i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--to); background: #143250; animation: desk-bar 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.desk-nums .is-up { background: rgba(255, 176, 32, 0.34); }
+.desk-nums .is-up i::after { background: #c77700; }
+@keyframes desk-bar { from { width: 0; } }
+.desk-line { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 0 18px 3px; font-size: 13px; line-height: 1.5; }
+.desk-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 4px; padding: 0 8px; background: #143250; }
+.desk-slots button { padding: 7px 14px 5px; font-size: 16px; font-weight: 700; text-align: left; white-space: nowrap; color: #d0dbe6; }
+.desk-slots small { display: block; font-size: 12px; font-weight: 400; line-height: 1.3; }
+.desk-slots button[aria-pressed='true'] { color: #0e2438; background: #f4f1e8; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%); }
+.desk-slots button:not([aria-pressed='true']):hover { color: #ffb020; }
+.menu-pick { padding: 9px 12px 10px; animation: fx-rise 0.2s ease-out; }
+.menu-pick ul { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.menu-pick > p { margin: 9px 2px 4px; font-size: 13px; font-weight: 700; }
+.menu-pick > p small { margin-left: 6px; font-size: 12px; font-weight: 400; }
+.menu-pick li button { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; width: 100%; height: 100%; min-height: 46px; padding: 5px 10px 6px; text-align: left; background: #dcd8cb; }
+.menu-pick li button::before { content: ''; position: absolute; z-index: -1; inset: 0 -14px; background: #ffb020; transform: translateX(-101%) skewX(-10deg); transition: transform 0.22s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.menu-pick li button:hover::before, .menu-pick li button:focus-visible::before { transform: skewX(-10deg); }
+.menu-pick li button[aria-pressed='true'] { color: var(--on-team); }
+.menu-pick li button[aria-pressed='true']::before { background: var(--team); transform: none; }
+.menu-pick li b { font-size: 15px; white-space: nowrap; }
+.menu-pick li em { align-self: center; font-size: 12px; font-style: normal; font-weight: 700; white-space: nowrap; color: #30435a; }
+.menu-pick li em.is-good { color: #11683a; }
+.menu-pick li em.is-bad { color: #9c4207; }
+.menu-pick li button:is(:hover, :focus-visible) em { color: inherit; }
+.menu-pick li small { grid-column: 1 / -1; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.35; }
+.menu-pick li button[aria-pressed='true'] :is(em, small) { color: inherit; -webkit-line-clamp: 6; }
+.desk-targets { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; padding: 7px 9px 8px; background: #143250; animation: fx-rise 0.22s ease-out; }
+.desk-targets:first-child { margin: 0 0 6px; }
+.desk-targets p { width: 100%; font-size: 12px; color: #f4f1e8; }
+.desk-targets button { padding: 4px 10px; font-size: 13px; font-weight: 700; color: #f4f1e8; background: #2f587f; }
+.desk-targets button:hover, .desk-targets button[aria-pressed='true'] { color: #0e2438; background: #ffb020; }
+.camp-desk footer { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 10px; }
+.camp-desk footer:empty { display: none; }
+.camp-desk footer button { flex: 1; padding: 6px 8px; font-size: 13px; font-weight: 700; white-space: nowrap; color: #0e2438; border: 1px solid #0e2438; }
+.camp-desk footer button:not(:disabled):hover { background: #ffb020; }
+.camp-desk footer button:disabled { color: #5a6877; border-color: #a9a593; }
+
+@media (max-width: 1240px) { .camp-list > header, .camp-list li { grid-template-columns: minmax(140px, 1.4fr) minmax(210px, 2fr) 84px 96px 96px; } .camp-set { padding: 0 4px; font-size: 13px; } .camp-floor { grid-template-columns: minmax(0, 1fr) 330px; } }
+/* 机は下から出る（幅は CampCards.jsx の SHEET と同じ） */
+@media (max-width: 1000px) {
+  .camp-floor { display: block; }
+  .camp-desk { display: none; }
+  .camp-desk.is-open { position: fixed; z-index: 45; inset: auto 0 0; display: flex; max-height: 82vh; box-shadow: 0 0 0 100vmax rgba(8, 20, 33, 0.6); animation: desk-up 0.26s cubic-bezier(0.15, 0.85, 0.2, 1); }
+  .camp-desk > header .desk-close { display: block; }
+}
+@keyframes desk-up { from { transform: translateY(100%); } }
+@media (max-width: 760px) {
+  .next-bar.camp-go { gap: 8px; padding: 7px 10px; }
+  .next-bar.camp-go button { padding: 9px 14px; font-size: 15px; }
+  .camp-meter { font-size: 0; }
+  .camp-meter span { min-width: 0; padding: 5px 4px; text-align: center; }
+  .camp-meter b { margin: 0; }
+  .camp-list > header { grid-template-columns: 1fr; }
+  .camp-list > header > button { display: none; }
+  .camp-list > header > span { display: none; }
+  .camp-list li { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'who main sub' 'nums nums nums'; padding-bottom: 5px; }
+  .camp-who { grid-area: who; }
+  .camp-nums { grid-area: nums; min-height: 27px; }
+  /* 意欲は行の左の色で見せる（下の帯の内訳と同じ色。言葉は机に出る） */
+  .camp-list .camp-mood { display: none; }
+  .camp-list li { border-left: 6px solid #a9a593; }
+  .camp-list li.is-good { border-left-color: #11683a; }
+  .camp-list li.is-bad { border-left-color: #ffb020; }
+  .camp-set { min-width: 82px; max-width: 112px; padding: 0 9px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .camp-floor *, .camp-desk, .camp-who::before, .menu-pick li button::before { animation: none !important; transition: none !important; } }

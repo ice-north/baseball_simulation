@@ -15,13 +15,13 @@
 /* 方針の板 */
 .camp-plan { margin-bottom: 12px; color: #0e2438; background: #e4e1d8; }
 .camp-plan > div { display: flex; }
-.camp-axis { flex: 3; min-width: 0; padding: 12px 18px 12px; }
+.camp-axis { flex: 3; min-width: 0; padding: 8px 18px 9px; }
 .camp-axis + .camp-axis { border-left: 2px solid rgba(14, 36, 56, 0.16); }
 .camp-axis.is-wish { flex: 1.3; }
-.camp-axis h3 { margin-bottom: 7px; font: 700 15px/1.4 var(--sans); }
+.camp-axis h3 { margin-bottom: 5px; font: 700 15px/1.4 var(--sans); }
 .camp-axis h3 b { display: inline-block; margin-right: 8px; padding: 1px 9px; font: 700 20px/1.2 var(--num); color: #f4f1e8; background: #0e2438; }
 .camp-axis > div { display: flex; gap: 4px; }
-.camp-pick { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-height: 50px; padding: 6px 12px; font: 900 20px/1.2 var(--head); white-space: nowrap; color: #0e2438; background: #c9c5ba; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); transition: color 0.15s; }
+.camp-pick { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-height: 42px; padding: 6px 12px; font: 900 20px/1.2 var(--head); white-space: nowrap; color: #0e2438; background: #c9c5ba; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); transition: color 0.15s; }
 .camp-pick::before { content: ''; position: absolute; z-index: -1; inset: 0 -20px; background: #ffb020; transform: translateX(-110%); transition: transform 0.25s cubic-bezier(0.15, 0.85, 0.2, 1); }
 .camp-pick:hover::before, .camp-pick:focus-visible::before { transform: none; }
 .camp-pick[aria-pressed='true'] { color: var(--on-team); }
@@ -32,10 +32,10 @@
 .camp-say em { margin-left: 12px; font-style: normal; color: #ffb020; white-space: nowrap; }
 .camp-say button { flex: none; padding: 3px 14px; font-size: 13px; font-weight: 700; color: #f4f1e8; border: 1px solid #a9b8c6; transition: background 0.12s; }
 .camp-say button:hover, .camp-say button:focus-visible { color: #0e2438; background: #ffb020; border-color: #ffb020; }
-.camp-plan .camp-all { flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 18px; font-size: 14px; border-top: 2px solid rgba(14, 36, 56, 0.16); }
-.camp-plan .camp-all + .camp-all { padding: 0 18px 10px; border-top: 0; }
-.camp-all > span { width: 11em; font-weight: 700; }
-.camp-all button { min-width: 96px; padding: 5px 14px; font-size: 14px; font-weight: 700; color: #0e2438; background: #d4d1c8; transition: background 0.12s; }
+.camp-plan .camp-bulk { flex-wrap: wrap; gap: 4px 26px; padding: 6px 18px 7px; border-top: 2px solid rgba(14, 36, 56, 0.16); }
+.camp-all { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 14px; }
+.camp-all > span { margin-right: 6px; font-weight: 700; }
+.camp-all button { padding: 5px 11px; font-size: 14px; font-weight: 700; color: #0e2438; background: #d4d1c8; transition: background 0.12s; }
 .camp-all button[aria-pressed='true'] { color: var(--on-team); background: var(--team); }
 .camp-all button:hover, .camp-all button:focus-visible { color: #0e2438; background: #ffb020; outline: none; }
 
@@ -61,7 +61,7 @@
 
 @media (max-width: 900px) {
   .camp-plan > div:first-child { flex-direction: column; }
-  .camp-axis { padding: 9px 12px; }
+  .camp-axis { padding: 8px 12px; }
   .camp-axis + .camp-axis { border-left: 0; border-top: 2px solid rgba(14, 36, 56, 0.16); }
   .camp-pick { min-height: 42px; padding: 4px 6px; font-size: 16px; }
   .camp-road li { min-width: 0; padding: 4px 11px 5px 13px; font-size: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
@@ -69,7 +69,8 @@
   .camp-tabs button { padding: 6px 4px; font-size: 15px; }
   .camp-tabs small { font-size: 11px; }
   .camp-all > span { width: 100%; }
-  .camp-all button { min-width: 0; padding: 7px 10px; }
+  .camp-all button { padding: 7px 10px; }
+  .camp-plan .camp-bulk { padding: 8px 12px; }
   .paper .camp-say { flex-wrap: wrap; padding: 7px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .camp-wipe { display: none; } .camp-road li, .camp-news, .camp-sent li { animation: none !important; } }
