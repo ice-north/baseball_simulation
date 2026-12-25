@@ -70,6 +70,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
   const [sortKey, setSortKey] = useState('position');
   const [sortAsc, setSortAsc] = useState(true);
   const [showCampReview, setShowCampReview] = useState(false);
+  const [listMode, setListMode] = useState('cards'); // 'cards' 選んで決める / 'table' 数字の表
   const [campTab, setCampTab] = useState('pitcher');
   // 「投手だが打撃練習をさせたい」等のために、選手を反対側のタブへ移せるようにする。
   // 表示する列が投手系／野手系で違うので、練習を変えたら見たい数字も変わるため。
@@ -230,6 +231,14 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
     if (value === undefined || value === null) return <span className="text-gray-400">-</span>;
     const color = value >= 80 ? 'text-green-400' : value >= 60 ? 'text-yellow-400' : value >= 40 ? 'text-orange-400' : 'text-red-400';
     return <span className={`${color} text-xs`}>{value}</span>;
+  };
+
+  // 対象を1人ずつ選ぶ練習の、選んだもの（鍵は `campTargets.js` の store）
+  const store = (now, change) => ({ of: (p) => now[p.id], set: (p, v) => change(prev => ({ ...prev, [p.id]: v })) });
+  const targets = {
+    newPitch: store(newPitchSelections, setNewPitchSelections), position: store(subPositionSelections, setSubPositionSelections),
+    pitch: store(subPitchSelections, setSubPitchSelections), form: store(formSelections, setFormSelections),
+    stance: store(stanceSelections, setStanceSelections), bats: store(batsSelections, setBatsSelections),
   };
 
   const getAvailableNewPitches = (player) => {
@@ -554,7 +563,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
           </div>
         )}
 
-        {viewMode === 'select' && <CampSelectView CAMP_TABS={CAMP_TABS} FitnessValue={FitnessValue} StatValue={StatValue} activePlayers={activePlayers} allActivePlayers={allActivePlayers} applyMenu={applyMenu} applyPolicy={applyPolicy} applyPolicyToAll={applyPolicyToAll} assignments={assignments} batsSelections={batsSelections} campTab={campTab} campTableRef={campTableRef} currentRound={currentRound} currentYear={currentYear} dispatchedPlayers={dispatchedPlayers} formSelections={formSelections} gameMode={gameMode} getArsenalDisplay={getArsenalDisplay} getAvailableNewPitches={getAvailableNewPitches} handleExecuteTraining={handleExecuteTraining} isPitchTab={isPitchTab} isPitcher={isPitcher} newPitchSelections={newPitchSelections} opCell={opCell} plan={plan} policyFor={policyFor} seasonData={seasonData} setAssignments={setAssignments} setBatsSelections={setBatsSelections} setCampTab={setCampTab} setDispatchConfirm={setDispatchConfirm} setFormSelections={setFormSelections} setNewPitchSelections={setNewPitchSelections} setStanceSelections={setStanceSelections} setSubAssignments={setSubAssignments} setSubPitchSelections={setSubPitchSelections} setSubPositionSelections={setSubPositionSelections} setTrainingSide={setTrainingSide} showCLead={showCLead} sideOf={sideOf} sortAsc={sortAsc} sortKey={sortKey} stanceSelections={stanceSelections} subAssignments={subAssignments} subPitchSelections={subPitchSelections} subPosHeaders={subPosHeaders} subPosShort={subPosShort} subPositionSelections={subPositionSelections} tabOf={tabOf} toggleSort={toggleSort} userTeam={userTeam} />}
+        {viewMode === 'select' && <CampSelectView CAMP_TABS={CAMP_TABS} FitnessValue={FitnessValue} StatValue={StatValue} activePlayers={activePlayers} allActivePlayers={allActivePlayers} applyMenu={applyMenu} applyPolicy={applyPolicy} applyPolicyToAll={applyPolicyToAll} assignments={assignments} campTab={campTab} campTableRef={campTableRef} currentRound={currentRound} currentYear={currentYear} dispatchedPlayers={dispatchedPlayers} gameMode={gameMode} getArsenalDisplay={getArsenalDisplay} getAvailableNewPitches={getAvailableNewPitches} handleExecuteTraining={handleExecuteTraining} isPitchTab={isPitchTab} isPitcher={isPitcher} listMode={listMode} opCell={opCell} plan={plan} policyFor={policyFor} seasonData={seasonData} setAssignments={setAssignments} setCampTab={setCampTab} setDispatchConfirm={setDispatchConfirm} setListMode={setListMode} setSubAssignments={setSubAssignments} setTrainingSide={setTrainingSide} showCLead={showCLead} sideOf={sideOf} sortAsc={sortAsc} sortKey={sortKey} subAssignments={subAssignments} subPosHeaders={subPosHeaders} subPosShort={subPosShort} tabOf={tabOf} targets={targets} toggleSort={toggleSort} userTeam={userTeam} />}
 
         {viewMode === 'results' && <CampResultsView MAX_CAMP_ROUNDS={MAX_CAMP_ROUNDS} currentRound={currentRound} handleNextRound={handleNextRound} isPitcher={isPitcher} roundResults={roundResults} setShowCampReview={setShowCampReview} />}
 

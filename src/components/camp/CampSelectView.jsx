@@ -4,15 +4,17 @@ import '../motion/year.css';
 import { getTeamStaffBonus } from '../../corporate/staffData.js';
 import { DIRECTIONS, PHASES, describeMood, playerWish, policyForMenu } from '../../season/trainingPolicy.js';
 import { WISH_KEY, bulkMainMenus, bulkSubMenus, changedInGroup, groupPlanLabel, groupPlanText } from '../../season/campBulk.js';
-import { TRAINING_MENUS, DISPATCH_DESTINATIONS, getAvailableDispatchKeys, FORM_PITCH_AFFINITY, getPitchTypeName, SUB_TRAINING_MENUS, checkDispatchEligibility } from '../../season/yearProgressionSystem.js';
+import { TRAINING_MENUS, DISPATCH_DESTINATIONS, getAvailableDispatchKeys, SUB_TRAINING_MENUS, checkDispatchEligibility } from '../../season/yearProgressionSystem.js';
 import { POSITION_NAMES, FORM_SHORT } from '../../utils/constants.js';
 import { naturalGrowthOf, naturalGrowthColor, naturalGrowthTitle, naturalGrowthText } from '../../utils/naturalGrowth.js';
 import { formatEra } from '../../utils/pitchingRates.js';
-import { BATTING_STANCES, battingStanceOf } from '../../game/batterZone.js';
+import { canonicalSubMenu } from '../../season/campTraining.js';
+import { pitchTargets, subTargets } from '../../season/campTargets.js';
+import CampCards, { MoodMeter } from './CampCards.jsx';
 import { TEAMS_DATA } from '../../teams-data.js';
 import { keepAboveConfirmBar } from '../ConfirmBar.jsx';
 
-export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, activePlayers, allActivePlayers, applyMenu, applyPolicy, applyPolicyToAll, assignments, batsSelections, campTab, campTableRef, currentRound, currentYear, dispatchedPlayers, formSelections, gameMode, getArsenalDisplay, getAvailableNewPitches, handleExecuteTraining, isPitchTab, isPitcher, newPitchSelections, opCell, plan, policyFor, seasonData, setAssignments, setBatsSelections, setCampTab, setDispatchConfirm, setFormSelections, setNewPitchSelections, setStanceSelections, setSubAssignments, setSubPitchSelections, setSubPositionSelections, setTrainingSide, showCLead, sideOf, sortAsc, sortKey, stanceSelections, subAssignments, subPitchSelections, subPosHeaders, subPosShort, subPositionSelections, tabOf, toggleSort, userTeam }) {
+export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, activePlayers, allActivePlayers, applyMenu, applyPolicy, applyPolicyToAll, assignments, campTab, campTableRef, currentRound, currentYear, dispatchedPlayers, gameMode, getArsenalDisplay, getAvailableNewPitches, handleExecuteTraining, isPitchTab, isPitcher, listMode, opCell, plan, policyFor, seasonData, setAssignments, setCampTab, setDispatchConfirm, setListMode, setSubAssignments, setTrainingSide, showCLead, sideOf, sortAsc, sortKey, subAssignments, subPosHeaders, subPosShort, tabOf, targets, toggleSort, userTeam }) {
   const group = plan.groups[campTab];
   const groupLabel = CAMP_TABS.find(t => t.key === campTab).label;
   const phaseNow = group.phase || 'skill';
@@ -24,6 +26,49 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
         <button key={key} type="button" title={menus[key].description} aria-pressed={now === key} onClick={() => applyMenu(kind, key)}>{menus[key].name}</button>
       ))}
     </div>
+  );
+  const mainOf = (pl) => assignments[pl.id] || (isPitcher(pl) ? 'control' : 'batting');
+  const subOf = (pl) => canonicalSubMenu(subAssignments[pl.id] || 'physique');
+  const setMain = (pl, key) => setAssignments(prev => ({ ...prev, [pl.id]: key }));
+  const setSub = (pl, key) => setSubAssignments(prev => ({ ...prev, [pl.id]: key }));
+  // この練習を本人がどう受け止めるか
+  const moodOf = (pl, menu) => {
+    const pe = policyFor(pl);
+    const e = policyForMenu(pl, menu, pe.direction, pe.phase);
+    return describeMood(pl, e.direction, e.phase);
+  };
+  // ⚠ 契約更改・選手情報と**同じ数字**（`src/utils/naturalGrowth.js`）
+  const renderGrowth = (pl) => {
+    const v = naturalGrowthOf(pl, userTeam);
+    return <span className={naturalGrowthColor(v)} title={naturalGrowthTitle(pl, userTeam)}>{naturalGrowthText(v)}</span>;
+  };
+  const renderLast = (pl) => {
+    const prev = pl.previousSeasonStats;
+    if (!prev) return <span className="text-gray-400">-</span>;
+    // ⚠ inningsPitched はアウト数なので防御率は「自責点×27÷アウト数」。以前は ×9 で割っていて
+    //    契約更改の画面の3分の1（2.89 が 0.96）に出ていた。数字だけでは何か分からないので「防」を付ける
+    if (isPitcher(pl)) return <>防{formatEra(prev.pitching)} {prev.pitching?.wins || 0}勝{prev.pitching?.saves || 0}S {prev.pitching?.strikeouts || 0}K</>;
+    const ab = prev.batting?.atBats || 0;
+    return <>{ab > 0 ? (prev.batting.hits / ab).toFixed(3) : '-'} {prev.batting?.homeruns || 0}HR {prev.batting?.hits || 0}安 {prev.batting?.rbis || 0}点</>;
+  };
+  const destKeys = currentYear > 1 ? getAvailableDispatchKeys(gameMode, seasonData?.settings?.clubMode) : [];
+  // 派遣のボタン。named は行き先の名前まで出す（机）。数字の表は幅が無いので印だけ
+  const renderDispatch = (pl, named = true) => destKeys.map(destKey => {
+    const dest = DISPATCH_DESTINATIONS[destKey];
+    const { eligible, reason } = checkDispatchEligibility(pl, destKey, { teamPlayers: userTeam?.players || [], allTeams: TEAMS_DATA, teamData: userTeam, gameMode });
+    return (
+      <button key={destKey} type="button" disabled={!eligible} title={eligible ? `${dest.name}に派遣\n${dest.desc}` : reason}
+        onClick={(e) => { if (!eligible) return; setDispatchConfirm({ playerId: pl.id, destKey }); keepAboveConfirmBar(e.currentTarget); }}
+        className={named ? undefined : 'px-1 py-0.5 rounded text-xs font-bold transition btn-primary cursor-pointer'}>
+        {named ? `${dest.name}へ派遣` : dest.icon}
+      </button>
+    );
+  });
+  const targetSelect = (pl, store, { title, options }, first = '') => (
+    <select value={targets[store].of(pl) || first} onChange={(e) => targets[store].set(pl, e.target.value)} title={title}
+      className="bg-gray-600 text-white text-xs px-1.5 py-0.5 rounded w-24">
+      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
   );
   return (
     <>
@@ -133,8 +178,10 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                   </div>
                 </div>
               </div>
-              {bulkRow('main', 'または同じメイン練習', bulkMainMenus(campTab), TRAINING_MENUS, group.menu)}
+              <div className="camp-bulk">
+              {bulkRow('main', '同じメイン練習', bulkMainMenus(campTab), TRAINING_MENUS, group.menu)}
               {bulkRow('sub', '同じサブ練習', bulkSubMenus(campTab), SUB_TRAINING_MENUS, group.sub)}
+              </div>
               <div className="camp-say">
                 <p role="status">
                   <b>{groupLabel}の設定</b>
@@ -145,10 +192,16 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                 {group.dir && (
                   <button type="button" onClick={() => applyPolicyToAll(group.dir, group.phase)} title="ほかのポジションで決めた練習も、この方針で引き直します">全員をこの方針に</button>
                 )}
+                {/* 数字の表は、守備適性まで全部の数字を1枚で比べたいときと、練習側の移動に使う */}
+                <button type="button" onClick={() => setListMode(listMode === 'cards' ? 'table' : 'cards')}>{listMode === 'cards' ? '数字の表で見る' : '選んで決める一覧へ'}</button>
               </div>
             </section>
 
-            {/* ⚠ 地色の上に直に載る注記。text-gray-400 は紙の上でコントラスト約1.1で読めなかった */}
+            {listMode === 'cards' ? (
+              <DataStage><CampCards players={activePlayers} group={campTab} mainOf={mainOf} subOf={subOf} moodOf={moodOf} setMain={setMain} setSub={setSub} targets={targets}
+                sortKey={sortKey} sortAsc={sortAsc} toggleSort={toggleSort} newPitches={getAvailableNewPitches} renderArsenal={getArsenalDisplay}
+                renderLast={renderLast} renderGrowth={renderGrowth} renderDispatch={destKeys.length > 0 ? renderDispatch : undefined} /></DataStage>
+            ) : (<>
             <p className="camp-note text-ink-sub">
               {isPitchTab ? '投球系の能力を表示中。打撃練習をさせたい投手は「野手へ…」で行き先のタブを選んで移せます'
                           : '打撃・守備系の能力を表示中。投球練習をさせたい選手は「投手へ」で移せます'}
@@ -209,7 +262,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                     <th data-op="main" {...opCell('main', 'py-1.5 px-2 text-left w-28')}>メイン</th>
                     <th data-op="sub" {...opCell('sub', 'py-1.5 px-2 text-left w-28')}>サブ</th>
                     <th data-op="side" {...opCell('side', 'py-1.5 px-1 text-center w-16')}>練習側</th>
-                    {currentYear > 1 && getAvailableDispatchKeys(gameMode, seasonData?.settings?.clubMode).length > 0 && <th data-op="dispatch" {...opCell('dispatch', 'py-1.5 px-1 text-center w-16')}>派遣</th>}
+                    {destKeys.length > 0 && <th data-op="dispatch" {...opCell('dispatch', 'py-1.5 px-1 text-center w-16')}>派遣</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -219,9 +272,9 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                     const ph = player.physical || {};
                     const f = player.fielding || {};
                     const pf = player.positionFitness || {};
-                    const currentTraining = assignments[player.id] || (isPitcher(player) ? 'control' : 'batting');
-                    const showNewPitchSelect = currentTraining === 'newpitch';
-                    const availableNewPitches = getAvailableNewPitches(player);
+                    const currentTraining = mainOf(player);
+                    const pitches = currentTraining === 'newpitch' ? pitchTargets(player, getAvailableNewPitches(player)) : [];
+                    const subSel = subTargets(player, subOf(player));
 
                     return (
                       <tr key={player.id} data-flip={player.id} className="border-b border-gray-700/50">
@@ -240,15 +293,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                           </span>
                         </td>
                         <td className="py-1 px-1 text-center text-xs whitespace-nowrap">
-                          {(() => {
-                            // ⚠ 契約更改・選手情報と**同じ数字**（`src/utils/naturalGrowth.js`）
-                            const v = naturalGrowthOf(player, userTeam);
-                            return (
-                              <span className={naturalGrowthColor(v)} title={naturalGrowthTitle(player, userTeam)}>
-                                {naturalGrowthText(v)}
-                              </span>
-                            );
-                          })()}
+                          {renderGrowth(player)}
                         </td>
                         <td className="py-1 px-1 text-center text-xs whitespace-nowrap">
                           {(() => {
@@ -266,12 +311,9 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                         </td>
                         <td className="py-1 px-1 text-center text-xs whitespace-nowrap">
                           {(() => {
-                            const pe = policyFor(player);
-                            const e = policyForMenu(player, assignments[player.id], pe.direction, pe.phase);
-                            const mood = describeMood(player, e.direction, e.phase);
+                            const mood = moodOf(player, currentTraining);
                             const w = playerWish(player);
-                            const c = mood.tone === 'good' ? 'text-green-400' : mood.tone === 'bad' ? 'text-orange-400' : 'text-gray-300';
-                            return <span className={c}
+                            return <span className={mood.tone === 'good' ? 'text-green-400' : mood.tone === 'bad' ? 'text-orange-400' : 'text-gray-300'}
                               title={`本人の希望: ${DIRECTIONS[w.direction].name} × ${PHASES[w.phase].name}`}>{mood.label}</span>;
                           })()}
                         </td>
@@ -301,20 +343,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                         <td className="py-1 px-1 text-center font-mono"><StatValue value={ph.muscle??50} label="体幹" /></td>
                         {isPitchTab && <td className="py-1 px-2 text-xs font-mono min-w-[10rem] max-w-[16rem]">{getArsenalDisplay(player)}</td>}
                         <td className="py-1 px-2 text-xs font-mono text-gray-300 whitespace-nowrap">
-                          {(() => {
-                            const prev = player.previousSeasonStats;
-                            if (!prev) return <span className="text-gray-400">-</span>;
-                            if (isPitcher(player)) {
-                              // ⚠ inningsPitched はアウト数なので防御率は「自責点×27÷アウト数」。以前は ×9 で割っていて
-                              //    契約更改の画面の3分の1（2.89 が 0.96）に出ていた。数字だけでは何か分からないので「防」を付ける
-                              const era = formatEra(prev.pitching);
-                              return <>防{era} {prev.pitching?.wins || 0}勝{prev.pitching?.saves || 0}S {prev.pitching?.strikeouts || 0}K</>;
-                            } else {
-                              const ab = prev.batting?.atBats || 0;
-                              const avg = ab > 0 ? (prev.batting.hits / ab).toFixed(3) : '-';
-                              return <>{avg} {prev.batting?.homeruns || 0}HR {prev.batting?.hits || 0}安 {prev.batting?.rbis || 0}点</>;
-                            }
-                          })()}
+                          {renderLast(player)}
                         </td>
                         {/* サブポジション適性（投手タブでは不要） */}
                         {!isPitchTab && subPosHeaders.map(pos => (
@@ -329,7 +358,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                           <div className="flex items-center gap-1">
                             <select
                               value={currentTraining}
-                              onChange={(e) => setAssignments(prev => ({ ...prev, [player.id]: e.target.value }))}
+                              onChange={(e) => setMain(player, e.target.value)}
                               className="bg-gray-700 text-white text-xs px-1 py-1 rounded w-32"
                             >
                               {Object.entries(TRAINING_MENUS).filter(([, m]) => !m.intensive)
@@ -344,30 +373,14 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                                 <option key={key} value={key}>{menu.name}</option>
                               ))}
                             </select>
-                            {showNewPitchSelect && availableNewPitches.length > 0 && (
-                              <select
-                                value={newPitchSelections[player.id] || availableNewPitches[0]}
-                                onChange={(e) => setNewPitchSelections(prev => ({ ...prev, [player.id]: e.target.value }))}
-                                className="bg-gray-600 text-white text-xs px-1.5 py-0.5 rounded w-28"
-                              >
-                                {availableNewPitches.map(pt => {
-                                  const hasForm = !!FORM_PITCH_AFFINITY[p.form]?.[pt];
-                                  const hasSecond = p.secondAffinity === pt;
-                                  const tag = (hasForm && hasSecond) ? ' ★◆適性'
-                                    : hasForm ? ' ★フォーム適性'
-                                    : hasSecond ? ' ◆緩急適性'
-                                    : '';
-                                  return <option key={pt} value={pt}>{getPitchTypeName(pt)}{tag}</option>;
-                                })}
-                              </select>
-                            )}
+                            {pitches.length > 0 && targetSelect(player, 'newPitch', { title: '覚える球種', options: pitches }, pitches[0].value)}
                           </div>
                         </td>
                         <td {...opCell('sub', 'py-1 px-2')}>
                           <div className="flex items-center gap-1">
                             <select
-                              value={subAssignments[player.id] || 'physique'}
-                              onChange={(e) => setSubAssignments(prev => ({ ...prev, [player.id]: e.target.value }))}
+                              value={subOf(player)}
+                              onChange={(e) => setSub(player, e.target.value)}
                               className="bg-gray-700 text-white text-xs px-1 py-1 rounded w-28"
                             >
                               {Object.entries(SUB_TRAINING_MENUS)
@@ -375,76 +388,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                                 <option key={key} value={key}>{menu.name}</option>
                               ))}
                             </select>
-                            {(subAssignments[player.id] || 'physique') === 'subposition' && (
-                              <select
-                                value={subPositionSelections[player.id] || ''}
-                                onChange={(e) => setSubPositionSelections(prev => ({ ...prev, [player.id]: e.target.value }))}
-                                className="bg-gray-600 text-white text-xs px-1.5 py-0.5 rounded w-16"
-                              >
-                                <option value="">自動</option>
-                                {['catcher','first','second','third','short','left','center','right']
-                                  .filter(pos => pos !== player.position)
-                                  .map(pos => <option key={pos} value={pos}>{POSITION_NAMES[pos]}</option>)}
-                              </select>
-                            )}
-                            {(subAssignments[player.id] || 'physique') === 'breaking' && player.position === 'pitcher' && (
-                              <select
-                                value={subPitchSelections[player.id] || ''}
-                                onChange={(e) => setSubPitchSelections(prev => ({ ...prev, [player.id]: e.target.value }))}
-                                title="1球種を選ぶと分散させず集中して磨く（伸びが速い）"
-                                className="bg-gray-600 text-white text-xs px-1.5 py-0.5 rounded w-24"
-                              >
-                                <option value="">全部（分配）</option>
-                                {(player.pitching?.arsenal || [])
-                                  .filter(a => a.type !== 'straight' && (a.level ?? 0) < 100)
-                                  .map(a => (
-                                    <option key={a.type} value={a.type}>
-                                      {getPitchTypeName(a.type)} {a.level}
-                                    </option>
-                                  ))}
-                              </select>
-                            )}
-                            {(subAssignments[player.id] || 'physique') === 'form_change' && player.position === 'pitcher' && (
-                              <select
-                                value={formSelections[player.id] || ''}
-                                onChange={(e) => setFormSelections(prev => ({ ...prev, [player.id]: e.target.value }))}
-                                className="bg-gray-600 text-white text-xs px-1.5 py-0.5 rounded w-20"
-                                title="変えたいフォーム（未選択なら基礎体力）"
-                              >
-                                <option value="">未選択</option>
-                                {Object.entries(FORM_SHORT)
-                                  .filter(([k]) => k !== player.pitching?.form)
-                                  .map(([k,v]) => <option key={k} value={k}>{v}</option>)}
-                              </select>
-                            )}
-                            {/* ⚠ 野手のフォーム改造＝打撃フォーム（内外角の得手不得手が動く。
-                                `src/game/batterZone.js`）。投手の投球フォームと同じ欄の使い方 */}
-                            {(subAssignments[player.id] || 'physique') === 'form_change' && player.position !== 'pitcher' && (
-                              <select
-                                value={stanceSelections[player.id] || ''}
-                                onChange={(e) => setStanceSelections(prev => ({ ...prev, [player.id]: e.target.value }))}
-                                className="bg-gray-600 text-white text-xs px-1.5 py-0.5 rounded w-24"
-                                title="打撃フォーム（オープン=内角が得意 / クローズ=外角が得意。未選択なら基礎体力）"
-                              >
-                                <option value="">未選択</option>
-                                {Object.entries(BATTING_STANCES)
-                                  .filter(([k]) => k !== battingStanceOf(player))
-                                  .map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                              </select>
-                            )}
-                            {(subAssignments[player.id] || 'physique') === 'switch_hit' && (
-                              <select
-                                value={batsSelections[player.id] || ''}
-                                onChange={(e) => setBatsSelections(prev => ({ ...prev, [player.id]: e.target.value }))}
-                                className="bg-gray-600 text-white text-xs px-1.5 py-0.5 rounded w-16"
-                                title="変えたい打席（未選択なら基礎体力）"
-                              >
-                                <option value="">未選択</option>
-                                {[['right','右打'],['left','左打'],['switch','両打']]
-                                  .filter(([k]) => k !== (player.batting?.bats || player.physical?.bats || 'right'))
-                                  .map(([k,v]) => <option key={k} value={k}>{v}</option>)}
-                              </select>
-                            )}
+                            {subSel && targetSelect(player, subSel.store, subSel)}
                           </div>
                         </td>
                         {/* 練習側の移動。position は変えず、表示するタブ＝見える列だけを切り替える */}
@@ -477,31 +421,10 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                             );
                           })()}
                         </td>
-                        {currentYear > 1 && getAvailableDispatchKeys(gameMode, seasonData?.settings?.clubMode).length > 0 && (
+                        {destKeys.length > 0 && (
                           <td {...opCell('dispatch', 'py-1 px-1 text-center')}>
                             <div className="flex gap-0.5 justify-center">
-                              {getAvailableDispatchKeys(gameMode, seasonData?.settings?.clubMode).map(destKey => {
-                                const dest = DISPATCH_DESTINATIONS[destKey];
-                                const { eligible, reason } = checkDispatchEligibility(player, destKey, {
-                                  teamPlayers: userTeam?.players || [],
-                                  allTeams: TEAMS_DATA,
-                                  teamData: userTeam,
-                                  gameMode,
-                                });
-                                return (
-                                  <button
-                                    key={destKey}
-                                    onClick={(e) => { if (!eligible) return; setDispatchConfirm({ playerId: player.id, destKey }); keepAboveConfirmBar(e.currentTarget); }}
-                                    disabled={!eligible}
-                                    title={eligible ? `${dest.name}に派遣\n${dest.desc}` : reason}
-                                    className={`px-1 py-0.5 rounded text-xs font-bold transition ${
-                                      'btn-primary cursor-pointer'
-                                    }`}
-                                  >
-                                    {dest.icon}
-                                  </button>
-                                );
-                              })}
+                              {renderDispatch(player, false)}
                             </div>
                           </td>
                         )}
@@ -512,6 +435,7 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
               </table>
             </div>
             </DataStage>
+            </>)}
 
             {/* 進行ボタンは画面下に貼り付ける。
                 大学の56人ロスターだと内野手タブが23行になり、表の下に置くと
@@ -519,7 +443,8 @@ export default function CampSelectView({ CAMP_TABS, FitnessValue, StatValue, act
                 ⚠ sticky は祖先に overflow:hidden があると効かない。ここは表の
                 コンテナ（overflow-hidden）の**外**なので成立している。
                 表が短いときは自然位置に収まる（sticky の性質） */}
-            <div className="next-bar">
+            <div className="next-bar camp-go">
+              <MoodMeter players={activePlayers} mainOf={mainOf} moodOf={moodOf} />
               <button
                 onClick={handleExecuteTraining}
                 className="btn-primary"

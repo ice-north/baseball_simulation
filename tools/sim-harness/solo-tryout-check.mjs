@@ -1,0 +1,47 @@
+// 一人用のトライアウトの候補の見方（`src/season/tryoutEval.js`）と、キャンプの「何を」の選択肢（`src/season/campTargets.js`）。
+import assert from 'node:assert/strict';
+import { groupOf, overallOf, promiseOf, sortCandidates, standingOf, talentOf } from '../../src/season/tryoutEval.js';
+import { pitchTargets, subTargets } from '../../src/season/campTargets.js';
+import { SUB_TRAINING_MENUS } from '../../src/season/campTraining.js';
+import { generateScoutComment } from '../../src/game/scoutComment.js';
+
+const fielder = (id, position, v, extra = {}) => ({ id, name: `選手${id}`, position, age: 20, batting: { meet: v, power: v, bats: 'right' }, physical: { speed: v, arm: v }, fielding: { defense: v }, ...extra });
+const pitcher = (id, velocity, control) => ({ id, name: `投手${id}`, position: 'pitcher', age: 22, pitching: { velocity, control, stamina: 100, form: 'sidearm', secondAffinity: 'fork', arsenal: [{ type: 'straight', level: 50 }, { type: 'slider', level: 40 }, { type: 'curve', level: 100 }] } });
+
+// うちで何番手か: 同じ組だけに混ぜ、同じ選手を二重に数えない
+const squad = [fielder('a', 'first', 60), fielder('b', 'short', 40), fielder('c', 'left', 90), pitcher('d', 150, 80)];
+const second = fielder('x', 'third', 50);
+assert.deepEqual([standingOf(second, squad).rank, standingOf(second, squad).of], [2, 3], '内野手3人の2番手にならない');
+assert.equal(standingOf(second, [...squad, second]).of, 3, '自分を二重に数えている');
+assert.equal(standingOf(pitcher('y', 120, 30), squad).rank, 2);
+assert.deepEqual([standingOf(fielder('z', 'catcher', 50), squad).rank, standingOf(fielder('z', 'catcher', 50), squad).of], [1, 1]);
+assert.equal(groupOf('second'), 'infielder');
+assert.equal(overallOf(second), 50);
+assert.deepEqual(sortCandidates(squad.slice(0, 3), 'meet', 'desc').map((p) => p.id), ['c', 'a', 'b']);
+assert.deepEqual(sortCandidates(squad.slice(0, 3), 'meet', 'asc').map((p) => p.id), ['b', 'a', 'c']);
+
+// 伸びしろの札は、スカウトが言ったときだけ（言わないのに出すと、隠れた素質が漏れる）
+assert.equal(promiseOf({ potentialHint: '', potentialLevel: 4 }), null, 'スカウトが言っていない伸びしろを出している');
+let said = 0;
+for (let i = 0; i < 300; i++) {
+  const c = generateScoutComment({ ...fielder(i, 'left', 50), growthPotential: 0.5 + (i % 10) / 10, physical: { speed: 50, arm: 50, muscle: 20 + (i % 8) * 10, dexterity: 20 + (i % 7) * 11 } });
+  assert.equal(Boolean(promiseOf(c)), Boolean(c.potentialHint), `伸びしろの札と言葉が合わない: ${c.potentialHint}`);
+  assert.equal(Boolean(talentOf(c)), Boolean(c.talentHint));
+  if (/線が細|不器用/.test(c.talentHint)) assert.equal(talentOf(c).key, 'weak', c.talentHint);
+  else if (c.talentHint) assert.equal(talentOf(c).key, 'good', c.talentHint);
+  if (promiseOf(c)) said++;
+}
+assert.ok(said > 30, '伸びしろの札が一度も出ていない');
+
+// キャンプの対象: 今の形・100まで伸びた球・自分の守備位置は選ばせない
+const p = pitcher('p', 140, 50);
+assert.deepEqual(subTargets(p, 'breaking').options.map((o) => o.value), ['', 'slider']);
+assert.ok(!subTargets(p, 'form_change').options.some((o) => o.value === 'sidearm'));
+assert.equal(subTargets(p, 'form_change').store, 'form');
+assert.equal(subTargets(second, 'form_change').store, 'stance');
+assert.equal(subTargets(second, 'breaking'), null);
+assert.ok(!subTargets(second, 'subposition').options.some((o) => o.value === 'third'));
+assert.ok(!subTargets(second, 'switch_hit').options.some((o) => o.value === 'right'));
+assert.match(pitchTargets(p, ['fork'])[0].label, /適性/);
+for (const k of Object.keys(SUB_TRAINING_MENUS)) for (const who of [p, second]) subTargets(who, k)?.options.forEach((o) => assert.ok(o.label, `${k} の選択肢に名前が無い`));
+console.log('solo-tryout-check: OK');

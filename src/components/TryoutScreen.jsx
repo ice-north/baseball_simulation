@@ -11,13 +11,19 @@ import { generateTryoutCandidates, generateSnakeDraftOrder, selectPlayerForAI, a
 import { generateScoutComment } from '../game/scoutComment.js';
 import { removeDraftedFromGraduatePools } from '../season/universityPool.js';
 import { getPitchTypeName } from '../season/yearProgressionSystem.js';
-import { POSITION_NAMES, POSITION_NAMES_FULL, getAbilityRank, getRankColor, getPositionSortIndex, getMentalGrade, mentalScore } from '../utils/constants.js';
+import { POSITION_NAMES, getAbilityRank, getRankColor } from '../utils/constants.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { getLeagueRankFromTeams } from '../corporate/corporateInit.js';
 import { RosterBoard, ROSTER_GROUPS } from './RosterBoard.jsx';
 import { ScreenHeader, ScreenTabs } from './GameUIComponents.jsx';
+import { affiliationOf, groupOf, overallOf, sortCandidates } from '../season/tryoutEval.js';
+import CandidateTable, { ScoutTags } from './tryout/CandidateTable.jsx';
+import CandidateCard from './tryout/CandidateCard.jsx';
+import { DraftSheet, SquadView, TeamsView } from './tryout/TryoutTabs.jsx';
+import './tryout/tryout.css';
 import { packTryoutDraft, unpackTryoutDraft } from '../season/tryoutDraftState.js';
 
+const SHARED_SORTS = ['overall', 'name', 'position', 'age', 'mental']; // どの守備位置でも効く並べ替え
 const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = false, onComplete, initializeAllPitchingRotations, onSave, saveSlots }) => {
   const tryoutYear = isInitialTryout ? 1 : (seasonData?.year || 1);
   // 途中で保存したトライアウトの続き（無ければ null で、候補を作るところから始める）。
@@ -32,6 +38,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
   const [positionTab, setPositionTab] = useState('all');
   const [draftComplete, setDraftComplete] = useState(() => !!resumed?.complete);
   const [viewTab, setViewTab] = useState('draft');
+  const [look, setLook] = useState(null); // 右の板に出している候補（選手の id）
   const [detailCandidate, setDetailCandidate] = useState(null);
   const [sortKey, setSortKey] = useState('overall');
   const [sortDir, setSortDir] = useState('desc');
@@ -72,15 +79,6 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
     setSeasonData(prev => (prev ? { ...prev, tryoutDraft: draft } : prev));
   }, [setSeasonData, tryoutYear, isInitialTryout, tryoutCandidates, draftOrder, currentPick, draftHistory, teamRosters, userRoster, userDone, draftComplete]);
 
-  const getPositionName = (position) => POSITION_NAMES_FULL[position] || position;
-
-  const getPositionCategory = (position) => {
-    if (position === 'pitcher') return 'pitcher';
-    if (position === 'catcher') return 'catcher';
-    if (['first', 'second', 'third', 'short'].includes(position)) return 'infielder';
-    if (['left', 'center', 'right'].includes(position)) return 'outfielder';
-    return 'all';
-  };
 
   useEffect(() => {
     if (candidatesGeneratedRef.current || tryoutCandidates.length > 0) return;
@@ -240,7 +238,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
     const players = [...existing, ...userRoster];
     const counts = { pitcher: 0, catcher: 0, infielder: 0, outfielder: 0 };
     players.forEach(p => {
-      const category = getPositionCategory(p.position);
+      const category = groupOf(p.position);
       if (category in counts) counts[category]++;
     });
     return { players, existing: existing.length, picked: userRoster.length, counts };
@@ -376,68 +374,8 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
     }
   };
 
-  const getSortIndicator = (key) => sortKey === key ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '';
 
-  // 選手の所属（出身・前所属）を返す
-  const getAffiliation = (p) => {
-    if (p._tryoutSource === 'club') return p._previousClub || 'クラブ';
-    if (p._tryoutSource === 'university') return p.universityTeamName || p.universityName || '大学';
-    if (p._tryoutSource === 'highschool') return p.highSchool?.name || '高校';
-    if (p.isReleasedCandidate) return p.previousTeam || '自由契約';
-    if (p.highSchool?.name) return p.highSchool.name;
-    const last = p.careerHistory?.length ? p.careerHistory[p.careerHistory.length - 1].label : null;
-    return last || '—';
-  };
-
-  const getFielderOverall = (p) => {
-    return Math.round(((p.batting?.meet||0) + (p.batting?.power||0) + (p.physical?.speed||0) + (p.physical?.arm||0) + (p.fielding?.defense||0)) / 5);
-  };
-  const getPitcherOverall = (p) => {
-    const vel = ((p.pitching?.velocity||130) - 115) * 2.5;
-    const ctrl = p.pitching?.control || 50;
-    const sta = (p.pitching?.stamina || 100) / 2;
-    return Math.round((vel + ctrl + sta) / 3);
-  };
-
-  const getSortValue = (p, key) => {
-    switch(key) {
-      case 'name': return p.name;
-      case 'age': return p.age || 20;
-      case 'position': return getPositionSortIndex(p.position);
-      case 'meet': return p.batting?.meet || 0;
-      case 'power': return p.batting?.power || 0;
-      case 'speed': return p.physical?.speed || 0;
-      case 'arm': return p.physical?.arm || 0;
-      case 'defense': return p.fielding?.defense || 0;
-      case 'velocity': return p.pitching?.velocity || 0;
-      case 'control': return p.pitching?.control || 0;
-      case 'stamina': return p.pitching?.stamina || 0;
-      case 'spinRate': return p.pitching?.spinRate ?? 50;
-      case 'mental': return mentalScore(p);
-      case 'fielderOverall': return getFielderOverall(p);
-      case 'pitcherOverall': return getPitcherOverall(p);
-      case 'overall': default: {
-        const isPitcher = p.position === 'pitcher';
-        return isPitcher ? getPitcherOverall(p) : getFielderOverall(p);
-      }
-    }
-  };
-
-  const filteredCandidates = tryoutCandidates
-    .filter(player => {
-      if (positionTab !== 'all') {
-        const category = getPositionCategory(player.position);
-        if (category !== positionTab) return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      const aVal = getSortValue(a, sortKey);
-      const bVal = getSortValue(b, sortKey);
-      const dir = sortDir === 'desc' ? -1 : 1;
-      if (typeof aVal === 'string') return dir * aVal.localeCompare(bVal);
-      return dir * (aVal - bVal);
-    });
+  const filteredCandidates = sortCandidates(tryoutCandidates.filter(p => positionTab === 'all' || groupOf(p.position) === positionTab), sortKey, sortDir);
 
   const currentTeam = currentPick < draftOrder.length ? draftOrder[currentPick].team : null;
   const isUserTurn = currentTeam === 'ユーザー' && !userDone;
@@ -452,25 +390,27 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
   const endShortage = isUserTurn ? getUserShortage() : [];
   const endBlocked = endShortage.length > 0 && tryoutCandidates.length > 0;
   const composition = userComposition();
-  // 守備位置を絞ったら、その組に要る列だけにして、見出しを略さずに出す
-  const shows = { bat: positionTab !== 'pitcher', pit: positionTab === 'all' || positionTab === 'pitcher' };
+  // 右の板に出す候補。まだ押していなければ、並びの先頭
+  const lookPlayer = tryoutCandidates.find(p => p.id === look) || filteredCandidates[0];
+  const pickedIds = new Set(userRoster.map(p => p.id));
+  const teamNamesShown = [...new Set(draftOrder.map(o => teamLabel(o.team)))];
+  const ownName = teamLabel('ユーザー');
   // 守備位置の組ごとの、いちばん良い候補（おすすめ）
-  const overallOf = (p) => (p.position === 'pitcher' ? getPitcherOverall(p) : getFielderOverall(p));
   const bestOf = Object.fromEntries(ROSTER_GROUPS.map(({ key }) => [key,
-    tryoutCandidates.filter(p => getPositionCategory(p.position) === key).reduce((a, p) => (!a || overallOf(p) > overallOf(a) ? p : a), null)]));
+    tryoutCandidates.filter(p => groupOf(p.position) === key).reduce((a, p) => (!a || overallOf(p) > overallOf(a) ? p : a), null)]));
 
   return (
     <div className="p-4">
       <FlashBand flash={flash} />
       <div className="fx-screen max-w-7xl mx-auto">
-                <ScreenHeader title="トライアウト" sub="順番に1人ずつ指名して、選手をそろえます"
+        <ScreenHeader title="トライアウト" sub="順番に1人ずつ指名して、選手をそろえます"
           tabs={<ScreenTabs label="トライアウトの切り替え" value={viewTab} onChange={setViewTab} items={[
-            { id: 'draft', label: 'ドラフト' }, { id: 'roster', label: '現有戦力' }, { id: 'history', label: '指名結果' }, { id: 'details', label: '詳細' },
+            { id: 'draft', label: '指名' }, { id: 'roster', label: 'うちの戦力' }, { id: 'history', label: '指名の表' }, { id: 'details', label: '各球団' },
           ]} />} />
 
-        <TutorialHint id="tryout-intro" title="選手を指名してチームを作る">
-          自分の番になったら候補から1人ずつ指名します。<b className="text-cyan-200">投手・捕手・内野・外野をバランス良く</b>集めましょう（不足があれば警告が出ます）。若くて<b className="text-cyan-200">将来性（伸びしろ）</b>の高い選手を獲ると、育成で化ける可能性があります。候補の ⓘ で詳細能力を確認できます。
-        </TutorialHint>
+        {viewTab === 'draft' && <TutorialHint id="tryout-intro" title="選手を指名してチームを作る">
+          自分の番になったら候補から1人ずつ指名します。<b className="text-cyan-200">投手・捕手・内野・外野をバランス良く</b>集めましょう（不足があれば警告が出ます）。若くて<b className="text-cyan-200">将来性（伸びしろ）</b>の高い選手を獲ると、育成で化ける可能性があります。候補を押すと、うちの選手と比べて何番手かが出ます。
+        </TutorialHint>}
 
         <DataStage>
         {/* ⚠ 1280×720 で候補の表が画面の外から始まらないよう、上の枠は縦を詰める
@@ -485,7 +425,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
             </div>
           ) : (
             <div key={isUserTurn ? 'mine' : 'other'} className={`tryout-turn${isUserTurn ? ' is-mine' : ''}`}>
-              {isUserTurn ? <><strong>あなたの指名順です</strong><span>候補の行を押して選び、「指名する」で決めます</span></>
+              {isUserTurn ? <><strong>あなたの指名順です</strong><span>候補を押して選び、「指名する」で決めます</span></>
                 : userDone ? <><strong>自チームの指名は終えました</strong><span>他球団の指名が終わるまでお待ちください</span></>
                   : currentTeam && <strong className="truncate" title={teamLabel(currentTeam)}>{teamLabel(currentTeam)} が選択中...</strong>}
             </div>
@@ -514,12 +454,14 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
           {/* 途中で保存。⚠ この画面ではサイドバー（セーブ＆ロード）を出さないので、ここが唯一の入口 */}
           {onSave && !draftComplete && (
             <div className="tryout-save" data-testid="tryout-save" title="ロードすると、この続きから指名できます">
+              <span>途中で保存</span>
               {[0, 1, 2].map(i => {
                 const info = saveSlots?.[i];
                 return (
-                  <button key={i} onClick={() => saveMidway(i)} disabled={saving} className="btn-secondary"
-                    title={info ? `スロット${i + 1}（${info.year}年目 ${info.date?.month}/${info.date?.day} の保存）を上書きします` : `スロット${i + 1}は空いています`}>
-                    スロット{i + 1}に保存{info ? '' : '（空き）'}
+                  <button key={i} onClick={() => saveMidway(i)} disabled={saving} className={`btn-secondary${info ? ' is-used' : ''}`}
+                    aria-label={`スロット${i + 1}に保存${info ? '' : '（空き）'}`}
+                    title={info ? `スロット${i + 1}（${info.year}年目 ${info.date?.month}/${info.date?.day} の保存）を上書きします` : `スロット${i + 1}に保存します（空き）`}>
+                    {i + 1}
                   </button>
                 );
               })}
@@ -531,392 +473,29 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
 
         {/* 現在の編成（現有＋指名）。⚠ 指名する前から出す（名簿が足りているか、まず分かるように） */}
         {viewTab === 'draft' && (
-          <RosterBoard existing={composition.players.slice(0, composition.existing)} picked={userRoster} groupOf={getPositionCategory}
+          <RosterBoard existing={composition.players.slice(0, composition.existing)} picked={userRoster} groupOf={groupOf}
             best={bestOf} pendingId={pendingPick?.id} canPick={isUserTurn} from={pickedFromRef}
-            onPick={(player, el) => { setConfirmEnd(false); setPendingPick(player); keepAboveConfirmBar(el); }} />
+            onPick={(player, el) => { setConfirmEnd(false); setLook(player.id); setPendingPick(player); keepAboveConfirmBar(el); }} />
         )}
 
-        {viewTab === 'roster' && (
-          <div className="bg-surface-2 rounded-xl border border-gray-700/50 p-5 mb-5">
-            <h2 className="text-lg font-bold text-white mb-4">現有戦力一覧</h2>
-            {(() => {
-              const teamsArray = Array.isArray(allTeams) ? allTeams : Object.keys(allTeams);
-              const userTeamName = teamsArray[0];
-              const existingPlayers = TEAMS_DATA[userTeamName]?.players || [];
-              const total = existingPlayers.length + userRoster.length;
-              const positionCounts = { pitcher: 0, catcher: 0, infielder: 0, outfielder: 0 };
-              existingPlayers.forEach(p => {
-                const category = getPositionCategory(p.position);
-                if (category in positionCounts) positionCounts[category]++;
-              });
-              userRoster.forEach(p => {
-                const category = getPositionCategory(p.position);
-                if (category in positionCounts) positionCounts[category]++;
-              });
-              return (
-                <>
-                  <div className="bg-gray-700 rounded-lg p-4 mb-4">
-                    <div className="text-white font-bold text-lg mb-2">
-                      {userTeamName} - 現在 {existingPlayers.length}人 + ドラフト {userRoster.length}人 = 合計 {total}人
-                    </div>
-                    <div className="grid grid-cols-4 gap-2 mb-2">
-                      <div className="bg-gray-600 rounded p-2 text-center">
-                        <div className="text-sm text-gray-300">投手</div>
-                        <div className="text-white font-bold">{positionCounts.pitcher}人</div>
-                      </div>
-                      <div className="bg-gray-600 rounded p-2 text-center">
-                        <div className="text-sm text-gray-300">捕手</div>
-                        <div className="text-white font-bold">{positionCounts.catcher}人</div>
-                      </div>
-                      <div className="bg-gray-600 rounded p-2 text-center">
-                        <div className="text-sm text-gray-300">内野手</div>
-                        <div className="text-white font-bold">{positionCounts.infielder}人</div>
-                      </div>
-                      <div className="bg-gray-600 rounded p-2 text-center">
-                        <div className="text-sm text-gray-300">外野手</div>
-                        <div className="text-white font-bold">{positionCounts.outfielder}人</div>
-                      </div>
-                    </div>
-                    {total > 24 && (
-                      <div className="text-red-400 text-sm mt-2">ロスター上限(24人)を超えています。トライアウト後に解雇が必要です。</div>
-                    )}
-                  </div>
-                  {existingPlayers.length > 0 ? (
-                    <div className="space-y-4">
-                      {['pitcher', 'catcher', 'infielder', 'outfielder'].map(category => {
-                        const categoryPlayers = existingPlayers.filter(p => getPositionCategory(p.position) === category);
-                        if (categoryPlayers.length === 0) return null;
-                        const categoryLabels = { pitcher: '投手', catcher: '捕手', infielder: '内野手', outfielder: '外野手' };
-                        return (
-                          <div key={category}>
-                            <h3 className="text-white font-bold mb-2 text-sm border-b border-gray-600 pb-1">{categoryLabels[category]} ({categoryPlayers.length}人)</h3>
-                            <div className="overflow-x-auto">
-                              <table className="w-full text-xs text-left">
-                                <thead className="bg-gray-600 text-gray-300">
-                                  <tr>
-                                    <th className="px-2 py-1">名前</th>
-                                    <th className="px-2 py-1">年齢</th>
-                                    <th className="px-2 py-1" title="ポジション">守備</th>
-                                    <th className="px-2 py-1 cursor-help" title="ミート（打撃精度）">ミ</th>
-                                    <th className="px-2 py-1 cursor-help" title="パワー（長打力）">パ</th>
-                                    <th className="px-2 py-1 cursor-help" title="走力">走</th>
-                                    <th className="px-2 py-1 cursor-help" title="肩力">肩</th>
-                                    <th className="px-2 py-1 cursor-help" title="守備力">守</th>
-                                    <th className="px-2 py-1 cursor-help" title="球速（km/h）">速</th>
-                                    <th className="px-2 py-1 cursor-help" title="制球力">制</th>
-                                    <th className="px-2 py-1 cursor-help" title="スタミナ">ス</th>
-                                    <th className="px-2 py-1 cursor-help" title="球の回転数">回転</th>
-                                    <th className="px-2 py-1" title="プロ意識・度胸をまとめた大雑把な評価。成長を最も左右するが、正確には見抜けない">精神</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {categoryPlayers.map(player => (
-                                    <tr key={player.id} className="border-b border-gray-700">
-                                      <td className="px-2 py-1 text-white font-bold">{player.name}</td>
-                                      <td className="px-2 py-1 text-gray-300">{player.age || '?'}</td>
-                                      <td className="px-2 py-1 text-gray-300">{getPositionName(player.position)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.batting?.meet||0))}`}>{getAbilityRank(player.batting?.meet||0)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.batting?.power||0))}`}>{getAbilityRank(player.batting?.power||0)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.physical?.speed||0))}`}>{getAbilityRank(player.physical?.speed||0)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.physical?.arm||0))}`}>{getAbilityRank(player.physical?.arm||0)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.fielding?.defense||0))}`}>{getAbilityRank(player.fielding?.defense||0)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.pitching?.velocity||0, true))}`}>{getAbilityRank(player.pitching?.velocity||0, true)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.pitching?.control||0))}`}>{getAbilityRank(player.pitching?.control||0)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.pitching?.stamina||0, false, true))}`}>{getAbilityRank(player.pitching?.stamina||0, false, true)}</td>
-                                      <td className={`px-2 py-1 ${getRankColor(getAbilityRank(player.pitching?.spinRate??50))}`}>{getAbilityRank(player.pitching?.spinRate??50)}</td>
-                                      <td className={`px-2 py-1 font-bold ${getRankColor(getMentalGrade(player))}`}>{getMentalGrade(player)}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="text-gray-300 text-center py-8">現有選手はいません（初回トライアウト）</div>
-                  )}
-                </>
-              );
-            })()}
-          </div>
-        )}
-
-        {viewTab === 'history' && (
-          <div className="bg-surface-2 rounded-xl border border-gray-700/50 p-5 mb-5">
-            <h2 className="text-lg font-bold text-white mb-4">ドラフト指名結果</h2>
-            {draftHistory.length > 0 ? (
-              <div className="space-y-1 max-h-[520px] overflow-y-auto">
-                {draftHistory.map((entry, index) => {
-                  const teamsArray = Array.isArray(allTeams) ? allTeams : Object.keys(allTeams);
-                  const isUserTeam = entry.team === teamsArray[0];
-                  if (entry.skipped) {
-                    return (
-                      <div key={index} className="flex items-center gap-3 p-2 rounded bg-gray-800/50 opacity-60">
-                        <span className="text-gray-400 font-bold w-24 shrink-0">ドラフト{entry.round}位</span>
-                        <span className="text-gray-400 w-24 shrink-0">---</span>
-                        <span className="text-gray-400 w-16 shrink-0">{entry.reason}</span>
-                        <span className="text-gray-400">{teamLabel(entry.team)}</span>
-                      </div>
-                    );
-                  }
-                  const positionLabel = entry.player.position === 'pitcher' ? '投手' :
-                    entry.player.position === 'catcher' ? '捕手' :
-                    ['first', 'second', 'third', 'short'].includes(entry.player.position) ? '内野手' : '外野手';
-                  return (
-                    <div
-                      key={index}
-                      className={`flex items-center gap-3 p-2 rounded ${isUserTeam ? 'bg-blue-900/50' : 'bg-gray-700/50'}`}
-                    >
-                      <span className="text-yellow-400 font-bold w-24 shrink-0">ドラフト{entry.round}位</span>
-                      <span className="text-white font-bold w-24 shrink-0">{entry.player.name}</span>
-                      <span className="text-gray-300 w-16 shrink-0">{positionLabel}</span>
-                      <span className="text-gray-300 w-12 shrink-0">{entry.player.age}歳</span>
-                      <span className={`font-bold ${isUserTeam ? 'text-blue-400' : 'text-gray-300'}`}>{teamLabel(entry.team)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="text-gray-300 text-center py-8">まだ指名がありません</div>
-            )}
-          </div>
-        )}
-
-        {viewTab === 'details' && (
-          <div className="space-y-4 mb-6">
-            {userRoster.length > 0 && (
-              <div className="bg-surface-2 rounded-xl border border-blue-700/50 p-5">
-                <h2 className="text-lg font-bold text-white mb-4">あなたのチーム ({userRoster.length}/24人)</h2>
-                <div className="space-y-4">
-                  {['pitcher', 'catcher', 'infielder', 'outfielder'].map(category => {
-                    const categoryPlayers = userRoster.filter(p => getPositionCategory(p.position) === category);
-                    if (categoryPlayers.length === 0) return null;
-                    const categoryLabels = { pitcher: '投手', catcher: '捕手', infielder: '内野手', outfielder: '外野手' };
-                    return (
-                      <div key={category}>
-                        <h3 className="text-white font-bold mb-2 text-sm border-b border-blue-700 pb-1">{categoryLabels[category]} ({categoryPlayers.length}人)</h3>
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-                          {categoryPlayers.map(player => (
-                            <div key={player.id} className="bg-gray-700 rounded p-2 text-white text-sm">
-                              <div className="font-bold">{player.name}</div>
-                              <div className="text-xs text-gray-300">{getPositionName(player.position)} | {player.age}歳</div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="bg-surface-2 rounded-xl border border-gray-700/50 p-5">
-              <h2 className="text-lg font-bold text-white mb-4">各チームのドラフト状況</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Object.keys(teamRosters).map(teamName => {
-                  const roster = teamRosters[teamName] || [];
-                  if (roster.length === 0) return null;
-                  return (
-                    <div key={teamName} className="bg-gray-700 rounded-lg p-4">
-                      <h3 className="text-white font-bold mb-2 flex items-center justify-between">
-                        <span>{teamLabel(teamName)}</span>
-                        <span className="text-sm text-gray-300">{roster.length}人</span>
-                      </h3>
-                      <div className="space-y-1 max-h-48 overflow-y-auto">
-                        {roster.map(player => (
-                          <div key={player.id} className="text-sm text-gray-300 flex justify-between">
-                            <span>{player.name}</span>
-                            <span className="text-gray-400">{getPositionName(player.position)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
+        {viewTab === 'roster' && <SquadView players={composition.players} picked={pickedIds} />}
+        {viewTab === 'history' && <DraftSheet history={draftHistory.map(h => ({ ...h, team: teamLabel(h.team) }))} teams={teamNamesShown} own={ownName} />}
+        {viewTab === 'details' && <TeamsView rosters={Object.keys(teamRosters).map(t => ({ name: teamLabel(t), players: teamRosters[t] || [] }))} own={ownName} />}
 
         {viewTab === 'draft' && (
           <>
-            <div className="flex items-center gap-3 mb-3 flex-wrap">
-              <div className="flex gap-1">
-                {[
-                  { key: 'all', label: '全選手' },
-                  { key: 'pitcher', label: '投手' },
-                  { key: 'catcher', label: '捕手' },
-                  { key: 'infielder', label: '内野手' },
-                  { key: 'outfielder', label: '外野手' }
-                ].map(tab => (
-                  <button
-                    key={tab.key}
-                    aria-pressed={positionTab === tab.key}
-                    onClick={() => setPositionTab(tab.key)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
-                      positionTab === tab.key ? 'seg-on' : 'seg'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-              <div className="text-sm ml-auto px-3 py-1.5 bg-surface-2">候補者: {filteredCandidates.length} 人</div>
+            <div className="cand-tabs" role="group" aria-label="候補の守備位置">
+              {[{ key: 'all', label: '全選手' }, ...ROSTER_GROUPS].map(tab => (
+                <button key={tab.key} type="button" aria-label={tab.label} aria-pressed={positionTab === tab.key} onClick={() => { setPositionTab(tab.key); setLook(null); if (!SHARED_SORTS.includes(sortKey)) { setSortKey('overall'); setSortDir('desc'); } }}>
+                  {tab.label}<b>{tab.key === 'all' ? tryoutCandidates.length : tryoutCandidates.filter(p => groupOf(p.position) === tab.key).length}</b>
+                </button>
+              ))}
             </div>
-
-            <div className="bg-surface-2 rounded-xl border border-gray-700/50 mb-5">
-              {/* 1文字の見出しの凡例。title だけでは指で触る端末や、気づかない人には伝わらない */}
-              {positionTab === 'all' && <div className="px-2 py-1.5 text-xs text-gray-300 border-b border-gray-700/50 flex flex-wrap gap-x-4 gap-y-0.5">
-                <span><b className="text-gray-100">野</b> 野手としての総合</span>
-                <span><b className="text-gray-100">投</b> 投手としての総合</span>
-                <span><b className="text-gray-100">精</b> 精神（成長を左右するが正確には分からない）</span>
-                <span className="text-gray-300">見出しに重ねると項目名、押すと並べ替え。スカウト評価の全文は ⓘ</span>
-              </div>}
-              {/* ⚠ 狭い幅（lg 未満）だけ枠の中で横に送る。以前は 390幅で表が枠から約800pxはみ出し、ページごと横に動いた。
-                  広い幅は送らない（overflow を付けると見出しの sticky がページの送りに付いてこなくなる） */}
-              <div className="max-lg:overflow-x-auto">
-              <table className={`w-full text-left ${positionTab === 'all' ? 'text-xs' : 'text-sm'}`}>
-                <thead className="bg-surface-2 text-gray-300 text-xs sticky top-0 border-b border-gray-700/50">
-                  <tr>
-                    {[
-                      { label: '名前', key: 'name', tip: null },
-                      { label: '所属', key: null, tip: '出身・前所属チーム' },
-                      { label: '齢', key: 'age', tip: '年齢', full: '年齢' },
-                      { label: '守', key: 'position', tip: 'ポジション', full: '守備' },
-                      { label: '投打', key: null, tip: '投球/打席の左右' },
-                      { label: 'ミ', key: 'meet', tip: 'ミート（打撃精度）', full: 'ミート', side: 'bat' },
-                      { label: 'パ', key: 'power', tip: 'パワー（長打力）', full: 'パワー', side: 'bat' },
-                      { label: '走', key: 'speed', tip: '走力', full: '走力', side: 'bat' },
-                      { label: '肩', key: 'arm', tip: '肩力', full: '肩力' },
-                      { label: '守', key: 'defense', tip: '守備力', full: '守備力' },
-                      { label: '速', key: 'velocity', tip: '球速（km/h）', full: '球速', side: 'pit' },
-                      { label: '制', key: 'control', tip: '制球力', full: '制球', side: 'pit' },
-                      { label: 'ス', key: 'stamina', tip: 'スタミナ', full: 'スタミナ', side: 'pit' },
-                      { label: '回', key: 'spinRate', tip: '球の回転数', full: '回転', side: 'pit' },
-                      { label: '精', key: 'mental', tip: '精神（プロ意識・度胸をまとめた大雑把な評価）。成長を最も左右するが正確には見抜けない', full: '精神' },
-                      { label: '変化球', key: null, tip: '習得変化球', side: 'pit' },
-                      { label: '野', key: 'fielderOverall', tip: '野手総合力', full: '野手総合', side: 'bat' },
-                      { label: '投', key: 'pitcherOverall', tip: '投手総合力', full: '投手総合', side: 'pit' },
-                      { label: 'スカウト評価', key: null, tip: 'スカウトの選手評価' },
-                    ].filter(col => !col.side || shows[col.side]).map((col, i) => (
-                      // Tooltipでラップすると<tr>直下が<span>になり列がズレるため、
-                      // <th>を直接の子にしてツールチップは native title で付ける
-                      <th
-                        key={i}
-                        title={col.tip ? `${col.tip}${col.key ? '（押すと並べ替え）' : ''}` : undefined}
-                        className={`px-1 py-1.5 whitespace-nowrap ${col.key ? 'cursor-pointer hover:text-white' : col.tip ? 'cursor-help' : ''}`}
-                        onClick={col.key ? () => handleSort(col.key) : undefined}
-                      >
-                        {positionTab === 'all' ? col.label : col.full || col.label}{col.key ? getSortIndicator(col.key) : ''}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredCandidates.map((player, idx) => {
-                    const throwLabel = player.physical?.throws === 'left' ? '左投' : '右投';
-                    const batLabel = player.batting?.bats === 'left' ? '左打' : player.batting?.bats === 'switch' ? '両打' : '右打';
-                    const fOverall = getFielderOverall(player);
-                    const pOverall = getPitcherOverall(player);
-                    const fRank = getAbilityRank(fOverall);
-                    const pRank = getAbilityRank(pOverall);
-                    return (
-                      <tr
-                        key={`${player.id}-${idx}`}
-                        data-flip={player.id}
-                        className={`border-b border-gray-700 ${isUserTurn ? 'cursor-pointer hover:bg-gray-700' : 'opacity-60'} transition ${
-                          pendingPick?.id === player.id ? 'bg-cyan-900/70 outline outline-2 -outline-offset-2 outline-cyan-400'
-                            : player.isReleasedCandidate ? 'bg-amber-950/30' : ''}`}
-                        onClick={(e) => { if (!isUserTurn) return; setConfirmEnd(false); setPendingPick(pendingPick?.id === player.id ? null : player); keepAboveConfirmBar(e.currentTarget); }}
-                      >
-                        <td className="px-1 py-1 text-white font-bold whitespace-nowrap">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setDetailCandidate(player); }}
-                            className="mr-1 text-gray-300 hover:text-white align-middle"
-                            title="詳細を表示"
-                          >ⓘ</button>
-                          {player.name}
-                          {player.isReleasedCandidate && (
-                            <span
-                              className="ml-0.5 inline-block px-0.5 text-xs bg-amber-700 text-amber-100 rounded align-middle"
-                              title={`前所属: ${player.previousTeam || '不明'} / 解雇 ${player.releasedYear || '?'}年目`}
-                            >
-                              FA
-                            </span>
-                          )}
-                          {player._tryoutSource === 'highschool' && (
-                            <span className="ml-0.5 inline-block px-0.5 text-xs bg-sky-700 text-sky-100 rounded align-middle" title="高校卒業予定">高卒</span>
-                          )}
-                          {player._tryoutSource === 'university' && (
-                            <span className="ml-0.5 inline-block px-0.5 text-xs bg-emerald-700 text-emerald-100 rounded align-middle" title="大学4年生（卒業予定）">大卒</span>
-                          )}
-                          {player._tryoutSource === 'club' && (
-                            <span className="ml-0.5 inline-block px-0.5 text-xs bg-purple-700 text-purple-100 rounded align-middle" title={`クラブチーム${player._previousClub ? '（' + player._previousClub + '）' : ''}`}>クラブ</span>
-                          )}
-                          {player.isNewcomer && !player.isReleasedCandidate && !player._tryoutSource && (
-                            <span className="ml-0.5 inline-block px-0.5 text-xs bg-gray-600 text-gray-100 rounded align-middle" title="新規候補">新人</span>
-                          )}
-                        </td>
-                        <td className="px-1 py-1 text-gray-300 whitespace-nowrap max-w-[8rem] truncate" title={getAffiliation(player)}>{getAffiliation(player)}</td>
-                        <td className="px-1 py-1 text-gray-300 text-center whitespace-nowrap">{player.age}</td>
-                        <td className="px-1 py-1 text-gray-300 text-center whitespace-nowrap">{POSITION_NAMES[player.position] || player.position}</td>
-                        <td className="px-1 py-1 text-gray-300 text-center whitespace-nowrap">{throwLabel}{batLabel}</td>
-                        {shows.bat && <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.batting?.meet||0))}`}>{getAbilityRank(player.batting?.meet||0)}</td>}
-                        {shows.bat && <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.batting?.power||0))}`}>{getAbilityRank(player.batting?.power||0)}</td>}
-                        {shows.bat && <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.physical?.speed||0))}`}>{getAbilityRank(player.physical?.speed||0)}</td>}
-                        <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.physical?.arm||0))}`}>{getAbilityRank(player.physical?.arm||0)}</td>
-                        <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.fielding?.defense||0))}`}>{getAbilityRank(player.fielding?.defense||0)}</td>
-                        {shows.pit && <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.pitching?.velocity||0, true))}`}>{getAbilityRank(player.pitching?.velocity||0, true)}</td>}
-                        {shows.pit && <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.pitching?.control||0))}`}>{getAbilityRank(player.pitching?.control||0)}</td>}
-                        {shows.pit && <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.pitching?.stamina||0, false, true))}`}>{getAbilityRank(player.pitching?.stamina||0, false, true)}</td>}
-                        {shows.pit && <td className={`px-1 py-1 font-bold text-center ${getRankColor(getAbilityRank(player.pitching?.spinRate??50))}`}>{getAbilityRank(player.pitching?.spinRate??50)}</td>}
-                        <td className={`px-1 py-1 font-bold text-center ${getRankColor(getMentalGrade(player))}`}>{getMentalGrade(player)}</td>
-                        {shows.pit && <td className="px-1 py-1 text-xs whitespace-nowrap">
-                          {(() => {
-                            // ⚠ 野手にも球種のデータはあるが、投げない選手に出すと投手に見える。
-                            //    投手と二刀流だけに出す
-                            if (player.position !== 'pitcher' && !player.isTwoWay) return <span className="text-gray-400">-</span>;
-                            const arsenal = (player.pitching?.arsenal || []).filter(a => a.type !== 'straight');
-                            if (arsenal.length === 0) return <span className="text-gray-400">-</span>;
-                            return arsenal.map((a, i) => {
-                              const rank = getAbilityRank(a.level || 0);
-                              return <span key={i} className={getRankColor(rank)}>{i > 0 ? '/' : ''}{getPitchTypeName(a.type)}{rank}</span>;
-                            });
-                          })()}
-                        </td>}
-                        {shows.bat && <td className={`px-1 py-1 font-bold text-center ${getRankColor(fRank)}`}>{fRank}</td>}
-                        {shows.pit && <td className={`px-1 py-1 font-bold text-center ${getRankColor(pRank)}`}>{pRank}</td>}
-                        {/* ⚠ 評価文は1行で切る（S15。文の長さで行の高さがまちまちだった）。全文は ⓘ の詳細と title。
-                            伸びしろ・素質の短い印は切れないように文より前に出す */}
-                        <td className="px-1 py-1 text-xs whitespace-nowrap">
-                          {(() => {
-                            const comment = player.scoutComment || generateScoutComment(player);
-                            const sc = typeof comment === 'string' ? { text: comment, potentialHint: '', potentialLevel: 3 } : comment;
-                            const hintColor = sc.potentialLevel >= 5 ? 'text-red-400 font-bold'
-                              : sc.potentialLevel >= 4 ? 'text-orange-400 font-bold'
-                              : sc.potentialLevel <= 1 ? 'text-blue-400'
-                              : sc.potentialLevel <= 2 ? 'text-gray-400'
-                              : '';
-                            const talentColor = (sc.talentHint || '').includes('線が細') || (sc.talentHint || '').includes('不器用')
-                              ? 'text-gray-400' : 'text-emerald-400';
-                            const full = [sc.potentialHint, sc.talentHint, sc.text].filter(Boolean).join(' ');
-                            return (
-                              <span className="block max-w-[13.5rem] truncate" title={full} data-testid="tryout-scout-comment">
-                                {sc.potentialHint && <span className={`mr-0.5 ${hintColor}`}>{sc.potentialHint}</span>}
-                                {sc.talentHint && <span className={`mr-0.5 ${talentColor}`}>{sc.talentHint}</span>}
-                                <span className="text-gray-300">{sc.text}</span>
-                              </span>
-                            );
-                          })()}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              </div>
+            <div className="cand-floor">
+              <CandidateTable candidates={filteredCandidates} group={positionTab} squad={composition.players} pendingId={pendingPick?.id} lookId={lookPlayer?.id} canPick={isUserTurn}
+                sortKey={sortKey} sortDir={sortDir} onSort={handleSort} onDetail={setDetailCandidate}
+                onRow={(player, el) => { setLook(player.id); if (!isUserTurn) return; setConfirmEnd(false); setPendingPick(pendingPick?.id === player.id ? null : player); keepAboveConfirmBar(el); }} />
+              {lookPlayer && <CandidateCard player={lookPlayer} squad={composition.players} picked={pickedIds} onDetail={setDetailCandidate} />}
             </div>
           </>
         )}
@@ -938,12 +517,18 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
       {showPickBar && (
         <ConfirmBar
           title={`${pendingPick.name} を指名しますか？`}
-          detail={`${POSITION_NAMES[pendingPick.position] || pendingPick.position}・${pendingPick.age}歳・${getAffiliation(pendingPick)}`}
+          detail={`${POSITION_NAMES[pendingPick.position] || pendingPick.position}・${pendingPick.age}歳・${affiliationOf(pendingPick)}`}
           confirmLabel="指名する"
           disabled={saving}
           onConfirm={() => handleSelectPlayer(pendingPick)}
           onCancel={() => setPendingPick(null)}
-        />
+        >
+          {/* 狭い幅は右の板が無いので、スカウトの言葉と詳細への入口をここに出す */}
+          <div className="cand-peek">
+            <p><ScoutTags comment={pendingPick.scoutComment} />{pendingPick.scoutComment?.text}</p>
+            <button type="button" onClick={() => setDetailCandidate(pendingPick)}>くわしい能力</button>
+          </div>
+        </ConfirmBar>
       )}
       {isUserTurn && !draftComplete && confirmEnd && !showPickBar && !endBlocked && (
         <ConfirmBar
@@ -998,7 +583,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
 
               <div className="text-xs text-gray-300 mb-3">
                 <div>
-                  <span className="text-gray-300">所属: </span><span className="text-white font-bold">{getAffiliation(p)}</span>
+                  <span className="text-gray-300">所属: </span><span className="text-white font-bold">{affiliationOf(p)}</span>
                   {career.filter(c => c.type !== 'achievement').length > 0 && (
                     <>
                       <span className="ml-3 text-gray-300">経歴: </span>

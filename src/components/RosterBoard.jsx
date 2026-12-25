@@ -44,7 +44,7 @@ export function RosterBoard({ existing, picked, groupOf, best, pendingId, canPic
           const rec = n < ideal ? best[key] : null;
           return (
             <section key={key} data-testid="tryout-group" className={short > 0 ? 'is-short' : undefined} style={{ '--slots': ideal }}>
-              <header><b>{label} {n}/{ideal}</b>{short > 0 && <em>編成不足: {label}があと{short}人必要</em>}</header>
+              <header><b>{label} {n}/{ideal}</b>{short > 0 && <em>編成不足 あと{short}人</em>}</header>
               <ul>
                 {old.map((p) => <li key={p.id} className="is-filled" title={p.name}>{surname(p.name)}</li>)}
                 {now.map((p) => <PickedSlot key={p.id} player={p} from={from} />)}
