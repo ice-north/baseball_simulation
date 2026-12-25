@@ -16,7 +16,7 @@ function getKeyAbilities(p) {
     return [
       { label: '速', value: p.pitching?.velocity, isVel: true },
       { label: '制', value: p.pitching?.control },
-      { label: 'スタ', value: p.pitching?.stamina, isSta: true },
+      { label: 'ス', value: p.pitching?.stamina, isSta: true },
       { label: '変', value: bestBreak },
     ];
   }

@@ -31,7 +31,8 @@ import TryoutScreen from './TryoutScreen.jsx';
 import CampScreen from './CampScreen.jsx';
 import SandboxSetupScreen from './SandboxSetupScreen.jsx';
 import UniversityTeamSelectScreen from './UniversitySelectScreen.jsx';
-import { ModeSelectScreen, CorporateTeamSelectScreen, CorporateNameEditScreen } from './CorporateSelectScreen.jsx';
+import { ModeSelectScreen, CorporateTeamSelectScreen } from './CorporateSelectScreen.jsx';
+import CorporateTeamsScreen from './names/CorporateTeamsScreen.jsx';
 import { withoutTryoutDraft } from '../season/tryoutDraftState.js';
 
 // ゲームフロースタート画面群
@@ -360,7 +361,7 @@ const GameFlowScreens = ({
 
   // EDIT CORPORATE NAMES: 社会人チーム名編集（セーブ不要）
   if (gameFlowState === 'edit_corporate_names') {
-    return <CorporateNameEditScreen onBack={() => setGameFlowState('title')} />;
+    return <CorporateTeamsScreen onBack={() => setGameFlowState('title')} />;
   }
 
   // NEW GAME: レギュレーション設定（カスタムリーグ専用）

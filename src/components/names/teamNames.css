@@ -197,3 +197,65 @@ img.solo-crest { object-fit: contain; }
 .logo-paper .online-logo-dialog button.online-primary { min-height: 42px; padding: 8px 26px; font-size: 16px; color: #0e2438; background: #ffb020; }
 .logo-paper .online-logo-dialog button.online-primary:hover:enabled { color: #f4f1e8; background: #0e2438; }
 @media (max-width: 767px) { .logo-paper .online-logo-dialog .online-segments button { padding: 6px 12px; font-size: 14px; } }
+
+/* ---- 社会人チーム設定（CorporateTeamsScreen.jsx） ---- */
+.corp-now strong { font: 700 34px/1.1 var(--num); }
+.corp-now strong > small { margin-left: 4px; font: 700 14px/1 var(--sans); }
+.names-body nav .corp-region { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.corp-region b { font: 700 18px/1.2 var(--num); }
+.names-body nav .corp-region.is-gone:not([aria-current]) { background: #cbc7bb; }
+.names .names-list header .is-main { padding: 8px 18px; font-size: 14px; background: #ffb020; }
+.names-list .corp-list > li { padding: 0; }
+.names-list .corp-list > .is-none { padding: 30px; }
+.corp-line { display: grid; grid-template-columns: 26px 36px minmax(0, 1fr) minmax(0, 11em) 58px 60px 46px; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 4px 14px 4px 10px; text-align: left; }
+button.corp-line { background: linear-gradient(#cdc9be, #cdc9be) 0 0 / 0 100% no-repeat; transition: background-size 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+button.corp-line:is(:hover, :focus-visible) { background-size: 100% 100%; }
+.corp-rank { font: 700 24px/1 var(--num); text-align: center; }
+.corp-line i { display: grid; place-items: center; height: 36px; font: 900 20px/1 var(--head); color: var(--ct); background: var(--c); }
+.corp-line strong { font: 700 16px/1.35 var(--sans); overflow-wrap: anywhere; }
+.corp-line span { font-size: 14px; font-weight: 500; }
+.corp-line em { padding: 2px 0; font: 700 13px/1.5 var(--sans); text-align: center; background: #cbc7bb; }
+.corp-line em.is-corp { color: #f4f1e8; background: #0e2438; }
+.corp-line small { font-size: 12px; font-weight: 700; color: #7a4300; }
+.corp-line u { font-size: 13px; text-align: right; text-underline-offset: 3px; }
+.corp-line > button { grid-column: 6 / -1; padding: 6px 14px; color: #f4f1e8; background: #0e2438; }
+.corp-line > button:hover { background: #24486b; }
+.corp-new { padding: 0 14px 14px; }
+.corp-new .corp-form { padding: 14px; background: #f4f1e8; }
+.corp-list .is-open { background: #f4f1e8; }
+.corp-list .corp-form { padding: 14px 16px; }
+.corp-form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px; }
+.corp-field { grid-column: span 2; min-width: 0; }
+.corp-field.is-name { grid-column: span 2; }
+.corp-field:nth-of-type(n + 4) { grid-column: span 3; }
+.corp-field > small { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 700; }
+.corp-field :is(input, select) { width: 100%; height: 40px; }
+.names select { padding: 7px 10px; font: 500 15px/1.4 var(--sans); color: var(--deep); background: #ebe8df; border: 1px solid rgba(14, 36, 56, 0.45); border-radius: 0; }
+.names select:focus-visible { outline: 3px solid #ffb020; outline-offset: 1px; }
+.corp-field > div { display: flex; gap: 3px; }
+.corp-field > div button { flex: 1; min-height: 40px; font-size: 16px; background: linear-gradient(#0e2438, #0e2438) 0 0 / 0 100% no-repeat #cbc7bb; transition: background-size 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.12s; }
+.corp-field > div button:hover { background-color: #b9b4a5; }
+.corp-field > div button[aria-pressed='true'] { color: #f4f1e8; background-size: 100% 100%; }
+.corp-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.corp-acts button { min-height: 42px; padding: 8px 20px; background: #cbc7bb; transition: background 0.15s, color 0.15s; }
+.corp-acts .is-main { min-width: 150px; font-size: 16px; background: #ffb020; }
+.corp-acts button:hover { color: #f4f1e8; background: #143250; }
+.corp-acts .is-danger { margin-left: auto; color: #951a14; background: none; }
+.corp-acts .is-danger:hover { color: #fff; background: #951a14; }
+@media (max-width: 767px) {
+  .names-now.corp-now { grid-template-columns: 1fr 1fr; }
+  .corp-now .names-mix { grid-column: 1 / -1; grid-row: 2; }
+  .names-body nav .corp-region { display: flex; }
+  .corp-line { grid-template-columns: 22px 34px minmax(0, 1fr) 54px; gap: 2px 10px; padding-block: 7px; }
+  .corp-line :is(.corp-rank, i) { grid-row: 1 / 3; }
+  .corp-line strong { grid-column: 3; }
+  .corp-line span { grid-column: 3; grid-row: 2; font-size: 13px; }
+  .corp-line em { grid-column: 4; grid-row: 1; }
+  .corp-line small { grid-column: 4; grid-row: 2; text-align: center; }
+  .corp-line u { display: none; }
+  .corp-line > button { grid-column: 4; grid-row: 2; padding: 4px 6px; }
+  .corp-form { grid-template-columns: 1fr 1fr; }
+  .corp-form .corp-field { grid-column: 1 / -1; }
+  .corp-form .corp-field:nth-of-type(2), .corp-form .corp-field:nth-of-type(3) { grid-column: span 1; }
+  .corp-field :is(input, select) { font-size: 16px; }
+}

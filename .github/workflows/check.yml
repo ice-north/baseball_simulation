@@ -156,6 +156,10 @@ jobs:
       - name: Single-player logo UI
         run: node tools/sim-harness/solo-logo-ui-check.mjs
 
+      # 社会人チーム設定（約10秒）
+      - name: Single-player corporate teams UI
+        run: node tools/sim-harness/solo-corp-teams-ui-check.mjs
+
       - name: Upload UI evidence
         if: always()
         uses: actions/upload-artifact@v4

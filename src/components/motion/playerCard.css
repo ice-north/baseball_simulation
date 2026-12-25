@@ -18,6 +18,28 @@
 .player-summary > svg { justify-self: center; }
 .player-summary > div { display: grid; gap: 10px; min-width: 0; }
 
+/* 名札の下の1行の情報と、経歴 */
+.player-facts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-bottom: 10px; font-size: 14px; color: #0e2438; }
+.player-facts > div { display: flex; align-items: center; gap: 7px; }
+.player-facts dt { font-size: 12px; color: #344454; }
+.player-facts dd { font-weight: 700; }
+.player-facts button, .seal-pitch { padding: 3px 12px; font: 700 12px/1.6 var(--sans); color: #0e2438; background: var(--surface-0); transition: background 0.15s, color 0.15s; }
+:is(.player-facts button, .seal-pitch):hover:not(:disabled) { color: #f4f1e8; background: #143250; }
+.seal-pitch { flex: none; padding: 1px 7px; }
+.seal-pitch[aria-pressed='true'] { color: #fff; background: #951a14; }
+.seal-pitch:disabled { opacity: 0.45; cursor: not-allowed; }
+.player-career { margin-right: 6px; padding: 1px 14px; font: 700 13px/1.6 var(--sans); color: #f4f1e8; background: #0e2438; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+
+/* 能力の分け: フィジカル・テクニカル（投手能力と野手能力）・メンタル */
+.ability-parts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 14px; color: #0e2438; }
+.ability-parts > section { padding: 0 12px 12px; background: var(--surface-1); }
+.ability-parts h3 { margin: 0 -12px 10px; padding: 5px 12px; font: 700 15px/1.5 var(--sans); color: #f4f1e8; background: #143250; }
+.ability-parts h4 { margin: 10px 0 6px; padding-left: 8px; font: 700 14px/1.5 var(--sans); border-left: 5px solid rgba(14, 36, 56, 0.35); }
+.is-tech > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.is-tech h4 { margin-top: 0; }
+.is-tech .is-main { order: -1; }
+.is-tech .is-main h4 { border-left-color: var(--team); }
+
 /* 伸びの線は左から引かれ、年の点が追いかけて付く */
 .grow-line { stroke-dasharray: 1; animation: grow-line 0.8s cubic-bezier(0.3, 0.4, 0.3, 1) 0.15s backwards; }
 .grow-dot { animation: fx-fade 0.12s linear calc(0.15s + var(--at) * 0.65s) backwards; }
@@ -27,6 +49,8 @@
   .player-plate { min-height: 76px; }
   .player-plate > b { min-width: 92px; padding: 0 28px 0 12px; font-size: 52px; }
   .player-plate.player-plate.player-plate h2 { font-size: 26px; }
-  .player-summary { grid-template-columns: minmax(0, 1fr); }
+  .player-summary, .ability-parts { grid-template-columns: minmax(0, 1fr); }
+  .player-tabs { margin-inline: 4px; }
+  .player-tab { flex: 1; padding: 8px 4px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .player-plate *, .grow-line, .grow-dot { animation: none !important; } }

@@ -1,9 +1,7 @@
 import { SegmentBar, Segments } from './SoloSegments.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../teams-data.js';
-import { POSITION_NAMES, getAbilityRank, getRankColor, FORM_SHORT } from '../utils/constants.js';
-import { getPitchTypeName } from '../season/yearProgressionSystem.js';
-import { CondMark } from './CondMark.jsx';
+import { POSITION_NAMES, getAbilityRank, getRankColor } from '../utils/constants.js';
 import { generateOptimalLineup, REST_POLICIES, DEFAULT_REST_POLICY } from '../game/lineupGenerator.js';
 
 /** 「疲労を見る」の4段の説明（実測の目安。`solo-lineup-board-check` で固定） */
@@ -14,6 +12,7 @@ const REST_POLICY_HINT = {
   high: '積極的。疲労25で休ませる。主力を温存したいときに',
 };
 import { ScreenTabs } from './GameUIComponents.jsx';
+import PlayerDetailModal from './PlayerDetailModal.jsx';
 import TutorialHint from './TutorialHint.jsx';
 import BoardStage from './motion/BoardStage.jsx';
 import SoloLineupBoard from './lineup/SoloLineupBoard.jsx';
@@ -21,8 +20,6 @@ import SoloPitchingBoard from './lineup/SoloPitchingBoard.jsx';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import { ensureTeamJerseyNumbers } from '../utils/jerseyNumbers.js';
 import { defenseRange, defenseGrade } from '../utils/defenseRange.js';
-import { naturalGrowthOf, naturalGrowthText, naturalGrowthColor } from '../utils/naturalGrowth.js';
-import { eraValue, formatEra, formatRate, whipOf } from '../utils/pitchingRates.js';
 
 
 // ---- 元に戻す / やり直し 用の控え ----
@@ -144,17 +141,6 @@ const AutoLineupControls = ({ team, teamName, onDone }) => {
   );
 };
 
-// 選手詳細の能力の1マス（見出しと値。値はランクの色）。
-// `colorClass` は能力値でない数（自然成長）のため。能力のランクの色で塗ると全部「F」の灰色になる
-const StatBox = ({ label, value, isVelocity, isStamina, highlight, colorClass }) => {
-  const rank = isVelocity ? getAbilityRank(value, true) : getAbilityRank(value, false, isStamina);
-  return (
-    <div className={`text-center px-1 py-1 rounded ${highlight ? 'bg-gray-600/40' : ''}`}>
-      <div className="text-xs text-gray-400">{label}</div>
-      <div className={`text-sm font-bold ${colorClass || getRankColor(rank)}`}>{value}</div>
-    </div>
-  );
-};
 
 const LineupSettingContent = ({
   teamName,
@@ -173,15 +159,6 @@ const LineupSettingContent = ({
   const suppressDefenseClickRef = useRef(false);
 
   ensureTeamJerseyNumbers(team); // 背番号を（未設定なら）割り当て
-
-  const getThrowsLabel = (throws) => throws === 'left' ? '左投' : '右投';
-  const getBatsLabel = (bats) => bats === 'left' ? '左打' : bats === 'switch' ? '両打' : '右打';
-
-  const getFormLabel = (form) => {
-    const forms = FORM_SHORT;
-    return forms[form] || form;
-  };
-
   if (!team.lineupSettings) {
     team.lineupSettings = {
       battingOrder: [],
@@ -379,270 +356,6 @@ const LineupSettingContent = ({
     { key: 'center', label: '中堅手', icon: 'CF' },
     { key: 'right', label: '右翼手', icon: 'RF' },
   ];
-
-  // ========== 全選手共通プロフィールモーダル ==========
-  const PlayerDetailModal = ({ player, onClose }) => {
-    if (!player) return null;
-    const isPitcher = player.position === 'pitcher';
-    const p = player.pitching || {};
-    const b = player.batting || {};
-    const ph = player.physical || {};
-    const f = player.fielding || {};
-    const ps = player.seasonStats?.pitching;
-    const bs = player.seasonStats?.batting;
-    const cs = player.careerStats?.pitching;
-    const cbs = player.careerStats?.batting;
-
-    const era = formatEra(ps);
-    const whip = formatRate(whipOf(ps));
-    const ip = ps?.inningsPitched ? (ps.inningsPitched / 3).toFixed(1) : '0.0';
-    const avg = bs?.atBats > 0 ? (bs.hits / bs.atBats).toFixed(3) : '-';
-    const obp = bs?.atBats > 0 ? ((bs.hits + (bs.walks || 0) + (bs.hitByPitch || 0)) / (bs.atBats + (bs.walks || 0) + (bs.hitByPitch || 0))).toFixed(3) : '-';
-
-    const allFieldPositions = ['catcher', 'first', 'second', 'short', 'third', 'left', 'center', 'right'];
-    const subPositions = !isPitcher && player.positionFitness
-      ? allFieldPositions.filter(pos => (player.positionFitness[pos] ?? 0) >= 50).map(pos => ({
-          pos, label: POSITION_NAMES[pos],
-          fitness: player.positionFitness[pos] ?? 0,
-          isCurrent: pos === player.position,
-        })).sort((a, b) => b.fitness - a.fitness)
-      : [];
-
-    const role = isPitcher ? getPitcherRole(player.id) : null;
-    const roleInfo = role && role !== 'none' ? PITCHER_ROLES[role] : null;
-
-    return (
-      <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
-        <div className="paper paper-soft solo-window bg-surface-2 rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-          {/* ヘッダー */}
-          <div className="border-b border-gray-700 px-4 py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {player.number != null && player.number <= 99 && <span className="text-gray-300 font-bold tabular-nums">#{player.number}</span>}
-                <span className="text-white font-black text-lg">{player.name}</span>
-                <CondMark level={player.condition} />
-                {roleInfo && (
-                  <span className={`text-xs px-1.5 py-0.5 rounded font-bold ${roleInfo.color} ${roleInfo.textColor}`}>
-                    {roleInfo.label}
-                  </span>
-                )}
-              </div>
-              <button onClick={onClose} className="text-gray-300 hover:text-white text-xl px-2">✕</button>
-            </div>
-            <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">
-              <span>{player.age}歳</span>
-              <span>{getThrowsLabel(ph.throws)}{getBatsLabel(b.bats || ph.bats)}</span>
-              {isPitcher && p.form && <span>{getFormLabel(p.form)}</span>}
-              <span className="font-medium text-gray-300">{POSITION_NAMES[player.position]}</span>
-              <button
-                onClick={() => { onClose(); setPosConvertPlayer(player); }}
-                className="px-1.5 py-0.5 text-xs font-bold rounded bg-gray-700 hover:bg-gray-600 border border-gray-600 hover:border-blue-500 text-gray-300 hover:text-blue-300 transition"
-              >変更</button>
-              <div className="flex items-center gap-1 ml-auto">
-                <span className="text-xs">疲労</span>
-                <div className="w-12 h-1.5 bg-gray-600 rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full ${player.fatigue >= 50 ? 'bg-red-500' : player.fatigue >= 30 ? 'bg-orange-400' : 'bg-green-500'}`}
-                    style={{ width: `${Math.min(100, player.fatigue || 0)}%` }}></div>
-                </div>
-                <span className="text-xs">{player.fatigue || 0}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 space-y-3">
-            {/* 全国大会成績（🏆）*/}
-            {(player.careerHistory || []).some(h => h.type === 'achievement') && (
-              <div className="flex flex-wrap gap-1">
-                {(player.careerHistory || []).filter(h => h.type === 'achievement').map((a, i) => (
-                  <span key={i} className={`text-xs rounded px-1.5 py-0.5 ${a.result === '優勝' ? 'bg-yellow-900/50 text-yellow-200 border border-yellow-700/50' : 'bg-surface-2 text-gray-300 border border-gray-600/50'}`}>
-                    🏆 {a.grade ? `${a.grade}年時 ` : ''}{a.tournament}{a.result}
-                  </span>
-                ))}
-              </div>
-            )}
-            {/* 投手能力 */}
-            {isPitcher && (
-              <div>
-                <h4 className="text-blue-400 text-xs font-bold uppercase tracking-wider mb-1.5">投手能力</h4>
-                <div className="grid grid-cols-6 gap-1 bg-gray-700/40 rounded-lg p-2">
-                  <StatBox label="球速" value={p.velocity || 0} isVelocity highlight />
-                  <StatBox label="制球" value={p.control || 0} highlight />
-                  <StatBox label="スタミナ" value={p.stamina || 0} isStamina />
-                  <StatBox label="肩力" value={ph.arm || 0} />
-                  <StatBox label="守備" value={f.defense || 0} />
-                  <StatBox label="走力" value={ph.speed || 0} />
-                </div>
-              </div>
-            )}
-
-            {/* 変化球。クリックで封印/解禁を切り替える。
-                封印した球は**試合で投げないだけ**で練習・成長は続く。
-                習熟度の低い球は「防御率はほぼ変わらず四球だけ増える」ので、
-                Lv20〜30 まで磨いてから解禁するのが実際に得になる */}
-            {isPitcher && (p.arsenal || []).length > 0 && (
-              <div>
-                <h4 className="text-green-400 text-xs font-bold uppercase tracking-wider mb-1.5">
-                  変化球 <span className="text-gray-300 normal-case font-normal tracking-normal">
-                    — クリックで封印／解禁（封印した球は試合で投げません）
-                  </span>
-                </h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {(p.arsenal || []).map((a, i) => {
-                    const rank = getAbilityRank(a.level || 0);
-                    const sealed = !!a.sealed;
-                    // 全部は封印できない（投げる球が無くなるため）
-                    const canSeal = (sealed || (p.arsenal || []).filter(x => !x.sealed).length > 1);
-                    return (
-                      <button key={i} type="button" disabled={!canSeal}
-                        title={sealed ? '封印中：試合では投げません。クリックで解禁'
-                          : canSeal ? '試合で投げています。クリックで封印'
-                          : '最後の1球は封印できません'}
-                        onClick={() => {
-                          if (!canSeal) return;
-                          a.sealed = !sealed;
-                          setUpdateTrigger(prev => prev + 1);
-                        }}
-                        className={`px-2 py-0.5 rounded text-xs font-semibold transition ${
-                          sealed ? 'bg-surface-2 text-gray-400 line-through ring-1 ring-gray-600'
-                            : `bg-gray-700/60 ${getRankColor(rank)} hover:bg-gray-600`
-                        } ${canSeal ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
-                        {sealed && '🔒'}{getPitchTypeName(a.type)} <span className="text-xs opacity-70">Lv{a.level}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* 打撃・走塁能力 */}
-            <div>
-              <h4 className="text-orange-400 text-xs font-bold uppercase tracking-wider mb-1.5">
-                {isPitcher ? '打撃能力' : '野手能力'}
-              </h4>
-              <div className={`grid ${isPitcher ? 'grid-cols-6' : 'grid-cols-5'} gap-1 bg-gray-700/40 rounded-lg p-2`}>
-                <StatBox label="ミート" value={b.meet || 0} highlight={!isPitcher} />
-                <StatBox label="パワー" value={b.power || 0} highlight={!isPitcher} />
-                <StatBox label="選球眼" value={b.eye || 0} />
-                {!isPitcher && <StatBox label="盗塁" value={b.steal || 0} />}
-                {!isPitcher && <StatBox label="バント" value={b.bunt || 0} />}
-                {isPitcher && <StatBox label="走力" value={ph.speed || 0} />}
-                {isPitcher && <StatBox label="盗塁" value={b.steal || 0} />}
-                {isPitcher && <StatBox label="バント" value={b.bunt || 0} />}
-              </div>
-            </div>
-
-            {/* フィジカル能力（野手のみ） */}
-            {!isPitcher && (
-              <div>
-                <h4 className="text-cyan-400 text-xs font-bold uppercase tracking-wider mb-1.5">フィジカル</h4>
-                <div className="grid grid-cols-6 gap-1 bg-gray-700/40 rounded-lg p-2">
-                  <StatBox label="走力" value={ph.speed || 0} highlight />
-                  <StatBox label="肩力" value={ph.arm || 0} highlight />
-                  <StatBox label="守備" value={f.defense || 0} highlight />
-                  <StatBox label="器用さ" value={ph.dexterity || 50} />
-                  <StatBox label="体力" value={ph.bodyStamina || 50} />
-                  <StatBox label="回復" value={ph.recovery || 50} />
-                </div>
-              </div>
-            )}
-
-            {/* 内面（性格・成長） */}
-            <div>
-              <h4 className="text-purple-400 text-xs font-bold uppercase tracking-wider mb-1.5">内面</h4>
-              <div className="grid grid-cols-4 gap-1 bg-gray-700/40 rounded-lg p-2">
-                {/* ⚠ 素質（`growthPotential`）そのままの「成長率 ×1.20」は年齢が入らず、
-                    30代でも大きく出ていた。契約更改・キャンプ・選手情報と同じ
-                    「来季の自然成長」に揃える（`src/utils/naturalGrowth.js`） */}
-                <StatBox label="自然成長" value={naturalGrowthText(naturalGrowthOf(player, team))}
-                  colorClass={naturalGrowthColor(naturalGrowthOf(player, team))} />
-                <StatBox label="プロ意識" value={player.personality?.discipline ?? 0} />
-                <StatBox label="精神力" value={player.personality?.mental ?? 0} />
-                {player.position === 'catcher' && <StatBox label="Cリード" value={player.catching?.lead ?? 0} />}
-                {player.position !== 'catcher' && <StatBox label="経験" value={player.experience || 0} />}
-              </div>
-            </div>
-
-            {/* サブポジション適性（野手のみ） */}
-            {subPositions.length > 0 && (
-              <div>
-                <h4 className="text-yellow-400 text-xs font-bold uppercase tracking-wider mb-1.5">ポジション適性</h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {subPositions.map(sp => {
-                    const color = sp.isCurrent ? 'bg-blue-600/50 text-blue-200 border-blue-500/50'
-                      : sp.fitness >= 100 ? 'bg-gray-700/60 text-white border-gray-500/50'
-                      : sp.fitness >= 80 ? 'bg-gray-700/60 text-yellow-400 border-yellow-700/50'
-                      : sp.fitness >= 60 ? 'bg-gray-700/60 text-orange-400 border-orange-700/50'
-                      : 'bg-gray-700/60 text-red-400 border-red-700/50';
-                    return (
-                      <span key={sp.pos} className={`px-2 py-1 rounded border text-xs font-semibold ${color}`}>
-                        {sp.label} <span className="text-xs opacity-70">{sp.fitness}</span>
-                        {sp.isCurrent && <span className="ml-0.5 text-xs">*</span>}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* シーズン成績 */}
-            {isPitcher && ps?.games > 0 && (
-              <div>
-                <h4 className="text-yellow-400 text-xs font-bold uppercase tracking-wider mb-1.5">シーズン投手成績</h4>
-                <div className="bg-gray-700/40 rounded-lg p-2">
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                    <span className="text-white font-bold">{ps.wins||0}勝{ps.losses||0}敗</span>
-                    {ps.saves > 0 && <span className="text-white">{ps.saves}S</span>}
-                    {ps.holds > 0 && <span className="text-white">{ps.holds}H</span>}
-                    <span className="text-orange-300">防御率 {era}</span>
-                    <span className="text-gray-300">{ip}回</span>
-                    <span className="text-gray-300">WHIP {whip}</span>
-                    <span className="text-gray-300">{ps.strikeouts||0}K</span>
-                    <span className="text-gray-300">{ps.games}試合</span>
-                  </div>
-                </div>
-              </div>
-            )}
-            {bs?.atBats > 0 && (
-              <div>
-                <h4 className="text-yellow-400 text-xs font-bold uppercase tracking-wider mb-1.5">シーズン打撃成績</h4>
-                <div className="bg-gray-700/40 rounded-lg p-2">
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                    <span className="text-blue-300 font-bold">打率 {avg}</span>
-                    <span className="text-gray-300">出塁率 {obp}</span>
-                    <span className="text-gray-300">{bs.atBats}打数 {bs.hits}安打</span>
-                    {(bs.homeruns || 0) > 0 && <span className="text-gray-300">{bs.homeruns}本塁打</span>}
-                    {(bs.rbis || 0) > 0 && <span className="text-gray-300">{bs.rbis}打点</span>}
-                    {(bs.stolenBases || 0) > 0 && <span className="text-gray-300">{bs.stolenBases}盗塁</span>}
-                    <span className="text-gray-300">{bs.games || 0}試合</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 通算成績 */}
-            {(cs?.games > 0 || cbs?.atBats > 0) && (
-              <div>
-                <h4 className="text-gray-300 text-xs font-bold uppercase tracking-wider mb-1.5">通算成績</h4>
-                <div className="flex flex-wrap gap-x-4 text-xs text-gray-300 bg-gray-700/30 rounded-lg px-2 py-1.5">
-                  {cs?.games > 0 && <>
-                    <span>{cs.wins||0}勝{cs.losses||0}敗</span>
-                    {cs.saves > 0 && <span>{cs.saves}S</span>}
-                    <span>防{formatRate(eraValue((cs.earnedRuns||0)+(ps?.earnedRuns||0), (cs.inningsPitched||0)+(ps?.inningsPitched||0)))}</span>
-                    <span>{(cs.games||0)+(ps?.games||0)}試合</span>
-                  </>}
-                  {cbs?.atBats > 0 && <>
-                    <span>打率{((cbs.hits||0)+(bs?.hits||0)) > 0 ? (((cbs.hits||0)+(bs?.hits||0)) / ((cbs.atBats||0)+(bs?.atBats||0))).toFixed(3) : '-'}</span>
-                    <span>{(cbs.homeruns||0)+(bs?.homeruns||0)}本</span>
-                    <span>{(cbs.games||0)+(bs?.games||0)}試合</span>
-                  </>}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   const PosConvertModal = ({ player, onClose }) => {
     if (!player) return null;
@@ -1433,7 +1146,11 @@ const LineupSettingContent = ({
 
         {/* 選手詳細モーダル（全タブ共通） */}
         {detailPlayer && (
-          <PlayerDetailModal player={detailPlayer} onClose={() => setDetailPlayer(null)} />
+          <PlayerDetailModal player={detailPlayer} onClose={() => setDetailPlayer(null)} edit={{
+            role: detailPlayer.position === 'pitcher' && getPitcherRole(detailPlayer.id) !== 'none' ? PITCHER_ROLES[getPitcherRole(detailPlayer.id)]?.label : null,
+            onMove: () => { setPosConvertPlayer(detailPlayer); setDetailPlayer(null); },
+            onSeal: (pitch) => { pitch.sealed = !pitch.sealed; setUpdateTrigger(prev => prev + 1); },
+          }} />
         )}
     </Shell>
   );
