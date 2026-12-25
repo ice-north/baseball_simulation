@@ -7,16 +7,16 @@
 .online-topics-head small {
   font-size: 11px;
   font-weight: 400;
-  color: var(--ink-sub, #9fb0c4);
+  color: var(--ink-sub, var(--t-sub, #9fb0c4));
 }
 .online-news-list article {
   padding: 12px 0;
-  border-bottom: 1px solid #536b85;
+  border-bottom: 1px solid var(--t-line, #536b85);
   font-size: 14px;
 }
 .online-news-list article span {
   display: block;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
   font-size: 12px;
 }
 .online-history-row {
@@ -24,12 +24,12 @@
 }
 .online-empty {
   padding: 40px 0;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 .online-overlay {
   position: fixed;
   inset: 0;
-  background: #111b2ccc;
+  background: var(--t-fill, #111b2ccc);
   z-index: 60;
   display: flex;
   align-items: center;
@@ -139,7 +139,7 @@
     background: var(--surface-1);
     padding: 10px 12px;
     margin: 0;
-    border-top: 1px solid #63778f;
+    border-top: 1px solid var(--t-line, #63778f);
   }
   .online-decision .online-actions button {
     flex: 1;
@@ -195,7 +195,7 @@
   flex-direction: column;
   gap: 8px;
   background: var(--surface-1);
-  border-right: 1px solid #536b85;
+  border-right: 1px solid var(--t-line, #536b85);
 }
 .online-desktop .online-page-nav button {
   text-align: left;
@@ -209,10 +209,10 @@
   background: #103d49;
 }
 .online-nav-context {
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
   margin: 0 0 18px;
   padding: 0 6px 18px;
-  border-bottom: 1px solid #536b85;
+  border-bottom: 1px solid var(--t-line, #536b85);
 }
 .online-nav-context strong {
   display: block;
@@ -221,7 +221,7 @@
 }
 .online-nav-context small {
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 
 .online-overlay {
@@ -310,8 +310,8 @@
 }
 .online-player-dialog {
   background: var(--surface-2);
-  color: #f1f5f9;
-  border: 1px solid #668196;
+  color: var(--t-ink, #f1f5f9);
+  border: 1px solid var(--t-line, #668196);
   border-radius: 10px;
   padding: 16px;
   width: min(430px, calc(100% - 24px));
@@ -319,7 +319,7 @@
   overflow: auto;
 }
 .online-player-dialog::backdrop {
-  background: #0f172ab3;
+  background: var(--t-veil2, #0f172ab3);
 }
 .online-player-dialog header {
   display: flex;
@@ -340,7 +340,7 @@
 }
 .online-stat-grid dt {
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-stat-grid dd {
   margin: 3px 0 0;
@@ -349,11 +349,11 @@
 }
 .online-compact-roster article {
   padding: 4px 0;
-  border-bottom: 1px solid #668196;
+  border-bottom: 1px solid var(--t-line, #668196);
 }
 .online-compact-roster article > small {
   margin-left: 10px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 
 /* スマホの対人画面は一枚の面。常設する操作は戻る・ホームだけ。 */
@@ -362,7 +362,7 @@
   min-height: 0;
   overflow: hidden;
   background: var(--surface-2);
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
 }
 .online-mobile.online-compact-shell main {
   height: 100dvh;
@@ -389,7 +389,7 @@
    文字とボタンだけが浮いていた */
 .online-mobile.online-compact-shell .online-overlay .online-card {
   background: var(--surface-2);
-  border: 1px solid #4f6984;
+  border: 1px solid var(--t-line, #4f6984);
   border-radius: 10px;
   padding: 16px 12px;
 }
@@ -405,7 +405,7 @@
 }
 .online-mobile-overview small {
   align-self: center;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-home-actions {
   display: grid;
@@ -451,7 +451,7 @@
   min-height: 44px;
 }
 .online-roster-toolbar small {
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 12px;
 }
 .online-roster-toolbar .online-segments {
@@ -470,9 +470,9 @@
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   min-height: 44px;
-  border-bottom: 1px solid #668196;
+  border-bottom: 1px solid var(--t-line, #668196);
 }
 .online-roster-rows {
   flex: 1;
@@ -481,7 +481,7 @@
 .online-compact-roster .online-roster-rows article {
   height: 44px;
   padding: 0;
-  border-bottom: 1px solid #536b85;
+  border-bottom: 1px solid var(--t-line, #536b85);
 }
 .online .online-roster-row {
   display: flex;
@@ -536,7 +536,7 @@
   background: #b77544;
 }
 .online-zone-neutral {
-  background: #607284;
+  background: var(--t-fill2, #607284);
 }
 .online-zone-cool {
   background: #365d98;
@@ -578,13 +578,13 @@
   margin: 10px 2px;
 }
 .online-ability-f1 {
-  color: #a9b8cb;
+  color: var(--t-sub, #a9b8cb);
 }
 .online-ability-f2 {
-  color: #8b98a8;
+  color: var(--t-sub, #8b98a8);
 }
 .online-ability-f3 {
-  color: #6b7684;
+  color: var(--t-dim, #6b7684);
 }
 .online-game-dialog {
   width: min(640px, calc(100% - 24px));
@@ -667,7 +667,7 @@
   gap: 8px;
   min-height: 44px;
   font-size: 12px;
-  border-bottom: 1px solid #536b85;
+  border-bottom: 1px solid var(--t-line, #536b85);
 }
 .online-game-history-list article > span {
   flex: 1;
@@ -681,7 +681,7 @@
 .online-roster-name small {
   font-size: 11px;
   margin-left: 8px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-roster-values {
   display: grid;
@@ -752,7 +752,7 @@
   font-size: 10px;
   line-height: 18px;
   min-height: 18px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-roster-row .online-stat-label {
   padding: 1px 3px;
@@ -765,22 +765,22 @@
   font-weight: bold;
 }
 .online-condition-4 {
-  color: #ff9caf;
+  color: var(--t-bad, #ff9caf);
 }
 .online-condition-3 {
-  color: #ffc678;
+  color: var(--t-warn, #ffc678);
 }
 .online-condition-2 {
-  color: #f8e57d;
+  color: var(--t-warn, #f8e57d);
 }
 .online-condition-1 {
-  color: #98d8ff;
+  color: var(--t-blue, #98d8ff);
 }
 .online-condition-0 {
-  color: #c1b1ff;
+  color: var(--t-violet, #c1b1ff);
 }
 .online-condition-unknown {
-  color: #bdc8d4;
+  color: var(--t-sub, #bdc8d4);
 }
 .online-desktop .online-roster-values {
   width: 48%;
@@ -868,7 +868,7 @@
 }
 .online-mobile-menu-panel {
   background: var(--surface-2);
-  color: #f1f5f9;
+  color: var(--t-ink, #f1f5f9);
   width: 100%;
   max-width: none;
   border: 0;
@@ -877,7 +877,7 @@
   padding: 12px 12px max(12px, env(safe-area-inset-bottom));
 }
 .online-mobile-menu-panel::backdrop {
-  background: #0f172ab3;
+  background: var(--t-veil2, #0f172ab3);
 }
 .online-mobile-menu-panel header {
   display: flex;
@@ -903,7 +903,7 @@
 .online-mobile-menu-panel small {
   display: block;
   font-size: 10px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   margin-top: 8px;
 }
 

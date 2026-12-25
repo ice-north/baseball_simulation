@@ -1,0 +1,296 @@
+/* オンラインの見た目（2026-12-24。いしだ「オンライン画面も、一人用と同じテイストで作り直して」）。
+   空の色の地に球団名の輪郭の字、球団の色の面を斜めに切った左メニュー、紙の白に濃紺の字。
+   - 中身の色は `styles/` の `var(--t-…, 前の色)` に、ここで紙の上の値を入れて替える。
+     一人用が借りている部品（`.online-embed`）には入れないので、前の色のまま（読み替えは `shell/paper.css`）
+   - 暗いまま残す盤（スコアボード・動きで見る・場面）は `--t-…` を空に戻す（下の「暗い盤」）
+   - 色は `teamPaint.js` の `--team`・`--on-team`・`--accent`。画面に色を直に書かない
+   - 動きは transform・opacity・clip-path だけ。操作を止めない */
+@font-face { font-family: 'Opening Head'; src: url('/fonts/opening-head.woff2') format('woff2'); font-weight: 900; font-display: swap; }
+
+.online.online-look {
+  --deep: #0e2438;
+  --night: #143250;
+  --paper: #f4f1e8;
+  --head: 'Opening Head', LookHead, 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+  --surface-0: var(--sky, #32698c);
+  --surface-1: #dcd7c9;
+  --surface-2: #ece8dd;
+  --ink: #f4f1e8;
+  --ink-sub: #dfe8f0;
+  --accent-strong: #ffb020;
+  --accent-soft: rgba(255, 176, 32, 0.24);
+  --t-ink: #0e2438;
+  --t-sub: #3b4d5f;
+  --t-dim: #4b5c6d;
+  --t-good: #0f6236;
+  --t-warn: #704900;
+  --t-bad: #a81f18;
+  --t-hot: #8f3b05;
+  --t-cool: #0a566b;
+  --t-blue: #1c4bb0;
+  --t-violet: #5a32a3;
+  --t-pink: #94245f;
+  --t-line: rgba(14, 36, 56, 0.2);
+  --t-fill: #dfdacc;
+  --t-fill2: #c9c2b0;
+  --t-veil1: rgba(14, 36, 56, 0.045);
+  --t-veil2: rgba(14, 36, 56, 0.09);
+  --t-veil3: rgba(14, 36, 56, 0.2);
+  --chart-grid: rgba(14, 36, 56, 0.16);
+  --chart-axis: rgba(14, 36, 56, 0.4);
+  --online-btn-bg: #dcd7c9;
+  --online-btn-ink: #0e2438;
+  --online-btn-border: rgba(14, 36, 56, 0.35);
+  --online-btn-hover: #cbc4b2;
+  color-scheme: light;
+  scrollbar-color: #7f94a8 transparent;
+}
+html.online-look-root { color-scheme: light; scrollbar-color: #7f94a8 transparent; background: #143250; }
+/* 紙の上（カード・小窓）では、地の上の字の色も紙の上の色にする */
+.online.online-look :is(.online-card, dialog, .online-procedure-banner, .online-mobile-panel, .online-reporter-memo) {
+  --ink: #0e2438;
+  --ink-sub: #3b4d5f;
+  --ink-accent: #0a566b;
+  --ink-warn: #a81f18;
+}
+
+/* ===== 暗い盤 =============================================================== */
+.online.online-look :is(.online-page-nav, .online-scoreboard, .online-inning-plays, .online-live, .online-event-stage, .online-event-scene, .online-replay-board, .online-mobile-play-state, .online-mobile-controls, .online-header, .online-page-head, .online-nav-account, .online-working, .online-today-game, .online-lineup-portal-bar, .online-spray svg, .online-page-actions) {
+  --surface-1: #143250;
+  --surface-2: #1c4063;
+  --ink: #f4f1e8;
+  --ink-sub: #cbd8e4;
+  --accent: #ffc861;
+  --accent-soft: rgba(255, 200, 97, 0.2);
+  --t-ink: #f4f1e8;
+  --t-sub: #cbd8e4;
+  --t-dim: #b4c6d8;
+  --t-good: #86efac;
+  --t-warn: #ffd84d;
+  --t-bad: #ff9d9d;
+  --t-hot: #fdba74;
+  --t-cool: #8be4f7;
+  --t-blue: #9cc6ff;
+  --t-violet: #d5c2ff;
+  --t-pink: #ffc0e0;
+  --t-line: #44688c;
+  --t-fill: #0e2438;
+  --t-fill2: #35587c;
+  --t-veil1: rgba(255, 255, 255, 0.06);
+  --t-veil2: rgba(255, 255, 255, 0.1);
+  --t-veil3: rgba(255, 255, 255, 0.2);
+  --online-btn-bg: #1c4063;
+  --online-btn-ink: #f4f1e8;
+  --online-btn-border: #5d82a6;
+  --online-btn-hover: #2a5580;
+}
+
+/* ===== 地 ================================================================== */
+.online.online-look.online-desktop { background: var(--surface-0); isolation: isolate; }
+.online.online-look .online-stage-words { position: fixed; z-index: -1; inset: 0; margin: 0; overflow: hidden; pointer-events: none; }
+.online.online-look .online-stage-words span { display: block; font: 900 24vh/1.12 var(--head); white-space: nowrap; color: transparent; -webkit-text-stroke: 2px rgba(244, 241, 232, 0.11); transform: translateX(calc(var(--season, 0) * -34vw)); }
+.online.online-look .online-stage-words span:nth-child(even) { transform: translateX(calc(var(--season, 0) * 34vw - 36vw)); }
+
+/* ===== 字 ================================================================== */
+.online.online-look :is(h1, h2, .online-nav-context strong, .online-mobile-overview > strong):not(:where(.online-paper *, .online-sp *)) { font-family: var(--head); font-weight: 900; letter-spacing: 0; }
+.online.online-look h3:not(:where(.online-paper *, .online-sp *)) { font-family: var(--look-body-font); font-weight: 700; }
+
+/* ===== 左メニュー ============================================================ */
+.online.online-look.online-desktop .online-page-nav { z-index: 30; padding: 0 0 14px; gap: 0; border: 0; background: var(--deep); color: #f4f1e8; }
+.online.online-look .online-nav-context { position: relative; z-index: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; margin: 0; padding: 0; border: 0; }
+.online.online-look .online-nav-context::before { content: ''; z-index: -1; grid-area: 1 / 1 / 3 / 3; align-self: stretch; background: var(--team); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%); }
+.online.online-look .online-nav-context > .online-nav-mark { grid-area: 1 / 1 / 3 / 2; margin: 14px 0 30px 14px; }
+.online.online-look .online-nav-context > strong { grid-area: 1 / 2; align-self: end; padding: 12px 4px 0 0; font-size: 17px; line-height: 1.2; color: var(--on-team); overflow-wrap: anywhere; word-break: keep-all; }
+.online.online-look .online-nav-context > small:not(.online-nav-waiting) { grid-area: 2 / 2; align-self: start; padding: 2px 10px 24px 0; font-size: 11px; color: var(--on-team); }
+.online.online-look .online-nav-context > .online-nav-waiting { grid-column: 1 / 3; padding: 4px 16px; }
+.online.online-look.online-desktop .online-page-nav .online-nav-link { grid-column: 1 / 3; grid-row: 3; justify-self: start; margin: 0 0 0 16px; color: #cbd8e4; }
+.online.online-look.online-desktop .online-page-nav .online-nav-link + .online-nav-link { margin-left: 114px; }
+.online.online-look .online-nav-clock { grid-column: 1 / 3; margin: 10px 0 6px; padding: 10px 16px; border-radius: 0; background: var(--night); }
+.online.online-look .online-nav-clock b { font-size: 16px; }
+.online.online-look.online-desktop .online-page-nav > button,
+.online.online-look.online-desktop .online-nav-group > button { position: relative; z-index: 0; display: flex; align-items: center; width: 100%; margin: 0; padding: 3px 10px 3px 20px; border: 0; border-radius: 0; font-size: 15px; font-weight: 700; color: #f4f1e8; background: none; transition: padding 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.online.online-look.online-desktop .online-page-nav > .online-nav-home { min-height: 38px; font: 900 20px/1.2 var(--head); }
+.online.online-look.online-desktop :is(.online-nav-home, .online-nav-group > button)::before { content: ''; position: absolute; z-index: -1; inset: 0 12px 0 -12px; transform: skewX(-12deg) scaleX(0); transform-origin: 0 50%; background: #2a4866; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.online.online-look.online-desktop :is(.online-nav-home, .online-nav-group > button):hover::before { transform: skewX(-12deg); }
+.online.online-look.online-desktop :is(.online-nav-home, .online-nav-group > button):hover:enabled { padding-left: 26px; background: none; }
+.online.online-look.online-desktop :is(.online-nav-home, .online-nav-group > button)[aria-current] { color: var(--deep); }
+.online.online-look.online-desktop :is(.online-nav-home, .online-nav-group > button)[aria-current]::before { transform: skewX(-12deg); background: var(--paper); }
+.online.online-look .online-page-nav button[aria-current] .online-nav-icon { color: inherit; }
+.online.online-look.online-desktop .online-nav-group { margin: 0; padding: 0; border: 0; }
+.online.online-look.online-desktop .online-nav-group > p { margin: 0; padding: 7px 18px 2px; font-size: 12px; font-weight: 700; color: #b4c6d8; }
+.online.online-look .online-nav-account { margin-top: auto; background: none; }
+
+/* ===== 見出しの帯 ============================================================ */
+/* 濃紺を画面の端まで流す（`border-image` は置き場所を変えずに外へ塗れる。左はメニューの下に隠れる） */
+.online.online-look.online-desktop .online-page-head { position: relative; min-height: 62px; margin: -20px 0 18px; padding: 12px 0; align-items: center; border: 0; background: var(--night); border-image: linear-gradient(#143250, #143250) fill 0 / 0 / 0 100vmax; color: #f4f1e8; }
+.online.online-look.online-desktop .online-page-head.is-sticky { position: sticky; }
+.online.online-look.online-desktop .online-page-head > div:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 22px; flex: 1; min-width: 0; }
+.online.online-look.online-desktop .online-page-head > div:first-child > :is(h1, p) { grid-column: 1; }
+.online.online-look.online-desktop .online-page-head > div:first-child > p { max-width: 560px; }
+.online.online-look.online-desktop .online-page-head.has-tabs > div:first-child > p { max-width: 460px; line-height: 1.35; }
+.online.online-look.online-desktop .online-page-head.has-tabs:has(.online-page-tabs button:nth-child(4)) > div:first-child > p { max-width: 230px; }
+.online.online-look.online-desktop .online-page-head .online-page-tabs { grid-column: 2; grid-row: 1 / span 2; }
+.online.online-look.online-desktop .online-page-head h1 { position: relative; padding-left: 20px; font-size: 28px; line-height: 1.3; }
+.online.online-look.online-desktop .online-page-head h1::before { content: ''; position: absolute; left: 0; top: 0.18em; bottom: 0.14em; width: 9px; transform: skewX(-12deg); background: var(--team); }
+.online.online-look.online-desktop .online-page-head p { margin: 0; }
+.online.online-look.online-desktop .online-page-tabs { align-self: flex-end; display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 -12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.online.online-look.online-desktop .online-page-tabs button { position: relative; z-index: 0; min-height: 44px; padding: 0 15px; border: 0; border-radius: 0; font-size: 14px; font-weight: 700; color: #cbd8e4; background: none; box-shadow: none; }
+.online.online-look.online-desktop .online-page-tabs button::before { content: ''; position: absolute; z-index: -1; inset: 0 2px; transform: skewX(-12deg); transition: background 0.15s; }
+.online.online-look.online-desktop .online-page-tabs button:hover::before { background: #2f587f; }
+.online.online-look.online-desktop .online-page-tabs button[aria-pressed='true'] { color: var(--deep); }
+.online.online-look.online-desktop .online-page-tabs button[aria-pressed='true']::before { background: var(--paper); }
+
+/* ===== 板・表・ボタン ========================================================= */
+.online.online-look .online-card:not(:where(.online-sp *, .online-paper *)) { border: 0; border-radius: 0; background-image: none; box-shadow: none; }
+.online.online-look .online-card :is(h2, .online-roster-toolbar h2):not(:where(.online-sp *, .online-paper *))::before { width: 7px; border-radius: 0; transform: skewX(-12deg); background: var(--team); }
+.online.online-look dialog:not(.online-overlay, .online-event-scene, .online-paper) { border: 0; border-top: 6px solid var(--team); border-radius: 0; background: #ece8dd; color: #0e2438; }
+.online.online-look dialog::backdrop { background: rgba(10, 26, 42, 0.72); }
+.online.online-look :is(button, input, select, textarea):not(:where(.online-sp *, .online-paper *, .online-live *)) { border-radius: 2px; }
+.online.online-look :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):not(:where(.online-sp *)) { background-color: #faf8f1; color: #0e2438; border-color: rgba(14, 36, 56, 0.4); }
+.online.online-look select:not(:where(.online-sp *)) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230e2438' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.online.online-look .online-card thead:not(:where(.online-sp *, .online-paper *)) th { background: #143250; border-color: #143250; }
+.online.online-look .online-card thead:not(:where(.online-sp *, .online-paper *)) :is(th, th button, th small, th span) { color: #f4f1e8; }
+.online.online-look .online-roster-columns { background: #143250; }
+.online.online-look .online-roster-columns :is(button, span) { color: #f4f1e8; }
+.online.online-look .online-card tbody tr:not(:where(.online-sp *, .online-paper *)):hover { background-color: rgba(14, 36, 56, 0.07); }
+/* 絞り込みの小さい切り替え: 選んでいるものを濃紺に */
+.online.online-look .online-segments:not(:where(.online-sp *)) { padding: 0; gap: 0; border: 1px solid rgba(14, 36, 56, 0.35); border-radius: 0; background: #dcd7c9; }
+.online.online-look .online-segments:not(:where(.online-sp *)) button { border: 0; border-radius: 0; background: none; color: #0e2438; }
+.online.online-look .online-segments:not(:where(.online-sp *)) button[aria-pressed='true'] { background: #143250; color: #f4f1e8; }
+.online.online-look .online-card :is(tr, li).online-own,
+.online.online-look .online-card .online-own-text { color: var(--t-warn); }
+.online.online-look .online-rank-chip > span { color: #fff; }
+
+/* ===== 今日の一戦: 2つの球団の色の面がぶつかる ===================================== */
+.online.online-look .online-today-page { padding: 0; gap: 0; border-radius: 0; box-shadow: none; background: #0e2438; color: #f4f1e8; }
+.online.online-look .online-today-page > .online-stadium-art { display: none; }
+.online.online-look .online-today-game:is(.is-stack)::before,
+.online.online-look .online-today-game:is(.is-stack)::after { display: none; }
+.online.online-look .online-today-page > header { padding: 5px 18px; background: #0e2438; }
+.online.online-look .online-today-page > header strong { font: 900 18px/1.3 var(--head); }
+.online.online-look .online-today-vs { position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr); gap: 0; min-height: 90px; padding: 0 20px; }
+.online.online-look .online-today-vs::before,
+.online.online-look .online-today-vs::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.online.online-look .online-today-vs::before { background: var(--side-l); clip-path: polygon(0 0, calc(50% + 32px) 0, calc(50% - 32px) 100%, 0 100%); animation: online-face-l 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.online.online-look .online-today-vs::after { background: var(--side-r); clip-path: polygon(calc(50% + 40px) 0, 100% 0, 100% 100%, calc(50% - 24px) 100%); animation: online-face-r 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes online-face-l { from { transform: translateX(-60%); } }
+@keyframes online-face-r { from { transform: translateX(60%); } }
+.online.online-look .online-today-side { filter: none; color: var(--on-l); gap: 14px; }
+.online.online-look .online-today-side.is-right { color: var(--on-r); }
+.online.online-look .online-today-side strong { font: 900 clamp(18px, 3.4cqi, 30px)/1.25 var(--head); letter-spacing: 0; text-shadow: none; }
+.online.online-look .online-today-side small { color: inherit; font-weight: 700; text-shadow: none; }
+.online.online-look .online-today-mid > b { padding: 2px 18px 4px; font: 900 34px/1.15 var(--head); color: #0e2438; background: #f4f1e8; text-shadow: none; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); animation: online-vs 0.3s 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+@keyframes online-vs { from { transform: scale(1.8); opacity: 0; } }
+.online.online-look .online-today-note { border-radius: 0; background: #0e2438; color: #f4f1e8; }
+.online.online-look .online-today-starters { gap: 0; padding: 5px 20px 2px; }
+.online.online-look .online-today-starter { min-width: 0; border-radius: 0; background: none; }
+.online.online-look .online-today-starter :is(small, span) { color: #cbd8e4; }
+.online.online-look .online-today-cta { --online-btn-bg: #ffb020; --online-btn-hover: #ffc861; --online-btn-ink: #0e2438; border-radius: 0; background: #ffb020; color: #0e2438; box-shadow: none; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); padding: 5px 22px; }
+.online.online-look .online-today-cta:hover:enabled { background: #ffc861; }
+.online.online-look .online-today-dots { padding: 0 0 7px; }
+.online.online-look .online-today-dots button { --online-btn-bg: #5d82a6; width: 14px; height: 6px; border-radius: 0; background: #5d82a6; transform: skewX(-12deg); }
+.online.online-look .online-today-dots button.is-on { width: 30px; background: #ffb020; }
+
+/* 番記者のメモ・場面 */
+.online.online-look .online-reporter-memo { border: 0; border-left: 8px solid var(--team); border-radius: 0; background: #f4f1e8; color: #0e2438; }
+.online.online-look .online-reporter-tag { left: 0; background: #0e2438; color: #f4f1e8; font-family: var(--look-body-font); font-weight: 700; }
+.online.online-look .online-reporter-memo small { color: #44566a; }
+.online.online-look .online-procedure-banner { border: 0; border-radius: 0; border-left: 10px solid #ffb020; background: #f4f1e8; }
+
+/* ===== スマホ ================================================================ */
+.online.online-look.online-mobile.online-compact-shell { background: #ece8dd; --ink: #0e2438; --ink-sub: #3b4d5f; }
+.online.online-look.online-mobile .online-mobile-overview { padding: 14px 16px 26px; background: var(--team); color: var(--on-team); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), 0 100%); animation: online-drop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes online-drop { from { transform: translateY(-40%); opacity: 0; } }
+.online.online-look.online-mobile .online-mobile-overview > strong { font-size: 24px; line-height: 1.25; }
+.online.online-look.online-mobile .online-mobile-overview small { color: inherit; }
+.online.online-look.online-mobile .online-mobile-controls { background: var(--deep); border: 0; box-shadow: none; }
+.online.online-look.online-mobile .online-mobile-menu-panel { border-top: 6px solid var(--team); }
+
+/* ===== 入口（ログイン・参加・準備） ================================================== */
+.online.online-look .online-header { border: 0; box-shadow: none; background: var(--deep); }
+.online.online-look .online-brand { font: 900 28px/1.1 var(--head); letter-spacing: 0; }
+.online.online-look .online-brand span { font: 700 12px/1.5 var(--look-body-font); }
+.online.online-look .online-login { position: relative; }
+.online.online-look .online-login h1 { font-size: 30px; line-height: 1.35; }
+/* 一人用のタイトルと同じ斜めの割り方: 左は濃紺に題字、右は紙 */
+.online.online-look.online-gate { position: relative; isolation: isolate; min-height: 100dvh; padding-left: 0; overflow: hidden; background: var(--night); }
+.online.online-look.online-gate::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--paper); clip-path: polygon(50% 0, 100% 0, 100% 100%, 34% 100%); animation: online-gate 0.5s cubic-bezier(0.15, 0.85, 0.2, 1) backwards; }
+.online.online-look.online-gate::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, #ffb020 0 33.3%, #2f7fd6 0 66.6%, #1f9d6b 0); clip-path: polygon(48.4% 0, 50% 0, 34% 100%, 32.4% 100%); animation: online-gate 0.6s 0.08s cubic-bezier(0.15, 0.85, 0.2, 1) backwards; }
+@keyframes online-gate { from { transform: translateX(70%); } }
+.online.online-look.online-gate .online-header { padding: 26px 32px; background: none; align-items: flex-start; }
+.online.online-look.online-gate .online-header nav { --ink: #0e2438; }
+.online.online-look.online-gate .online-header nav > a { color: #0e2438; font-weight: 700; }
+.online.online-look.online-gate .online-header nav > button { flex: none; }
+.online.online-look.online-gate main { max-width: none; padding: 20px 32px 60px; }
+.online.online-look.online-desktop.online-gate .online-brand { position: absolute; top: 34vh; left: 5vw; width: min-content; font-size: clamp(56px, 8vw, 120px); line-height: 1; }
+.online.online-look.online-desktop.online-gate .online-brand span { margin-top: 18px; width: max-content; font-size: 18px; }
+.online.online-look.online-desktop.online-gate .online-header { min-height: 90px; justify-content: flex-end; }
+.online.online-look.online-desktop.online-gate main > :is(.online-card, p) { width: min(46%, 560px); margin: 12vh 4vw 0 auto; }
+.online.online-look.online-gate .online-login { padding: 0; background: none; }
+.online.online-look.online-gate main > p:not(.online-success, .online-alert) { color: #0e2438; font-weight: 700; }
+.online.online-look.online-gate .online-login .online-primary { min-height: 48px; padding: 0 34px; font: 900 20px/1 var(--head); clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.online.online-look.online-mobile.online-gate::before { clip-path: polygon(0 132px, 100% 96px, 100% 100%, 0 100%); }
+.online.online-look.online-mobile.online-gate::after { background: linear-gradient(90deg, #ffb020 0 33.3%, #2f7fd6 0 66.6%, #1f9d6b 0); clip-path: polygon(0 124px, 100% 88px, 100% 96px, 0 132px); }
+.online.online-look.online-mobile.online-gate .online-login h1 { font-size: 25px; }
+.online.online-look.online-mobile.online-gate .online-header nav > a { color: #f4f1e8; }
+.online.online-look.online-mobile.online-gate main { padding: 52px 20px 40px; }
+
+/* ===== 小窓の表・切り替え ======================================================= */
+.online.online-look dialog table:not(:where(.online-paper *, .online-scoreboard, .online-scoreboard *, .online-live *, .online-replay-board *)) thead th { background: #143250; border-color: #143250; }
+.online.online-look dialog table:not(:where(.online-paper *, .online-scoreboard, .online-scoreboard *, .online-live *, .online-replay-board *)) thead :is(th, th button, th small, th span) { color: #f4f1e8; }
+.online.online-look dialog:not(.online-replay-dialog) > .online-replay-launch { padding: 0; gap: 0; border: 1px solid rgba(14, 36, 56, 0.35); border-radius: 0; background: #dcd7c9; }
+.online.online-look dialog > .online-replay-launch button[aria-pressed='true'] { background: #143250; border-color: #143250; color: #f4f1e8; box-shadow: none; }
+
+/* ===== 評価と守備位置の色（部品が Tailwind の明るい字のクラスで持つ） ======================= */
+.online.online-look .text-pink-400 { color: #a3216c; }
+.online.online-look :is(.text-red-400, .text-red-300) { color: #b3261e; }
+.online.online-look .text-orange-400 { color: #974006; }
+.online.online-look :is(.text-yellow-400, .text-yellow-300) { color: #755000; }
+.online.online-look :is(.text-green-400, .text-green-300) { color: #0f6236; }
+.online.online-look :is(.text-blue-400, .text-blue-500, .text-sky-300) { color: #1c4bb0; }
+.online.online-look :is(.text-gray-300, .text-gray-400, .text-gray-500) { color: #4b5c6d; }
+.online.online-look :is(.online-live, .online-page-nav, .online-event-stage) .text-gray-300 { color: #cbd8e4; }
+.online.online-look .online-rank-chip[style] > span { color: #0e2438; }
+.online.online-look .is-pos-pitcher { --pos-soft: #8f1027; }
+.online.online-look .is-pos-catcher { --pos-soft: #173f9e; }
+.online.online-look .is-pos-infield { --pos-soft: #664600; }
+.online.online-look .is-pos-outfield { --pos-soft: #0b5229; }
+
+/* ===== 細かい所 ================================================================ */
+/* 率の棒・列のまとまりの見出し */
+.online.online-look .online-standings td.online-standings-rate { background-image: linear-gradient(to right, var(--accent) 0 var(--rate, 0%), rgba(14, 36, 56, 0.12) var(--rate, 0%) 100%); }
+.online.online-look .online-look-bar { background-image: linear-gradient(to right, var(--accent) 0 var(--look-bar, 0%), rgba(14, 36, 56, 0.12) var(--look-bar, 0%) 100%); }
+.online.online-look .online-look-section::before { color: #b4c6d8; }
+/* ホームは1画面に収める（`online-lineup-board-ui-check`） */
+.online.online-look.online-desktop .online-board .online-card > h2 { margin-bottom: 6px; }
+.online.online-look.online-desktop .online-board .online-leader-section > h3 { margin: 8px 0 6px; }
+/* 4部門が横に並ばない幅では 2×2（3つと1つに割れて右が空くため） */
+.online.online-look.online-desktop .online-board-main .online-leader-section { container-type: inline-size; }
+@container (max-width: 655px) { .online.online-look.online-desktop .online-board-main .online-leaders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 板の中の小さな枠も角を立て、地の上に直に出る知らせは紙に載せる */
+.online.online-look :is(.online-leader-box, .online-staff-card, .online-chart, .online-lineup-field, .online-tap-row, .online-trade-partner, .online-score, .online-detail-block, .online-replay-team, .online-game-summary small, .online-game-summary strong, .online-camp-bulk, .online-camp-gains, .online-contract-staff, .online-identity, .online-phase-contents, .online-live) { border-radius: 0; }
+.online.online-look.online-desktop .online-page > .online-edit-notice { background: #f4f1e8; color: #0e2438; border-left: 10px solid #ffb020; }
+.online.online-look :is(.online-slot-decision, .online-slot-homeruns) > b { color: #0e2438; }
+.online.online-look .online-lineup-field-head b { padding: 0 7px; background: #143250; }
+.online.online-look .online-tap-notes { border: 0; border-left: 8px solid #ffb020; border-radius: 0; background: #f4f1e8; }
+.online.online-look .online-count { background: #c81e1e; }
+.online.online-look.online-mobile .online-segments:not(:where(.online-sp *)) button { font-size: 13px; }
+.online.online-look.online-mobile .online-tap .online-segments { width: max-content; max-width: 100%; }
+.online.online-look.online-mobile .online-tap .online-segments button { flex: none; width: auto; padding: 0 10px; }
+.online.online-look .online-nav-context > small { word-break: keep-all; }
+.online.online-look .online-trade-surplus-button small { white-space: normal; line-height: 1.3; text-align: left; }
+/* 背の低い画面では左メニューを詰める（1280×800 で下のログアウトと重なるため） */
+@media (max-height: 900px) {
+  .online.online-look .online-nav-context > .online-nav-mark { margin: 8px 0 22px 12px; }
+  .online.online-look .online-nav-context > strong { padding-top: 6px; }
+  .online.online-look .online-nav-context > small:not(.online-nav-waiting) { padding-bottom: 16px; }
+  .online.online-look .online-nav-clock { margin: 6px 0 2px; padding: 8px 16px; }
+  .online.online-look.online-desktop .online-nav-group > button { min-height: 25px; padding-top: 0; padding-bottom: 0; font-size: 14px; }
+  .online.online-look.online-desktop .online-page-nav > .online-nav-home { min-height: 32px; }
+  .online.online-look.online-desktop .online-nav-group > p { padding-top: 4px; padding-bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .online.online-look :is(.online-today-vs, .online-nav-home, .online-nav-group > button)::before,
+  .online.online-look .online-today-vs::after, .online.online-look.online-gate::before, .online.online-look.online-gate::after { animation: none; transition: none; }
+}

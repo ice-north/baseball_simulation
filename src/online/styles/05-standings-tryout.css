@@ -3,7 +3,7 @@
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: #ffffff0c;
+  background: var(--t-veil1, #ffffff0c);
 }
 .online-identity h3 {
   margin: 0 0 4px;
@@ -21,7 +21,7 @@
   flex-direction: column;
   gap: 3px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-identity-fields input {
   min-width: 190px;
@@ -59,7 +59,7 @@
 .online-own-text,
 .online-own-text th,
 .online-own-text td {
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
 }
 /* 順位は**バッジ**で出す（中継の順位表と同じ見え方。いしだ要望）。
    ⚠ 幅は固定にする（1位と10位で球団名の始まる位置がずれると、名前を
@@ -71,11 +71,11 @@
   width: 19px;
   margin-right: 6px;
   border-radius: 3px;
-  background: #ffffff14;
+  background: var(--t-veil2, #ffffff14);
   font-size: 11px;
   font-weight: 700;
   text-align: center;
-  color: #c4d4e5;
+  color: var(--t-sub, #c4d4e5);
 }
 /* 1位・2位・3位は色を変える。⚠ 塗りの上に乗るので文字は**暗く**する
    （明るい文字のままだと 2.5:1 ほどで読めない） */
@@ -93,15 +93,15 @@
 }
 /* 1行ごとの薄い縞。⚠ 自球団の行は黄色の塗りを残す（`.online-own`） */
 .online-standings tbody tr:nth-child(even):not(.online-own) {
-  background: #ffffff08;
+  background: var(--t-veil1, #ffffff08);
 }
 /* 勝ちは明るく、負けと分けは落とす。⚠ 自球団の行は**黄色のまま**
    （`.online-own-text td` は 0,1,1 なので、ここを強く書くと黄色が消える） */
 .online-standings tbody tr:not(.online-own-text) td.is-win {
-  color: #a8e6c0;
+  color: var(--t-good, #a8e6c0);
 }
 .online-standings tbody tr:not(.online-own-text) td.is-loss {
-  color: #e3a79a;
+  color: var(--t-bad, #e3a79a);
 }
 /* 勝率のセルの下に横棒を敷く。⚠ 文字の後ろを塗らない（数字が読みにくく
    なる）。帯は3pxで、セルの下端に置く */
@@ -109,7 +109,7 @@
   background-image: linear-gradient(
     to right,
     #67e8f9 0 var(--rate, 0%),
-    #ffffff1f var(--rate, 0%) 100%
+    var(--t-veil2, #ffffff1f) var(--rate, 0%) 100%
   );
   background-repeat: no-repeat;
   background-size: 100% 3px;
@@ -120,11 +120,11 @@
   font-weight: 700;
 }
 .online-standings tbody tr:not(.online-own-text) td.is-best {
-  color: #67e8f9;
+  color: var(--t-cool, #67e8f9);
 }
 /* 見出しの行は帯にする（中継の順位表と同じ） */
 .online-standings thead th:not(:where(.online-sp *)) {
-  background: #ffffff0f;
+  background: var(--t-veil1, #ffffff0f);
   font-size: 11px;
   letter-spacing: 0.04em;
 }
@@ -133,7 +133,7 @@
   padding: 12px 0 4px;
   text-align: left;
   font-weight: 700;
-  color: #e6edf5;
+  color: var(--t-ink, #e6edf5);
 }
 .online table + table:not(:where(.online-sp *)) {
   margin-top: 8px;
@@ -157,14 +157,14 @@
 .online-move {
   margin-left: 6px;
   font-size: 11px;
-  color: #c4d4e5;
+  color: var(--t-sub, #c4d4e5);
 }
 .online-score {
   padding: 14px 0;
-  border-bottom: 1px solid #536b85;
+  border-bottom: 1px solid var(--t-line, #536b85);
 }
 .online-score small {
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
   font-size: 12px;
 }
 .online-score div {
@@ -178,13 +178,13 @@
 }
 .online-score strong {
   font-size: 24px;
-  color: #fff;
+  color: var(--t-ink, #fff);
 }
 /* 日程の対戦の印（得点の代わり）。⚠ 大きな白い「×」は負け・中止に読めた */
 .online-score .online-score-vs {
   font-size: 13px;
   font-style: normal;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online label:not(:where(.online-sp *)) {
   display: block;
@@ -197,8 +197,8 @@
   border-radius: 8px;
   padding: var(--online-input-pad, 9px 10px);
   background: var(--surface-1);
-  color: #f1f5f9;
-  border: 1px solid #71839b;
+  color: var(--t-ink, #f1f5f9);
+  border: 1px solid var(--t-line, #71839b);
   min-height: var(--online-control-h, 44px);
 }
 .online input[type='number']:not(:where(.online-sp *)) {
@@ -246,7 +246,7 @@
   gap: 2px;
   margin: 0 0 10px;
   padding: 8px 12px;
-  border-left: 4px solid #94a3b8;
+  border-left: 4px solid var(--t-line, #94a3b8);
   border-radius: 6px;
   background: rgba(148, 163, 184, 0.12);
 }
@@ -270,7 +270,7 @@
   font-size: 13px;
 }
 .online-tick-facts dt {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-tick-facts dd {
   margin: 0;
@@ -311,7 +311,7 @@
   padding: 8px 10px;
   overflow-x: auto;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--t-veil2, rgba(0, 0, 0, 0.35));
   font: 12px/1.5 ui-monospace, monospace;
   white-space: pre;
 }
@@ -336,11 +336,11 @@
 .online-tick-timings-table th,
 .online-tick-timings-table td {
   padding: 3px 8px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  border-bottom: 1px solid var(--t-line, rgba(148, 163, 184, 0.2));
   text-align: left;
 }
 .online-tick-timings-table th {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-weight: 600;
 }
 .online-tick-timings-table .is-num {
@@ -373,7 +373,7 @@
 }
 .online-tryout > section {
   min-width: 0;
-  border: 1px solid #536b85;
+  border: 1px solid var(--t-line, #536b85);
   border-radius: 8px;
   padding: 10px 12px;
 }
@@ -385,7 +385,7 @@
   display: block;
   font-weight: 400;
   font-size: 12px;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 /* 交渉する選手の見出しの段（人数・獲得する人数・標準案に戻すを1段に） */
 .online-tryout-head {
@@ -419,7 +419,7 @@
   padding: 6px 0 2px;
   font-size: 12px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 /* 交渉中の行は色を敷く（上の「交渉する選手」と同じ `--accent-soft`） */
 .online-tryout-table tr[data-wanted] {
@@ -449,7 +449,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   text-align: left !important;
 }
 /* 受験者の見出し・絞り込み・並べ替えを1段に（表の上） */
@@ -474,13 +474,13 @@
 }
 .online-tryout-warn {
   font-size: 12px;
-  color: #fbbf24;
+  color: var(--t-warn, #fbbf24);
   margin: 0 0 8px;
 }
 /* ⚠ 助言(warn)と、そのままでは決定できない事(block)を見た目で分ける */
 .online-tryout-block {
   font-size: 13px;
-  color: #fecaca;
+  color: var(--t-bad, #fecaca);
   background: #7f1d1d66;
   border: 1px solid #b91c1c;
   border-radius: 6px;
@@ -499,7 +499,7 @@
   align-items: center;
   gap: 5px;
   padding: 6px 0;
-  border-bottom: 1px solid #536b85;
+  border-bottom: 1px solid var(--t-line, #536b85);
 }
 .online-tryout-list li[data-wanted] {
   background: var(--accent-soft);
@@ -508,7 +508,7 @@
   flex: 0 0 24px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 .online-tryout-person {
   flex: 1;
@@ -517,7 +517,7 @@
 .online-tryout-person small {
   display: block;
   font-size: 12px;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 .online-tryout-list button {
   min-height: 34px;
@@ -527,7 +527,7 @@
 .online-tryout-mark {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #67e8f9;
+  color: var(--t-cool, #67e8f9);
 }
 /* 「交渉」ボタン（候補一覧の右端）。⚠ 能力値の右に置き、押す場所を1つにする
    （いしだ要望。以前は「最優先へ」「指名に加える」の2つあった） */
@@ -542,8 +542,8 @@
   flex: 0 0 auto;
   min-width: 76px;
   border-color: var(--accent, #67e8f9);
-  color: var(--accent, #67e8f9);
-  background: var(--accent-soft, #ffffff14);
+  color: var(--accent, var(--t-cool, #67e8f9));
+  background: var(--accent-soft, var(--t-veil2, #ffffff14));
 }
 /* 獲得する人数（先方指摘「指名選手の人数を決められない」）。−／＋で1人ずつ */
 .online-tryout-total {
@@ -563,11 +563,11 @@
   font-size: 16px;
   min-width: 3em;
   text-align: center;
-  color: var(--accent, #67e8f9);
+  color: var(--accent, var(--t-cool, #67e8f9));
 }
 .online-tryout-total small {
   font-size: 11px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* ⚠ 標準（26人）で決めると上限（28人）より少ないので、このボタンはいつも出る。
    指で押せる大きさ（40px）にする（`online-edit-ui-check`） */
@@ -589,12 +589,12 @@
 }
 .online-tryout-limit b {
   font-size: 16px;
-  color: var(--accent, #67e8f9);
+  color: var(--accent, var(--t-cool, #67e8f9));
 }
 .online-tryout-limit small {
   display: block;
   font-size: 11px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-tryout-tools {
   display: flex;
@@ -610,7 +610,7 @@
 }
 /* 重視する能力の重み。野手・投手・共通を横に並べ、狭ければ折り返す */
 .online-tryout-weights {
-  border: 1px solid #536b85;
+  border: 1px solid var(--t-line, #536b85);
   border-radius: 8px;
   padding: 8px 12px;
   margin: 10px 0;
@@ -630,7 +630,7 @@
 }
 .online-tryout-weights legend {
   font-size: 12px;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
   padding: 0;
 }
 .online-tryout-weights label {
@@ -664,7 +664,7 @@
   margin-top: 6px;
 }
 .online-tryout-score {
-  color: #67e8f9;
+  color: var(--t-cool, #67e8f9);
   font-weight: 600;
 }
 .online-working {
@@ -673,8 +673,8 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 20px;
-  background: #172736;
-  color: #fff;
+  background: var(--t-fill, #172736);
+  color: var(--t-ink, #fff);
   border: 1px solid var(--accent);
   border-radius: 8px;
   z-index: 40;
@@ -737,7 +737,7 @@
   display: grid;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  border: 1px solid var(--t-line, rgba(148, 163, 184, 0.3));
   border-radius: 6px;
 }
 .online-client-error-head {
@@ -747,7 +747,7 @@
   font-size: 13px;
 }
 .online-client-error-head span {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-client-error-message {
   margin: 0;

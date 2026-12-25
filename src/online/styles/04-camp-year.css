@@ -15,7 +15,7 @@
 /* 見出しの横の締め切り（手続きの帯をホームで出さないぶんの受け皿） */
 .online-camp-deadline {
   font-size: 11px;
-  color: var(--muted, #94a3b8);
+  color: var(--muted, var(--t-sub, #94a3b8));
 }
 .online-camp-rounds {
   display: flex;
@@ -32,8 +32,8 @@
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
-  background: #ffffff14;
-  color: #cbd5e1;
+  background: var(--t-veil2, #ffffff14);
+  color: var(--t-sub, #cbd5e1);
 }
 .online-camp-rounds span.is-done {
   background: #15803d;
@@ -44,7 +44,7 @@
   color: #04222b;
 }
 .online-camp-rounds small {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-size: 11px;
 }
 /* 練習の成果（このクール／キャンプ通算）。伸びは緑、下がったものは赤 */
@@ -73,7 +73,7 @@
 .online-camp-gain-totals {
   margin: 8px 0 6px;
   font-size: 13px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 /* --- その年のまとめ（`YearSummary.jsx`。年度更新〜開幕の間だけ） ------------
    ⚠ いしだ 2026-11-18「キャンプの結果やオフの成長は要りません。その年の順位、
@@ -83,7 +83,7 @@
   margin-left: 10px;
   font-size: 13px;
   font-weight: 400;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-year-summary h3 {
   margin: 0 0 6px;
@@ -93,7 +93,7 @@
   margin-left: 6px;
   font-size: 12px;
   font-weight: 400;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-year-summary-grid {
   display: grid;
@@ -127,33 +127,33 @@
   align-items: baseline;
   gap: 6px;
   padding: 3px 0;
-  border-bottom: 1px solid #ffffff14;
+  border-bottom: 1px solid var(--t-line, #ffffff14);
 }
 .online-year-topics li {
   padding: 3px 0;
-  border-bottom: 1px solid #ffffff14;
+  border-bottom: 1px solid var(--t-line, #ffffff14);
 }
 /* 入団・トレードは色を付け、退団・引退・プロ入りは落ち着いた色（向きが一目で分かる） */
 .online-year-move-how {
   flex: 0 0 auto;
   min-width: 4.5em;
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-year-move-how[data-side='in'] {
-  color: var(--accent, #67e8f9);
+  color: var(--accent, var(--t-cool, #67e8f9));
 }
 .online-year-move-name small {
   margin-left: 4px;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 /* NPBドラフトの発表（`ProDraftResult.jsx`）。1人1行で「順位・選手・行き先・理由」 */
 .online-pro-draft h2 small {
   margin-left: 10px;
   font-size: 12px;
   font-weight: 400;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-pro-draft-list {
   list-style: none;
@@ -169,7 +169,7 @@
   gap: 4px 10px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: #ffffff0f;
+  background: var(--t-veil1, #ffffff0f);
   font-size: 13px;
 }
 /* 自球団から抜かれた選手は目立たせる（いちばん知りたいこと） */
@@ -182,7 +182,7 @@
   min-width: 4.5em;
   padding: 1px 6px;
   border-radius: 4px;
-  background: #ffffff1f;
+  background: var(--t-veil2, #ffffff1f);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -197,19 +197,19 @@
 .online-pro-draft-who small {
   margin-left: 4px;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 .online-pro-draft-move {
   font-size: 12px;
   font-weight: 400;
-  color: #d0d9e5;
+  color: var(--t-ink, #d0d9e5);
 }
 /* 理由（「19歳の将来性、最優秀防御率」）は次の行に回す */
 .online-pro-draft-reason {
   flex: 1 1 100%;
   font-size: 11px;
   font-weight: 400;
-  color: #94a3b8;
+  color: var(--t-sub, #94a3b8);
 }
 /* 狭い画面では行き先も行を分ける（320pxで球団名2つが並ばない） */
 .online-mobile .online-pro-draft-move {
@@ -237,7 +237,7 @@
   min-width: 110px;
 }
 .online-camp-gain-name small:not(:where(.online-sp *)) {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-camp-gain-items {
   display: flex;
@@ -256,7 +256,7 @@
 .online-camp-result-table th,
 .online-camp-result-table td {
   padding: 3px 6px;
-  border-bottom: 1px solid #3c526b;
+  border-bottom: 1px solid var(--t-line, #3c526b);
   text-align: right;
 }
 .online-camp-result-table .online-camp-result-name {
@@ -268,7 +268,7 @@
 }
 .online-camp-result-name small {
   margin-left: 4px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 .online-camp-result-name .online-camp-gain-event {
   margin-left: 6px;
@@ -279,11 +279,11 @@
   padding: 2px 2px;
   border: 0;
   background: none;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   font-size: 11px;
 }
 .online .online-camp-result-table thead button[aria-pressed='true'] {
-  color: #fde68a;
+  color: var(--t-warn, #fde68a);
   font-weight: 700;
 }
 .online-camp-result-table td.online-camp-gain-rounds {
@@ -294,16 +294,16 @@
   font-size: 13px;
 }
 .online-camp-gain-rounds {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-variant-numeric: tabular-nums;
 }
 /* トライアウトの結果。交渉で取った人は目立たせる（自動は地の色） */
 .online-tryout-result strong {
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   font-weight: 600;
 }
 .online-tryout-result strong.is-wish {
-  color: #4ade80;
+  color: var(--t-good, #4ade80);
 }
 .online-gain {
   font-variant-numeric: tabular-nums;
@@ -314,13 +314,13 @@ small.online-gain:not(:where(.online-sp *)) {
   font-size: 10px;
 }
 .online-gain.is-up {
-  color: #4ade80;
+  color: var(--t-good, #4ade80);
 }
 .online-gain.is-down {
-  color: #f87171;
+  color: var(--t-bad, #f87171);
 }
 .online-camp-gain-event {
-  color: #fbbf24;
+  color: var(--t-warn, #fbbf24);
   font-size: 12px;
 }
 /* ⚠ 列が20以上ある。**横に送れるようにする**（折り返すと行が読めない） */
@@ -389,7 +389,7 @@ small.online-gain:not(:where(.online-sp *)) {
   height: 10px;
 }
 .online-camp-scroll::-webkit-scrollbar-thumb {
-  background: #ffffff33;
+  background: var(--t-veil3, #ffffff33);
   border-radius: 5px;
 }
 /* ⚠ やる気と希望は折り返さない。3行に割れると行の高さが倍になる */
@@ -411,14 +411,14 @@ small.online-gain:not(:where(.online-sp *)) {
 .online-camp-pitches {
   font-size: 10px;
   line-height: 1.25;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
   white-space: normal;
   max-width: 90px;
   overflow: hidden;
 }
 .online-camp-bulk-all {
   font-size: 12px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
   margin-left: 6px;
 }
 /* ⚠ `.online-desktop .online-actions`（margin-top 12px）に詳細度で負けるので、
@@ -444,7 +444,7 @@ small.online-gain:not(:where(.online-sp *)) {
   margin: 4px 0 4px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: #ffffff0c;
+  background: var(--t-veil1, #ffffff0c);
 }
 /* ⚠ 決め方のボタン（`Choice` の `.online-segments` の中）にも当てる。
    `.online-desktop .online-segments button` と同じ強さで後ろにあるそちらが勝ち、
@@ -530,7 +530,7 @@ small.online-gain:not(:where(.online-sp *)) {
   flex-direction: column;
   gap: 3px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--t-sub, #cbd5e1);
 }
 .online-camp-bulk p {
   margin: 6px 0 0;
@@ -554,7 +554,7 @@ small.online-gain:not(:where(.online-sp *)) {
 .online-camp-group th small {
   margin-left: 5px;
   font-weight: 400;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* ⚠ **幅を詰める**。投手の表は持ち球の列（`.online-camp-pitches`）も並ぶので、
    1440pxの画面でも横に溢れる（150px では意欲の欄の「身が入らない」「合わせる」と
@@ -572,7 +572,7 @@ small.online-gain:not(:where(.online-sp *)) {
 .online-camp-wish small {
   display: block;
   font-size: 11px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* 表の下の凡例（希望の印・成長の数字の読み方）。⚠ 1行に収める */
 .online-camp-legend {
@@ -581,14 +581,14 @@ small.online-gain:not(:where(.online-sp *)) {
   gap: 2px 18px;
   margin: 6px 0 0;
   font-size: 11px;
-  color: #9fb0c4;
+  color: var(--t-sub, #9fb0c4);
 }
 /* ⚠ やる気は**色だけに頼らない**（文字でも出す）。色覚に依らず読めるように */
 .online-mood.is-good {
-  color: #86efac;
+  color: var(--t-good, #86efac);
 }
 .online-mood.is-bad {
-  color: #fca5a5;
+  color: var(--t-bad, #fca5a5);
 }
 /* この選手だけ希望に合わせる。⚠ やる気の欄に置く（右端の希望の欄だと
    表の横スクロールで隠れる）。行の高さを増やさない小ささにする */
