@@ -231,6 +231,7 @@ const SEPARATE = [
   'online-size-budget-check', // check:online:size（保存とビューの大きさの上限。1年と少し進めるので約3分）
   'online-ui-check', // check:online:ui（開発サーバー2つが要る）
   'singleplayer-ui-check', // check:ui
+  'solo-corp-teams-ui-check', // check:ui:logo（社会人チーム設定。約10秒）
   'solo-logo-ui-check', // check:ui:logo（エディットのロゴに画像を入れる。約20秒）
   'managed-game-ui-check', // check:ui:managed（一人用の采配の試合を2試合通す）
   'singleplayer-yearend-ui-check', // check:ui:yearend（5モードで1年目のオフから2年目の開幕まで）

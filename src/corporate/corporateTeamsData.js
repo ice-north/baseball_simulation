@@ -554,7 +554,7 @@ export const getDeletedTeams = () => {
 
 // ============================================================
 // ゲームセッション用チーム追加・削除（NEW GAMEごとにリセット）
-// CorporateNameEditScreen の永続編集とは別管理
+// CorporateTeamsScreen の永続編集とは別管理
 // ============================================================
 
 const SESSION_CUSTOM_KEY = 'corpSessionCustomTeams';

@@ -6,6 +6,7 @@ import { formatInnings } from '../utils/physics.js';
 import { buildPlayerStory, fameLabel } from './playerStory.js';
 import AbilityHistoryChart from './AbilityHistoryChart.jsx';
 import PotentialBadge from './PotentialBadge.jsx';
+import { CondMark } from './CondMark.jsx';
 import { useEscapeToClose } from './useEscapeToClose.js';
 import { withoutPlaceholderHighSchool } from '../utils/careerHistory.js';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -135,7 +136,11 @@ const teamOfPlayer = (player) => {
   return null;
 };
 
-export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }) {
+/**
+ * 選手の詳細の窓。一人用はどの画面からもこれを開く（編成だけ簡易版の別の窓だった頃は、経歴と能力の分けが出なかった）。
+ * @param edit 編成から開いたときの操作 `{ role: 投手の役割の名前, onMove: 守備位置を変える, onSeal(球): 封印と解禁 }`
+ */
+export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1, edit = null }) {
   const [detailTab, setDetailTab] = useState('ability');
   useEscapeToClose(onClose, !!player);
 
@@ -209,15 +214,20 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
           <button onClick={onClose} aria-label="閉じる">✕</button>
         </header>
 
-        <div className="grid grid-cols-4 gap-2 text-sm text-gray-300 mb-4 flex-shrink-0">
-          <div>守備: <span className="text-white">{POSITION_NAMES[player.position] || player.position}</span></div>
-          <div>年齢: <span className="text-white">{player.age || '?'}歳</span></div>
-          <div>投: <span className="text-white">{player.physical?.throws === 'left' ? '左' : '右'}</span></div>
-          <div>打: <span className="text-white">{player.batting?.bats === 'left' ? '左' : player.batting?.bats === 'switch' ? '両' : '右'}</span></div>
+        <dl className="player-facts">
+          <div><dt>守備</dt><dd>{POSITION_NAMES[player.position] || player.position}{edit?.role && `・${edit.role}`}</dd>
+            {edit?.onMove && <button type="button" onClick={edit.onMove}>守備位置を変える</button>}</div>
+          <div><dt>年齢</dt><dd>{player.age || '?'}歳</dd></div>
+          <div><dt>投打</dt><dd>{player.physical?.throws === 'left' ? '左' : '右'}投{player.batting?.bats === 'left' ? '左' : player.batting?.bats === 'switch' ? '両' : '右'}打</dd></div>
+          <div><dt>体格</dt><dd>{player.physical?.build === 'large' ? '大柄' : player.physical?.build === 'small' ? '小柄' : '中肉'}</dd></div>
           {(player.universityTeamName || player.universityName) && (
-            <div className="col-span-2">{isEnrolledStudent(player) ? '所属' : '出身'}: <span className="text-blue-300">{player.universityTeamName || player.universityName}</span></div>
+            <div><dt>{isEnrolledStudent(player) ? '所属' : '出身'}</dt><dd>{player.universityTeamName || player.universityName}</dd></div>
           )}
-        </div>
+          {edit && <div><dt>調子</dt><dd><CondMark level={player.condition} /></dd></div>}
+          {edit && <div><dt>疲労</dt><dd>{player.fatigue || 0}</dd></div>}
+          {pitching.games > 0 && <div><dt>今季の投球</dt><dd>{pitching.games}試合 {pitching.wins || 0}勝{pitching.losses || 0}敗 防御率{formatEra(pitching)}</dd></div>}
+          {batting.atBats > 0 && <div><dt>今季の打撃</dt><dd>{batting.games || 0}試合 打率{(batting.hits / batting.atBats).toFixed(3).replace(/^0/, '')} {batting.homeruns || 0}本 {batting.rbis || 0}打点</dd></div>}
+        </dl>
 
         {/* 経歴 */}
         {(() => {
@@ -253,12 +263,13 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
           if (player.draftInfo) {
             steps.push({ label: `${player.draftInfo.year}年目 ${player.draftInfo.round}巡目入団`, type: 'draft' });
           }
-          if (steps.length === 0) return null;
           // club は「どこにも入団できなかった選手の受け皿」。経歴にこれが挟まっていると
           // 「苦労してここまで来た」と一目で分かる
           const typeColor = { highschool: 'bg-gray-600', university: 'bg-blue-900/60 text-blue-300', corporate: 'bg-green-900/60 text-green-300', independent: 'bg-orange-900/60 text-orange-300', club: 'bg-purple-900/60 text-purple-300', club_join: 'bg-purple-900/60 text-purple-300', released: 'bg-red-900/60 text-red-300', draft: 'bg-yellow-900/60 text-yellow-300' };
           return (
-            <div className="flex items-center gap-1 text-sm mb-4 flex-wrap flex-shrink-0">
+            <div className="flex items-center gap-1 text-sm mb-4 flex-wrap flex-shrink-0" data-testid="player-career">
+              <b className="player-career">経歴</b>
+              {steps.length === 0 && <span className="text-gray-300">記録なし</span>}
               {steps.map((s, i) => (
                 <span key={i} className="flex items-center gap-1">
                   {i > 0 && <span className="text-gray-400 mx-0.5">&rarr;</span>}
@@ -300,18 +311,10 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
         <div className="flex-1 overflow-y-auto min-h-0">
 
           {detailTab === 'ability' && (<>
-            {/* 能力の形（中心から広がる）と、将来性・これまでの伸び（左から引かれる線） */}
-            <div className="player-summary">
-              <AbilityRadar axes={playerRadarAxes(player)} size={250} accent="var(--accent)" />
-              <div>
-                <PotentialBadge player={player} scoutAccuracy={scoutAccuracy} />
-                <AbilityHistoryChart player={player} isPitcher={isPitcher} short />
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-4 mb-4">
-              {/* フィジカル系 */}
-              <div className="bg-gray-700 rounded p-3">
-                <h3 className="text-sm font-bold text-blue-300 mb-2">フィジカル系</h3>
+            {/* 能力の分け。投手能力と野手能力は、どの選手にも両方出す（本職を先に） */}
+            <div className="ability-parts">
+              <section>
+                <h3>フィジカル</h3>
                 <StatBar label="走力" value={player.physical?.speed || 0} />
                 <StatBar label="肩力" value={player.physical?.arm || 0} />
                 <div className="border-t border-gray-600 mt-2 pt-2">
@@ -330,8 +333,77 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                       : '新しい形（フォーム・球種・打席・守備位置）の覚えやすさ'}
                   </div>
                 </div>
-                <div className="border-t border-gray-600 mt-2 pt-2 text-xs text-gray-300 space-y-1">
-                  <div>体格: <span className="text-white">{player.physical?.build === 'large' ? '大柄' : player.physical?.build === 'small' ? '小柄' : '中肉'}</span></div>
+              </section>
+
+              <section className="is-tech">
+                <h3>テクニカル</h3>
+                <div>
+                  <div className={isPitcher ? 'is-main' : undefined}>
+                    <h4>投手能力</h4>
+                    {player.pitching ? (<>
+                      <StatBar label="球速" value={player.pitching?.velocity || 0} isVel />
+                      <StatBar label="制球" value={player.pitching?.control || 0} />
+                      <StatBar label="スタミナ" value={player.pitching?.stamina || 0} isSta />
+                      <StatBar label="回転" value={player.pitching?.spinRate ?? 50} />
+                      {/* 球の出どころ。球速でも変化球でもない第3の軸（deception.js） */}
+                      <StatBar label="出どころ" value={getDeception(player)} />
+                      {describeDeception(getDeception(player)) && (
+                        <div className="text-xs text-gray-300 mt-0.5">
+                          {describeDeception(getDeception(player))}
+                        </div>
+                      )}
+                      <div className="mt-2 text-xs text-gray-300">
+                        フォーム: <span className="text-white">{formName}</span>
+                      </div>
+                      {/* 重い球（生まれつきの低回転。オンラインの「球質」と同じ。`src/game/heavyBall.js`）。監査25: 一人用だけ出ていなかった */}
+                      {player.pitching?.heavyBall && (
+                        <div className="mt-1 text-xs text-gray-300" title="生まれつき回転の少ない直球。直球・ツーシーム・カッターを打たれても芯を外し、打球が弱くゴロになりやすい（空振りは増えない）">
+                          球質: <span className="text-white">重い球</span>
+                        </div>
+                      )}
+                      <div className="mt-2">
+                        <div className="text-xs text-gray-400 mb-1">変化球</div>
+                        {arsenal.filter(p => p.type !== 'straight').length > 0
+                          ? arsenal.filter(p => p.type !== 'straight').map((pitch, i) => (
+                            <div key={i} className="flex items-center gap-2 mb-0.5">
+                              <span className="text-xs text-white w-20">{BALL_EFFECTS[pitch.type]?.name || pitch.type}</span>
+                              <div className="flex-1 bg-gray-600 rounded h-2">
+                                <div className={`stat-grow h-2 rounded ${pitch.level >= 80 ? 'bg-red-500' : pitch.level >= 60 ? 'bg-yellow-500' : pitch.level >= 40 ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${pitch.level}%` }} />
+                              </div>
+                              <span className={`text-xs font-bold ${getAbilityColor(pitch.level)}`}>{pitch.level}</span>
+                              {edit?.onSeal && (
+                                // 封印した球は試合で投げないだけで、練習と成長は続く。投げる球が無くなるので、最後の1球は封印できない
+                                <button type="button" className="seal-pitch" aria-pressed={!!pitch.sealed}
+                                  disabled={!pitch.sealed && arsenal.filter(a => !a.sealed).length <= 1}
+                                  title={pitch.sealed ? '封印中：試合では投げません。押すと解禁' : '試合で投げています。押すと封印'}
+                                  onClick={() => edit.onSeal(pitch)}>{pitch.sealed ? '封印中' : '封印'}</button>
+                              )}
+                            </div>
+                          ))
+                          : <div className="text-xs text-gray-400">なし</div>
+                        }
+                      </div>
+                    </>) : <p className="text-xs text-gray-300">投手の能力はありません</p>}
+                  </div>
+                  <div className={isPitcher ? undefined : 'is-main'}>
+                    <h4>野手能力</h4>
+                    <StatBar label="ミート" value={player.batting?.meet || 0} />
+                    <StatBar label="パワー" value={player.batting?.power || 0} />
+                    <StatBar label="選球眼" value={player.batting?.eye || 0} />
+                    <StatBar label="盗塁" value={player.batting?.steal || 0} />
+                    <StatBar label="バント" value={player.batting?.bunt || 0} />
+                    <StatBar label="守備" value={player.fielding?.defense || 0} />
+                    {catcherLead !== undefined && <StatBar label="リード" value={catcherLead} />}
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <h3>メンタル</h3>
+                <StatBar label="プロ意識" value={player.personality?.discipline || 50} />
+                <StatBar label="精神力" value={player.personality?.mental || 50} />
+                <h4>成長</h4>
+                <div className="text-xs text-gray-300 space-y-1">
                   {/* ⚠ **2つ並べる**（いしだ 2026-11-22「各選手の詳細能力の成長の素質に、
                       成長係数を表示してください」）。
                       ・成長係数 … 年齢を含まない素の個性（0.30〜1.80）。年齢曲線を
@@ -344,74 +416,17 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1 }
                     {naturalGrowthText(naturalGrowth)}
                   </span>{naturalGrowth !== null && <span className="text-gray-400">/年</span>}</div>
                 </div>
-              </div>
-
-              {/* 技術系 */}
-              <div className="bg-gray-700 rounded p-3">
-                <h3 className="text-sm font-bold text-green-300 mb-2">技術系</h3>
-                {player.batting && (<>
-                  <div className="text-xs text-gray-400 mb-1">打撃・走塁</div>
-                  <StatBar label="ミート" value={player.batting?.meet || 0} />
-                  <StatBar label="パワー" value={player.batting?.power || 0} />
-                  <StatBar label="選球眼" value={player.batting?.eye || 0} />
-                  <StatBar label="盗塁" value={player.batting?.steal || 0} />
-                  <StatBar label="バント" value={player.batting?.bunt || 0} />
-                </>)}
-                <div className={player.batting ? 'border-t border-gray-600 mt-2 pt-2' : ''}>
-                  <div className="text-xs text-gray-400 mb-1">守備</div>
-                  <StatBar label="守備" value={player.fielding?.defense || 0} />
-                  {catcherLead !== undefined && <StatBar label="リード" value={catcherLead} />}
-                </div>
-              </div>
-
-              {/* 精神系 + 投球系 */}
-              <div className="bg-gray-700 rounded p-3">
-                <h3 className="text-sm font-bold text-yellow-300 mb-2">精神系</h3>
-                <StatBar label="プロ意識" value={player.personality?.discipline || 50} />
-                <StatBar label="精神力" value={player.personality?.mental || 50} />
-                {player.pitching && (<>
-                  <div className="border-t border-gray-600 mt-3 pt-2">
-                    <h3 className="text-sm font-bold text-red-300 mb-2">投球系</h3>
-                    <StatBar label="球速" value={player.pitching?.velocity || 0} isVel />
-                    <StatBar label="制球" value={player.pitching?.control || 0} />
-                    <StatBar label="スタミナ" value={player.pitching?.stamina || 0} isSta />
-                    <StatBar label="回転" value={player.pitching?.spinRate ?? 50} />
-                    {/* 球の出どころ。球速でも変化球でもない第3の軸（deception.js） */}
-                    <StatBar label="出どころ" value={getDeception(player)} />
-                    {describeDeception(getDeception(player)) && (
-                      <div className="text-xs text-gray-300 mt-0.5">
-                        {describeDeception(getDeception(player))}
-                      </div>
-                    )}
-                    <div className="mt-2 text-xs text-gray-300">
-                      フォーム: <span className="text-white">{formName}</span>
-                    </div>
-                    {/* 重い球（生まれつきの低回転。オンラインの「球質」と同じ。`src/game/heavyBall.js`）。監査25: 一人用だけ出ていなかった */}
-                    {player.pitching?.heavyBall && (
-                      <div className="mt-1 text-xs text-gray-300" title="生まれつき回転の少ない直球。直球・ツーシーム・カッターを打たれても芯を外し、打球が弱くゴロになりやすい（空振りは増えない）">
-                        球質: <span className="text-white">重い球</span>
-                      </div>
-                    )}
-                    <div className="mt-2">
-                      <div className="text-xs text-gray-400 mb-1">変化球</div>
-                      {arsenal.filter(p => p.type !== 'straight').length > 0
-                        ? arsenal.filter(p => p.type !== 'straight').map((pitch, i) => (
-                          <div key={i} className="flex items-center gap-2 mb-0.5">
-                            <span className="text-xs text-white w-20">{BALL_EFFECTS[pitch.type]?.name || pitch.type}</span>
-                            <div className="flex-1 bg-gray-600 rounded h-2">
-                              <div className={`stat-grow h-2 rounded ${pitch.level >= 80 ? 'bg-red-500' : pitch.level >= 60 ? 'bg-yellow-500' : pitch.level >= 40 ? 'bg-green-500' : 'bg-blue-500'}`} style={{ width: `${pitch.level}%` }} />
-                            </div>
-                            <span className={`text-xs font-bold ${getAbilityColor(pitch.level)}`}>{pitch.level}</span>
-                          </div>
-                        ))
-                        : <div className="text-xs text-gray-400">なし</div>
-                      }
-                    </div>
-                  </div>
-                </>)}
-              </div>
+              </section>
             </div>
 
+            {/* 能力の形（中心から広がる）と、将来性・これまでの伸び（左から引かれる線） */}
+            <div className="player-summary">
+              <AbilityRadar axes={playerRadarAxes(player)} size={250} accent="var(--accent)" />
+              <div>
+                <PotentialBadge player={player} scoutAccuracy={scoutAccuracy} />
+                <AbilityHistoryChart player={player} isPitcher={isPitcher} short />
+              </div>
+            </div>
             {/* ポジション適性 */}
             <div className="bg-gray-700 rounded p-3 mb-4">
               <h3 className="text-sm font-bold text-white mb-2">ポジション適性</h3>

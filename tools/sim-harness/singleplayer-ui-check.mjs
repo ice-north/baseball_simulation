@@ -295,6 +295,12 @@ try {
       `${width}×${height} のスタメン設定の表が窮屈: ${JSON.stringify(narrow)}`);
   }
   await page.setViewportSize({ width: 1400, height: 900 });
+  // 編成から開く選手の詳細にも、経歴と能力の分けがそろうこと（ここだけ簡易版の別の窓で、出ていなかった）
+  await page.locator('.online-lineup-table tbody tr button').filter({ hasText: /\S+\s\S+/ }).first().click();
+  const card = page.locator('.player-card');
+  const cardText = await card.innerText();
+  for (const word of ['経歴', 'フィジカル', 'テクニカル', '投手能力', '野手能力', 'メンタル', '守備位置を変える']) assert.ok(cardText.includes(word), `編成の選手の詳細に「${word}」が無い`);
+  await card.getByRole('button', { name: '閉じる' }).click();
   await ui.click('守備分析');
   // 行の地の上のランク色が読めること（以前は gray-700 の行に pink-500 の「100%」が 1.8:1）
   const weak = await ui.cardTextContrast('守備力サマリー');
