@@ -75,6 +75,19 @@ class LookTest {
         same(want, artJson.encodeToJsonElement(LookArt.serializer(), got), where)
 
     @Test
+    fun teamPaintsMatchWeb() {
+        fun paint(e: kotlinx.serialization.json.JsonElement?) =
+            TeamPaint(e.at("team").str()!!, e.at("onTeam").str()!!, e.at("accent").str()!!)
+        val p = expected.at("paints")
+        assertEquals(paint(p.at("plain")), teamPaint(null))
+        p.at("teams").list().forEach { t ->
+            val (a, b, c) = t.at("colors").list().map { it.str()!! }
+            assertEquals(paint(t.at("paint")), teamPaint(NEUTRAL_LOOK.copy(c1 = a, c2 = b, c3 = c)), "$a $b $c")
+        }
+        p.at("contrasts").list().forEach { assertEquals(it.at("k").num()!!, colorContrast(it.at("a").str()!!, it.at("b").str()!!), 1e-9) }
+    }
+
+    @Test
     fun tablesMatchWeb() {
         val t = expected.at("tables")
         assertEquals(t.at("cityEn").obj()!!.mapValues { it.value.str() }.toList(), CITY_EN.toList())

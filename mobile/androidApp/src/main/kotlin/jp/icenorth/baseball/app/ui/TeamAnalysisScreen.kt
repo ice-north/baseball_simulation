@@ -196,7 +196,7 @@ private fun TeamPolicyCard(policy: TeamPolicy) {
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(2.dp))
                             .padding(horizontal = 10.dp, vertical = 2.dp),
                     )
                 }
@@ -221,7 +221,7 @@ private fun Tiles(tiles: List<Triple<String, String, String?>>) {
     FlowRow(Modifier.fillMaxWidth().testTag("team-tiles"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
         tiles.forEach { (label, value, note) ->
             Column(
-                Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(8.dp)).padding(8.dp),
+                Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(0.dp)).padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -265,7 +265,7 @@ fun TeamDefensePane(model: AppViewModel, data: TeamData) {
                 val teamGrade = defenseGrade(teamRange)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("チーム守備 ", style = MaterialTheme.typography.titleSmall)
-                    Text(teamGrade.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(teamGrade.color))
+                    Text(teamGrade.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = rankColor(teamGrade.label[0]))
                     Muted("　平均の守備範囲 ${jsRound(teamRange * 100)}")
                 }
                 Section("守備位置ごと") {
@@ -293,7 +293,7 @@ fun TeamDefensePane(model: AppViewModel, data: TeamData) {
                                 val range = defenseRange(p, pos)
                                 val grade = defenseGrade(range)
                                 Row(Modifier.width(48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(grade.label, fontWeight = FontWeight.Bold, color = Color(grade.color))
+                                    Text(grade.label, fontWeight = FontWeight.Bold, color = rankColor(grade.label[0]))
                                     Text(" ${jsRound(range * 100)}", style = MaterialTheme.typography.labelSmall)
                                 }
                                 // ⚠ 本職（適性100）は空欄。本職でない人だけ数字を出す（以前は全員100で、列が同じ数字だけだった。UI総点検 A7）

@@ -23,10 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +40,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import jp.icenorth.baseball.shared.TeamPaint
+import jp.icenorth.baseball.shared.teamPaint
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -85,16 +93,16 @@ import kotlinx.serialization.json.JsonObject
 // ============================================================
 
 /** 新しい見た目の夜の地色・金色・金の上の字・白い字の影（今日の一戦・打席速報・球団の出来事の場面で共通） */
-internal val LookNight = Color(0xFF0B1220)
-internal val LookGold = Color(0xFFFDE68A)
-internal val LookGoldInk = Color(0xFF422006)
+internal val LookNight = Deep
+internal val LookGold = Amber
+internal val LookGoldInk = Deep
 internal val LookShadow = Shadow(Color.Black, blurRadius = 8f)
-private val NightBar = Color(0xFF131C2F)
-private val Slate300 = Color(0xFFCBD5E1)
-private val Slate400 = Color(0xFF94A3B8)
+private val NightBar = Night
+private val Slate300 = BoardSub
+private val Slate400 = Color(0xFFA9BCCD)
 private val ScoreRed = Color(0xFFF87171)
 private val HitYellow = Color(0xFFFACC15)
-private val Pressed = Color(0xFF38BDF8)
+private val Pressed = Amber
 
 private fun toneColor(tone: String) = when (tone) {
     "score" -> ScoreRed
@@ -171,7 +179,7 @@ private fun otherSlide(view: LeagueView, card: TodayGame, g: OtherGame): TodaySl
  *    「スタメンを見る」は見出しの右。Web 版 `TodayGame.jsx` と同じ形
  * ⚠ **札は1枚で、中身が 自分の試合 → 同じ日のほかの試合 → … と数秒ごとに切り替わる**（Web と同じ。
  *    いしだ 2026-11-28「自分の試合のところを切り替わってほしい」、2026-11-29 アプリにも）。
- *    球場の絵もその試合の本拠地に替わる。顔・成績・ひとこと・「スタメンを見る」は自分の試合だけで、
+ *    顔・成績・ひとこと・「スタメンを見る」は自分の試合だけで、
  *    ほかの試合では場所だけ取る（切り替えても札の高さが変わらない）。下の点を押すとその試合へ
  * ⚠ 日が進んで自分の試合が替わったら1枚目から（番号を持ち越すと、試合が減ったとき範囲の外を読む）
  * @param onLineup 「スタメンを見る」で開く画面（null ならボタンを出さない）
@@ -195,68 +203,68 @@ fun TodayGameCard(view: LeagueView, onLineup: (() -> Unit)?) {
         delay(OTHER_GAMES_MS)
         index = (at + 1) % count
     }
+    val left = paintOf(slide.left.team)
+    val right = paintOf(slide.right.team)
+    // 2つの球団の色の面が、左右から走ってきてぶつかる（中身が替わるたび）
+    val meet = remember(slide.key) { Animatable(0f) }
+    LaunchedEffect(meet) { meet.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
     Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(LookNight).testTag("today-game")
+        Modifier.fillMaxWidth().background(LookNight).testTag("today-game")
             .semantics { contentDescription = slide.label },
     ) {
-        StadiumBackdrop(slide.home, slide.city, slide.crowd, Modifier.matchParentSize())
         Column {
             Row(
-                Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent)))
-                    .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "${slide.title}　${slide.whenText}",
+                        slide.title,
                         style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
+                        color = PaperWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    // 場所が無いときも1行ぶん取る（高さをそろえる）
-                    Text(slide.place.ifEmpty { " " }, fontSize = 11.sp, color = Slate300, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // 日付と場所。無いときも1行ぶん取る（高さをそろえる）
+                    Text(listOf(slide.whenText, slide.place).filter { it.isNotEmpty() }.joinToString("・").ifEmpty { " " }, fontSize = 11.sp, color = Slate300, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (onLineup != null) {
                     // ほかの試合では押せない形で場所だけ取る（見出しの高さをそろえる）
                     Button(
                         onClick = onLineup,
                         enabled = slide.own,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = LookGold,
-                            contentColor = LookGoldInk,
-                            disabledContainerColor = Color.Transparent,
-                            disabledContentColor = Color.Transparent,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                        modifier = Modifier.height(30.dp).alpha(if (slide.own) 1f else 0f),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                        modifier = Modifier.height(32.dp).alpha(if (slide.own) 1f else 0f),
                     ) { Text("スタメンを見る ›", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TodaySideBlock(view, slide.left, right = false, Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 92.dp).clipToBounds()
+                    .drawBehind { teamFaces(lookColor(left.team)!!, lookColor(right.team)!!, meet.value) }
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TodaySideBlock(view, slide.left, right = false, lookColor(left.onTeam)!!, Modifier.weight(1f))
                 Column(Modifier.widthIn(max = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         "VS",
-                        fontFamily = LookGraduate,
-                        fontSize = 26.sp,
-                        color = LookGold,
-                        style = TextStyle(shadow = Shadow(Color(0xFFB45309), androidx.compose.ui.geometry.Offset(0f, 4f), 0f)),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Deep,
+                        modifier = Modifier.background(PaperWhite, slant()).padding(horizontal = 14.dp),
                     )
                     // ひとことが無いときも場所だけ取る（高さをそろえる）
                     Text(
                         slide.note.ifEmpty { " " },
                         fontSize = 10.sp,
-                        color = Color.White,
+                        color = PaperWhite,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
-                        modifier = (if (slide.note.isNotEmpty()) Modifier.background(LookNight.copy(alpha = 0.8f), RoundedCornerShape(6.dp)) else Modifier)
+                        modifier = Modifier.padding(top = 4.dp).then(if (slide.note.isNotEmpty()) Modifier.background(LookNight) else Modifier)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
-                TodaySideBlock(view, slide.right, right = true, Modifier.weight(1f))
+                TodaySideBlock(view, slide.right, right = true, lookColor(right.onTeam)!!, Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StarterBlock(slide.left, right = false, face = slide.own, Modifier.weight(1f))
@@ -276,8 +284,7 @@ fun TodayGameCard(view: LeagueView, onLineup: (() -> Unit)?) {
                         ) {
                             Box(
                                 Modifier.size(width = if (i == at) 18.dp else 8.dp, height = 8.dp)
-                                    .clip(CircleShape)
-                                    .background(if (i == at) LookGold else Color(0xFF475569)),
+                                    .background(if (i == at) LookGold else Color(0xFF5D82A6), slant()),
                             )
                         }
                     }
@@ -287,8 +294,25 @@ fun TodayGameCard(view: LeagueView, onLineup: (() -> Unit)?) {
     }
 }
 
+/** 球団の面の色（リーグの外なら決まった青） */
 @Composable
-private fun TodaySideBlock(view: LeagueView, side: TodaySide, right: Boolean, modifier: Modifier) {
+private fun paintOf(team: String): TeamPaint {
+    val look = LocalLook.current.teamLook(team)
+    return remember(look) { teamPaint(look) }
+}
+
+/** 斜めの境目でぶつかる2つの面。[k] は走ってきた割合（0〜1） */
+private fun DrawScope.teamFaces(left: Color, right: Color, k: Float) {
+    val d = 16.dp.toPx()
+    val mid = size.width / 2
+    val gap = 5.dp.toPx()
+    val run = (1f - k) * mid
+    drawPath(Path().apply { moveTo(-run, 0f); lineTo(mid + d - gap - run, 0f); lineTo(mid - d - gap - run, size.height); lineTo(-run, size.height); close() }, left)
+    drawPath(Path().apply { moveTo(mid + d + gap + run, 0f); lineTo(size.width + run, 0f); lineTo(size.width + run, size.height); lineTo(mid - d + gap + run, size.height); close() }, right)
+}
+
+@Composable
+private fun TodaySideBlock(view: LeagueView, side: TodaySide, right: Boolean, ink: Color, modifier: Modifier) {
     Row(
         modifier.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -298,8 +322,8 @@ private fun TodaySideBlock(view: LeagueView, side: TodaySide, right: Boolean, mo
         Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (right) Alignment.End else Alignment.Start) {
             Text(
                 view.teamLabel(side.team),
-                style = MaterialTheme.typography.titleSmall.copy(shadow = LookShadow),
-                color = Color.White,
+                style = MaterialTheme.typography.titleSmall,
+                color = ink,
                 textAlign = if (right) TextAlign.End else TextAlign.Start,
                 maxLines = 2,
             )
@@ -307,8 +331,8 @@ private fun TodaySideBlock(view: LeagueView, side: TodaySide, right: Boolean, mo
                 Text(
                     side.record,
                     fontSize = 10.sp,
-                    color = Color(0xFFE2E8F0),
-                    style = TextStyle(shadow = LookShadow),
+                    color = ink,
+                    fontWeight = FontWeight.Bold,
                     textAlign = if (right) TextAlign.End else TextAlign.Start,
                     maxLines = 2,
                 )
@@ -322,9 +346,9 @@ private fun TodaySideBlock(view: LeagueView, side: TodaySide, right: Boolean, mo
 @Composable
 private fun StarterBlock(side: TodaySide, right: Boolean, face: Boolean, modifier: Modifier) {
     val s = side.starter
-    val accent = lookColor(LocalLook.current.teamLook(side.team)?.c2) ?: Slate400
+    val accent = lookColor(paintOf(side.team).team)!!
     Row(
-        modifier.height(IntrinsicSize.Min).clip(RoundedCornerShape(10.dp)).background(LookNight.copy(alpha = 0.86f)),
+        modifier.height(IntrinsicSize.Min).clip(RoundedCornerShape(0.dp)).background(LookNight.copy(alpha = 0.86f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!right) Box(Modifier.width(5.dp).fillMaxHeight().background(accent))
@@ -366,6 +390,13 @@ private const val AUTO_MS = 1800L
 @Composable
 fun LivePlays(view: LeagueView, game: JsonObject) {
     if (!LocalLook.current.on) return
+    // 濃紺の盤の上の部品（ボタンなど）の色
+    BoardTheme { LivePlaysBoard(view, game) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LivePlaysBoard(view: LeagueView, game: JsonObject) {
     val scenes = remember(game, view.teamLabels) { liveScenes(game) { view.teamShort(it) } }
     val highlights = remember(scenes) { highlightIndexes(scenes) }
     // 画面を回しても、いまの打席から続ける
@@ -395,7 +426,7 @@ fun LivePlays(view: LeagueView, game: JsonObject) {
     val away = game.at("away").str().orEmpty()
     val home = game.at("home").str().orEmpty()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LookNight).testTag("live-plays"),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(0.dp)).background(LookNight).testTag("live-plays"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // 点の札（両球団と点・回・アウト）
@@ -418,11 +449,11 @@ fun LivePlays(view: LeagueView, game: JsonObject) {
         PlayField(scene, home, Modifier.padding(horizontal = 12.dp).widthIn(max = 400.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
         // 実況の1行と点の動き
         val tone = playTone(scene.code, scene.runs)
-        Row(Modifier.padding(horizontal = 10.dp).fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(6.dp)).testTag("live-telop")) {
+        Row(Modifier.padding(horizontal = 10.dp).fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(0.dp)).testTag("live-telop")) {
             Box(Modifier.width(6.dp).fillMaxHeight().background(toneColor(tone)))
             Column(
                 Modifier.weight(1f)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF1E3A8A).copy(alpha = 0.55f), Color.Transparent)))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF23496E), Color.Transparent)))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(

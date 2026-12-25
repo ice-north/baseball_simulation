@@ -9,19 +9,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,23 +53,37 @@ fun LoginScreen(model: AppViewModel) {
     val local = model.endpoint != BuildConfig.DEFAULT_ENDPOINT
     var devTools by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize()) {
+        // ⚠ 時計・電池の字は白のまま。上の濃紺の面をその後ろまで広げる
+        Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+            // 一人用のタイトル・Web のログインと同じ、斜めの割りと3つの球界の色
+            Column(
+                Modifier.fillMaxWidth().drawBehind {
+                    val cut = 44.dp.toPx()
+                    val band = 9.dp.toPx()
+                    fun edge(x: Float, up: Float) = size.height - up - cut * (x / size.width)
+                    drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width, edge(size.width, band)); lineTo(0f, edge(0f, band)); close() }, Night)
+                    listOf(Amber, Color(0xFF2F7FD6), Color(0xFF1F9D6B)).forEachIndexed { i, c ->
+                        val l = size.width * i / 3
+                        val r = size.width * (i + 1) / 3
+                        drawPath(Path().apply { moveTo(l, edge(l, band)); lineTo(r, edge(r, band)); lineTo(r, edge(r, 0f)); lineTo(l, edge(l, 0f)); close() }, c)
+                    }
+                }.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 84.dp),
+            ) {
+                // Web 版の見出し（OnlineApp.jsx の「NEXT STAGE オンラインペナント」）と揃える
+                Text(
+                    "NEXT\nSTAGE",
+                    style = lookTypography(MaterialTheme.typography).displayLarge,
+                    fontSize = 60.sp,
+                    lineHeight = 64.sp,
+                    color = PaperWhite,
+                    modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { devTools = true }) },
+                )
+                Text("オンラインペナント", style = MaterialTheme.typography.titleMedium, color = PaperWhite, modifier = Modifier.padding(top = 10.dp))
+            }
         Column(
-            Modifier
-                .systemBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+            Modifier.navigationBarsPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Spacer(Modifier.height(48.dp))
-            // Web 版の見出し（OnlineApp.jsx の「NEXT STAGE オンラインペナント」）と揃える
-            Text(
-                "NEXT STAGE",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { devTools = true }) },
-            )
-            Text("オンラインペナント", style = MaterialTheme.typography.titleMedium)
             Text(
                 // ⚠ 同時に操作できるのはブラウザ1台とアプリ1台（server/sessions.mjs）。外れるのは同じ種類の前の端末だけ
                 "Web 版と同じアカウントでログインします。ブラウザとアプリはそれぞれ1台まで同時に使えます（別のスマホでこのアプリにログインすると、前のスマホは操作できなくなります）。",
@@ -133,5 +149,6 @@ fun LoginScreen(model: AppViewModel) {
                 }
             }
         }
+    }
     }
 }

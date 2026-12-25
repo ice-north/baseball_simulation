@@ -61,7 +61,7 @@ fun positionColor(pos: String?): Color = when (positionGroup(pos)) {
  */
 @Composable
 fun PosBadge(pos: String?, filled: Boolean = true, small: Boolean = false, onClick: (() -> Unit)? = null) {
-    val color = lighten(positionColor(pos))
+    val color = positionInk(pos)
     val shape = RoundedCornerShape(if (small) 4.dp else 6.dp)
     Box(
         Modifier
@@ -79,17 +79,20 @@ fun PosBadge(pos: String?, filled: Boolean = true, small: Boolean = false, onCli
     }
 }
 
-private fun lighten(c: Color) = Color(
-    red = c.red + (1f - c.red) * 0.35f,
-    green = c.green + (1f - c.green) * 0.35f,
-    blue = c.blue + (1f - c.blue) * 0.35f,
-)
+/** 紙の上で読める濃さの位置の色（字と枠。Web の `--pos-soft` と同じ） */
+fun positionInk(pos: String?): Color = when (positionGroup(pos)) {
+    "pitcher" -> Color(0xFF8F1027)
+    "catcher" -> Color(0xFF173F9E)
+    "infield" -> Color(0xFF664600)
+    "outfield" -> Color(0xFF0B5229)
+    else -> Color(0xFF465666)
+}
 
 /** 守備適性の色（Web 版 .online-lineup-fitness と同じ段: 60未満は赤、90以上は緑） */
 @Composable
 fun fitnessColor(value: Int): Color = when {
     value < SUBSTITUTE_MIN_FITNESS -> MaterialTheme.colorScheme.error
-    value >= 90 -> Color(0xFF4ADE80)
+    value >= 90 -> GoodInk
     else -> MaterialTheme.colorScheme.onSurface
 }
 
@@ -109,7 +112,7 @@ fun FatigueBadge(fatigue: Int?, restAt: Int = FIELDER_REST_FATIGUE) {
         Modifier
             .widthIn(min = 46.dp)
             .height(22.dp)
-            .then(if (color != null) Modifier.background(color.copy(alpha = 0.18f), RoundedCornerShape(11.dp)) else Modifier)
+            .then(if (color != null) Modifier.background(color.copy(alpha = 0.18f), RoundedCornerShape(0.dp)) else Modifier)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -316,7 +319,7 @@ private fun OtherPositions(player: Player, fitnessAt: String) {
     player.subPositions(except = fitnessAt).forEach { pos ->
             val fit = player.fitness(pos)
             Row {
-                Text(positionLabel(pos), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Black, color = lighten(positionColor(pos)), modifier = Modifier.alignByBaseline())
+                Text(positionLabel(pos), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Black, color = positionInk(pos), modifier = Modifier.alignByBaseline())
                 Text("$fit", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, color = fitnessColor(fit), modifier = Modifier.alignByBaseline().padding(start = 2.dp))
             }
         }

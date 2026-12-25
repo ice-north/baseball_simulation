@@ -18,6 +18,8 @@ import { logoFromRecipe, LOGO_TEMPLATE_KEYS } from '../../src/online/look/logoBu
 import { LOGO_BASES, LOGO_LATIN_FONTS, LOGO_SHAPES, charWidth } from '../../src/online/look/logoParts.js';
 import { cleanLogo } from '../../src/online/look/logoData.js';
 import { attachTeamLogos, logoTeamOf } from '../../src/online/look/teamLogo.js';
+import { teamPaint, contrast } from '../../src/online/look/teamPaint.js';
+import { setTeamLooks } from '../../src/online/look/teamLook.js';
 
 const labelsOf = (teams) =>
   Object.fromEntries(
@@ -486,7 +488,17 @@ const logoWidths = [' ', '!', 'A', 'W', 'i', 'm', '0', '~', 'あ', '札', '𠮷'
 );
 const logo = { icons: logoIcons, cases: logoCases, leagues: logoLeagues, picks: logoPicks, widths: logoWidths };
 
+// 画面の球団の色（面・その上の字・紙の上の字）。全部の色の組と、黒・黄・灰の端の組、リーグの外
+const paintSets = [...PALETTES, ['#111111', '#eeeeee', '#888888'], ['#ffff00', '#ffffff', '#ffffff'], ['#808080', '#808080', '#808080'], ['#0000ff', '#123456', '#ff8800']];
+setTeamLooks(Object.fromEntries(paintSets.map((colors, i) => [`色${i}`, { label: `色${i}`, logo: { layers: [{}], colors } }])));
+const paints = {
+  plain: teamPaint('無い球団'),
+  teams: paintSets.map((colors, i) => ({ colors, paint: teamPaint(`色${i}`) })),
+  contrasts: [['#0e2438', '#f4f1e8'], ['#ffb020', '#0e2438'], ['#123456', '#abcdef']].map(([a, b]) => ({ a, b, k: contrast(a, b) })),
+};
+
 const text = JSON.stringify({
+  paints,
   tables: { cityEn: CITY_EN, nickEn: NICK_EN, palettes: PALETTES, styles: STYLES, neutral: NEUTRAL_LOOK },
   hashes,
   rngs,

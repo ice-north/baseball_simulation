@@ -17,9 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -108,17 +106,17 @@ fun GamesScreen(model: AppViewModel, section: String, onSection: (String) -> Uni
     // ⚠ リーグ史は中の切り替えごとに自分で送る（能力・通算のランキングは表が自分で縦に送る）ので、
     //    下の縦に送る列の外に置く（送る列の中に送る列を入れると落ちる）
     if (section == "history") {
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("試合", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
-            SectionTabs(GAMES_SECTIONS, section, onSection)
+        Column(Modifier.fillMaxSize().statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            HeadBand { SectionTabs(GAMES_SECTIONS, section, onSection) }
             LeagueHistoryPane(model, view, raw)
         }
         return
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(listScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("試合", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    // 切り替えの帯は送っても上に残す
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    HeadBand { SectionTabs(GAMES_SECTIONS, section, onSection) }
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(listScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // ⚠ 順位表・タイトル争い・リーグ便りはここ（ホームは新聞の紙面にしたので、数字の表はこのタブにまとめる）
-        SectionTabs(GAMES_SECTIONS, section, onSection)
         when (section) {
             "standings" -> { StandingsBoard(view, onOpenTeam); return@Column }
             "leaders" -> {
@@ -151,6 +149,7 @@ fun GamesScreen(model: AppViewModel, section: String, onSection: (String) -> Uni
                 Text(if (loading) "読み込み中…" else "続きを表示（残り${count - shown}試合）")
             }
         }
+    }
     }
 }
 
@@ -374,7 +373,7 @@ private fun LineScoreTable(view: LeagueView, g: JsonObject) {
     }
     // 延長で幅が足りないときは横に送る
     Column(
-        Modifier.fillMaxWidth().background(BoardBg, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 8.dp)
+        Modifier.fillMaxWidth().background(BoardBg, RoundedCornerShape(0.dp)).padding(horizontal = 10.dp, vertical = 8.dp)
             .horizontalScroll(rememberScrollState()),
     ) {
         line("", top.indices.map { "${it + 1}" }, listOf("R", "H", "E"), head = true)
@@ -383,11 +382,11 @@ private fun LineScoreTable(view: LeagueView, g: JsonObject) {
     }
 }
 
-private val BoardBg = androidx.compose.ui.graphics.Color(0xFF0F2A1D)
-private val BoardCell = androidx.compose.ui.graphics.Color(0xFF06130C)
+private val BoardBg = androidx.compose.ui.graphics.Color(0xFF0E2438)
+private val BoardCell = androidx.compose.ui.graphics.Color(0xFF1C4063)
 private val BoardText = androidx.compose.ui.graphics.Color(0xFFF4F1DE)
-private val BoardHead = androidx.compose.ui.graphics.Color(0xFF9FB8A6)
-private val BoardLit = androidx.compose.ui.graphics.Color(0xFFFFD84D)
+private val BoardHead = androidx.compose.ui.graphics.Color(0xFFCBD8E4)
+private val BoardLit = androidx.compose.ui.graphics.Color(0xFFFFC14D)
 private val BoardOwn = androidx.compose.ui.graphics.Color(0xFF7DD3FC)
 
 /** @param width 列の幅。⚠ 34dp で揃えていたら、投手の表（7列）で名前の欄が狭くなり名前が切れた */

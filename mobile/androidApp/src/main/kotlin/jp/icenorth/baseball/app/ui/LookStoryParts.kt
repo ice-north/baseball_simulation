@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +69,7 @@ fun rememberReporterNote(view: LeagueView, sealed: Boolean = false): ReporterNot
     }
 }
 
-private val MemoInk = Color(0xFF1B1A17)
+private val MemoInk = Deep
 private val MemoRed = Color(0xFFC8102E)
 
 /**
@@ -82,7 +81,7 @@ fun ReporterMemo(note: ReporterNote, alerts: List<String>, onOpenProcedures: () 
     if (alerts.isEmpty() && note.chat.isEmpty()) return
     Box(Modifier.padding(top = 14.dp).fillMaxWidth().testTag("reporter-memo")) {
         Row(
-            Modifier.fillMaxWidth().border(2.dp, MemoInk).background(Color(0xFFFBF8F0))
+            Modifier.fillMaxWidth().background(PaperWhite)
                 .then(if (alerts.isNotEmpty()) Modifier.clickable(onClick = onOpenProcedures) else Modifier)
                 .padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -108,7 +107,7 @@ fun ReporterMemo(note: ReporterNote, alerts: List<String>, onOpenProcedures: () 
     }
 }
 
-private val TalkNavy = Color(0xFF13294B)
+private val TalkNavy = Night
 
 /** 球団の出来事の場面（ホームを開いたとき。1度見たら出さない） */
 @Composable
@@ -123,7 +122,7 @@ fun EventSceneDialog(model: AppViewModel, view: LeagueView) {
         Box(
             // ⚠ 高さは画面の92%まで（横向きの電話で「閉じる」が切れないように。Web は min(92vh, 760px)）
             Modifier.padding(12.dp).widthIn(max = 440.dp).fillMaxWidth().fillMaxHeight(0.92f).heightIn(max = 640.dp)
-                .clip(RoundedCornerShape(18.dp)).background(LookNight).testTag("event-scene"),
+                .clip(RoundedCornerShape(0.dp)).background(LookNight).testTag("event-scene"),
         ) {
             StadiumBackdrop(team, view.teamLabels[team]?.city.orEmpty(), if (scene.good) 1.0 else 0.4, Modifier.fillMaxSize().blur(1.5.dp))
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
@@ -149,20 +148,18 @@ fun EventSceneDialog(model: AppViewModel, view: LeagueView) {
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Column(Modifier.fillMaxWidth().background(Color(0xFFF8FAFC), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Column(Modifier.fillMaxWidth().background(PaperWhite, RoundedCornerShape(0.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Text(
                         scene.speaker.label,
                         fontSize = 13.sp,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.background(TalkNavy, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.background(TalkNavy, RoundedCornerShape(0.dp)).padding(horizontal = 10.dp, vertical = 2.dp),
                     )
-                    Text(scene.line, fontSize = 15.sp, color = Color(0xFF0F172A), lineHeight = 24.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text(scene.line, fontSize = 15.sp, color = Deep, lineHeight = 24.sp, modifier = Modifier.padding(top = 6.dp))
                 }
                 Button(
                     onClick = close,
-                    colors = ButtonDefaults.buttonColors(containerColor = LookGold, contentColor = LookGoldInk),
-                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(46.dp),
                 ) { Text("閉じる", fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }

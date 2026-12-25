@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -181,6 +178,7 @@ fun PlanScreen(model: AppViewModel) {
         // ⚠ 指導者の面では編成の保存の帯を出さない（任せ方は面の中の「任せ方を保存」で送る。
         //    帯の「保存」と並ぶと、どちらで任せ方が保存されるのか分からなかった）
         // ⚠ 予告先発の面も出さない（指名はその場で送る。編成の下書きとは別）
+        HeadBand {
         if (tab != PlanTab.Staff && tab != PlanTab.Starters) {
             // ⚠ 帯は「元に戻す」「保存」の2つだけを大きく出し、やり直す・変更を取り消すは ⋮ の中（UI総点検 A5。
             //    以前は5つの操作と状態の文が1行に小さく並び、押し間違えやすかった）。保存済みかは「保存」の字で分かる
@@ -228,7 +226,8 @@ fun PlanScreen(model: AppViewModel) {
             }
         }
         // ⚠ TIPS の印はここに置かない（以前は面の切り替えの右で「指導者」に重なった）。下のタブのすぐ上の右の決まった場所（[OnlineApp]）
-        SectionTabs(PlanTab.entries.map { it.name to it.label }, tab.name, { tab = PlanTab.valueOf(it) }, Modifier.fillMaxWidth().padding(top = if (tab == PlanTab.Staff || tab == PlanTab.Starters) 8.dp else 0.dp))
+        SectionTabs(PlanTab.entries.map { it.name to it.label }, tab.name, { tab = PlanTab.valueOf(it) })
+        }
         when (tab) {
             PlanTab.Order -> OrderEditor(view, draft, players, nextId, dragEdit, edit, onDragStart, open, model.lineupDetail, model::changeLineupDetail)
             PlanTab.Pitching -> PitchingEditor(view, draft, players, nextId, dragEdit, edit, onDragStart, open) { sheet = it }
@@ -393,7 +392,7 @@ private fun OrderEditor(
         ) {
             if (notes.isNotEmpty()) {
                 item(key = "notes") {
-                    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    Surface(shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             Text("気になる所", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                             notes.forEach { note ->
@@ -426,7 +425,7 @@ private fun OrderEditor(
                 ReorderableItem(reorder, key = "bat:${slot.playerId}") { dragging ->
                     val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp, label = "lift")
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(0.dp),
                         color = when {
                             dragging -> MaterialTheme.colorScheme.surfaceContainerHighest
                             picked == OrderPick.Starter(index) -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
@@ -460,7 +459,7 @@ private fun OrderEditor(
                 if (members.isEmpty()) return@forEach
                 item(key = "head:bench:$group") { Caption("控え・$label（${members.size}人）") }
                 items(members, key = { "bench:${it.id}" }) { p ->
-                    Surface(shape = RoundedCornerShape(10.dp), color = if (picked == OrderPick.Bench(p.id)) MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(0.dp), color = if (picked == OrderPick.Bench(p.id)) MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                         FielderRow(
                             restAt = restAt,
                             order = null,
@@ -489,7 +488,7 @@ private fun OrderEditor(
                     }
                 }
                 items(shownPitchers, key = { "bench:${it.id}" }) { p ->
-                    Surface(shape = RoundedCornerShape(10.dp), color = if (picked == OrderPick.Bench(p.id)) MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(0.dp), color = if (picked == OrderPick.Bench(p.id)) MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                         FielderRow(
                             restAt = restAt,
                             order = null,
@@ -524,7 +523,7 @@ private fun OrderEditor(
                     } else {
                         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 230.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             items(subs, key = { "dock:${it.id}" }) { p ->
-                                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                                Surface(shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                                     FielderRow(
                                         restAt = restAt,
                                         order = null,
@@ -807,7 +806,7 @@ private fun PitchingList(
             }
             if (fieldersOpen) {
                 items(candidates, key = { "add:${it.id}" }) { p ->
-                    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) {
                                 PitcherRow("", p, null, starter = false, next = false, onRole = { open(p.id) }, onInfo = { open(p.id) }, draggable = false)
@@ -825,7 +824,7 @@ private fun PitchingList(
 private fun PitcherCard(dragging: Boolean, handle: Modifier, content: @Composable () -> Unit) {
     val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp, label = "lift")
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(0.dp),
         color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = elevation,
         modifier = Modifier.fillMaxWidth().then(handle),

@@ -106,23 +106,23 @@ fun countdownText(left: Long?, awaitingDecision: Boolean, now: Long): String = w
     else -> "%d:%02d".format(left / 60, left % 60)
 }
 
-private val WebAccent = Color(0xFF3B82F6)
-private val WebBreaking = Color(0xFFEF4444)
+private val WebAccent = Color(0xFF1C5FB0)
+private val WebBreaking = Color(0xFFC81E1E)
 
 /** 記事の種類ごとの色（ネットニュース風のカテゴリの札） */
 private fun categoryColor(kicker: String): Color = when (kicker) {
-    "次戦予告" -> Color(0xFF22C55E)
-    "順位の行方" -> Color(0xFF3B82F6)
-    "タイトル戦線" -> Color(0xFFF59E0B)
-    "ベンチ裏" -> Color(0xFFA855F7)
-    "警戒警報" -> Color(0xFFEF4444)
-    "ひと言" -> Color(0xFF14B8A6)
-    "プロ注目" -> Color(0xFFEAB308)
-    "1部戦線", "2部戦線" -> Color(0xFF3B82F6)
-    "連勝・連敗", "オーナーたちの戦い" -> Color(0xFFF97316)
-    "ドラフト", "トライアウト", "トレード", "昇格・降格", "人事" -> Color(0xFF06B6D4)
-    "新体制", "ベンチの空気" -> Color(0xFFA855F7)
-    else -> Color(0xFF94A3B8)
+    "次戦予告" -> GoodInk
+    "順位の行方" -> Color(0xFF1C4BB0)
+    "タイトル戦線" -> WarnInk
+    "ベンチ裏" -> Color(0xFF6B2FA8)
+    "警戒警報" -> Color(0xFFB3261E)
+    "ひと言" -> Color(0xFF0B6358)
+    "プロ注目" -> WarnInk
+    "1部戦線", "2部戦線" -> Color(0xFF1C4BB0)
+    "連勝・連敗", "オーナーたちの戦い" -> HotInk
+    "ドラフト", "トライアウト", "トレード", "昇格・降格", "人事" -> Color(0xFF0A566B)
+    "新体制", "ベンチの空気" -> Color(0xFF6B2FA8)
+    else -> Color(0xFF465666)
 }
 
 /**
@@ -132,7 +132,7 @@ private fun categoryColor(kicker: String): Color = when (kicker) {
 private fun WebNewsPage(page: FrontPage, nextAdvanceAt: String?, menu: @Composable () -> Unit, onLink: (String) -> Unit, onOpenProcedures: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 上の帯（サイト名・球団・残り時間）
-        Column(Modifier.fillMaxWidth().background(WebAccent, RoundedCornerShape(10.dp)).padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 10.dp)) {
+        Column(Modifier.fillMaxWidth().background(WebAccent, RoundedCornerShape(0.dp)).padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(page.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Text(if (page.paper == FrontPage.Paper.Local) " 地元ニュース" else " ニュース", color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
@@ -152,7 +152,7 @@ private fun WebNewsPage(page: FrontPage, nextAdvanceAt: String?, menu: @Composab
         // 速報（自分の番の手続きなど）
         if (page.alerts.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().background(WebBreaking.copy(alpha = 0.15f), RoundedCornerShape(10.dp)).clickable(onClick = onOpenProcedures).padding(12.dp),
+                Modifier.fillMaxWidth().background(WebBreaking.copy(alpha = 0.15f), RoundedCornerShape(0.dp)).clickable(onClick = onOpenProcedures).padding(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 Text("速報", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.background(WebBreaking, RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
@@ -210,7 +210,7 @@ private fun WebNewsPage(page: FrontPage, nextAdvanceAt: String?, menu: @Composab
             Text("同じ日のほかの試合", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 page.shorts.forEach {
-                    Text(it, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 8.dp))
+                    Text(it, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(0.dp)).padding(horizontal = 10.dp, vertical = 8.dp))
                 }
             }
         }
@@ -241,7 +241,7 @@ private fun PlainPage(page: FrontPage, nextAdvanceAt: String?, menu: @Composable
                 Row {
                     val left = secondsUntil(nextAdvanceAt)
                     Text(countdownLead(left), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.alignByBaseline())
-                    Text(countdownText(left), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.alignByBaseline())
+                    Text(countdownText(left), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.alignByBaseline())
                 }
             }
         }
@@ -254,7 +254,10 @@ private fun PlainPage(page: FrontPage, nextAdvanceAt: String?, menu: @Composable
             }
         }
         // 最新の試合（見出しは飾らずにそのまま）
-        Card(onClick = { onLink(jp.icenorth.baseball.shared.LINK_GAMES) }) {
+        Card(
+            onClick = { onLink(jp.icenorth.baseball.shared.LINK_GAMES) },
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface),
+        ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(if (page.score != null) "最新の試合" else "いまの様子", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 page.score?.let { s ->
