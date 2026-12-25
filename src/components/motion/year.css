@@ -161,7 +161,9 @@
 .grow-cell > i { position: absolute; inset: auto 3px 0; height: calc(var(--h) * 100%); background: #a5c3a4; transform-origin: 50% 100%; animation: grow-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(0.2s + var(--row) * 0.02s); }
 .grow-cell.is-big > i { background: #ffb020; }
 .grow-cell > span { position: relative; }
-.data-paper .grow-cell .font-bold { font: 700 17px/1.2 var(--num); }
+.grow-cell > span { display: inline-block; }
+.grow-cell b { display: block; font: 700 18px/1.15 var(--num); color: #0e2438; }
+.grow-cell small { display: block; font: 700 14px/1.2 var(--num); white-space: nowrap; }
 .data-paper .grow-cell.is-big > span * { color: #0e2438; }
 @keyframes grow-up { from { transform: scaleY(0); } }
 
