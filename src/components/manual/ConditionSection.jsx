@@ -1,37 +1,23 @@
 import { CondMark } from '../CondMark.jsx';
-import React from 'react';
-import { Entry } from './Entry.jsx';
+import { Entry, Table } from './Entry.jsx';
 
 // マニュアル（ManualScreen）のコンディションの項目。項目 id との対応は ManualScreen.jsx の SECTIONS
 
 export const ConditionSection = () => (
-  <div className="space-y-4">
+  <>
     <Entry title="コンディション（5段階）">
-      毎日変動する選手の調子。試合でのパフォーマンスに直接影響する。
-      打撃補正は<b>ミートとパワーで幅が違う</b>（選球眼は対象外）。
-      パワーは少しの差で本塁打の数が大きく変わるので、幅はミートの半分。
+      毎日変動する選手の調子。試合でのパフォーマンスに直接影響する。打撃補正は<b>ミートとパワーで幅が違う</b>（選球眼は対象外）。パワーは少しの差で本塁打の数が大きく変わるので、幅はミートの半分。
     </Entry>
-    <div className="bg-gray-700/50 rounded-lg p-3">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-gray-600">
-            <th className="text-left py-1 px-2">状態</th>
-            <th className="text-left py-1 px-2">アイコン</th>
-            <th className="text-left py-1 px-2">ミート</th>
-            <th className="text-left py-1 px-2">パワー</th>
-            <th className="text-left py-1 px-2">制球</th>
-            <th className="text-left py-1 px-2">基本確率</th>
-          </tr>
-        </thead>
-        <tbody className="text-gray-300">
-          <tr><td className="py-1 px-2 text-red-500 font-bold">絶好調</td><td className="px-2"><CondMark level={4} /></td><td className="px-2 text-green-400">+10</td><td className="px-2 text-green-400">+5</td><td className="px-2 text-green-400">+10</td><td className="px-2">10%</td></tr>
-          <tr><td className="py-1 px-2 text-orange-400 font-bold">好調</td><td className="px-2"><CondMark level={3} /></td><td className="px-2 text-green-400">+4</td><td className="px-2 text-green-400">+2</td><td className="px-2 text-green-400">+5</td><td className="px-2">15%</td></tr>
-          <tr><td className="py-1 px-2 text-yellow-300 font-bold">普通</td><td className="px-2"><CondMark level={2} /></td><td className="px-2">±0</td><td className="px-2">±0</td><td className="px-2">±0</td><td className="px-2">50%</td></tr>
-          <tr><td className="py-1 px-2 text-blue-400 font-bold">不調</td><td className="px-2"><CondMark level={1} /></td><td className="px-2 text-red-400">-4</td><td className="px-2 text-red-400">-2</td><td className="px-2 text-red-400">-5</td><td className="px-2">15%</td></tr>
-          <tr><td className="py-1 px-2 text-blue-700 font-bold">絶不調</td><td className="px-2"><CondMark level={0} /></td><td className="px-2 text-red-400">-10</td><td className="px-2 text-red-400">-5</td><td className="px-2 text-red-400">-10</td><td className="px-2">10%</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <Table
+      head={['状態', 'アイコン', 'ミート', 'パワー', '制球', '基本確率']}
+      rows={[
+        ['絶好調', <CondMark level={4} />, '+10', '+5', '+10', '10%'],
+        ['好調', <CondMark level={3} />, '+4', '+2', '+5', '15%'],
+        ['普通', <CondMark level={2} />, '±0', '±0', '±0', '50%'],
+        ['不調', <CondMark level={1} />, '-4', '-2', '-5', '15%'],
+        ['絶不調', <CondMark level={0} />, '-10', '-5', '-10', '10%'],
+      ]}
+    />
     <Entry title="年齢による安定度">
       若い選手（18歳）ほどコンディションの波が大きく、ベテラン（38歳）ほど安定して「普通」寄りになる。
     </Entry>
@@ -40,26 +26,20 @@ export const ConditionSection = () => (
     </Entry>
     <Entry title="調子で成績がどれだけ変わるか">
       全員を同じ調子にしてシーズンを回したときの目安。
-      <div className="bg-gray-700/50 rounded-lg p-2 mt-2">
-        <table className="w-full text-sm">
-          <thead><tr className="text-gray-300 border-b border-gray-600">
-            <th className="text-left py-1 px-2">状態</th>
-            <th className="text-right py-1 px-2">打率</th><th className="text-right py-1 px-2">長打率</th>
-          </tr></thead>
-          <tbody className="text-gray-300">
-            <tr><td className="py-0.5 px-2 text-red-500 font-bold"><CondMark level={4} /> 絶好調</td><td className="text-right px-2 text-green-400">.280</td><td className="text-right px-2 text-green-400">.436</td></tr>
-            <tr><td className="py-0.5 px-2 text-yellow-300 font-bold"><CondMark level={2} /> 普通</td><td className="text-right px-2">.244</td><td className="text-right px-2">.347</td></tr>
-            <tr><td className="py-0.5 px-2 text-blue-700 font-bold"><CondMark level={0} /> 絶不調</td><td className="text-right px-2 text-red-400">.214</td><td className="text-right px-2 text-red-400">.276</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-        <li>絶好調と絶不調で<b className="text-yellow-300">打率が6分6厘違う</b>。今日の調子を見て起用を決める意味がある</li>
-        <li>長打はさらに振れる（長打率 .276 → .436）。<b>本塁打は絶好調の日に約3倍</b>出る</li>
-        <li><b>リーグ全体の成績は動かない</b>（分布も補正も対称なので平均0）。
-            変わるのは個人の日ごとの振れ幅だけ</li>
+      <Table
+        head={['状態', '打率', '長打率']}
+        rows={[
+          [<><CondMark level={4} /> 絶好調</>, '.264', '.403'],
+          [<><CondMark level={2} /> 普通</>, '.227', '.312'],
+          [<><CondMark level={0} /> 絶不調</>, '.196', '.248'],
+        ]}
+      />
+      <ul>
+        <li>絶好調と絶不調で<b>打率が7分近く違う</b>。今日の調子を見て起用を決める意味がある</li>
+        <li>長打はさらに振れる（長打率 .248 → .403）。<b>本塁打は絶好調の日に約3倍</b>出る</li>
+        <li><b>リーグ全体の成績は動かない</b>（分布も補正も対称なので平均0）。変わるのは個人の日ごとの振れ幅だけ</li>
         <li>若い選手ほど波が大きく、ベテランほど「普通」に寄る</li>
       </ul>
     </Entry>
-  </div>
+  </>
 );

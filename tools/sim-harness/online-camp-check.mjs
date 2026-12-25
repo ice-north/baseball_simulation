@@ -1358,7 +1358,7 @@ assert.ok(
     const rowOf = (label) => {
       const i = manual.indexOf(label);
       assert.ok(i >= 0, `マニュアルの成長減衰の表に「${label}」の行が無い`);
-      return manual.slice(i, manual.indexOf('</tr>', i)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      return `${manual.slice(i, manual.indexOf(']', i)).replace(/[',]/g, ' ').replace(/\s+/g, ' ')} `;
     };
     assert.match(rowOf('技術系（ミート・パワー・選球眼・制球・盗塁・バント）'), / 50 -3% 15% /, 'マニュアルの技術系の減衰（50から3%・下限15%）が式と違う');
     assert.match(rowOf('守備（努力で上がる能力）'), / 70 -5% 15% /, 'マニュアルの守備の減衰（70から5%・下限15%）が式と違う');
