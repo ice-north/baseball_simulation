@@ -480,18 +480,22 @@ const DraftConferenceScreen = ({ draftedPlayers, firstRoundData, npbStandings, u
     const ended = isFirstRound && phaseState === 'roundDone';
     const club = calling && calling !== 'all' && !lottery && !ended ? getTeamInfo(calling) : null;
     const pick = club && (isFirstRound ? currentPhase?.picks.find(p => p.npbTeam === calling) : currentTeamMap[calling]?.[0]);
-    const count = (isFirstRound ? phaseRevealOrder : waiverRevealOrder).length;
+    const order = isFirstRound ? phaseRevealOrder : waiverRevealOrder;
+    const done = isFirstRound ? 0 : order.filter(t => !currentTeamMap[t]?.length).length; // この巡で選択終了した球団
+    const count = order.length - done;
+    const toIku = isIkuRound && currentRoundIdx > 0 && !activeRounds[currentRoundIdx - 1].startsWith('育成');
     const shownPick = pick ? { name: pick.name, position: DRAFT_POSITION_NAMES[pick.position] || pick.position, teamName: pick.teamName } : null;
     const open = (isFirstRound ? phaseRevealed : waiverRevealed).has(calling);
     const drawn = lottery && phaseState === 'lotteryShown';
     const scene = ended ? 'end' : drawn ? 'drawn' : lottery ? 'clash' : club ? 'call' : calling === 'all' ? 'all' : 'start';
     const words = draftWords(scene, currentRound, {
-      again, losers: count, count, club: club?.short, open, pick: shownPick,
+      again, losers: count, count, done, toIku, club: club?.short, open, pick: shownPick,
       lots: lottery ? currentPhase.lotteryResults.map(lr => ({ name: lr.playerName, teams: lr.competitors.length, club: getTeamInfo(lr.winner).short })) : [],
     });
     return (
       <DraftTelop words={words} wordsKey={`${currentRound}-${phaseIdx}-${scene}-${club?.name || ''}`} wait={drawn ? 1.3 : 0} line={!lottery && !ended}
-        again={again && !ended} club={club} tone={club ? toneOf(calling) : undefined} pick={shownPick} open={open} all={scene === 'all' ? count : 0} />
+        again={again && !ended} club={club} tone={club ? toneOf(calling) : undefined} pick={shownPick} open={open} title={toIku ? '育成選手の選択' : undefined}
+        all={scene === 'all' ? [count > 0 && `${count}球団が指名`, done > 0 && `${done}球団が選択終了`].filter(Boolean).join('・') : undefined} />
     );
   };
 

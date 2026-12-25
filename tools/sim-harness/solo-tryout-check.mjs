@@ -38,6 +38,9 @@ const chosen = { name: '佐藤 太郎', position: '投手', teamName: '東海大
 assert.equal(said1('call', 'ドラフト1位', { club: '読売', open: true, pick: chosen }), '第一巡選択希望選手、読売、佐藤太郎、投手、東海大相模高校。');
 assert.equal(said1('call', 'ドラフト1位', { club: '読売', open: false, pick: chosen }), '第一巡選択希望選手、読売、', '札が開く前に名前を読んでいる');
 assert.equal(said1('call', 'ドラフト6位', { club: '読売', open: true, pick: null }), '第六巡選択希望選手、読売、選択終了。');
+assert.equal(said1('all', 'ドラフト6位', { count: 8, done: 2 }), '8球団の第六巡選択希望選手が、出そろいました。2球団が選択終了です。');
+assert.equal(said1('all', '育成3巡目', { count: 0, done: 1 }), '1球団が選択終了です。');
+assert.equal(said1('start', '育成1巡目', { toIku: true }), '全球団が選択終了となりました。続いて、育成選手の選択に移ります。');
 const lots = [{ name: '佐藤 太郎', teams: 3, club: '読売' }, { name: '鈴木 次郎', teams: 2, club: '阪神' }];
 assert.equal(said1('clash', 'ドラフト1位', { lots }), '佐藤太郎選手に3球団、鈴木次郎選手に2球団が競合しました。抽選を行います。');
 assert.equal(said1('drawn', 'ドラフト1位', { lots }), '佐藤太郎選手は読売、鈴木次郎選手は阪神が、交渉権を獲得しました。');

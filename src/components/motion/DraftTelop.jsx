@@ -6,9 +6,10 @@
  * @param line 下段を出すか（競合の板が出ている間は上段だけ）
  * @param club 読み上げている球団 `{ name, short }`。まだなら null
  * @param pick 指名した選手 `{ name, position, teamName }`。選択終了なら null / open: 札が開いたか
- * @param again 外れの再指名か / all: 一斉に発表したときの球団の数（0 なら1つずつ）
+ * @param again 外れの再指名か / all: 一斉に発表したときの1行（無ければ1つずつ）
+ * @param title 発表の前に下段へ大きく出す節目の言葉（育成に移る所）
  */
-export default function DraftTelop({ words, wordsKey, wait = 0, line = true, again = false, club, pick, open, all = 0, tone }) {
+export default function DraftTelop({ words, wordsKey, wait = 0, line = true, again = false, club, pick, open, all, title, tone }) {
   return (
     <section className="draft-telop" style={tone} data-testid="draft-telop">
       <p className="telop-words" key={wordsKey} aria-live="polite" style={{ '--wait': `${wait}s` }}>
@@ -17,7 +18,7 @@ export default function DraftTelop({ words, wordsKey, wait = 0, line = true, aga
         <span>{words.map((w, i) => <span key={i} style={{ '--i': club && i >= 2 ? i - 2 : i }}>{w}</span>)}</span>
         {again && <em>再指名</em>}
       </p>
-      {line && (all > 0 ? <p className="telop-line"><b>{all}球団の指名が出そろいました</b></p>
+      {line && (all ? <p className="telop-line"><b>{all}</b></p>
         : club ? (
           <p className="telop-line" key={club.name}>
             <span className="telop-club">{club.short}</span>
@@ -28,7 +29,8 @@ export default function DraftTelop({ words, wordsKey, wait = 0, line = true, aga
               </>
             ) : <b>選択終了</b>)}
           </p>
-        ) : <p className="telop-line is-wait">まもなく発表</p>)}
+        ) : title ? <p className="telop-line is-title"><b>{title}</b></p>
+          : <p className="telop-line is-wait">まもなく発表</p>)}
     </section>
   );
 }
