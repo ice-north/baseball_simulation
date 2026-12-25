@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +36,7 @@ import jp.icenorth.baseball.shared.pickedDay
 import jp.icenorth.baseball.shared.trendDayRows
 import jp.icenorth.baseball.shared.trendDayText
 import jp.icenorth.baseball.shared.trendGapText
+import jp.icenorth.baseball.shared.teamPaint
 import jp.icenorth.baseball.shared.trendLines
 
 // ============================================================
@@ -87,7 +87,7 @@ internal fun StandingsTrendChart(series: TrendSeries, ownTeam: String?, year: In
             // 自球団は最後に描く（ほかの線の下に隠れない）
             lines.sortedBy { it.team == ownTeam }.forEach { line ->
                 val own = line.team == ownTeam
-                val color = lookColor(look.teamLook(line.team)?.c1) ?: TrendNeutral
+                val color = look.teamLook(line.team)?.let { lookColor(teamPaint(it).accent) } ?: TrendNeutral
                 val path = Path()
                 line.points.forEachIndexed { i, p ->
                     val o = Offset(p.x.toFloat() * sx, p.y.toFloat() * sy)

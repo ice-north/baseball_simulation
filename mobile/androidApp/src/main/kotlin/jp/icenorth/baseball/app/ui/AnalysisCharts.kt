@@ -57,9 +57,9 @@ import kotlin.math.sin
  * ⚠ 色だけに頼らない: 図の下に、押した点の1行（球団の歩み）・数字の表（レーダー）を出す
  */
 
-private val LineColor = Color(0xFF38BDF8)
-private val TitleColor = Color(0xFFFACC15)
-private val AverageColor = Color(0xFF94A3B8)
+private val LineColor = Color(0xFF1C5480)
+private val TitleColor = Color(0xFFB06E00)
+private val AverageColor = Color(0xFF64748B)
 
 /**
  * 球団の歩み（折れ線）。縦軸はリーグ全体の中の位置（上ほど上位。1部1位がいちばん上）。

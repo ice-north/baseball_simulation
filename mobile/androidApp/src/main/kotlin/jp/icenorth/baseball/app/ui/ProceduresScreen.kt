@@ -20,12 +20,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,13 +99,14 @@ fun ProceduresScreen(model: AppViewModel, onHome: () -> Unit = {}, onOpenStaff: 
     )
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // ⚠ 球団名を変える入口はホームのメニューだけにした（以前はここの右上にもあった。手続きと関係が薄い）
-        SectionTabs(
-            ProcTab.entries.map { it.name to it.label },
-            tab.name,
-            { model.procFace = it },
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            counts = counts,
-        )
+        HeadBand {
+            SectionTabs(
+                ProcTab.entries.map { it.name to it.label },
+                tab.name,
+                { model.procFace = it },
+                counts = counts,
+            )
+        }
         when (tab) {
             ProcTab.Current -> CurrentProcedure(model, raw, onHome, onOpenStaff)
             ProcTab.Trade -> Reinforce(model, raw)
@@ -343,7 +341,7 @@ fun ProcedureNotice(procedure: PendingProcedure, onOpen: () -> Unit, modifier: M
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(0.dp),
         modifier = modifier.fillMaxWidth().clickable(onClick = onOpen).testTag("procedure-notice"),
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

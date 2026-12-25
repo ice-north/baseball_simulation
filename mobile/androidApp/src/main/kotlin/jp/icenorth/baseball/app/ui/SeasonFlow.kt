@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,11 +76,11 @@ fun SeasonFlowCard(raw: JsonObject?) {
                 }
                 val ink = when {
                     now && info.open -> MaterialTheme.colorScheme.onPrimary
-                    done -> Color(0xFF2E9E5B)
+                    done -> GoodInk
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
-                var mod = Modifier.background(bg, RoundedCornerShape(6.dp))
-                if (now && !info.open) mod = mod.border(1.dp, accent, RoundedCornerShape(6.dp))
+                var mod = Modifier.background(bg, RoundedCornerShape(0.dp))
+                if (now && !info.open) mod = mod.border(1.dp, accent, RoundedCornerShape(0.dp))
                 Column(mod.padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Text(step.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ink)
                     Text(step.time, fontSize = 10.sp, color = ink)

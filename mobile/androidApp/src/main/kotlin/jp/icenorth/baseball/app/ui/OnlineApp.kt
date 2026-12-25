@@ -1,6 +1,7 @@
 package jp.icenorth.baseball.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -18,13 +19,12 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -149,8 +149,8 @@ fun OnlineApp(model: AppViewModel) {
     Box(Modifier.fillMaxSize()) {
         if (!joined) {
             // ⚠ 参加前もお知らせ・失敗を出す場所を置く（無いと参加の失敗が見えず、知らせも消えない）
-            Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-                Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            Scaffold(containerColor = Night, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+                Column(Modifier.padding(padding).consumeWindowInsets(padding).background(MaterialTheme.colorScheme.background)) {
                     HomeScreen(model, onOpenLineup = {}, onOpenProcedures = {}, onRename = {})
                 }
             }
@@ -159,19 +159,23 @@ fun OnlineApp(model: AppViewModel) {
         }
         // ⚠ 中身の余白（padding）は使い切った印を付ける（consumeWindowInsets）。付けないと各画面の
         //    statusBarsPadding がもう一度ステータスバーぶん空け、上に二重の隙間ができる
+        // 時計・電池の後ろ（中身の外）は濃紺。中身の地は紙
         Scaffold(
+            containerColor = Night,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 val planDirty = model.plan?.present?.let { d -> model.view?.let { v -> v.lineup != null && !d.sameEdit(PlanDraft.from(d.base, v.roster)) } } == true
-                NavigationBar {
+                NavigationBar(containerColor = Deep, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
-                        NavigationBarItem(
-                            modifier = Modifier.testTag("tab-${item.name}"),
+                        BottomTab(
+                            item.label,
                             selected = tab == item,
                             onClick = { tab = item },
+                            modifier = Modifier.testTag("tab-${item.name}"),
                             icon = {
                                 if (item == Tab.Procedures && count > 0) {
-                                    BadgedBox(badge = { Badge { Text("$count") } }) { Icon(item.icon, contentDescription = "未完了${count}件") }
+                                    BadgedBox(badge = { CountBadge(count) }) { Icon(item.icon, contentDescription = "未完了${count}件") }
                                 } else if (item == Tab.Plan && planDirty) {
                                     // 保存していない編成があることを、ほかのタブにいても分かるように点で知らせる
                                     BadgedBox(badge = { Badge() }) { Icon(item.icon, contentDescription = "保存していない変更あり") }
@@ -179,8 +183,6 @@ fun OnlineApp(model: AppViewModel) {
                                     Icon(item.icon, contentDescription = null)
                                 }
                             },
-                            // 長い名前（「手続き・交渉」）は1行に収まるよう少し小さく（狭い端末で2行に折れないように）
-                            label = { Text(item.label, maxLines = 1, softWrap = false, fontSize = if (item.label.length > 4) 11.sp else androidx.compose.ui.unit.TextUnit.Unspecified) },
                         )
                     }
                 }
@@ -198,7 +200,7 @@ fun OnlineApp(model: AppViewModel) {
             // ⚠ 自分が決める手続きは、その画面を開いていない間ずっと上に帯で出す（閉じられない。済んだら消える）。
             //    初期メンバー選択・人員整理・キャンプは「手続き」のタブの中なので、うっかり飛ばしやすかった
             val onProcedure = tab == Tab.Procedures && model.procFace == "Current"
-            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            Box(Modifier.padding(padding).consumeWindowInsets(padding).background(MaterialTheme.colorScheme.background)) {
                 Column {
                     // ⚠ 帯は重ねず上に並べる（重ねると、ホームの右上のメニューのような画面の上の操作を塞ぐ）。
                     //    帯がステータスバーぶん空けたら、下の画面には空けさせない（二重の隙間になる）

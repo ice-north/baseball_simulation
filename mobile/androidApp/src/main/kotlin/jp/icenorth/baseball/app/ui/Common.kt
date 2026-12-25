@@ -34,7 +34,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Badge
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,7 +98,7 @@ fun BusyOverlay(label: String) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
+        Surface(shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                 Text(label.ifEmpty { "保存中…" }, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp))
@@ -115,7 +114,7 @@ fun BusyOverlay(label: String) {
 @Composable
 fun LoadingPill(text: String, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         tonalElevation = 6.dp,
@@ -134,7 +133,15 @@ fun Section(title: String? = null, modifier: Modifier = Modifier, trailing: (@Co
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (title != null || trailing != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    val mark = MaterialTheme.colorScheme.primaryContainer
+                    Text(
+                        title.orEmpty(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                            .drawBehind { if (title != null) slantMark(mark, 5.dp.toPx(), 15.dp.toPx(), 4.dp.toPx()) }
+                            .padding(start = if (title != null) 15.dp else 0.dp),
+                    )
                     trailing?.invoke()
                 }
             }
@@ -303,8 +310,14 @@ fun ChoiceRow(options: List<Pair<String, String>>, selected: String?, enabled: B
     }
 }
 
+/** 未完了の数（紙の上でも濃紺の上でも同じ赤） */
+@Composable
+fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+    Badge(modifier, containerColor = Color(0xFFC81E1E), contentColor = Color.White) { Text("$count") }
+}
+
 /**
- * 区分のチップ（成績の区分など）。横に流す。画面のいちばん上の切り替えは [SectionTabs]（下線のタブ）にし、
+ * 区分のチップ（成績の区分など）。横に流す。画面のいちばん上の切り替えは [SectionTabs]（濃紺の帯）にし、
  * その下の段だけをチップにする（形を分けて、何段も重なったときにどれが上の段か分かるように。UI総点検 A3）
  */
 @Composable
@@ -327,14 +340,14 @@ fun ChipTabs(
                 // 画面の見回り（ScreenTour）が文字ではなく鍵で押す（「野手」の文字は一括のボタンにも当たる）
                 modifier = Modifier.testTag("chip-$key"),
                 // 未完了の数（下のタブの数字と同じ数え方）
-                trailingIcon = if (count > 0) ({ Badge { Text("$count") } }) else null,
+                trailingIcon = if (count > 0) ({ CountBadge(count) }) else null,
             )
         }
     }
 }
 
 /**
- * 画面のいちばん上の切り替え（下線のタブ）。並べ方・鍵（`chip-<鍵>`）・数の出し方は [ChipTabs] と同じで、形だけが違う。
+ * 画面のいちばん上の切り替え（濃紺の帯に、選んだものだけ紙の斜めの札。[HeadBand] の中に置く）。並べ方・鍵（`chip-<鍵>`）・数の出し方は [ChipTabs] と同じで、形だけが違う。
  * ⚠ 2段目からは [ChipTabs]。同じ形のチップが4段重なり、どれが上の段か分かりにくかった（UI総点検 A3）
  */
 @Composable
@@ -346,15 +359,12 @@ fun SectionTabs(
     counts: Map<String, Int> = emptyMap(),
     endPadding: androidx.compose.ui.unit.Dp = 12.dp,
 ) {
-    val line = MaterialTheme.colorScheme.outlineVariant
-    val accent = MaterialTheme.colorScheme.primary
     ScrollFadeRow(
-        modifier.drawBehind {
-            val h = 1.dp.toPx()
-            drawRect(line, Offset(0f, size.height - h), Size(size.width, h))
-        },
+        modifier.fillMaxWidth().background(Night),
         endPadding,
         Arrangement.spacedBy(2.dp),
+        // 端のものを選んだら端まで送る（選んだ札がぼかしに掛からないように）
+        edge = when (selected) { options.lastOrNull()?.first -> 1; options.firstOrNull()?.first -> -1; else -> 0 },
     ) {
         options.forEach { (key, label) ->
             val on = key == selected
@@ -363,24 +373,20 @@ fun SectionTabs(
                 Modifier
                     .testTag("chip-$key")
                     .selectable(selected = on, role = androidx.compose.ui.semantics.Role.Tab, onClick = { onSelect(key) })
-                    .drawBehind {
-                        if (on) {
-                            val h = 3.dp.toPx()
-                            drawRect(accent, Offset(0f, size.height - h), Size(size.width, h))
-                        }
-                    }
-                    .height(44.dp)
-                    .padding(horizontal = 10.dp),
+                    .padding(top = 6.dp)
+                    .background(if (on) PaperWhite else Color.Transparent, slant())
+                    .height(40.dp)
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     label,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    color = if (on) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (on) Deep else BoardSub,
                     maxLines = 1,
                     softWrap = false,
                 )
-                if (count > 0) Badge(Modifier.padding(start = 4.dp)) { Text("$count") }
+                if (count > 0) CountBadge(count, Modifier.padding(start = 4.dp))
             }
         }
     }
@@ -395,10 +401,15 @@ private fun ScrollFadeRow(
     modifier: Modifier,
     endPadding: androidx.compose.ui.unit.Dp,
     arrangement: Arrangement.Horizontal,
+    /** 右端（1）・左端（-1）まで送る。0 は送らない */
+    edge: Int = 0,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val more = scroll.canScrollForward
+    val more = scroll.value < scroll.maxValue - with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toPx() }
+    androidx.compose.runtime.LaunchedEffect(edge, scroll.maxValue) {
+        if (edge != 0 && scroll.maxValue in 1 until Int.MAX_VALUE) scroll.animateScrollTo(if (edge > 0) scroll.maxValue else 0)
+    }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Box(modifier) {
         Row(
@@ -495,10 +506,11 @@ fun StatTable(
     expansion: (@Composable (JsonObject) -> Unit)? = null,
 ) {
     val divider = MaterialTheme.colorScheme.outlineVariant
+    val barColor = MaterialTheme.colorScheme.primary
     // 新しい見た目（Web の `look/feel.css` 案2〜4と同じ考え）: 見出しの下に球団色の線・1行おきの縞・
     // 数字の頭に S〜F の札・並べ替えた列の棒（左から伸びる）・並べ替え／項目を変えたら行が上から順に浮かぶ
     val look = LocalLook.current
-    val lookLine = if (look.on) lookColor(look.teamLook(look.capTeam)?.c2) ?: divider else null
+    val lookLine = if (look.on) MaterialTheme.colorScheme.primaryContainer else null
     val sortColumn = if (look.on) columns.firstOrNull { it.id == sortId } else null
     val barOf: ((Double?) -> Float?)? = sortColumn?.let { c ->
         val values = players.mapNotNull { c.get(it)?.takeIf { v -> v.isFinite() } }
@@ -526,7 +538,7 @@ fun StatTable(
                 alpha = k
                 translationY = (1f - k) * 6.dp.toPx()
             }
-            .then(if (!highlighted && i % 2 == 1) Modifier.background(Color.White.copy(alpha = 0.03f)) else Modifier)
+            .then(if (!highlighted && i % 2 == 1) Modifier.background(Deep.copy(alpha = 0.045f)) else Modifier)
     val hScroll = rememberScrollState()
     // ⚠ 行の高さは文字の大きさの設定に合わせて伸ばす。dp で固定のままだと、端末の文字を大きくしている人では
     //    名前＋「守備 年齢」の2行が行に入りきらず、はみ出した下の行（年齢）に次の行の色付きの背景が重なって切れて見えた
@@ -563,7 +575,7 @@ fun StatTable(
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         // ⚠ 名前の列は 118dp。札（「ソフトバンク接触」）を切らないよう、先に縮むのは守備位置・投打の文（監査 2026-11-21）
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -618,8 +630,8 @@ fun StatTable(
                                             val y = size.height - 5.dp.toPx()
                                             val left = 4.dp.toPx()
                                             val w = size.width - left - 6.dp.toPx()
-                                            drawRect(Color.White.copy(alpha = 0.1f), Offset(left, y), Size(w, h))
-                                            drawRect(LookBarColor, Offset(left, y), Size(w * bar * enter.value, h))
+                                            drawRect(Deep.copy(alpha = 0.12f), Offset(left, y), Size(w, h))
+                                            drawRect(barColor, Offset(left, y), Size(w * bar * enter.value, h))
                                         },
                                     )
                                     .padding(end = 6.dp),
@@ -672,8 +684,6 @@ fun StatTable(
     Box(Modifier.fillMaxWidth().height(1.dp).border(1.dp, divider))
 }
 
-/** 並べ替えた列の棒の色（Web の `look/feel.css` と同じ水色） */
-private val LookBarColor = Color(0xFF67E8F9)
 
 /** @param line 新しい見た目の見出しの下の線（球団の色）。切のときは null */
 @Composable
@@ -682,6 +692,7 @@ private fun HeaderCell(text: String, width: Dp, align: TextAlign, onClick: (() -
         Modifier
             .width(width)
             .height(32.dp)
+            .background(Night)
             .then(
                 if (line == null) Modifier
                 else Modifier.drawBehind {
@@ -693,7 +704,7 @@ private fun HeaderCell(text: String, width: Dp, align: TextAlign, onClick: (() -
             .padding(horizontal = 4.dp),
         contentAlignment = if (align == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Text(text, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = 11.sp, color = PaperWhite, maxLines = 1, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -729,7 +740,7 @@ fun InfoButton(title: String, lines: List<String>, modifier: Modifier = Modifier
     if (open) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open = false },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text("閉じる") } },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("閉じる") } },
             title = { Text(title) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

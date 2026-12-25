@@ -32,7 +32,6 @@ import jp.icenorth.baseball.shared.teamLabel
 import jp.icenorth.baseball.shared.teamLabelText
 import jp.icenorth.baseball.shared.teamShort
 import jp.icenorth.baseball.shared.withoutPlaceholderHighSchool
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -380,7 +379,7 @@ private fun YearsSection(model: AppViewModel, player: JsonObject, years: List<Js
                             cell?.diff?.let { d ->
                                 Text(
                                     formatGain(d), fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                    color = if (d > 0) androidx.compose.ui.graphics.Color(0xFF2E9E5B) else MaterialTheme.colorScheme.error,
+                                    color = if (d > 0) GoodInk else MaterialTheme.colorScheme.error,
                                 )
                             }
                         }

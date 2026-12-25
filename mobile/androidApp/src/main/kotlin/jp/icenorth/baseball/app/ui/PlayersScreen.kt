@@ -39,7 +39,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -104,6 +103,7 @@ fun PlayersScreen(model: AppViewModel, onOpenPlan: (String) -> Unit = {}, onOpen
         //    1段目に表の種類と球団、2段目（TeamStats の中）に打撃・投球と項目
         // ⚠ 切り替えが6つになったので、球団の選択と ⓘ を1段目、切り替えを2段目に分ける
         //    （同じ行に置くと球団名の幅が無くなり、1字ずつ折り返して行が縦に伸びた）
+        HeadBand {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, start = 4.dp)) {
             Box(Modifier.weight(1f)) {
                 // 年齢構成は自球団だけ（成長の見込みは他球団には分からない。PC と同じ）
@@ -124,6 +124,7 @@ fun PlayersScreen(model: AppViewModel, onOpenPlan: (String) -> Unit = {}, onOpen
             )
         }
         SectionTabs(PlayersMode.entries.map { it.name to it.label }, mode.name, { mode = PlayersMode.valueOf(it) })
+        }
         // 「能力」「スタメン」「守備」は同じ球団の読み込みを分け合う（切り替えるたびに読み直さない）
         val teamData = if (mode in TEAM_DATA_MODES) rememberTeamData(model, view, raw, team) else null
         when (mode) {
@@ -210,8 +211,8 @@ fun AgeOutlookCard(outlook: AgeOutlook?, compact: Boolean = false) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(b.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(72.dp))
                 Row(Modifier.weight(1f).height(10.dp).background(Color(0x26949FB8))) {
-                    if (b.fielders > 0) Box(Modifier.weight(b.fielders.toFloat()).fillMaxHeight().background(Color(0xFF38BDF8)))
-                    if (b.pitchers > 0) Box(Modifier.weight(b.pitchers.toFloat()).fillMaxHeight().background(Color(0xFFF59E0B)))
+                    if (b.fielders > 0) Box(Modifier.weight(b.fielders.toFloat()).fillMaxHeight().background(Color(0xFF2F7FD6)))
+                    if (b.pitchers > 0) Box(Modifier.weight(b.pitchers.toFloat()).fillMaxHeight().background(Amber))
                     val rest = most - b.fielders - b.pitchers
                     if (rest > 0) Spacer(Modifier.weight(rest.toFloat()))
                 }

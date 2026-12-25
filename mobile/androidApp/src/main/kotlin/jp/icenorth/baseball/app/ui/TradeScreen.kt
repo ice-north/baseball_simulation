@@ -33,15 +33,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -274,7 +271,7 @@ fun TradeNotice(text: String, onOpen: () -> Unit, onDismiss: () -> Unit, modifie
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(0.dp),
         shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth().clickable(onClick = onOpen).testTag("trade-notice"),
     ) {
@@ -580,7 +577,7 @@ private fun PartnerCard(view: LeagueView, name: String, own: Boolean, human: Boo
     val kind = when { own -> "自球団"; human -> "参加者"; else -> "CPU" }
     Surface(
         color = if (picked) MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(0.dp),
         border = if (picked) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary) else null,
         modifier = modifier
             .then(if (onPick != null) Modifier.clickable(onClick = onPick) else Modifier)
@@ -594,14 +591,14 @@ private fun PartnerCard(view: LeagueView, name: String, own: Boolean, human: Boo
                 Text(view.teamLabel(name), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        color = when { own -> MaterialTheme.colorScheme.surfaceContainerHighest; human -> Color(0x33F59E0B); else -> MaterialTheme.colorScheme.surfaceContainerHighest },
-                        shape = RoundedCornerShape(50),
+                        color = when { own -> MaterialTheme.colorScheme.surfaceContainerHighest; human -> Amber.copy(alpha = 0.35f); else -> MaterialTheme.colorScheme.surfaceContainerHighest },
+                        shape = RoundedCornerShape(2.dp),
                     ) {
                         Text(
                             kind,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (human && !own) Color(0xFFFCD34D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (human && !own) WarnInk else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }
@@ -620,11 +617,11 @@ private fun MeritTags(tags: List<MeritTag>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         tags.forEach { t ->
             val (bg, ink) = when (t.tone) {
-                "good" -> Color(0x2B22C55E) to Color(0xFFBBF7D0)
-                "bad" -> Color(0x33F97316) to Color(0xFFFED7AA)
+                "good" -> Color(0x2B22C55E) to GoodInk
+                "bad" -> Color(0x33F97316) to HotInk
                 else -> Color(0x2B94A3B8) to MaterialTheme.colorScheme.onSurface
             }
-            Surface(color = bg, shape = RoundedCornerShape(50)) {
+            Surface(color = bg, shape = RoundedCornerShape(2.dp)) {
                 Text(t.text, style = MaterialTheme.typography.labelSmall, color = ink, modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp))
             }
         }
@@ -986,7 +983,7 @@ private fun TradeRow(model: AppViewModel, team: String, p: Player, selected: Boo
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(8.dp))
+            .background(if (selected) MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(0.dp))
             .clickable(onClick = onToggle)
             .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1030,7 +1027,7 @@ private fun CompareTable(give: Player, get: Player, tier: (Double?) -> String?) 
         Text("もらう ${get.name}", style = head, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text("差", style = head, color = ink, modifier = Modifier.width(48.dp))
     }
-    val good = Color(0xFF4ADE80)
+    val good = GoodInk
     val bad = MaterialTheme.colorScheme.error
     (lines + Line("年齢", give.age?.toDouble(), get.age?.toDouble(), int)).forEach { l ->
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1108,8 +1105,8 @@ private fun OddsMeter(giveValues: List<Double?>, getValues: List<Double?>, rule:
     val ratio = tradeRatio(give, get)
     val (low, high) = tradeOddsBounds(rule)
     val color = when (odds) {
-        TradeOdds.Likely -> Color(0xFF4ADE80)
-        TradeOdds.Depends -> Color(0xFFFACC15)
+        TradeOdds.Likely -> GoodInk
+        TradeOdds.Depends -> WarnInk
         TradeOdds.Short, TradeOdds.Lopsided -> MaterialTheme.colorScheme.error
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1314,7 +1311,7 @@ private fun SearchStep(model: AppViewModel, view: LeagueView, draft: TradeDraft,
                         Text(
                             (if (d >= 0) "+" else "") + d,
                             fontWeight = FontWeight.Bold,
-                            color = if (d > 0) Color(0xFF4ADE80) else if (d < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (d > 0) GoodInk else if (d < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

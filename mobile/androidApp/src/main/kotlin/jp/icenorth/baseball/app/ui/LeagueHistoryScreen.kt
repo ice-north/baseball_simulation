@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -126,7 +125,7 @@ private fun PastStandingsPane(view: LeagueView, raw: JsonObject) {
                     val note = listOfNotNull(if (champion == s.team) "プレーオフ優勝" else null, moves[s.team]).joinToString("・")
                     Column(
                         Modifier.fillMaxWidth()
-                            .background(if (own) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(6.dp))
+                            .background(if (own) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(0.dp))
                             .padding(horizontal = 8.dp, vertical = 5.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

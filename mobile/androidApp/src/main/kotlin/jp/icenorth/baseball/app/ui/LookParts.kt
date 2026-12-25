@@ -70,6 +70,7 @@ import jp.icenorth.baseball.shared.faceArt
 import jp.icenorth.baseball.shared.logoArt
 import jp.icenorth.baseball.shared.logoLayersFor
 import jp.icenorth.baseball.shared.logoNeedsIcons
+import jp.icenorth.baseball.shared.teamPaint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -144,10 +145,17 @@ private val LocalPlainTypography = staticCompositionLocalOf<Typography?> { null 
 @Composable
 fun LookTypography(content: @Composable () -> Unit) {
     val plain = MaterialTheme.typography
-    val on = LocalLook.current.on
+    val state = LocalLook.current
+    val on = state.on
     val look = remember(plain) { lookTypography(plain) }
+    // 画面の強調の色は自球団の色（Web の `--team`・`--accent` と同じ）
+    val own = state.teamLook(state.capTeam)
+    val scheme = remember(own) { paperScheme(teamPaint(own)) }
     CompositionLocalProvider(LocalPlainTypography provides plain) {
-        MaterialTheme(typography = if (on) look else plain, content = content)
+        MaterialTheme(colorScheme = scheme, typography = if (on) look else plain) {
+            // 色の組を球団の色に替えたので、何も指定しない字の色も合わせる
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onSurface, content = content)
+        }
     }
 }
 
@@ -428,6 +436,6 @@ fun RankLetterChip(rank: Char, modifier: Modifier = Modifier, size: Dp = 16.dp) 
     ) {
         // ⚠ 札は dp の固定なので、字も dp で決める（端末の文字の大きさの設定で札からはみ出さない）
         val fontSize = with(LocalDensity.current) { (size * 0.69f).toSp() }
-        Text(rank.toString(), color = Color(0xFF0F172A), fontFamily = LookGraduate, fontSize = fontSize, lineHeight = fontSize)
+        Text(rank.toString(), color = PaperWhite, fontFamily = LookGraduate, fontSize = fontSize, lineHeight = fontSize)
     }
 }

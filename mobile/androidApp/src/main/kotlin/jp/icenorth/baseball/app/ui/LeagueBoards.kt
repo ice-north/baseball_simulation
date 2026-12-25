@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -111,7 +110,7 @@ fun StandingsBoard(view: LeagueView, onTeam: ((String) -> Unit)? = null) {
                         .then(if (onTeam != null) Modifier.clickable { onTeam(row.team) } else Modifier)
                         .background(
                             if (own) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainer,
-                            RoundedCornerShape(6.dp),
+                            RoundedCornerShape(0.dp),
                         )
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,

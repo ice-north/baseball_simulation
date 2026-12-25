@@ -48,6 +48,10 @@
   新しい見た目がビューから読む項目はどれも、古いサーバーでは無くてよい（無ければ出さない）: `teamLabels` の `city`・`nickname`、
   `nextGames[]` の `homeStarter`・`awayStarter`（`age`・`condition`）、`teamStreaks`、`teamStats` の `obp`・`slg`、試合の版20の `plays` の行、
   `teamLabels` の `logo`（球団ロゴ。無ければ今までの帽子のマーク）。
+- 見た目（紙の白に濃紺・球団の色の斜めの面。Web のオンラインと同じ。2026-12-25）: 球団の面の色は `LookPaint.kt`（`src/online/look/teamPaint.js` の写し。答え合わせは `LookTest`）、
+  色の組は `ui/Theme.kt` の `paperScheme`（自球団の色から作る。濃紺の盤は `BoardTheme` で包む）、斜めの札・見出しの帯・ボタン・下のタブは `ui/FlatParts.kt`。
+  ⚠ ボタンは `FlatParts.kt` の `Button`・`OutlinedButton`・`TextButton` を使う（material3 のものを import すると丸いままになる）。角は丸めない。
+  字の色は紙の上で読めるものだけ（明るい緑・黄は使わず `rankColor`・`GoodInk`・`WarnInk`・`HotInk`）。新聞（`FrontPageCard.kt`・`PaperParts.kt`）は紙面の色のままで、この組に合わせない。
 - 球団ロゴは**描く側だけ**写してある（`LookLogo.kt`。作る画面は Web だけ）。絵の形は Web 版の `public/look/logo-icons.json` を
   そのまま assets に入れる（`androidApp/build.gradle.kts`）。絵は game-icons.net（CC BY 3.0）で、作者の表示はメニューの
   下の1行（`LOGO_ICONS_CREDIT`）。**消さない**。

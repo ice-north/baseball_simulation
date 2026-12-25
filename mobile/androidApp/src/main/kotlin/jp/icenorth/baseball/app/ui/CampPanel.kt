@@ -19,11 +19,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -411,7 +408,7 @@ internal fun GainLine(title: String?, items: List<CampGainItem>) {
     }
 }
 
-private val GainUp = androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+private val GainUp = GoodInk
 
 @Composable
 private fun Rounds(done: Int, total: Int) {
