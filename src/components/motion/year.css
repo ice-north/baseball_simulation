@@ -207,9 +207,10 @@
 .draft-go button.is-skip:hover { color: #ffb020; background: none; }
 
 .draft-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 1180px; margin: 0 auto 14px; }
-.draft-card { position: relative; display: flex; flex-direction: column; aspect-ratio: 4 / 3; max-height: max(150px, calc((100vh - 200px) / 3)); width: 100%; overflow: hidden; color: #0e2438; background: #d9d5ca; }
+.draft-card { position: relative; display: flex; flex-direction: column; aspect-ratio: 4 / 3; max-height: max(150px, calc((100vh - 200px) / 3)); width: 100%; overflow: hidden; color: #0e2438; background: #fff; }
+.draft-card:has(.draft-none) { background: #d9d5ca; }
 /* テロップ: 読み上げの見出しと、球団・名前・守備と所属。高さは中身が無くても同じ（札が動かない） */
-.draft-telop { max-width: 1180px; margin: 0 auto 12px; color: #0e2438; background: #f4f1e8; }
+.draft-telop { max-width: 1180px; margin: 0 auto 12px; color: #0e2438; background: #fff; }
 /* 司会の言葉: 読み上げの区切りごとに、左から字が出る */
 .telop-words { display: flex; align-items: center; gap: 14px; min-height: 42px; padding: 5px 16px; font: 700 19px/1.5 var(--sans); color: #f4f1e8; background: #0e2438; }
 .telop-words > small { flex: none; padding: 1px 11px; font-size: 13px; color: #0e2438; background: #f4f1e8; }
