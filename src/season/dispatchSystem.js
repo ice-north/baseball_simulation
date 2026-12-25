@@ -6,7 +6,7 @@
 import { getNestedValue, setNestedValueMut } from './growthUtils.js';
 import { getUtilityScore, normVelocity, normPitcherStamina } from '../utils/constants.js';
 import { getVelocityCap, getVelocityCatchupMult } from '../utils/physics.js';
-import { getPitchTypeName } from './campTraining.js';
+import { getPitchTypeName, PITCH_TYPES } from './campTraining.js';
 import { dampBreakingGain } from './growthSystem.js';
 import { getAvailableUniversityDispatches, getRemainingDispatchSlots } from '../university/universityPipeSystem.js';
 import { getUniversityTeamById, getSpecialtyLabel, SPECIALTY_RANK_BOOST } from '../university/universityTeamsData.js';
@@ -227,6 +227,14 @@ export function executeDispatchTraining(player, destKey, options = {}) {
   }
 }
 
+/** 性格（精神・プロ意識）を伸ばす。ほかの画面と計算が読むのは `player.personality` */
+function addPersonality(player, key, statName, growth, growthReport) {
+  player.personality = player.personality || {};
+  const before = player.personality[key] ?? 50;
+  player.personality[key] = Math.min(99, before + growth);
+  growthReport.push({ statName, before, after: player.personality[key], growth: player.personality[key] - before });
+}
+
 /**
  * キャンプ終了時に派遣結果を適用し、成長レポートを返す
  * 大学派遣: 全能力が成長。得意分野はランク別ブースト、非得意は80%
@@ -308,8 +316,7 @@ export function resolveDispatchTraining(player) {
       const newPitchChance = versMult >= 1.0 ? 0.25 : 0.10;
       if (Math.random() < newPitchChance) {
         const existing = arsenal.map(p => p.type);
-        const ALL_TYPES = ['slider', 'curve', 'fork', 'sinker', 'cutter', 'changeup', 'screwball', 'knuckle', 'palmball', 'shuuto'];
-        const candidates = ALL_TYPES.filter(t => !existing.includes(t));
+        const candidates = PITCH_TYPES.filter(t => !existing.includes(t));
         if (candidates.length > 0) {
           const newType = candidates[Math.floor(Math.random() * candidates.length)];
           const newLevel = Math.floor(Math.random() * 20) + 20;
@@ -332,14 +339,10 @@ export function resolveDispatchTraining(player) {
 
       // mental → 精神・プロ意識
       const menGrowth = sg('mental', Math.floor(Math.random() * 2) + 1);
-      const mnBefore = player.mental || 50;
-      player.mental = Math.min(99, mnBefore + menGrowth);
-      growthReport.push({ statName: '精神力', before: mnBefore, after: player.mental, growth: player.mental - mnBefore });
+      addPersonality(player, 'mental', '精神力', menGrowth, growthReport);
 
       const proGrowth = sg('mental', Math.floor(Math.random() * 2) + 1);
-      const prBefore = player.professionalism || 50;
-      player.professionalism = Math.min(99, prBefore + proGrowth);
-      growthReport.push({ statName: 'プロ意識', before: prBefore, after: player.professionalism, growth: player.professionalism - prBefore });
+      addPersonality(player, 'discipline', 'プロ意識', proGrowth, growthReport);
     } else {
       // 野手
       // technique → ミート
@@ -388,10 +391,9 @@ export function resolveDispatchTraining(player) {
       growthReport.push({ statName: '走力', before: sBefore, after: player.physical.speed, growth: player.physical.speed - sBefore });
 
       const stlGrowth = sg('athletic', Math.floor(Math.random() * 3) + 1);
-      const stlBefore = player.fielding?.steal || 30;
-      player.fielding = player.fielding || {};
-      player.fielding.steal = Math.min(99, stlBefore + stlGrowth);
-      growthReport.push({ statName: '盗塁', before: stlBefore, after: player.fielding.steal, growth: player.fielding.steal - stlBefore });
+      const stlBefore = player.batting.steal ?? 30;
+      player.batting.steal = Math.min(99, stlBefore + stlGrowth);
+      growthReport.push({ statName: '盗塁', before: stlBefore, after: player.batting.steal, growth: player.batting.steal - stlBefore });
 
       // mental → 選球眼・精神・プロ意識
       const eyeGrowth = sg('mental', Math.floor(Math.random() * 3) + 2);
@@ -400,14 +402,10 @@ export function resolveDispatchTraining(player) {
       growthReport.push({ statName: '選球眼', before: eBefore, after: player.batting.eye, growth: player.batting.eye - eBefore });
 
       const menGrowth = sg('mental', Math.floor(Math.random() * 2) + 1);
-      const mnBefore = player.mental || 50;
-      player.mental = Math.min(99, mnBefore + menGrowth);
-      growthReport.push({ statName: '精神力', before: mnBefore, after: player.mental, growth: player.mental - mnBefore });
+      addPersonality(player, 'mental', '精神力', menGrowth, growthReport);
 
       const proGrowth = sg('mental', Math.floor(Math.random() * 2) + 1);
-      const prBefore = player.professionalism || 50;
-      player.professionalism = Math.min(99, prBefore + proGrowth);
-      growthReport.push({ statName: 'プロ意識', before: prBefore, after: player.professionalism, growth: player.professionalism - prBefore });
+      addPersonality(player, 'discipline', 'プロ意識', proGrowth, growthReport);
 
       // Cリード（捕手のみ）
       if (player.position === 'catcher') {

@@ -42,6 +42,8 @@ import { clampOverCap } from '../utils/constants.js';
 import { markHeavyBall } from './heavyBall.js';
 import { freezeBatterType } from './batterType.js';
 
+const STRAY_PITCH_TYPES = { shuuto: 'shoot', palmball: 'palm', screwball: 'sinker' };
+
 // 1選手に必須フィールドの既定値をバックフィルする（破壊しない・欠損のみ補う）。
 export function normalizePlayer(p) {
   if (!p || typeof p !== 'object') return p;
@@ -90,6 +92,12 @@ export function normalizePlayer(p) {
     if (pi.control == null) pi.control = norm('pitching.control', 40, 12);
     if (pi.stamina == null) pi.stamina = norm('pitching.stamina', 70, 15);
     if (!Array.isArray(pi.arsenal)) pi.arsenal = [];
+    // 大学への派遣が覚えさせていた、球種の表に無い名前（2026-12-25 に直した）を近い球種へ寄せる
+    for (const ball of pi.arsenal) {
+      const to = STRAY_PITCH_TYPES[ball?.type];
+      if (to) ball.type = to;
+    }
+    pi.arsenal = pi.arsenal.filter((ball, i, all) => !ball?.type || all.findIndex((b) => b?.type === ball.type) === i);
   }
 
   // 成長・性格・その他のスカラ
