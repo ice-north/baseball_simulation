@@ -92,6 +92,7 @@ try {
   step('タイトルからマニュアルを開く');
   await page.goto(`${BASE}/?dev=1`);
   await ui.click('マニュアル');
+  await page.waitForTimeout(700); // 画面が現れきってから測る（薄いあいだの字は判定が飛ばす）
   await groundContrast('マニュアル');
 
   step('独立リーグを新しく始めて、初回のトライアウトで指名する');

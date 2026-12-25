@@ -1,3 +1,4 @@
+import { CampWipe } from './camp/CampWipe.jsx';
 import './rosterBoard.css';
 import './camp/camp.css';
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
@@ -482,7 +483,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
 
         {/* クールの切り替わりと、練習の結果が出たところで面が走る（キャンプのまとめは見出しの線だけ） */}
         {(viewMode === 'results' || (viewMode === 'select' && currentRound > 1)) && (
-          <div key={`${viewMode}${currentRound}`} className="camp-wipe" aria-hidden="true"><b>第{currentRound}クール{viewMode === 'results' ? 'の成果' : ''}</b></div>
+          <CampWipe key={`${viewMode}${currentRound}`}>第{currentRound}クール{viewMode === 'results' ? 'の成果' : ''}</CampWipe>
         )}
 
         {viewMode === 'select' && <TutorialHint id="camp-intro" title="キャンプで選手を育てる">
