@@ -19,6 +19,10 @@
 .cand-table .cand-who-head { padding-left: 12px; text-align: left; }
 .cand-who-head button + button { margin-left: 12px; }
 .cand-table th button:hover { color: #ffb020; }
+/* 全選手の見出し: 上が野手の能力、下が投手の能力（行の並びと同じ列） */
+.cand-pair button { display: block; width: 100%; padding: 1px 0; line-height: 1.35; }
+.cand-pair button + button { border-top: 1px solid rgba(208, 219, 230, 0.3); }
+.cand-pair button[aria-pressed='true'] { color: #ffb020; }
 .cand-table td { padding: 0; border-bottom: 1px solid rgba(14, 36, 56, 0.16); }
 .cand-table tbody tr { position: relative; }
 .cand-table tbody tr.is-look { background: #f8f5ec; }

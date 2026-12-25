@@ -101,6 +101,14 @@ try {
   assert.ok(await ui.visible('ヒントを今後表示しない'), '前提: トライアウトのヒントが出ている');
   await groundContrast('トライアウト（ヒントつき）');
   await ui.dismissHint();
+  // 「全選手」のまま、投手の能力でも野手の能力でも並べ替えられる（以前は精神だけ押せた）
+  const topPosition = () => page.locator('.cand-table tbody tr .cand-pos').first().innerText();
+  const sortBy = (name) => page.locator('.cand-table thead button', { hasText: name }).first().click();
+  await sortBy('球速');
+  assert.equal(await topPosition(), '投', '球速で並べ替えても投手が上に来ない');
+  await sortBy('ミート');
+  assert.notEqual(await topPosition(), '投', 'ミートで並べ替えたのに投手が上に来る');
+  await sortBy('総合');
   const first = await ui.tryoutState();
   assert.equal(first.got, 0, 'トライアウトの初めから獲得選手がいる');
   // 行を押しただけでは決まらない（選ぶ→「指名する」の2段）
@@ -336,6 +344,11 @@ try {
   await ui.click(/^進む$/);
   await page.getByText('プロ野球ドラフト会議').first().waitFor({ timeout: 60000 });
   await shot('draft');
+  // 発表するとテロップに、巡・球団・名前・守備が出る
+  const telop = page.getByTestId('draft-telop');
+  await ui.click('次の指名を発表');
+  await telop.locator('.telop-from').waitFor();
+  assert.match(await telop.innerText(), /第一巡選択希望選手[\s\S]*(投手|捕手|内野手|外野手)/, 'ドラフトのテロップに指名が出ない');
 
   step('ドラフト会議の結果詳細');
   // 発表を飛ばして結果詳細へ。地色の上の見出しと枠が読めること（以前は白い見出しと半透明の枠のままで、
