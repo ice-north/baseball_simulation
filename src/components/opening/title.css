@@ -54,6 +54,9 @@
 .title-options button { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; font-size: 14px; color: #33475a; }
 .title-options button:hover { color: #000; }
 .title-options b { min-width: 46px; padding: 2px 8px; font-size: 13px; text-align: center; color: #33475a; background: #dcd8cc; }
+.title-legal { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 12px; font-size: 13px; animation: fx-fade 0.3s 0.4s backwards; }
+.title-legal a { padding: 4px 2px; color: #33475a; text-decoration: underline; text-underline-offset: 3px; }
+.title-legal a:hover, .title-legal a:focus-visible { color: #000; }
 .title-options b.is-on { color: var(--paper); background: var(--ink-deep); }
 
 .title-slot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: baseline; width: 100%; margin-bottom: 8px; padding: 12px 18px; text-align: left; color: var(--paper); background: var(--ink-deep); animation: fx-from-right 0.35s cubic-bezier(0.15, 0.85, 0.2, 1) backwards; transition: background 0.15s, color 0.15s; }
