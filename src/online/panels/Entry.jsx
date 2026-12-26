@@ -2,6 +2,7 @@
 // 入口の画面（ログイン・リーグに参加）。
 // `LeaguePanels.jsx` から分けた（使う側は前と同じく `LeaguePanels.jsx` から読める）。
 // ============================================================
+import LegalLinks from '../../components/LegalLinks.jsx';
 import React, { useState } from 'react';
 
 /**
@@ -90,6 +91,7 @@ export function Login({ local, login, busy }) {
           </button>
         </form>
       )}
+      <LegalLinks className="online-legal" />
     </section>
   );
 }

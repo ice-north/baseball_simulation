@@ -102,12 +102,12 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
     'ベースボールリーグ', '独立リーグ', 'チャレンジリーグ', 'ドリームリーグ',
     'ユナイテッドリーグ', 'ネクストリーグ', 'サマーリーグ', 'パートナーズリーグ',
   ];
+  // 都市の名前と組むので、プロの球団の愛称は入れない（「広島カープ」ができてしまう）
   const TEAM_SUFFIXES = [
-    'ファイターズ', 'ドラゴンズ', 'タイガース', 'イーグルス', 'ホークス',
-    'マリナーズ', 'ベアーズ', 'ライオンズ', 'スターズ', 'フェニックス',
+    'ベアーズ', 'スターズ', 'フェニックス', 'ファルコンズ', 'オウルズ',
     'サンダーズ', 'ブレイブス', 'レイズ', 'ウォリアーズ', 'ナイツ',
     'オーシャンズ', 'フレイムズ', 'ウィングス', 'キングス', 'パイレーツ',
-    'バッファローズ', 'カープ', 'ジャガーズ', 'コンドルズ', 'レジェンズ',
+    'ジャガーズ', 'コンドルズ', 'レジェンズ',
     'ストームズ', 'ガルーダ', 'サムライズ', 'ブリッツ', 'シャークス',
     'タイタンズ', 'セイバーズ', 'ヴィクトリー', 'クレインズ', 'マーベリックス',
   ];
@@ -310,7 +310,7 @@ const NewGameRegulationsScreen = ({ onComplete, onBack, selectedLeague = null, s
               type="text"
               value={tempSettings.leagueName || ''}
               onChange={(e) => setTempSettings({ ...tempSettings, leagueName: e.target.value })}
-              placeholder="例: 北海道フロンティアリーグ"
+              placeholder="例: 北斗ベースボールリーグ"
               className="w-full"
             />
             <p className="text-xs text-gray-300 mt-2">

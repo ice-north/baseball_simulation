@@ -10,6 +10,11 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// 画面で選ぶ球団・リーグの名前。名簿から読む（公開のときにオリジナル名へ書き換わるので、名前を直に書かない）
+await import('./bootstrap.mjs');
+const shipped = (await import('../../../src/names/nameBook.js')).shippedNames();
+export const NAMES = { hosei: shipped['uni.4'], tokyo: shipped['uniLeague.tokyo_big6'], shikoku: shipped['league.shikoku'], tokushima: shipped['team.il_shikoku_1'], company: shipped['corp.267'], club: shipped['corp.271'] };
+
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const PORT = Number(process.env.SINGLE_TEST_PORT || 4173);
 export const BASE = `http://127.0.0.1:${PORT}`;
@@ -89,7 +94,7 @@ export function driver(page, { onTell } = {}) {
     // 大学野球（東京六大学・法政大学）で新しく始めて、キャンプを済ませ、開幕日に立つ
     async newUniversityGame() {
       await page.goto(`${BASE}/?dev=1`);
-      for (const t of ['はじめから', '大学野球', '東京六大学野球リーグ', '法政大学', '法政大学で始める', 'キャンプへ進む']) await click(t);
+      for (const t of ['はじめから', '大学野球', NAMES.tokyo, NAMES.hosei, `${NAMES.hosei}で始める`, 'キャンプへ進む']) await click(t);
       await this.runCamp();
       await click('シーズン開始');
       await click('全て自動割り当て');
@@ -100,7 +105,7 @@ export function driver(page, { onTell } = {}) {
     // keepHint: ヒント（TutorialHint）を消さずに待つ（ヒントの枠を測るとき。消すのは dismissHint）
     async newIndependentTryout({ keepHint = false } = {}) {
       await page.goto(`${BASE}/?dev=1`);
-      for (const t of ['はじめから', '独立リーグ', '四国アイランドリーグplus', '徳島インディゴソックス', 'トライアウトへ進む']) await click(t);
+      for (const t of ['はじめから', '独立リーグ', NAMES.shikoku, NAMES.tokushima, 'トライアウトへ進む']) await click(t);
       if (keepHint) await page.getByText('あなたの指名順です').waitFor({ timeout: 120000 });
       else await this.waitTryoutTurn();
     },

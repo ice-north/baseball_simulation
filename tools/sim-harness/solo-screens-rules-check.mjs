@@ -94,6 +94,7 @@ for (const names of [...[...byRegion.values()].map(ts => ts.map(t => t.name)), U
   for (const [name, a] of Object.entries(abbr)) assert.ok(a.length >= 3 && a.length <= 6, `⑥ 略称の長さ: ${name}=${a}`);
 }
 const aichi = generateLeagueAbbreviations(byRegion.get('aichi').map(t => t.name));
-assert.deepEqual(['中京大学', '名城大学', '中部大学', '愛知工業大学'].map(n => aichi[n]), ['中京大', '名城大', '中部大', '工業大'], '⑥');
+// 名簿をオリジナル名に書き換えた後（docs/names.md）は、実名の略称は見ない
+if (aichi['中京大学']) assert.deepEqual(['中京大学', '名城大学', '中部大学', '愛知工業大学'].map(n => aichi[n]), ['中京大', '名城大', '中部大', '工業大'], '⑥');
 
 console.log('OK 一人用の画面の数（社会人の地区と規定・巡回中の解雇・ランキングの勝敗・変化球の欄・他球団の今季成績・大学の略称）');

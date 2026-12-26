@@ -1,3 +1,4 @@
+import LegalLinks from '../components/LegalLinks.jsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { api, dateTime } from './api.js';
 
@@ -204,6 +205,8 @@ export function InviteSignup({ token, busy, run, signedUp, skip }) {
               />
             </label>
             {mismatch && <p className="online-muted">パスワードが一致していません。</p>}
+            <p className="online-muted">登録すると、利用規約とプライバシーポリシーに同意したことになります。先にお読みください。</p>
+            <LegalLinks className="online-legal" />
             <button className="online-primary" disabled={busy || mismatch}>
               登録して参加へ進む
             </button>

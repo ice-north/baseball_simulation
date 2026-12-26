@@ -114,7 +114,9 @@ try {
   assert.match(await tile(club).locator('img').getAttribute('src'), /^blob:/, 'プロの旗が替わらない');
   assert.equal((await alphas(tile(club).locator('img')))[0], 255, '旗の地の色が消えた');
   await click('^ここをおまかせで付ける');
-  await page.locator('.is-club .club-flag').nth(10).waitFor();
+  // オリジナル名の12球団は描いた旗（img）、ほかの名前は字の旗（.club-flag）になる
+  await page.waitForFunction(() => document.querySelector('[data-testid=logos-now]').innerText.startsWith('16'));
+  await page.locator('.is-club i > :is(img, .club-flag)').nth(11).waitFor();
   await shot('pro-after');
 
   // 4. 書き出す → 読み直しても残る → 全部戻す → 読む

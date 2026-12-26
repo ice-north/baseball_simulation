@@ -210,6 +210,8 @@ html.online-look-root { color-scheme: light; scrollbar-color: #7f94a8 transparen
 .online.online-look .online-header { border: 0; box-shadow: none; background: var(--deep); }
 .online.online-look .online-brand { font: 900 28px/1.1 var(--head); letter-spacing: 0; }
 .online.online-look .online-brand span { font: 700 12px/1.5 var(--look-body-font); }
+.online.online-look .online-legal { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 14px; font-size: 14px; }
+.online.online-look .online-legal a { padding: 4px 0; color: var(--t-sub, #c7d3de); text-decoration: underline; text-underline-offset: 3px; }
 .online.online-look .online-login { position: relative; }
 .online.online-look .online-login h1 { font-size: 30px; line-height: 1.35; }
 /* 一人用のタイトルと同じ斜めの割り方: 左は濃紺に題字、右は紙 */

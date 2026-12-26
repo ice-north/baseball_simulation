@@ -9,6 +9,7 @@ import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '..
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import { getUiScale, cycleUiScale, UI_SCALE_LABEL } from '../game/uiSettings.js';
+import LegalLinks from './LegalLinks.jsx';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
 // タイトル画面（2026-12-23 に作り直し。オープニングと同じ紺・紙・3つの球界の色）。
@@ -177,6 +178,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
                   <button key={o.label} type="button" onClick={o.onClick} title={o.title}>{o.label}<b className={o.on ? 'is-on' : undefined}>{o.value}</b></button>
                 ))}
               </div>
+              <LegalLinks className="title-legal" />
             </>
           )}
         </div>
