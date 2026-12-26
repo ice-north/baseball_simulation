@@ -186,6 +186,12 @@ export function driver(page, { onTell } = {}) {
           for (let e = el; e && e !== document.body; e = e.parentElement) {
             const cs = getComputedStyle(e);
             if (cs.backgroundImage !== 'none') return null;
+            // 面を ::before で敷いた札（選ばれたタブなど）。要素の8割以上を覆う不透明な面だけ（左端の飾りの線は数えない）
+            const under = getComputedStyle(e, '::before');
+            if (under.content !== 'none' && under.position === 'absolute') {
+              const u = parse(under.backgroundColor);
+              if ((u.length === 4 ? u[3] : 1) >= 1 && parseFloat(under.width) >= e.offsetWidth * 0.8 && parseFloat(under.height) >= e.offsetHeight * 0.8) return null;
+            }
             const m = parse(cs.backgroundColor);
             const a = m.length === 4 ? m[3] : 1;
             if (a === 0) continue;

@@ -1,3 +1,4 @@
+import { useCampWipe } from './camp/CampWipe.jsx';
 import './rosterBoard.css';
 import './camp/camp.css';
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
@@ -44,6 +45,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
   const currentYear = seasonData?.year || 1;
 
   const [currentRound, setCurrentRound] = useState(1);
+  const [wipe, sweep] = useCampWipe();
   // 練習の割り当て（まとめて決めるのは守備位置の組ごと。中身は `campBulk.js`）
   const [plan, setPlan] = useState(() => initialCampPlan(userTeam?.players || []));
   const assignments = plan.main;
@@ -480,10 +482,8 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
         </div>
         )}
 
-        {/* クールの切り替わりと、練習の結果が出たところで面が走る（キャンプのまとめは見出しの線だけ） */}
-        {(viewMode === 'results' || (viewMode === 'select' && currentRound > 1)) && (
-          <div key={`${viewMode}${currentRound}`} className="camp-wipe" aria-hidden="true"><b>第{currentRound}クール{viewMode === 'results' ? 'の成果' : ''}</b></div>
-        )}
+        {/* クールの切り替わりと、練習の結果が出るところで面が横切る（キャンプのまとめは見出しの線だけ） */}
+        {wipe}
 
         {viewMode === 'select' && <TutorialHint id="camp-intro" title="キャンプで選手を育てる">
           各クールごとに選手へ<b className="text-cyan-200">メイン練習＋サブ練習</b>を割り当てて能力を伸ばします。練習は投手・捕手・内野手・外野手の<b className="text-cyan-200">タブごとにまとめて</b>決められます。<b className="text-cyan-200">若い選手ほど伸びやすく</b>（19歳の伸びは25歳の2倍以上）、<b className="text-cyan-200">精神</b>グレードが高いほど練習が身につきます。
@@ -563,9 +563,9 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
           </div>
         )}
 
-        {viewMode === 'select' && <CampSelectView CAMP_TABS={CAMP_TABS} FitnessValue={FitnessValue} StatValue={StatValue} activePlayers={activePlayers} allActivePlayers={allActivePlayers} applyMenu={applyMenu} applyPolicy={applyPolicy} applyPolicyToAll={applyPolicyToAll} assignments={assignments} campTab={campTab} campTableRef={campTableRef} currentRound={currentRound} currentYear={currentYear} dispatchedPlayers={dispatchedPlayers} gameMode={gameMode} getArsenalDisplay={getArsenalDisplay} getAvailableNewPitches={getAvailableNewPitches} handleExecuteTraining={handleExecuteTraining} isPitchTab={isPitchTab} isPitcher={isPitcher} listMode={listMode} opCell={opCell} plan={plan} policyFor={policyFor} seasonData={seasonData} setAssignments={setAssignments} setCampTab={setCampTab} setDispatchConfirm={setDispatchConfirm} setListMode={setListMode} setSubAssignments={setSubAssignments} setTrainingSide={setTrainingSide} showCLead={showCLead} sideOf={sideOf} sortAsc={sortAsc} sortKey={sortKey} subAssignments={subAssignments} subPosHeaders={subPosHeaders} subPosShort={subPosShort} tabOf={tabOf} targets={targets} toggleSort={toggleSort} userTeam={userTeam} />}
+        {viewMode === 'select' && <CampSelectView CAMP_TABS={CAMP_TABS} FitnessValue={FitnessValue} StatValue={StatValue} activePlayers={activePlayers} allActivePlayers={allActivePlayers} applyMenu={applyMenu} applyPolicy={applyPolicy} applyPolicyToAll={applyPolicyToAll} assignments={assignments} campTab={campTab} campTableRef={campTableRef} currentRound={currentRound} currentYear={currentYear} dispatchedPlayers={dispatchedPlayers} gameMode={gameMode} getArsenalDisplay={getArsenalDisplay} getAvailableNewPitches={getAvailableNewPitches} handleExecuteTraining={() => sweep(`第${currentRound}クールの成果`, handleExecuteTraining)} isPitchTab={isPitchTab} isPitcher={isPitcher} listMode={listMode} opCell={opCell} plan={plan} policyFor={policyFor} seasonData={seasonData} setAssignments={setAssignments} setCampTab={setCampTab} setDispatchConfirm={setDispatchConfirm} setListMode={setListMode} setSubAssignments={setSubAssignments} setTrainingSide={setTrainingSide} showCLead={showCLead} sideOf={sideOf} sortAsc={sortAsc} sortKey={sortKey} subAssignments={subAssignments} subPosHeaders={subPosHeaders} subPosShort={subPosShort} tabOf={tabOf} targets={targets} toggleSort={toggleSort} userTeam={userTeam} />}
 
-        {viewMode === 'results' && <CampResultsView MAX_CAMP_ROUNDS={MAX_CAMP_ROUNDS} currentRound={currentRound} handleNextRound={handleNextRound} isPitcher={isPitcher} roundResults={roundResults} setShowCampReview={setShowCampReview} />}
+        {viewMode === 'results' && <CampResultsView MAX_CAMP_ROUNDS={MAX_CAMP_ROUNDS} currentRound={currentRound} handleNextRound={() => sweep(`第${currentRound + 1}クール`, handleNextRound)} isPitcher={isPitcher} roundResults={roundResults} setShowCampReview={setShowCampReview} />}
 
         {viewMode === 'dispatchResults' && <DispatchResultsView dispatchResults={dispatchResults} setViewMode={setViewMode} />}
 
