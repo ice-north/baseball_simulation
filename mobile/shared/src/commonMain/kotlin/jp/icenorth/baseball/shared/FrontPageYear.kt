@@ -10,7 +10,7 @@ package jp.icenorth.baseball.shared
  *    （`node mobile/tools/expect-paper.mjs`。答え合わせは FrontPageWebTest）
  */
 
-internal const val DRAFT_KICKER = "NPBドラフト"
+internal const val DRAFT_KICKER = "プロ野球ドラフト"
 
 /** 総括の袖（1面に載せる記事の印。[splitFront]） */
 internal const val SUMMARY_KICKER = "昨季の総括"
@@ -37,8 +37,8 @@ internal fun proDraftArticle(view: LeagueView, national: Boolean): FrontPage.Art
     if (national) {
         val one = rows[0]
         val title = if (n == 1) "${view.teamShort(one.team)}・${one.name}、${one.npbTeam}が${pickRank(one)}指名"
-        else "独立リーグから${n}人 NPBドラフトで指名"
-        val body = "10月下旬のNPBドラフトで、このリーグから${n}人が指名を受けた。" +
+        else "独立リーグから${n}人 プロ野球ドラフトで指名"
+        val body = "10月下旬のプロ野球ドラフトで、このリーグから${n}人が指名を受けた。" +
             rows.joinToString("") { "${view.teamShort(it.team)}の${draftWho(it)}は${draftPick(it)}。" }
         return FrontPage.Article(DRAFT_KICKER, title, body, LINK_GAMES)
     }
@@ -47,14 +47,14 @@ internal fun proDraftArticle(view: LeagueView, national: Boolean): FrontPage.Art
     if (ours.isEmpty()) {
         val body = rows.joinToString("") { "${view.teamShort(it.team)}の${draftWho(it)}が${draftPick(it)}を受けた。" } +
             "${me}からの指名はなかった。"
-        return FrontPage.Article(DRAFT_KICKER, "NPBドラフト リーグから${n}人", body, LINK_GAMES)
+        return FrontPage.Article(DRAFT_KICKER, "プロ野球ドラフト リーグから${n}人", body, LINK_GAMES)
     }
     val o = ours[0]
     val title = if (ours.size == 1) "${o.name}、${o.npbTeam}が${pickRank(o)}指名" else "${me}から${ours.size}人がプロへ"
     val body = ours.joinToString("") { r ->
         "${draftWho(r)}は${draftPick(r)}。" + (r.reason?.takeIf { it.isNotBlank() }?.let { "「${it}」を買われた。" } ?: "")
     } +
-        (if (others.isNotEmpty()) "ほかに${others.joinToString("、") { "${view.teamShort(it.team)}の${it.name}" }}も指名を受け、リーグからは計${n}人がNPBへ。" else "") +
+        (if (others.isNotEmpty()) "ほかに${others.joinToString("、") { "${view.teamShort(it.team)}の${it.name}" }}も指名を受け、リーグからは計${n}人がプロへ。" else "") +
         (proDraftReward(ours.size, me) ?: "")
     return FrontPage.Article(DRAFT_KICKER, title, body, LINK_GAMES)
 }

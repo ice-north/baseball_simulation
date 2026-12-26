@@ -292,13 +292,13 @@ export function scoutArticle(roster, me, year, date, pen, watch = null, team = '
     'プロ注目',
     pen.pick(
       [
-        `${p.name}に熱視線 NPB${scouts}球団`,
+        `${p.name}に熱視線 プロ${scouts}球団`,
         `プロ注目 ${me}の${p.name}`,
         scouts >= 3 ? `${p.name}の${pick.trait}にスカウト集結` : `${p.name}にスカウトの目`,
       ],
       22,
     ),
-    `${p.age}歳の${pos}・${p.name}。${school}${pick.trait}に、NPB${scouts}球団のスカウトが` +
+    `${p.age}歳の${pos}・${p.name}。${school}${pick.trait}に、プロ${scouts}球団のスカウトが` +
       pen.pick(['ネット裏で目を光らせた。', '視察に訪れた。', '熱心にメモを取っていた。'], 23) +
       `${potential}${pen.pick(['今後の成長が楽しみだ。', 'この先の伸びに注目が集まる。', '独立リーグから羽ばたく日は来るか。'], 24)}`,
     LINK_LINEUP,

@@ -7,7 +7,7 @@
 import { isYearSummaryTime } from '../shared.js';
 import { LINK_GAMES, article, positionNoun } from './local.js';
 
-export const DRAFT_KICKER = 'NPBドラフト';
+export const DRAFT_KICKER = 'プロ野球ドラフト';
 /** 総括の袖（1面に載せる記事の印。paper.js の FRONT_KINDS） */
 export const SUMMARY_KICKER = '昨季の総括';
 
@@ -30,9 +30,9 @@ export function proDraftArticle(view, national) {
   const n = rows.length;
   if (national) {
     const one = rows[0];
-    const title = n === 1 ? `${view.teamShort(one.team)}・${one.name}、${one.npbTeam}が${pickRank(one)}指名` : `独立リーグから${n}人 NPBドラフトで指名`;
+    const title = n === 1 ? `${view.teamShort(one.team)}・${one.name}、${one.npbTeam}が${pickRank(one)}指名` : `独立リーグから${n}人 プロ野球ドラフトで指名`;
     const body =
-      `10月下旬のNPBドラフトで、このリーグから${n}人が指名を受けた。` +
+      `10月下旬のプロ野球ドラフトで、このリーグから${n}人が指名を受けた。` +
       rows.map((r) => `${view.teamShort(r.team)}の${draftWho(r)}は${draftPick(r)}。`).join('');
     return article(DRAFT_KICKER, title, body, LINK_GAMES);
   }
@@ -40,13 +40,13 @@ export function proDraftArticle(view, national) {
   const others = rows.filter((r) => r.team !== team);
   if (!ours.length) {
     const body = rows.map((r) => `${view.teamShort(r.team)}の${draftWho(r)}が${draftPick(r)}を受けた。`).join('') + `${me}からの指名はなかった。`;
-    return article(DRAFT_KICKER, `NPBドラフト リーグから${n}人`, body, LINK_GAMES);
+    return article(DRAFT_KICKER, `プロ野球ドラフト リーグから${n}人`, body, LINK_GAMES);
   }
   const o = ours[0];
   const title = ours.length === 1 ? `${o.name}、${o.npbTeam}が${pickRank(o)}指名` : `${me}から${ours.length}人がプロへ`;
   const body =
     ours.map((r) => `${draftWho(r)}は${draftPick(r)}。` + (r.reason && r.reason.trim() ? `「${r.reason}」を買われた。` : '')).join('') +
-    (others.length ? `ほかに${others.map((r) => `${view.teamShort(r.team)}の${r.name}`).join('、')}も指名を受け、リーグからは計${n}人がNPBへ。` : '') +
+    (others.length ? `ほかに${others.map((r) => `${view.teamShort(r.team)}の${r.name}`).join('、')}も指名を受け、リーグからは計${n}人がプロへ。` : '') +
     // アプリ `proDraftReward`（サーバー proDraft.mjs の TEAMMATE_DISCIPLINE=5・TEAMMATE_EXPERIENCE_GAMES=30。1人ごとに効く）
     `プロ入りに触れて、${me}の残った選手はプロ意識+${5 * ours.length}（100まで）・経験+${30 * ours.length}試合分。`;
   return article(DRAFT_KICKER, title, body, LINK_GAMES);

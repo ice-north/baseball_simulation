@@ -299,7 +299,7 @@ fun worldText(w: WorldNews, short: (String) -> String, label: (String) -> String
     "koshien" -> {
         val star = w.star?.let { "大会の顔は${it.school}の${it.role}・${it.name}（${it.stageLabel}）。" }.orEmpty()
         ChronicleText(
-            "夏の甲子園、${w.champion}${w.championPref?.let { "（$it）" }.orEmpty()}が優勝",
+            "夏の高校野球、${w.champion}${w.championPref?.let { "（$it）" }.orEmpty()}が優勝",
             "${w.runnerUp?.let { "準優勝は${it}。" }.orEmpty()}${star}この世代から、いずれトライアウトに名前が出てくるかもしれない。",
         )
     }

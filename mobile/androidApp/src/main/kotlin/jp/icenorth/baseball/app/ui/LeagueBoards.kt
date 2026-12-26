@@ -199,7 +199,7 @@ fun LeadersBoard(view: LeagueView, boards: List<JsonObject>, onPlayer: ((team: S
     }
 }
 
-private val NOTICE_LABELS = mapOf("draft" to "NPBドラフト", "tryout" to "トライアウト", "promotion" to "昇格・降格", "trade" to "トレード")
+private val NOTICE_LABELS = mapOf("draft" to "プロ野球ドラフト", "tryout" to "トライアウト", "promotion" to "昇格・降格", "trade" to "トレード")
 
 /** リーグ便り（ドラフト・トライアウト・昇降格・トレードと、過去のシーズンの最終順位） */
 @Composable

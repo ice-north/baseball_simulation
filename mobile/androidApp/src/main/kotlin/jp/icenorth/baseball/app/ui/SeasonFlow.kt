@@ -138,7 +138,7 @@ fun ProDraftCard(model: AppViewModel, whenEmpty: Boolean = false) {
     if (rows.isEmpty() && !whenEmpty) return
     val myLabel = view.teamName?.let { view.teamLabel(it) }.orEmpty()
     val mine = rows.count { it.team == view.teamName }
-    Section("${view.year ?: ""}年目のNPBドラフト（10月下旬）", modifier = Modifier.testTag("pro-draft")) {
+    Section("${view.year ?: ""}年目のプロ野球ドラフト（10月下旬）", modifier = Modifier.testTag("pro-draft")) {
         Muted(proDraftLead(rows, view.teamName, myLabel))
         rows.forEach { r ->
             Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {

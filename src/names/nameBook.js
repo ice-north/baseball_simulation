@@ -7,7 +7,7 @@ import { UNIVERSITY_REGIONS, UNIVERSITY_TEAMS } from '../university/universityTe
 import { CORPORATE_TEAMS } from '../corporate/corporateTeamsData.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { REGULATION_PRESETS } from '../season/regulationSettings.js';
-import { NPB_CLUBS } from '../season/npbTeams.js';
+import { CLUB_FLAGS, NPB_CLUBS } from '../season/npbTeams.js';
 import { CUPS } from '../season/cupNames.js';
 import { HIGH_SCHOOLS } from '../data/highSchoolData.js';
 
@@ -39,6 +39,9 @@ export const isTeamKey = (key) => TEAM_KEY.test(key);
 export const currentNames = () => Object.fromEntries([...slots.keys()].map((key) => [key, read(key)]));
 const SHIPPED = Object.freeze(currentNames());
 export const shippedNames = () => SHIPPED;
+
+/** プロの球団に、配ってある旗（`public/flag`）を出すか。名前を替えた球団には出さず、自動のロゴにする（`teamLogos.js`） */
+export const clubHasFlag = (flag) => CLUB_FLAGS && read(`pro.${flag}`) === SHIPPED[`pro.${flag}`];
 
 let keyByName = null;
 /** 球団の名前 → 鍵。名簿に無い名前（自分で付けた名前など）は null */

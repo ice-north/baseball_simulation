@@ -54,8 +54,8 @@ class ChronicleTest {
         assertTrue(nationalLate.articles.any { it.kicker.endsWith("戦線") && ("マジック" in it.body || "決定" in it.body) }, "戦線にマジックが無い")
         assertTrue(nationalLate.articles.any { it.kicker == "記録" }, "全国紙に節目が無い")
         // 甲子園（8月）は同じ年のうちは載る。年度更新のあとは載せない（去年の話になる）
-        assertTrue(nationalLate.articles.any { it.kicker == "甲子園" }, "全国紙に甲子園が無い")
-        assertTrue(nationalOff.articles.none { it.kicker == "甲子園" }, "年をまたいだ甲子園が載っている")
+        assertTrue(nationalLate.articles.any { it.kicker == "高校野球" }, "全国紙に高校野球が無い")
+        assertTrue(nationalOff.articles.none { it.kicker == "高校野球" }, "年をまたいだ高校野球が載っている")
         // オフ: 引退
         assertTrue(nationalOff.articles.any { it.kicker == "引退" }, "全国紙に引退が無い")
         assertTrue(nationalOff.articles.first { it.kicker == "引退" }.body.contains("の打撃コーチとして"), "引退後の役職の書き方")

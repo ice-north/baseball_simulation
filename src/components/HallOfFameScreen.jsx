@@ -74,7 +74,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
   // NPBドラフト指名選手（年度別）
   const npbDraftedPlayers = useMemo(() =>
     hallOfFamePlayers.filter(p =>
-      p.departureType === 'npb_drafted' || (p.reason && p.reason.includes('NPBドラフト'))
+      p.departureType === 'npb_drafted' || (p.reason && p.reason.includes('ドラフト指名'))
     ).sort((a, b) => (b.year || 0) - (a.year || 0)),
     [hallOfFamePlayers]
   );
@@ -116,7 +116,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
         players.push({
           name: p.name, position: p.position,
           teamName: p.teamName || p.team, careerStats: p.careerStats,
-          status: p.departureType === 'npb_drafted' ? 'NPB' : '引退',
+          status: p.departureType === 'npb_drafted' ? 'プロ' : '引退',
           age: p.age, yearsPlayed: p.yearsPlayed, source: p
         });
       }
@@ -293,7 +293,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
 
   const statusColor = (status) => {
     if (status === '現役') return 'text-green-400';
-    if (status === 'NPB') return 'text-yellow-400';
+    if (status === 'プロ') return 'text-yellow-400';
     return 'text-gray-400';
   };
 
@@ -331,7 +331,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
             value={activeTab}
             onChange={setActiveTab}
             items={[
-              { id: 'npbdraft', label: 'NPBドラフト' },
+              { id: 'npbdraft', label: 'プロ野球ドラフト' },
               { id: 'roster', label: '入団記録' },
               { id: 'stats', label: '通算成績' },
               { id: 'teamhistory', label: 'チーム成績' },

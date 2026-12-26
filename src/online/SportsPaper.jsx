@@ -668,7 +668,7 @@ function ScoutPageView({ s, view, onBack }) {
                 <tr>
                   <th>評価</th>
                   <th>選手</th>
-                  <th>NPB</th>
+                  <th>プロ</th>
                 </tr>
               </thead>
               <tbody>

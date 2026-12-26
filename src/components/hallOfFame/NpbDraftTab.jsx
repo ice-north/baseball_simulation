@@ -23,7 +23,7 @@ const mainStat = (player) => {
 };
 
 export default function NpbDraftTab({ getPositionName, npbDraftGridData, npbDraftYear, npbDraftYears, openModal, setNpbDraftYear }) {
-  if (npbDraftYears.length === 0) return <Blank title="まだNPBドラフト記録がありません">10月のNPBドラフト会議で指名された選手がここに記録されます</Blank>;
+  if (npbDraftYears.length === 0) return <Blank title="まだプロ野球ドラフト記録がありません">10月のプロ野球ドラフト会議で指名された選手がここに記録されます</Blank>;
   const data = npbDraftGridData;
   const count = (k) => data.yearPlayers.filter(p => sourceKey(p.source) === k).length;
   return (

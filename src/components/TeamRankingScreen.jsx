@@ -364,7 +364,7 @@ const TeamRankingScreen = ({ userTeamName, gameMode, seasonData, onBack }) => {
             // ⚠ 年は `draftYear`（かつて読んでいた `year` は、消した重複レコードだけが持つ項目で「undefined年目」と出た）
             return (
               <p className="rank-hero-npb">
-                <b>NPB輩出 {produced}名</b>
+                <b>プロ輩出 {produced}名</b>
                 {[...alumni].slice(-3).reverse().map((a, i) => (
                   <span key={i}>　{a.name}（{a.draftYear}年目・{a.npbTeam}{a.draftRound ? '/' + a.draftRound : ''}）</span>
                 ))}

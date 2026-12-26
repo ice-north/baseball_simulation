@@ -31,14 +31,14 @@ export default function ProDraftResult({ view, whenEmpty = false }) {
   if (!rows.length && !whenEmpty) return null;
   const mine = rows.filter((r) => r.team === view?.teamName);
   return (
-    <section className="online-card online-pro-draft" aria-label="NPBドラフトの結果">
+    <section className="online-card online-pro-draft" aria-label="プロ野球ドラフトの結果">
       <h2>
-        {year}年目のNPBドラフト<small>10月下旬</small>
+        {year}年目のプロ野球ドラフト<small>10月下旬</small>
       </h2>
       <p className="online-muted">
         {rows.length === 0
           ? 'このリーグから指名された選手はいませんでした。プロに届く力を付けた選手が出れば、来季の10月に指名される。'
-          : `このリーグから${rows.length}人がNPBへ。${
+          : `このリーグから${rows.length}人がプロへ。${
               mine.length ? `${teamLabel(view.teamName)}からは${mine.length}人。` : ''
             }`}
       </p>

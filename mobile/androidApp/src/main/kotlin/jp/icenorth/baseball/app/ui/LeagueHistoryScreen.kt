@@ -163,7 +163,7 @@ private fun ProPane(model: AppViewModel, view: LeagueView, raw: JsonObject) {
         raw.at("chronicle").obj()?.let { runCatching { OnlineJson.decodeFromJsonElement(ChronicleView.serializer(), it) }.getOrNull() }?.proDrafted.orEmpty()
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Muted("このリーグからNPBのドラフトで指名された選手と、プロに入ってからの成績です（新しい順。プロでの成績は飾りで、リーグには効きません）。")
+        Muted("このリーグからプロ野球のドラフトで指名された選手と、プロに入ってからの成績です（新しい順。プロでの成績は飾りで、リーグには効きません）。")
         if (list.isEmpty()) Muted("まだこのリーグからプロ入りした選手はいません（指名は10月下旬、リーグ全体で年0〜5人。0人の年もあります）。")
         list.forEach { r ->
             Column {

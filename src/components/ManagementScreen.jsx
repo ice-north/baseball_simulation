@@ -268,7 +268,7 @@ const ManagementScreen = ({
               draftRound: d.draftRound,
               hallOfFame: d.hallOfFame || false,
               hofReason: d.hofReason,
-              reason: `NPBドラフト指名 (${d.npbTeam})`,
+              reason: `プロ野球ドラフト指名 (${d.npbTeam})`,
               careerStats: d.careerStats,
               draftStats,
               throws: p?.physical?.throws || 'right',

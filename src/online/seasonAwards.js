@@ -326,7 +326,7 @@ export function titleHistory(league, npbShort = (n) => n) {
   const current = league.season?.frozenAwards;
   if (current && !years.some((y) => y.year === league.season.year)) years.push({ year: league.season.year, awards: current });
   const pro = new Map(
-    (league.chronicle?.proDrafted || []).map((r) => [`${r.year}:${r.team}:${r.name}`, r.npbTeam ? npbShort(r.npbTeam) : 'NPB']),
+    (league.chronicle?.proDrafted || []).map((r) => [`${r.year}:${r.team}:${r.name}`, r.npbTeam ? npbShort(r.npbTeam) : 'プロ']),
   );
   return years
     .filter((y) => y.awards)

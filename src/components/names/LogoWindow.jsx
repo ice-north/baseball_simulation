@@ -39,9 +39,9 @@ export function LogoFrame({ title, close, wide = false, children }) {
 /**
  * 1球団のロゴの窓。画像を入れる・部品で作る・おまかせ・元に戻す。
  * @param file 札へ落とした画像（あれば、選んだところから始まる）
- * @param now いまのロゴ（描いたもの） / club: プロの12球団か（旗なので、背景も余白もそのまま入れる）
+ * @param now いまのロゴ（描いたもの） / club: プロの12球団か（旗なので、背景も余白もそのまま入れる） / resetLabel: 元に戻すボタンの字
  */
-export default function LogoWindow({ title, look, now, club, has, file: first = null, onImage, onMake, onAuto, onReset, close }) {
+export default function LogoWindow({ title, look, now, club, resetLabel, has, file: first = null, onImage, onMake, onAuto, onReset, close }) {
   const [file, setFile] = useState(first);
   const [clear, setClear] = useState(null); // null は画像に合わせる（白い背景だけ透明にする）
   const [made, setMade] = useState(null);
@@ -84,7 +84,7 @@ export default function LogoWindow({ title, look, now, club, has, file: first = 
               <button type="button" className="is-main" onClick={() => input.current.click()}>画像を入れる</button>
               <button type="button" onClick={onMake}>部品で作る</button>
               <button type="button" onClick={onAuto}>おまかせ</button>
-              {has && <button type="button" onClick={onReset}>{club ? '元の旗に戻す' : '頭文字に戻す'}</button>}
+              {has && <button type="button" onClick={onReset}>{resetLabel}</button>}
             </div>
             <p className="logo-hint">PNG・JPEG・WebP。ここへ落とす・貼り付ける（Ctrl+V）でも入ります。{club ? '横3:縦2の画像がぴったり収まります。' : '余白は自動で切ります。'}</p>
           </>

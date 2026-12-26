@@ -314,7 +314,7 @@ export function buildNationalPage(view, raw, local) {
   // 球界の外から
   recentWorld(view).forEach((w) => {
     const t = worldText(w, view.teamShort, view.teamLabel);
-    if (t) articles.push(article(w.kind === 'koshien' ? '甲子園' : '日本一決定戦', t.head, t.body, LINK_GAMES));
+    if (t) articles.push(article(w.kind === 'koshien' ? '高校野球' : '日本一決定戦', t.head, t.body, LINK_GAMES));
   });
   // タイトル戦線
   const boards = list(raw?.leaders).map(obj).filter(Boolean);
@@ -399,8 +399,8 @@ export function buildNationalPage(view, raw, local) {
     articles.push(
       article(
         'プロ注目',
-        pen.pick([`${team}の${name}にNPBが熱視線`, `${trait}の${name}、スカウト${scouts}球団が視察`, `未来のプロ野球選手？ ${team}・${name}`], 42),
-        `${int(row.age)}歳の${positionNoun(str(row.position))}・${name}（${team}）。リーグ屈指の${trait}に、NPB${scouts}球団のスカウトが足を運んだ。`,
+        pen.pick([`${team}の${name}にプロが熱視線`, `${trait}の${name}、スカウト${scouts}球団が視察`, `未来のプロ野球選手？ ${team}・${name}`], 42),
+        `${int(row.age)}歳の${positionNoun(str(row.position))}・${name}（${team}）。リーグ屈指の${trait}に、プロ${scouts}球団のスカウトが足を運んだ。`,
         LINK_GAMES,
       ),
     );

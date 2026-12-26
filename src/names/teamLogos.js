@@ -3,15 +3,16 @@
 //   鍵: 名簿の球団は番号（`nameBook.js` の鍵。名前を変えてもロゴは付いたまま）、名簿に無い球団は名前。
 //   値: 作ったロゴ（`cleanLogo` を通した重ね）か、1（おまかせ。名前と色から毎回作るので、名前を変えると字も変わる）か、
 //       { img: 1 }（画像で入れたロゴ。中身は IndexedDB ＝ `logoImages.js`。開いたときに全部読む）
-//   プロの12球団（`pro.giants` など）は、付けなければ `public/flag` の旗（`ClubFlag.jsx`）
+//   プロの12球団（`pro.giants` など）は、付けなければ `public/flag` の旗（`ClubFlag.jsx`）。名前を替えた球団・旗を外した後は、おまかせのロゴ
 import { getAllTeamsEffective } from '../corporate/corporateTeamsData.js';
-import { autoLogo } from '../online/look/logoBuild.js';
+import { LOGO_TEXT_UNIT, autoLogo } from '../online/look/logoBuild.js';
 import { cleanLogo } from '../online/look/logoData.js';
+import { textWidth } from '../online/look/logoParts.js';
 import { logoTeamOf } from '../online/look/teamLogo.js';
 import { teamTone } from '../season/teamTone.js';
 import { NPB_TEAMS_GRID } from '../components/hallOfFame/hallOfFameData.js';
 import { blobToDataUrl, dataUrlToBlob, readImages, writeImages } from './logoImages.js';
-import { teamKeyOf } from './nameBook.js';
+import { clubHasFlag, teamKeyOf } from './nameBook.js';
 
 const STORE_KEY = 'baseballSim_logos';
 export const LOGO_FILE_FORMAT = 'baseball-sim-logos';
@@ -105,18 +106,35 @@ export function soloLook(name) {
   return { name, mono: [...name.trim()][0] || '？', c1: tone.solid, c2: light ? '#ffffff' : '#0e2438', c3: light ? '#ffc53d' : '#ffffff' };
 }
 
-/** 描くロゴ `{ layers, mini?, colors }` か、画像なら `{ image: URL }`。付けていない球団は null（頭文字を出す） */
+// プロの球団の「おまかせ」は旗の形で、球団名の字を主役にする。
+//   オリジナル名の愛称には描いた旗がある（`public/look/clubs`。描くのは `tools/club-flags.py`）。ほかの愛称は、その字を大きく斜めに置く
+const FLAG_ART = {
+  ガーディアンズ: 'guardians', タイタンズ: 'titans', ブレイザーズ: 'blazers', クルーザーズ: 'cruisers', ダイナモズ: 'dynamos', スパークス: 'sparks',
+  ブレイカーズ: 'breakers', ハリケーンズ: 'hurricanes', ランサーズ: 'lancers', エンペラーズ: 'emperors', ミラージュ: 'mirage', フロンティアズ: 'frontiers',
+};
+function autoFlag(name) {
+  const nick = Object.keys(FLAG_ART).find((n) => name.endsWith(n));
+  if (nick) return { image: `/look/clubs/${FLAG_ART[nick]}.svg` };
+  const t = [...(name.replace(/^[一-龥々・]+/, '') || name)].slice(0, 14).join(''); // 頭の土地の名前を取る
+  const word = { k: 'text', t, x: 53, y: 51, s: Math.min(1.6, 152 / (textWidth(t, 'jp') * LOGO_TEXT_UNIT)), r: -9, c: 1, font: 'jp', arc: 0 };
+  return cleanLogo({ layers: [{ ...word, x: 55, y: 54, c: 4 }, word] });
+}
+
+/** 付けていなくても、おまかせのロゴを出す球団か（旗の無いプロの球団） */
+const autoClub = (name) => { const club = clubOf(name); return !!club && !clubHasFlag(club.flag); };
+
+/** 描くロゴ `{ layers, mini?, colors }` か、画像なら `{ image: URL }`。付けていない球団は null（頭文字か旗を出す） */
 export function logoOf(name) {
-  if (!name || Object.keys(logos).length === 0) return null;
+  if (!name || (Object.keys(logos).length === 0 && !autoClub(name))) return null;
   const key = logoKeyOf(name);
   const id = `${key}|${name}`;
   if (drawn.has(id)) return drawn.get(id);
-  const saved = logos[key];
+  const saved = logos[key] || (autoClub(name) ? AUTO : undefined);
   if (isImage(saved)) return images.has(key) ? { image: images.get(key).url } : null;
   const look = saved ? soloLook(name) : null;
   const colors = look && [look.c1, look.c2, look.c3];
   const logo = !saved ? null
-    : saved === AUTO ? { ...cleanLogo(autoLogo(logoTeamOf(name, logoLabels(name), look))), colors, auto: 1 }
+    : saved === AUTO ? { ...(isClubKey(key) ? autoFlag(name) : cleanLogo(autoLogo(logoTeamOf(name, logoLabels(name), look)))), colors, auto: 1 }
       : { ...saved, colors: saved.colors || colors };
   drawn.set(id, logo);
   return logo;

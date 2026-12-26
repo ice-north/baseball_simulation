@@ -251,8 +251,8 @@ internal fun scoutArticle(
     val potential = if ((p.growthPotential ?: 1.0) >= 1.3) "伸びしろも大きく、" else ""
     return FrontPage.Article(
         "プロ注目",
-        pen.pick(listOf("${p.name}に熱視線 NPB${scouts}球団", "プロ注目 ${me}の${p.name}", "${p.name}の${pick.trait}にスカウト集結".takeIf { scouts >= 3 } ?: "${p.name}にスカウトの目"), 22),
-        "${p.age}歳の${pos}・${p.name}。$school${pick.trait}に、NPB${scouts}球団のスカウトが" +
+        pen.pick(listOf("${p.name}に熱視線 プロ${scouts}球団", "プロ注目 ${me}の${p.name}", "${p.name}の${pick.trait}にスカウト集結".takeIf { scouts >= 3 } ?: "${p.name}にスカウトの目"), 22),
+        "${p.age}歳の${pos}・${p.name}。$school${pick.trait}に、プロ${scouts}球団のスカウトが" +
             pen.pick(listOf("ネット裏で目を光らせた。", "視察に訪れた。", "熱心にメモを取っていた。"), 23) +
             "${potential}${pen.pick(listOf("今後の成長が楽しみだ。", "この先の伸びに注目が集まる。", "独立リーグから羽ばたく日は来るか。"), 24)}",
         LINK_LINEUP,
