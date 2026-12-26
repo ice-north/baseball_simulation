@@ -17,7 +17,7 @@ import { PYRAMID_LEAGUES } from '../pyramidLeague.js';
 const NOTICE_LABELS = {
   // リーグ全体で年0〜5人のプロ指名（`server/proDraft.mjs`）。外していた頃より前の年度の
   // お知らせも同じ種類で残っている
-  draft: 'NPBドラフト',
+  draft: 'プロ野球ドラフト',
   tryout: 'トライアウト',
   promotion: '昇格・降格',
   trade: 'トレード',

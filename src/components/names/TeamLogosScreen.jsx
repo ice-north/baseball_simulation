@@ -7,7 +7,7 @@ import LogoBulk from './LogoBulk.jsx';
 import { ask, tell } from '../shell/ask.js';
 import { downloadJson } from '../../game/saveSystem.js';
 import { teamTone, toneVars } from '../../season/teamTone.js';
-import { isTeamKey, shippedNames } from '../../names/nameBook.js';
+import { clubHasFlag, isTeamKey, shippedNames } from '../../names/nameBook.js';
 import { filesOfDrop, isLogoFile } from '../../names/logoImport.js';
 import originalNames from '../../names/original-names.json';
 import { nameSections, namesInUse } from '../../names/nameEdit.js';
@@ -18,7 +18,7 @@ import { useMobile } from '../../online/useMobile.js';
 import '../../online/online.css';
 import './teamNames.css';
 
-// エディット: ロゴ（2026-12-25）。付けない球団は頭文字のまま（プロの12球団は `public/flag` の旗のまま）。
+// エディット: ロゴ（2026-12-25）。付けない球団は頭文字のまま（プロの12球団は `public/flag` の旗のまま。名前を替えた球団は、おまかせのロゴ）。
 // 入れ方は、画像（1球団ずつ `LogoWindow`・まとめて `LogoBulk`）と、部品（オンラインと同じ `LogoEditor`）と、おまかせ。
 // 変えるとすぐ、いま遊んでいるゲームにも出る（セーブには入れない）
 
@@ -38,6 +38,7 @@ function logoSections() {
 }
 
 const CAN_FOLDER = typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input');
+const resetLabelOf = (key) => (!isClubKey(key) ? '頭文字に戻す' : clubHasFlag(key.slice(4)) ? '元の旗に戻す' : 'おまかせに戻す');
 const clubRow = (t) => ({ name: t.name, flag: t.key.slice(4) });
 /** 部品で作ったロゴ（画像のロゴは部品に直せないので、始めから作る） */
 const madeLogo = (name) => { const logo = logoOf(name); return logo?.layers ? logo : undefined; };
@@ -200,6 +201,7 @@ const TeamLogosScreen = ({ onBack }) => {
           look={soloLook(open.team.name)}
           now={markOf(open.team)}
           club={isClubKey(open.team.key)}
+          resetLabel={resetLabelOf(open.team.key)}
           has={!!logos[open.team.key]}
           file={open.file}
           onImage={(blob) => applyImages(new Map([[open.team.key, blob]]))}
@@ -216,7 +218,7 @@ const TeamLogosScreen = ({ onBack }) => {
             view={{ teamName: editing.name, teamLabels: { [editing.name]: { ...logoLabels(editing.name), logo: madeLogo(editing.name) } } }}
             look={soloLook(editing.name)}
             title={`${editing.name}のロゴ`}
-            resetLabel={isClubKey(editing.key) ? '元の旗に戻す' : '頭文字に戻す'}
+            resetLabel={resetLabelOf(editing.key)}
             canReset={!!logos[editing.key]}
             note=""
             run={(fn) => fn()}

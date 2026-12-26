@@ -1,12 +1,17 @@
 // 球団・リーグ・プロの球団・大会・高校の名前（src/names/nameBook.js）を、名前ファイルに書き出す・名簿へ書き込む。
-//   node tools/names-file.mjs export <出力.json> [題]   いまの名簿の名前を名前ファイルにする
+//   node tools/names-file.mjs export <出力.json> [題]   いまの名簿の名前を名前ファイルにする。プロの旗も、隣の「旗」フォルダに球団の名前で写す
+//                                                      （エディットの「ロゴ」→「フォルダを選ぶ」で戻せる）
 //   node tools/names-file.mjs check <名前.json>         名前ファイルを確かめ、足りない名前の数を出す
-//   node tools/names-file.mjs bake <名前.json>          名簿のソースを、その名前に書き換える（公開のとき。先に export しておく）
+//   node tools/names-file.mjs bake <名前.json>          名簿のソースを、その名前に書き換える（公開のとき。先に export しておく）。プロの旗も外す
 // ⚠ 実名のファイルをこの置き場にコミットしない（置き場は誰でも見られる）。
 import './sim-harness/lib/bootstrap.mjs';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const { nameFileText, readNameFile, shippedNames } = await import('../src/names/nameBook.js');
+
+const FLAGS = fileURLToPath(new URL('../public/flag/', import.meta.url));
+const flagKeys = Object.keys(shippedNames()).filter((k) => k.startsWith('pro.'));
 
 const [mode, path, title = '実名'] = process.argv.slice(2);
 const shipped = shippedNames();
@@ -17,6 +22,12 @@ if (mode === 'export') {
   if (existsSync(path)) die(`${path} はもうあります。上書きしません`);
   writeFileSync(path, nameFileText(title));
   console.log(`${Object.keys(shipped).length} 個の名前を ${path} に書いた`);
+  if (existsSync(FLAGS)) {
+    const to = join(dirname(path), '旗');
+    mkdirSync(to, { recursive: true });
+    for (const key of flagKeys) copyFileSync(join(FLAGS, `${key.slice(4)}.png`), join(to, `${shipped[key]}.png`));
+    console.log(`旗 ${flagKeys.length} 枚を ${to} に写した`);
+  }
 } else {
   const file = readNameFile(readFileSync(path, 'utf8'));
   if (!file.ok) die(file.error);
@@ -50,6 +61,9 @@ if (mode === 'export') {
       }).join('\n');
       writeFileSync(src(f), out);
     }
-    console.log('名簿を書き換えた。git diff と npm run check で確かめる');
+    const clubs = src('season/npbTeams.js');
+    writeFileSync(clubs, readFileSync(clubs, 'utf8').replace('export const CLUB_FLAGS = true;', 'export const CLUB_FLAGS = false;'));
+    rmSync(FLAGS, { recursive: true, force: true });
+    console.log('名簿を書き換え、プロの旗を外した。git diff と npm run check で確かめる');
   }
 }

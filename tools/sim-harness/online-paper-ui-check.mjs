@@ -122,7 +122,7 @@ try {
       await paper2.locator('.paper-scout').waitFor();
       const text = await paper2.innerText();
       for (const bad of ['null', 'undefined', 'NaN']) assert.ok(!text.includes(bad), `${kind}4面に「${bad}」が出た:\n${text}`);
-      assert.match(text, /NPB スカウト通信/);
+      assert.match(text, /プロスカウト通信/);
       assert.equal(await paper2.locator('.paper-scout-table tbody tr').count(), 3, `${kind}4面の一覧が3人でない`);
       assert.equal(await paper2.locator('.paper-scout-notes .paper-article').count(), 3, `${kind}4面のスカウト評が3人でない`);
       if (kind === '地元紙') assert.equal(await paper2.locator('.paper-scout-table tbody tr').first().getAttribute('class'), 'is-mine', '地元紙で自球団の選手が先頭でない');

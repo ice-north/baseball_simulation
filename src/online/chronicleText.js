@@ -51,7 +51,7 @@ export function worldText(w, short = (n) => n, label = (n) => n) {
       ? `大会の顔は${w.star.school}の${w.star.role}・${w.star.name}（${w.star.stageLabel}）。`
       : '';
     return {
-      head: `夏の甲子園、${w.champion}${w.championPref ? `（${w.championPref}）` : ''}が優勝`,
+      head: `夏の高校野球、${w.champion}${w.championPref ? `（${w.championPref}）` : ''}が優勝`,
       body: `${w.runnerUp ? `準優勝は${w.runnerUp}。` : ''}${star}この世代から、いずれトライアウトに名前が出てくるかもしれない。`,
     };
   }

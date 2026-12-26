@@ -281,7 +281,7 @@ fun buildNationalPage(view: LeagueView, raw: JsonObject?, local: FrontPage): Fro
     }
     // 球界の外から（甲子園・独立リーグ日本一決定戦。同じ年で、その日から120日。[recentWorld]）
     recentWorld(view).forEach { w ->
-        worldText(w, view::teamShort, view::teamLabel)?.let { t -> articles += FrontPage.Article(if (w.kind == "koshien") "甲子園" else "日本一決定戦", t.head, t.body, LINK_GAMES) }
+        worldText(w, view::teamShort, view::teamLabel)?.let { t -> articles += FrontPage.Article(if (w.kind == "koshien") "高校野球" else "日本一決定戦", t.head, t.body, LINK_GAMES) }
     }
     // タイトル戦線（打率・本塁打・勝利の先頭）
     val boards = raw?.at("leaders").list().mapNotNull { it.obj() }
@@ -331,8 +331,8 @@ fun buildNationalPage(view: LeagueView, raw: JsonObject?, local: FrontPage): Fro
         val scouts = 2 + pen.pick(listOf(0, 1, 2, 3), 41)
         articles += FrontPage.Article(
             "プロ注目",
-            pen.pick(listOf("${team}の${name}にNPBが熱視線", "${trait}の${name}、スカウト${scouts}球団が視察", "未来のプロ野球選手？ ${team}・${name}"), 42),
-            "${row.at("age").int()}歳の${positionNoun(row.at("position").str())}・${name}（${team}）。リーグ屈指の${trait}に、NPB${scouts}球団のスカウトが足を運んだ。",
+            pen.pick(listOf("${team}の${name}にプロが熱視線", "${trait}の${name}、スカウト${scouts}球団が視察", "未来のプロ野球選手？ ${team}・${name}"), 42),
+            "${row.at("age").int()}歳の${positionNoun(row.at("position").str())}・${name}（${team}）。リーグ屈指の${trait}に、プロ${scouts}球団のスカウトが足を運んだ。",
             LINK_GAMES,
         )
     }

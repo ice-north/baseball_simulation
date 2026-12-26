@@ -428,7 +428,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                       <td className="own-name py-1.5 pl-1.5 pr-5 font-bold">
                         {player.name}
                         {draftCheck.isDraftEligible && (
-                          <span className="ml-1 text-xs bg-purple-600 text-white px-1.5 rounded" title={draftCheck.reasons.join(', ')}>NPB</span>
+                          <span className="ml-1 text-xs bg-purple-600 text-white px-1.5 rounded" title={draftCheck.reasons.join(', ')}>プロ</span>
                         )}
                       </td>
                       <td className="py-1.5 px-1.5 text-gray-300">{player.teamName}{player.departed && <span className="ml-1 text-xs text-gray-400">（退団）</span>}</td>
@@ -505,7 +505,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                       <td className="own-name py-1.5 pl-1.5 pr-5 font-bold">
                         {player.name}
                         {draftCheck.isDraftEligible && (
-                          <span className="ml-1 text-xs bg-purple-600 text-white px-1.5 rounded" title={draftCheck.reasons.join(', ')}>NPB</span>
+                          <span className="ml-1 text-xs bg-purple-600 text-white px-1.5 rounded" title={draftCheck.reasons.join(', ')}>プロ</span>
                         )}
                       </td>
                       <td className="py-1.5 px-1.5 text-gray-300">{player.teamName}{player.departed && <span className="ml-1 text-xs text-gray-400">（退団）</span>}</td>

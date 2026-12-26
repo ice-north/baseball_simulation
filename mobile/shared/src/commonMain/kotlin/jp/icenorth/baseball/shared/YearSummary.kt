@@ -91,7 +91,7 @@ fun proDraftLead(rows: List<ProDrafted>, myTeam: String?, myLabel: String): Stri
     if (rows.isEmpty())
         return "このリーグから指名された選手はいませんでした。プロに届く力を付けた選手が出れば、来季の10月に指名される。"
     val mine = rows.count { it.team == myTeam }
-    return "このリーグから${rows.size}人がNPBへ。" + if (mine > 0) "${myLabel}からは${mine}人。" else ""
+    return "このリーグから${rows.size}人がプロへ。" + if (mine > 0) "${myLabel}からは${mine}人。" else ""
 }
 
 fun proDraftReward(mine: Int, myLabel: String): String? =

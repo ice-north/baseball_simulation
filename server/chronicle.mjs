@@ -220,7 +220,7 @@ export function koshienNoteOf(league, playerId) {
     if (w.kind !== 'koshien') continue;
     const n = w.notable?.find((x) => x.playerId === playerId);
     // ⚠ 年は「N年目」（リーグの年は 1, 2, …。「1年夏」だと高校1年の夏と読める）
-    if (n) return `${w.year}年目の夏の甲子園 ${n.school}の${n.role}（${n.stageLabel}）`;
+    if (n) return `${w.year}年目の夏の高校野球 ${n.school}の${n.role}（${n.stageLabel}）`;
   }
   return null;
 }

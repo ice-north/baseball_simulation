@@ -12,7 +12,7 @@ import { Pen, javaHash, list, obj, int, str } from "./kt.js";
 import { dayKey } from "./paperView.js";
 import { positionNoun } from "./local.js";
 
-export const SCOUT_SECTION = "NPB スカウト通信";
+export const SCOUT_SECTION = "プロスカウト通信";
 export const SCOUT_INDEX = "4面 スカウト通信";
 
 const BAND_ORDER = { top: 0, mid: 1, dev: 2 };
@@ -271,7 +271,7 @@ export function buildScoutPage(view, raw, national) {
         ? pen.pick(
             [
               `${me}から${ours.length}人 プロの目`,
-              `${me}勢${ours.length}人にNPBが熱視線`,
+              `${me}勢${ours.length}人にプロが熱視線`,
             ],
             80,
           )
@@ -290,7 +290,7 @@ export function buildScoutPage(view, raw, national) {
   } else if (hot >= 2)
     headline = pen.pick(
       [
-        `${hot}人に指名の気配 NPB${npbs}球団が動く`,
+        `${hot}人に指名の気配 プロ${npbs}球団が動く`,
         `ドラフト戦線 接触は${hot}人`,
       ],
       83,
@@ -307,7 +307,7 @@ export function buildScoutPage(view, raw, national) {
   } else
     headline = pen.pick(
       [
-        `NPB${npbs}球団が視察 注目は${rows.length}人`,
+        `プロ${npbs}球団が視察 注目は${rows.length}人`,
         `スカウト${npbs}球団、独立リーグへ`,
       ],
       85,

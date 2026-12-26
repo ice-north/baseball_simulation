@@ -16,6 +16,9 @@ export const NPB_CLUBS = [
   { flag: 'fighters', name: '日本ハムファイターズ', short: '北海道日本ハム', scout: '日ハム' },
 ];
 
+// `public/flag` に12球団の旗の絵があるか。公開のときに旗を外すと false になる（`tools/names-file.mjs bake` が書き換える）
+export const CLUB_FLAGS = true;
+
 const byFlag = new Map(NPB_CLUBS.map((c) => [c.flag, c]));
 export const npbClubNames = () => NPB_CLUBS.map((c) => c.name);
 

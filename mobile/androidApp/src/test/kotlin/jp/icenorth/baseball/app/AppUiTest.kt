@@ -124,6 +124,12 @@ class AppUiTest {
         if (restoration != null) restoration.setContent(content) else rule.setContent(content)
     }
 
+    /** 通信の後に出る文を待つ（試合の一覧・手続きの標準の案など）。待たずに探すと、混んだ機械では間に合わずに落ちる（2026-12-26 に CI で3本） */
+    private fun waitForText(text: String) = rule.waitUntil(10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
     private var back: OnBackPressedDispatcher? = null
     /** 送った指示（本文） */
     private val commands: MutableList<String> = Collections.synchronizedList(mutableListOf())
@@ -232,6 +238,7 @@ class AppUiTest {
         val games = (1..30).joinToString(",") { """{"gameId":$it,"date":{"month":5,"day":$it},"home":"team","away":"other","homeScore":1,"awayScore":0}""" }
         open(""""roster":[],"seasonYears":[1],"year":1""", answer = { action -> if (action == "games") """{"year":1,"count":30,"games":[$games]}""" else null })
         rule.onNodeWithTag("tab-Games").performClick()
+        waitForText("第55ターン")
         rule.onNodeWithText("第55ターン").performScrollTo().performClick()
         rule.onNodeWithText("‹ 試合結果へ戻る").assertIsDisplayed()
         rule.runOnIdle { back!!.onBackPressed() }
@@ -450,10 +457,7 @@ class AppUiTest {
             "plays":{"1t":[[0,"振",0,1,0]],"1b":[[0,"本",2,0,0,8,3.2,131,31,"1-1"]]}}"""
         open(""""roster":[],"seasonYears":[1],"year":1""", answer = { action -> when (action) { "games" -> list; "game" -> game; else -> null } })
         rule.onNodeWithTag("tab-Games").performClick()
-        rule.waitUntil(10_000) {
-            shadowOf(Looper.getMainLooper()).idle()
-            rule.onAllNodesWithText("第33ターン").fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText("第33ターン")
         rule.onNodeWithText("第33ターン").performScrollTo().performClick()
         rule.waitUntil(10_000) {
             shadowOf(Looper.getMainLooper()).idle()
@@ -523,6 +527,7 @@ class AppUiTest {
             answer = { action -> if (action == "defaults") """{"phaseId":"ph1","plan":{"releaseIds":[1]}}""" else null },
         )
         rule.onNodeWithTag("tab-Procedures").performClick()
+        waitForText("解雇する選手（1人）")
         // ⚠ 任せた手続きはサーバーが指導者の案で決める。以前は編集・決定がそのまま出て「決定済み」と出るのに、案は使われなかった
         rule.onNodeWithTag("delegated-bar").assertExists()
         rule.onNodeWithTag("decision-bar").assertDoesNotExist()
@@ -573,6 +578,7 @@ class AppUiTest {
         // 開いたとき（指導者の案のまま・まだ出していない）は出す
         open(""""roster":$roster,"lineup":{"battingOrder":[]},"phase":{"id":"ph1","kind":"contract","planBy":{"text":"$note"}}""", answer = defaults)
         rule.onNodeWithTag("tab-Procedures").performClick()
+        waitForText("解雇する選手（1人）")
         rule.onNodeWithText("解雇する選手（1人）").assertExists()
         rule.onNodeWithText(note).assertExists()
     }
@@ -584,6 +590,7 @@ class AppUiTest {
             answer = { action -> if (action == "defaults") """{"phaseId":"ph1","plan":{"releaseIds":[]}}""" else null },
         )
         rule.onNodeWithTag("tab-Procedures").performClick()
+        waitForText("解雇する選手（0人）")
         rule.onNodeWithText("解雇する選手（0人）").assertExists()
         // ⚠ 以前は行の右に「解雇」「投C」「野C」の小さな札が並んでいた。行を押すと、下に操作が言葉で開く
         rule.onNodeWithTag("contract-actions").assertDoesNotExist()
@@ -613,6 +620,7 @@ class AppUiTest {
             answer = { action -> if (action == "defaults") """{"phaseId":"ph1","plan":{"releaseIds":[1]}}""" else null },
         )
         rule.onNodeWithTag("tab-Procedures").performClick()
+        waitForText("解雇する選手（0人）")
         rule.onNodeWithText("解雇する選手（0人）").assertExists()
         rule.onNodeWithText(note).assertDoesNotExist()
     }

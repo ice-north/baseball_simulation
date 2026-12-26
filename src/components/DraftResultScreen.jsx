@@ -771,11 +771,11 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
                 </article>
               );
             })}
-            <p className="text-sm mt-3 mb-4 bg-surface-2 px-4 py-2">指名された選手はチームから離脱し、NPBへ移籍しました。</p>
+            <p className="text-sm mt-3 mb-4 bg-surface-2 px-4 py-2">指名された選手はチームから離脱し、プロへ移籍しました。</p>
           </>
         ) : (
           <div className="bg-surface-2 p-10 mb-4 text-center">
-            <p className="font-bold text-lg mb-1">今シーズン、自チームからのNPB指名はありませんでした</p>
+            <p className="font-bold text-lg mb-1">今シーズン、自チームからのプロ指名はありませんでした</p>
             <p className="text-sm">選手がドラフト指名条件に達しませんでした。来シーズンに期待しましょう。</p>
           </div>
         )}
@@ -793,7 +793,7 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
 
         {myTeamNearMiss.length > 0 && (
           <div className="bg-surface-2 px-5 py-4 mb-4">
-            <h2 className="mb-1">NPB候補に迫る選手</h2>
+            <h2 className="mb-1">プロ候補に迫る選手</h2>
             {myTeamNearMiss.slice(0, 10).map((entry, idx) => (
               <div key={idx} className="flex flex-wrap items-baseline gap-x-4 py-1.5 border-t border-gray-600 text-sm">
                 <b className="text-base">{entry.name}</b><span>{entry.age}歳・{POSITION_NAMES[entry.position] || entry.position}</span>

@@ -118,7 +118,7 @@ export function resolveWatchedPlayer(playerId) {
     if (a) {
       const last = (a.npbSeasons || [])[(a.npbSeasons || []).length - 1] || null;
       return {
-        status: 'npb', location: a.npbTeam || 'NPB',
+        status: 'npb', location: a.npbTeam || 'プロ',
         detail: a.retired ? `${a.retiredYear}年に引退`
           : `${last?.level || '入団直後'} ${a.age}歳（${teamName}から${a.draftYear}年${a.draftRound}位）`,
         player: a, npb: a,

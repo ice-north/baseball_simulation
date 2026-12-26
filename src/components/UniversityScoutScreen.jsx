@@ -685,7 +685,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                         <td className="py-1.5 px-1 whitespace-nowrap" style={{ minWidth: '80px' }}>
                           {p._npbDrafted ? (
                             <div className="flex flex-col gap-0.5">
-                              <span className="text-red-400 text-xs font-bold">NPB指名済</span>
+                              <span className="text-red-400 text-xs font-bold">プロ指名済</span>
                               <span className="text-red-300 text-xs">{p._npbDrafted.team.replace('ジャイアンツ','G').replace('タイガース','T').replace('ベイスターズ','De').replace('カープ','C').replace('ドラゴンズ','D').replace('スワローズ','S').replace('バファローズ','Bs').replace('ホークス','H').replace('ライオンズ','L').replace('ゴールデンイーグルス','E').replace('マリーンズ','M').replace('ファイターズ','F')}</span>
                               <span className="text-red-500 text-xs">{p._npbDrafted.round}</span>
                             </div>

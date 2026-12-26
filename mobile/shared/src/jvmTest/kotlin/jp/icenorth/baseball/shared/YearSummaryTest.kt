@@ -40,7 +40,7 @@ class YearSummaryTest {
         ))
         val rows = proDraftOfYear(c, 3)
         assertEquals(listOf("甲", "乙"), rows.map { it.name })
-        assertEquals("このリーグから2人がNPBへ。三陸アトラスからは2人。", proDraftLead(rows, "三陸", "三陸アトラス"))
+        assertEquals("このリーグから2人がプロへ。三陸アトラスからは2人。", proDraftLead(rows, "三陸", "三陸アトラス"))
         assertEquals("プロ入りに触れて、三陸アトラスの残った選手はプロ意識+10（100まで）・経験+60試合分。", proDraftReward(2, "三陸アトラス"))
         assertNull(proDraftReward(0, "三陸アトラス"))
         assertTrue(proDraftLead(emptyList(), "三陸", "x").startsWith("このリーグから指名された選手はいませんでした"))

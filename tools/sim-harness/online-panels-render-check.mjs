@@ -225,7 +225,7 @@ try {
     }),
   );
   assert.match(topics, /2年目 5月3日 節目の選手/, '節目に年が出ない');
-  assert.match(topics, /2年目 夏の甲子園/, '裏の大会の年が「N年目」でない');
+  assert.match(topics, /2年目 夏の高校野球/, '裏の大会の年が「N年目」でない');
   assert.match(completed, /遊撃適性\+8/, '通算の守備適性が成果に出ない');
   assert.match(completed, /精神\+1/, '通算の精神が成果に出ない');
   assert.match(completed, /新球種を習得/, '通算の出来事が成果に出ない');
@@ -316,9 +316,9 @@ try {
       },
     };
     const html = render(h(ProDraftResult, { view }));
-    for (const text of ['3年目のNPBドラフト', '抜かれ太郎', '4位', '中日ドラゴンズ', '育成次郎', '育成2位', '19歳の将来性'])
+    for (const text of ['3年目のプロ野球ドラフト', '抜かれ太郎', '4位', '中日ドラゴンズ', '育成次郎', '育成2位', '19歳の将来性'])
       assert.ok(html.includes(text), `ドラフトの発表に「${text}」が出ない`);
-    assert.ok(html.includes('2人がNPBへ'), `指名人数が出ない: ${html.slice(0, 200)}`);
+    assert.ok(html.includes('2人がプロへ'), `指名人数が出ない: ${html.slice(0, 200)}`);
     // ⚠ **去年の指名は混ぜない**（古い指名は球団史・記録の「リーグからプロへ」で見る）
     assert.ok(!html.includes('去年三郎'), '去年の指名が混ざっている');
     // ⚠ 自球団から抜かれた選手に印（いちばん知りたいこと）。ご褒美の案内も出す

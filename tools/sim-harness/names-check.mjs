@@ -63,6 +63,23 @@ assert.deepEqual(book.currentNames(), real, '配布の名前に戻らない');
   assert.equal(new Set(CUPS.map((c) => c.id)).size, CUPS.length);
 }
 
+// ②の2の2 「NPB」「甲子園」を画面の字に直に書かない（オンライン・サーバーも）。「プロ」「高校野球」と書く（2026-12-26 いしだ）
+{
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const left = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const url = new URL(e.name + (e.isDirectory() ? '/' : ''), dir);
+      if (e.isDirectory()) { walk(url); continue; }
+      if (!/\.(jsx?|mjs)$/.test(e.name) || e.name === 'cupNames.js') continue;
+      const code = readFileSync(url, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, '')).split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, ''));
+      code.forEach((l, i) => { if (/(?<![A-Za-z_])NPB(?![A-Za-z_])|甲子園/.test(l)) left.push(`${e.name}:${i + 1} ${l.trim().slice(0, 80)}`); });
+    }
+  };
+  for (const d of ['src/', 'server/', 'api/']) walk(new URL(`../../${d}`, import.meta.url));
+  assert.deepEqual(left, [], '画面の字に「NPB」「甲子園」が直に書いてある');
+}
+
 // ②の3 高校の名前: 番号と校名が重ならない・県と格がそろう・替えた名前で選手が作られる・オリジナル名は1つも実名と重ならない
 {
   const { readFileSync } = await import('node:fs');
@@ -232,9 +249,25 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
     assert.equal(L.logoKeyOf(real[key]), key);
     assert.equal(L.logoOf(real[key]), null);
     L.saveLogos({ [key]: L.AUTO });
-    assert.ok(L.logoOf(real[key]).layers.length);
+    assert.ok(L.logoOf(real[key]).image || L.logoOf(real[key]).layers.length);
     L.saveLogos({ [key]: null });
   }
+  // 名前を替えた球団には実在の旗を出さず、その名前のロゴにする。替えていない球団は旗のまま
+  book.applyNames({ 'pro.giants': '東京ガーディアンズ' });
+  assert.deepEqual([book.clubHasFlag('giants'), book.clubHasFlag('tigers')], [false, true]);
+  assert.match(L.logoOf('東京ガーディアンズ').image, /guardians/, '名前を替えたプロの球団に旗が出ない');
+  book.applyNames({ 'pro.giants': '新潟スノーマンズ' });
+  assert.equal(L.logoOf('新潟スノーマンズ').layers[1].t, 'スノーマンズ', '旗を描いていない愛称は、字の旗にする');
+  // オリジナル名の12球団には、みな違う描いた旗がある
+  const { existsSync, readFileSync: readFile } = await import('node:fs');
+  const original = JSON.parse(readFile(new URL('../../src/names/original-names.json', import.meta.url), 'utf8')).names;
+  book.applyNames(original);
+  const art = keys.filter((k) => k.startsWith('pro.')).map((k) => L.logoOf(original[k])?.image);
+  assert.equal(new Set(art).size, 12);
+  for (const file of art) assert.ok(existsSync(new URL(`../../public${file}`, import.meta.url)), `${file} が無い`);
+  assert.equal(L.logoOf(real['pro.tigers']), null);
+  book.applyNames(null);
+  assert.equal(L.logoOf(real['pro.giants']), null, '名前を戻しても旗に戻らない');
 }
 
 console.log(`names-check PASS（球団 ${teams.length}・名前 ${keys.length}）`);

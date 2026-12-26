@@ -20,7 +20,7 @@ import { cupShort } from '../../season/cupNames.js';
 
 // フェーズ移行イベントの表示名（確認ダイアログ）
 export const PHASE_EVENT_INFO = {
-  draft: { label: 'ドラフト会議', desc: 'NPBドラフト会議が始まります。チームの有力選手が指名される可能性があります。' },
+  draft: { label: 'ドラフト会議', desc: 'プロ野球ドラフト会議が始まります。チームの有力選手が指名される可能性があります。' },
   contract: { label: '契約更改', desc: '選手との契約更改を行います。戦力外通告もこのフェーズで実施します。' },
   corporate_departure: { label: '退団処理', desc: '引退・戦力外の選手が退団します。' },
   corporate_scout: { label: 'スカウト入団', desc: '新戦力のスカウト・獲得を行います。' },

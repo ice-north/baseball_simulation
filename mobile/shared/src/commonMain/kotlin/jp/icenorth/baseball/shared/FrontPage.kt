@@ -465,7 +465,7 @@ fun buildFrontPage(
                     "ドラフト",
                     if (ours.isNotEmpty()) "${me}から${ours.size}人がプロへ" else "ドラフト会議で${items.size}人が指名",
                     if (ours.isNotEmpty()) ours.take(3).joinToString("、") { "${it.at("name").str()}（${view.teamShort(it.at("npbTeam").str().orEmpty())}）" } + "が指名を受けた。"
-                    else "リーグから${items.size}人がNPBの球団へ。詳しくは試合タブのリーグ便りで。",
+                    else "リーグから${items.size}人がプロの球団へ。詳しくは試合タブのリーグ便りで。",
                     LINK_GAMES,
                 )
             }

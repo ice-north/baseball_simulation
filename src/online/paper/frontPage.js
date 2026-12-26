@@ -438,7 +438,7 @@ export function buildFrontPage(view, raw, lastGame = null, { history = null, his
                   .slice(0, 3)
                   .map((x) => `${str(x.name)}（${view.teamShort(str(x.npbTeam) ?? '')}）`)
                   .join('、') + 'が指名を受けた。'
-              : `リーグから${items.length}人がNPBの球団へ。詳しくは試合タブのリーグ便りで。`,
+              : `リーグから${items.length}人がプロの球団へ。詳しくは試合タブのリーグ便りで。`,
             LINK_GAMES,
           ),
         );

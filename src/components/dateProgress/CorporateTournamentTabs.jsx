@@ -205,7 +205,7 @@ const CorporateTournamentTabs = ({ seasonData, userTeamName, activeTournamentTab
         <div className="flex justify-between text-gray-300"><span>5月〜6月</span><span>{cupShort('toshi')} 地区予選</span></div>
         <div className="flex justify-between text-gray-300"><span>7月</span><span>{cupShort('toshi')} 本戦</span></div>
         <div className="flex justify-between text-gray-300"><span>9月</span><span>{cupShort('nihon')}/{cupShort('club')} 予選</span></div>
-        <div className="flex justify-between text-gray-300"><span>10月</span><span>本戦 / NPBドラフト</span></div>
+        <div className="flex justify-between text-gray-300"><span>10月</span><span>本戦 / プロ野球ドラフト</span></div>
         <div className="flex justify-between text-gray-300"><span>11月</span><span>退団・スカウト</span></div>
       </div>
     );

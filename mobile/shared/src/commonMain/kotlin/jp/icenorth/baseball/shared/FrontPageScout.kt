@@ -32,7 +32,7 @@ data class ScoutRow(
 /** 4面（スカウト面） */
 data class ScoutPage(val section: String, val headline: String, val lead: String, val rows: List<ScoutRow>)
 
-const val SCOUT_SECTION = "NPB スカウト通信"
+const val SCOUT_SECTION = "プロスカウト通信"
 internal const val SCOUT_INDEX = "4面 スカウト通信"
 
 private val BAND_ORDER = mapOf("top" to 0, "mid" to 1, "dev" to 2)
@@ -170,17 +170,17 @@ internal fun buildScoutPage(view: LeagueView, raw: JsonObject?, national: Boolea
         !national && ours.isNotEmpty() -> {
             val o = ours[0]
             when {
-                ours.size >= 2 -> pen.pick(listOf("${me}から${ours.size}人 プロの目", "${me}勢${ours.size}人にNPBが熱視線"), 80)
+                ours.size >= 2 -> pen.pick(listOf("${me}から${ours.size}人 プロの目", "${me}勢${ours.size}人にプロが熱視線"), 80)
                 o.hot -> pen.pick(listOf("${o.npb}、${me}の${o.name}に本腰", "${o.name}に${o.npb}が接触"), 81)
                 else -> pen.pick(listOf("${o.npb}が${me}の${o.name}を追う", "${me}の${o.name}にスカウトの目"), 82)
             }
         }
-        hot >= 2 -> pen.pick(listOf("${hot}人に指名の気配 NPB${npbs}球団が動く", "ドラフト戦線 接触は${hot}人"), 83)
+        hot >= 2 -> pen.pick(listOf("${hot}人に指名の気配 プロ${npbs}球団が動く", "ドラフト戦線 接触は${hot}人"), 83)
         hot == 1 -> {
             val h = rows.first { it.hot }
             pen.pick(listOf("${h.npb}、${view.teamShort(h.team)}の${h.name}に接触", "${h.name}（${view.teamShort(h.team)}）に${h.npb}が本腰"), 84)
         }
-        else -> pen.pick(listOf("NPB${npbs}球団が視察 注目は${rows.size}人", "スカウト${npbs}球団、独立リーグへ"), 85)
+        else -> pen.pick(listOf("プロ${npbs}球団が視察 注目は${rows.size}人", "スカウト${npbs}球団、独立リーグへ"), 85)
     }
     val leadText = "このリーグでプロが追う選手は${rows.size}人" +
         (if (hot > 0) "、うち接触は${hot}人。" else "。") +

@@ -4,14 +4,14 @@ import { logoArt, logoLayersFor, logoNeedsIcons } from '../../online/look/logoAr
 import './teamNames.css';
 import { allLogos, logoOf, onLogos } from '../../names/teamLogos.js';
 
-/** 描くもの `{ image }` か `{ art }`。付けていない球団（と、絵の形・画像が届くまで）は null */
+/** 描くもの `{ image }` か `{ art, auto }`。付けていない球団（と、絵の形・画像が届くまで）は null */
 export function useCrest(name, size) {
   const all = useSyncExternalStore(onLogos, allLogos, allLogos);
   const logo = useMemo(() => (all ? logoOf(name) : null), [all, name]);
   const layers = logo?.layers ? logoLayersFor(logo, typeof size === 'number' ? size : 100) : null;
   const icons = useLogoIcons(!!layers && logoNeedsIcons(layers));
   const art = useMemo(() => (layers && (icons || !logoNeedsIcons(layers)) ? logoArt(layers, logo.colors, icons) : null), [layers, logo, icons]);
-  return logo?.image ? { image: logo.image } : art ? { art } : null;
+  return logo?.image ? { image: logo.image } : art ? { art, auto: !!logo.auto } : null;
 }
 
 /** 球団のロゴ。付けていない球団は `children`（頭文字など。無ければ何も出さない） */
