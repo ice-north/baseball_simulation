@@ -65,7 +65,7 @@ def ext(g,dx,dy,n=24):
     """斜めの厚み"""
     return unary_union([A.translate(g,dx*i/n,dy*i/n) for i in range(n+1)])
 W=box(0,0,300,200)
-K=.84 # 図柄の大きさ。端まで詰めず、周りに地の色を残す（2026-12-26 いしだ「もう少し、小さく」）
+K=.7 # 図柄の大きさ。端まで詰めず、周りに地の色を残す（2026-12-26 いしだ「もう少し、小さく」「もう少し小さく」）
 def Z(g,cy=100,cx=150):return A.scale(g,K,K,origin=(cx,cy))
 def P(*p):return Polygon(p)
 def star(cx,cy,r,k=.42,n=5,rot=-90):return Polygon([(cx+(r if i%2==0 else r*k)*math.cos(math.radians(rot+180/n*i)),cy+(r if i%2==0 else r*k)*math.sin(math.radians(rot+180/n*i))) for i in range(2*n)])
@@ -101,7 +101,7 @@ def cruisers():   # 船首のように反り上がる字。左は速さの線に
     g=fitb(word('CRUISERS','russo-one',6),44,50,238,90);g=env(g,lambda t:86-44*t**1.6,lambda t:146-4*t);g=skew(g,14)
     ln=[(98,7),(114,7),(130,7)]
     cuts=unary_union([P((-20,y),(150,y-3),(-20,y+h)) for y,h in ln])
-    sp=unary_union([P((-60,y),(x,y-1),(x-12,y+h+1),(-60,y+h)) for (y,h),x in zip([(89,8),(105,8),(121,8),(137,7)],[58,54,50,46])])
+    sp=unary_union([P((-120,y),(x,y-1),(x-12,y+h+1),(-120,y+h)) for (y,h),x in zip([(89,8),(105,8),(121,8),(137,7)],[58,54,50,46])])
     wave=lambda o,a,q:Polygon(curve(lambda t:(300*t,o-12*t+a*math.sin(t*math.pi*q)),0,1,120)+[(300,200),(0,200)])
     body=g.difference(cuts).union(sp)
     return r,[(rays(300,40,20),'#b90d22'),(wave(162,5,7),w),(wave(171,5,7),n),(wave(188,4,9),'#1e4f8f'),(Z(ext(out(body,2),0,6),96),n),(Z(body,96),w)]
@@ -112,8 +112,8 @@ def dynamos():    # 歯車になった D から、帯に乗って語が走る
     for i in range(12):gear=gear.union(A.rotate(P((cx-14,cy-76),(cx+14,cy-76),(cx+9,cy-99),(cx-9,cy-99)),30*i+15,origin=(cx,cy)))
     D=fitb(word('D','bowlby-one'),26,46,94,108)
     s=fitb(word('YNAMOS','russo-one',4),163,72,127,58);s=env(s,lambda t:70+6*t,lambda t:136-8*t)
-    bar=P((78,58),(360,64),(360,140),(78,148))
-    return b,[(Z(g,100),c) for g,c in[(bar,y),(P((78,64),(360,70),(360,134),(78,142)),k),(gear,y),(Point(cx,cy).buffer(67),k),(ext(D,-4,5),'#1450c8'),(D,w),(s,w),(box(170,154,360,160),y),(box(196,166,360,170),y),(box(222,176,360,179),y)]]
+    bar=P((78,58),(420,64),(420,140),(78,148))
+    return b,[(Z(g,100),c) for g,c in[(bar,y),(P((78,64),(420,70),(420,134),(78,142)),k),(gear,y),(Point(cx,cy).buffer(67),k),(ext(D,-4,5),'#1450c8'),(D,w),(s,w),(box(170,154,420,160),y),(box(196,166,420,170),y),(box(222,176,420,179),y)]]
 def sparks():     # 稲妻で上下に割れてずれた字
     g0='#00703c';w='#ffffff';y='#ffe600';k='#04311c'
     g=fitb(word('SPARKS','archivo-black',-10),24,36,250,128);g=skew(g,9)

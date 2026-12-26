@@ -116,7 +116,7 @@ function autoFlag(name) {
   const nick = Object.keys(FLAG_ART).find((n) => name.endsWith(n));
   if (nick) return { image: `/look/clubs/${FLAG_ART[nick]}.svg` };
   const t = [...(name.replace(/^[一-龥々・]+/, '') || name)].slice(0, 14).join(''); // 頭の土地の名前を取る
-  const word = { k: 'text', t, x: 53, y: 51, s: Math.min(1.35, 128 / (textWidth(t, 'jp') * LOGO_TEXT_UNIT)), r: -9, c: 1, font: 'jp', arc: 0 };
+  const word = { k: 'text', t, x: 53, y: 51, s: Math.min(1.12, 107 / (textWidth(t, 'jp') * LOGO_TEXT_UNIT)), r: -9, c: 1, font: 'jp', arc: 0 };
   return cleanLogo({ layers: [{ ...word, x: 55, y: 54, c: 4 }, word] });
 }
 
