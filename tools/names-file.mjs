@@ -40,11 +40,14 @@ if (mode === 'export') {
     const src = (p) => fileURLToPath(new URL(`../src/${p}`, import.meta.url));
     const files = ['university/universityTeamsData.js', 'corporate/corporateTeamsData.js', 'corporate/independentLeagueData.js', 'season/regulationSettings.js', 'season/npbTeams.js', 'season/cupNames.js', 'data/highSchoolData.js'];
     const quote = (name) => `'${name.replace(/[\\']/g, '\\$&')}'`;
-    const to = new Map(Object.keys(shipped).map((key) => [quote(shipped[key]), quote(file.names[key])]));
+    // ⚠ その名簿が持つ種類の名前だけで引く（全部で引くと、社会人の地区「東北」が、高校の「東北」と一緒に変わった）
+    const kindsOf = { universityTeamsData: ['uni', 'uniLeague'], corporateTeamsData: ['corp'], independentLeagueData: ['team', 'league'], regulationSettings: ['league'] };
     // 名前は引用符ごと丸ごと一致したものだけ替える。注記（// の行）は触らないので、残った実名は最後に目で消す。
     // 略称は都市の名前と同じ字なので、項目の名前（abbreviation・short・scout）で見分ける
     for (const f of files) {
       let abbr = 0;
+      const kinds = kindsOf[f.match(/(\w+)\.js$/)[1]] || [];
+      const to = new Map(Object.keys(shipped).filter((key) => kinds.includes(key.split('.')[0])).map((key) => [quote(shipped[key]), quote(file.names[key])]));
       const abbrKeys = Object.keys(shipped).filter((k) => k.startsWith('abbr.'));
       const out = readFileSync(src(f), 'utf8').split('\n').map((line) => {
         if (/^\s*\/\//.test(line)) return line;

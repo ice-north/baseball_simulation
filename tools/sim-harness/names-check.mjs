@@ -260,17 +260,20 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   const L = await import('../../src/names/teamLogos.js');
   const read = L.readLogoFile(JSON.stringify({ format: L.LOGO_FILE_FORMAT, logos: { 'uni.1': { img: png }, 'uni.2': 1, 'uni.3': { img: 'x' } } }));
   assert.deepEqual([Object.keys(read.logos), [...read.images.keys()]], [['uni.2'], ['uni.1']]);
+  // 名簿をオリジナル名に書き換えた後は配る旗が無く、付けなければ描いた旗になる
+  const { CLUB_FLAGS } = await import('../../src/season/npbTeams.js');
+  const plain = (name) => (CLUB_FLAGS ? L.logoOf(name) === null : /^\/look\/clubs\//.test(L.logoOf(name).image));
   // プロの12球団: 番号で引ける・付けなければ旗（null）・おまかせで作れる
   for (const key of keys.filter((k) => k.startsWith('pro.'))) {
     assert.equal(L.logoKeyOf(real[key]), key);
-    assert.equal(L.logoOf(real[key]), null);
+    assert.ok(plain(real[key]));
     L.saveLogos({ [key]: L.AUTO });
     assert.ok(L.logoOf(real[key]).image || L.logoOf(real[key]).layers.length);
     L.saveLogos({ [key]: null });
   }
   // 名前を替えた球団には実在の旗を出さず、その名前のロゴにする。替えていない球団は旗のまま
   book.applyNames({ 'pro.giants': '東京ガーディアンズ' });
-  assert.deepEqual([book.clubHasFlag('giants'), book.clubHasFlag('tigers')], [false, true]);
+  assert.deepEqual([book.clubHasFlag('giants'), book.clubHasFlag('tigers')], [false, CLUB_FLAGS]);
   assert.match(L.logoOf('東京ガーディアンズ').image, /guardians/, '名前を替えたプロの球団に旗が出ない');
   book.applyNames({ 'pro.giants': '新潟スノーマンズ' });
   assert.equal(L.logoOf('新潟スノーマンズ').layers[1].t, 'スノーマンズ', '旗を描いていない愛称は、字の旗にする');
@@ -281,9 +284,9 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   const art = keys.filter((k) => k.startsWith('pro.')).map((k) => L.logoOf(original[k])?.image);
   assert.equal(new Set(art).size, 12);
   for (const file of art) assert.ok(existsSync(new URL(`../../public${file}`, import.meta.url)), `${file} が無い`);
-  assert.equal(L.logoOf(real['pro.tigers']), null);
+  if (CLUB_FLAGS) assert.equal(L.logoOf(real['pro.tigers']), null);
   book.applyNames(null);
-  assert.equal(L.logoOf(real['pro.giants']), null, '名前を戻しても旗に戻らない');
+  assert.ok(plain(real['pro.giants']), '名前を戻しても旗に戻らない');
 }
 
 console.log(`names-check PASS（球団 ${teams.length}・名前 ${keys.length}）`);
