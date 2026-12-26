@@ -232,6 +232,11 @@ class AppUiTest {
         val games = (1..30).joinToString(",") { """{"gameId":$it,"date":{"month":5,"day":$it},"home":"team","away":"other","homeScore":1,"awayScore":0}""" }
         open(""""roster":[],"seasonYears":[1],"year":1""", answer = { action -> if (action == "games") """{"year":1,"count":30,"games":[$games]}""" else null })
         rule.onNodeWithTag("tab-Games").performClick()
+        // 試合の一覧は通信の後に出る。待たずに探すと、混んだ機械では間に合わずに落ちる（2026-12-26 に CI で1回）
+        rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.onAllNodesWithText("第55ターン").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("第55ターン").performScrollTo().performClick()
         rule.onNodeWithText("‹ 試合結果へ戻る").assertIsDisplayed()
         rule.runOnIdle { back!!.onBackPressed() }
