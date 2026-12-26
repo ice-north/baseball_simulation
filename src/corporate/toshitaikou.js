@@ -268,6 +268,33 @@ export function isBracketComplete(bracket) {
 // 試合シミュレーション（autoSimulateGame使用、一球ごとの対戦）
 // ============================================================
 
+/** 自動の試合の結果 → 大会の1試合の結果。同点はタイブレークで決める */
+export function settleAutoGame(result, team1Def, team2Def) {
+  const t1Name = team1Def.displayName || team1Def.name;
+  const t2Name = team2Def.displayName || team2Def.name;
+  let h = result.homeScore, a = result.awayScore, extra = null;
+  if (h === a) {
+    // トーナメントに引き分けは無い（タイブレークで決着する）。
+    // ⚠ 以前は同点のまま「アウェイの勝ち」になり、決勝が 5-5 で優勝校が決まっていた。
+    //    タイブレークは走者を置いて始めるので得点が入りやすい。勝敗はチームの力の比で決め、
+    //    勝った側に1〜2点を足す（負けた側にも0〜1点）
+    const s1 = RANK_STRENGTH[team1Def.rank] || 50;
+    const s2 = RANK_STRENGTH[team2Def.rank] || 50;
+    const homeWins = Math.random() < s1 / (s1 + s2);
+    const loseAdd = Math.random() < 0.4 ? 1 : 0;
+    const winAdd = loseAdd + 1 + (Math.random() < 0.35 ? 1 : 0);
+    extra = homeWins ? { home: winAdd, away: loseAdd } : { home: loseAdd, away: winAdd };
+    h += extra.home; a += extra.away;
+  }
+  const homeWon = h > a;
+  return {
+    winner: homeWon ? t1Name : t2Name,
+    loser: homeWon ? t2Name : t1Name,
+    score: [h, a],
+    box: boxOfAutoGame(result, t1Name, extra),
+  };
+}
+
 export function simulateQuickMatch(team1Def, team2Def) {
   const t1Name = team1Def.displayName || team1Def.name;
   const t2Name = team2Def.displayName || team2Def.name;
@@ -278,29 +305,8 @@ export function simulateQuickMatch(team1Def, team2Def) {
   // （0-0を返してランクベースに落ちるので結果は正しいが、本物の不具合が埋もれる）。
   const bothExist = !!(TEAMS_DATA?.[t1Name]?.players && TEAMS_DATA?.[t2Name]?.players);
   const result = bothExist ? autoSimulateGame(t1Name, t2Name, true) : null;
-  if (result && (result.homeScore !== undefined) && (result.homeScore + result.awayScore > 0)) {
-    let h = result.homeScore, a = result.awayScore, extra = null;
-    if (h === a) {
-      // トーナメントに引き分けは無い（タイブレークで決着する）。
-      // ⚠ 以前は同点のまま「アウェイの勝ち」になり、決勝が 5-5 で優勝校が決まっていた。
-      //    タイブレークは走者を置いて始めるので得点が入りやすい。勝敗はチームの力の比で決め、
-      //    勝った側に1〜2点を足す（負けた側にも0〜1点）
-      const s1 = RANK_STRENGTH[team1Def.rank] || 50;
-      const s2 = RANK_STRENGTH[team2Def.rank] || 50;
-      const homeWins = Math.random() < s1 / (s1 + s2);
-      const loseAdd = Math.random() < 0.4 ? 1 : 0;
-      const winAdd = loseAdd + 1 + (Math.random() < 0.35 ? 1 : 0);
-      extra = homeWins ? { home: winAdd, away: loseAdd } : { home: loseAdd, away: winAdd };
-      h += extra.home; a += extra.away;
-    }
-    const homeWon = h > a;
-    return {
-      winner: homeWon ? t1Name : t2Name,
-      loser: homeWon ? t2Name : t1Name,
-      score: [h, a],
-      box: boxOfAutoGame(result, t1Name, extra),
-    };
-  }
+  // 回ごとの得点があれば、試合はできている（0対0もタイブレークで決める。以前は0対0を「できなかった」と見て、下の作った得点に差し替えていた）
+  if (result?.lineScore) return settleAutoGame(result, team1Def, team2Def);
 
   // フォールバック: TEAMS_DATAにチームがない場合はランクベース
   const str1 = RANK_STRENGTH[team1Def.rank] || 50;

@@ -94,6 +94,13 @@ withSeededRandom(12, () => {
     if (v.line.home.length === 13) { ties += 1; assert.equal(v.pitchers.length, 0); } else assert.ok(v.pitchers.length >= 2, '⑥ 勝敗の投手が無い');
   }
   assert.ok(TEAMS_DATA[h] && ties >= 0);
+  // 0対0で終わった試合も、本物の試合の記録（安打・失策）のままタイブレークで決める
+  {
+    const zeros = Array(9).fill(0);
+    const r = cup.settleAutoGame({ homeScore: 0, awayScore: 0, lineScore: { away: zeros, home: zeros }, homeTeam: TEAMS_DATA[h], awayTeam: TEAMS_DATA[a] }, { name: h, rank: 'B' }, { name: a, rank: 'B' });
+    const v = fits({ team1: h, team2: a, ...r }, '0対0');
+    assert.deepEqual([v.line.home.length, v.line.away.length, !!v.hits], [10, 10, true], '⑥ 0対0の試合の記録が捨てられた');
+  }
   { const br = cup.createBracket(['甲', '乙']); withoutCupBox(() => cup.autoPlayBracket(br, { 甲: { name: '甲' }, 乙: { name: '乙' } })); assert.equal(br.rounds[0][0].winner && br.rounds[0][0].box, undefined, '⑥ オンラインの保存に残る'); }
   const names = q.mainBracket.rounds.flat().filter(m => m.winner && !m.isBye && m.box);
   assert.ok(names.length > 5);
