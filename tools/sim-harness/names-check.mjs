@@ -47,7 +47,9 @@ assert.deepEqual(book.currentNames(), real, '配布の名前に戻らない');
   const kinds = ['uni', 'corp', 'team', 'hs', 'pro'];
   const own = keys.filter((k) => kinds.includes(k.split('.')[0]));
   const realNames = new Set(own.map((k) => real[k]));
-  assert.deepEqual(own.filter((k) => realNames.has(plan[k])).map((k) => `${k} ${plan[k]}`), [], 'オリジナル名の案が、実在の名前と同じ');
+  // 名簿をオリジナル名に書き換えた後（`names-file.mjs bake`）は、名簿と案が同じになるので比べない
+  const baked = own.every((k) => real[k] === plan[k]);
+  if (!baked) assert.deepEqual(own.filter((k) => realNames.has(plan[k])).map((k) => `${k} ${plan[k]}`), [], 'オリジナル名の案が、実在の名前と同じ');
   for (const kind of kinds) {
     const list = own.filter((k) => k.startsWith(`${kind}.`)).map((k) => plan[k]);
     assert.deepEqual(list.filter((name, i) => list.indexOf(name) !== i), [], `オリジナル名の案が重なっている（${kind}）`);

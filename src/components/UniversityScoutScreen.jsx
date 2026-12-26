@@ -3,6 +3,7 @@ import DataStage from './motion/DataStage.jsx';
 import React, { useState, useEffect } from 'react';
 import SortHeader from './SortHeader.jsx';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
+import { npbScoutName } from '../season/npbTeams.js';
 import { TEAMS_DATA } from '../teams-data.js';
 import { POSITION_NAMES, FORM_SHORT } from '../utils/constants.js';
 import { AbilityValue } from './AbilityValue.jsx';
@@ -686,7 +687,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                           {p._npbDrafted ? (
                             <div className="flex flex-col gap-0.5">
                               <span className="text-red-400 text-xs font-bold">プロ指名済</span>
-                              <span className="text-red-300 text-xs">{p._npbDrafted.team.replace('ジャイアンツ','G').replace('タイガース','T').replace('ベイスターズ','De').replace('カープ','C').replace('ドラゴンズ','D').replace('スワローズ','S').replace('バファローズ','Bs').replace('ホークス','H').replace('ライオンズ','L').replace('ゴールデンイーグルス','E').replace('マリーンズ','M').replace('ファイターズ','F')}</span>
+                              <span className="text-red-300 text-xs">{npbScoutName(p._npbDrafted.team)}</span>
                               <span className="text-red-500 text-xs">{p._npbDrafted.round}</span>
                             </div>
                           ) : p._reservedBy ? (

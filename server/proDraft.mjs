@@ -16,6 +16,7 @@
 // ⚠ 保存に足すのは `league.chronicle.proDrafted` だけ（無ければ作る）。古いリーグもそのまま読める
 // ============================================================
 import { hashSeed } from '../src/game/rng.js';
+import { NPB_CLUBS, npbPaperName } from '../src/season/npbTeams.js';
 import {
   checkNPBDraftEligibility,
   computeSeasonAwardBonuses,
@@ -111,31 +112,18 @@ export function draftSnapshot(player) {
   };
 }
 
-const NPB_TEAMS = [
-  '読売ジャイアンツ', '阪神タイガース', '横浜DeNAベイスターズ',
-  '広島東洋カープ', '中日ドラゴンズ', 'ヤクルトスワローズ',
-  'オリックス・バファローズ', 'ソフトバンクホークス', '西武ライオンズ',
-  '楽天ゴールデンイーグルス', '千葉ロッテマリーンズ', '日本ハムファイターズ',
-];
-
 /** 0〜1 の決まった乱数（リーグの種×年×用途） */
 const unit = (league, tag) =>
   hashSeed(`${league.seed ?? 0}:${league.season.year}:proDraft:${tag}`) / 4294967296;
 
-/** 紙面・バッジに出す NPB 球団の短い呼び名（`NPB_TEAMS` と同じ並び） */
-const NPB_SHORT = {
-  '読売ジャイアンツ': '巨人', '阪神タイガース': '阪神', '横浜DeNAベイスターズ': 'DeNA',
-  '広島東洋カープ': '広島', '中日ドラゴンズ': '中日', 'ヤクルトスワローズ': 'ヤクルト',
-  'オリックス・バファローズ': 'オリックス', 'ソフトバンクホークス': 'ソフトバンク', '西武ライオンズ': '西武',
-  '楽天ゴールデンイーグルス': '楽天', '千葉ロッテマリーンズ': 'ロッテ', '日本ハムファイターズ': '日本ハム',
-};
-export const npbShort = (name) => NPB_SHORT[name] || name;
+/** 紙面・バッジに出すプロの球団の短い呼び名（名前は `npbTeams.js` だけに置く） */
+export const npbShort = npbPaperName;
 /**
  * その年にこの選手を追っている NPB 球団。⚠ **指名するときと同じ式**（`chooseProDraft`）なので、
  * 噂の出た球団がそのまま指名する（「西武が熱視線」の選手を中日が獲ることはない）
  */
 export const npbTeamFor = (league, playerId) =>
-  NPB_TEAMS[Math.floor(unit(league, `npb:${playerId}`) * NPB_TEAMS.length)];
+  NPB_CLUBS[Math.floor(unit(league, `npb:${playerId}`) * NPB_CLUBS.length)].name;
 
 /**
  * ドラフトの気配（先方要望 2026-11-21「どの球団が誰に注目しているかの記事が欲しい。

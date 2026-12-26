@@ -61,6 +61,9 @@ if (mode === 'export') {
       }).join('\n');
       writeFileSync(src(f), out);
     }
+    // 大学の略称の表に残った、前の名前の行を外す
+    const uni = src('university/universityTeamsData.js');
+    writeFileSync(uni, readFileSync(uni, 'utf8').replace(/ {2}\/\/ 実名（公開のときに[^\n]*\n[^\n]*\n/, ''));
     const clubs = src('season/npbTeams.js');
     writeFileSync(clubs, readFileSync(clubs, 'utf8').replace('export const CLUB_FLAGS = true;', 'export const CLUB_FLAGS = false;'));
     rmSync(FLAGS, { recursive: true, force: true });

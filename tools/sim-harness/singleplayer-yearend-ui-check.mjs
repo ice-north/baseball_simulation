@@ -30,7 +30,7 @@
 // スクリーンショットは /tmp/baseball-single-yearend-<モード>.png、落ちたら
 // /tmp/baseball-single-yearend-<モード>-failure.zip に操作の記録を残す。
 import assert from 'node:assert/strict';
-import { BASE, driver, launchBrowser, startPreview } from './lib/singleplayer.mjs';
+import { BASE, driver, launchBrowser, NAMES, startPreview } from './lib/singleplayer.mjs';
 
 const MODES = {
   independent: { label: '独立リーグ', run: runIndependent },
@@ -232,8 +232,8 @@ async function runIndependent(page, t) {
   const { ui, go, step } = t;
   await step('四国アイランドリーグplus の徳島で新しく始める');
   await page.goto(`${BASE}/?dev=1`);
-  for (const name of ['はじめから', '独立リーグ', '四国アイランドリーグplus']) await ui.click(name);
-  await page.getByRole('button').filter({ hasText: '徳島インディゴソックス' }).first().click();
+  for (const name of ['はじめから', '独立リーグ', NAMES.shikoku]) await ui.click(name);
+  await page.getByRole('button').filter({ hasText: NAMES.tokushima }).first().click();
   await ui.click('トライアウトへ進む');
 
   await step('初回トライアウト（おすすめ候補を24巡指名）');
@@ -396,7 +396,7 @@ async function runIndependent(page, t) {
   await page.getByPlaceholder('チームA', { exact: true }).fill(renamed);
   const changes = page.getByTestId('league-changes');
   await changes.waitFor({ timeout: 10000 }).catch(() => { throw new Error('名前を変えても、確定すると変わる球団の欄が出ない'); });
-  assert.match(await changes.innerText(), new RegExp(`改名: 徳島インディゴソックス → ${renamed}`), '確定すると変わる球団の欄に改名が出ない');
+  assert.match(await changes.innerText(), new RegExp(`改名: ${NAMES.tokushima} → ${renamed}`), '確定すると変わる球団の欄に改名が出ない');
   assert.doesNotMatch(await changes.innerText(), /解散|新規参入/, '名前を変えただけなのに解散・新規参入が出る');
   await t.confirmNextRegulations(/練習を実行/, '春季キャンプ', { changes: true });
   assert.ok(await page.getByText(`春季キャンプ - ${renamed}`).count() > 0,
@@ -501,7 +501,7 @@ async function newCorporateGame(page, t, team) {
 async function runCorporate(page, t) {
   const { ui, go, step, shown } = t;
   await step('社会人: 四国の企業チーム（JR四国）で新しく始める');
-  await newCorporateGame(page, t, 'JR四国');
+  await newCorporateGame(page, t, NAMES.company);
   await t.campToOpening();
   await step(`1年目の開幕 ${fmt(await ui.date())}`);
 
@@ -586,7 +586,7 @@ async function runCorporate(page, t) {
 async function runClub(page, t) {
   const { ui, go, step, button } = t;
   await step('社会人: 四国のクラブチーム（松山フェニックス）で新しく始める（キャンプなし）');
-  await newCorporateGame(page, t, '松山フェニックス');
+  await newCorporateGame(page, t, NAMES.club);
   await t.jerseyToOpening();
   await step(`1年目の開幕 ${fmt(await ui.date())}`);
 
