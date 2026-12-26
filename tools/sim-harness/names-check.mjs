@@ -40,6 +40,20 @@ assert.equal(book.teamKeyOf(real[teams[0]]), null, '前の名前で引けてい�
 book.applyNames(null);
 assert.deepEqual(book.currentNames(), real, '配布の名前に戻らない');
 
+// ②の1の2 オリジナル名の案は、同じ種類の中で重ならず、名簿の実名とも同じにならない（土地の名前だけの短い呼び名は除く）
+{
+  const { readFileSync } = await import('node:fs');
+  const plan = JSON.parse(readFileSync(new URL('../../src/names/original-names.json', import.meta.url), 'utf8')).names;
+  const kinds = ['uni', 'corp', 'team', 'hs', 'pro'];
+  const own = keys.filter((k) => kinds.includes(k.split('.')[0]));
+  const realNames = new Set(own.map((k) => real[k]));
+  assert.deepEqual(own.filter((k) => realNames.has(plan[k])).map((k) => `${k} ${plan[k]}`), [], 'オリジナル名の案が、実在の名前と同じ');
+  for (const kind of kinds) {
+    const list = own.filter((k) => k.startsWith(`${kind}.`)).map((k) => plan[k]);
+    assert.deepEqual(list.filter((name, i) => list.indexOf(name) !== i), [], `オリジナル名の案が重なっている（${kind}）`);
+  }
+}
+
 // ②の2 大会の名前: 使う側が控えていない・画面や計算に実名が直に残っていない
 {
   const { readFileSync, readdirSync } = await import('node:fs');
