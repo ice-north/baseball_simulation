@@ -65,6 +65,8 @@ def ext(g,dx,dy,n=24):
     """斜めの厚み"""
     return unary_union([A.translate(g,dx*i/n,dy*i/n) for i in range(n+1)])
 W=box(0,0,300,200)
+K=.84 # 図柄の大きさ。端まで詰めず、周りに地の色を残す（2026-12-26 いしだ「もう少し、小さく」）
+def Z(g,cy=100,cx=150):return A.scale(g,K,K,origin=(cx,cy))
 def P(*p):return Polygon(p)
 def star(cx,cy,r,k=.42,n=5,rot=-90):return Polygon([(cx+(r if i%2==0 else r*k)*math.cos(math.radians(rot+180/n*i)),cy+(r if i%2==0 else r*k)*math.sin(math.radians(rot+180/n*i))) for i in range(2*n)])
 def rays(cx,cy,n,off=0,R=420):
@@ -81,28 +83,28 @@ def guardians():   # 城壁: 字の上が狭間になった大きなアーチの
         t=(i+.5)/9;x=300*t;y=64-38*math.sin(math.pi*t);tops.append(A.rotate(box(x-9.5,y-15,x+9.5,y+8),-math.degrees(math.atan(38*math.pi/300*math.cos(math.pi*t))),origin=(x,y)))
     wall=wall.union(unary_union(tops))
     gate=unary_union([box(x-7,172,x+7,200).union(Point(x,172).buffer(7)) for x in(70,110,190,230)]+[box(134,168,166,200).union(Point(150,168).buffer(16))])
-    return o,[(wall,k),(out(g,5.5),o),(g,w),(gate,o)]
+    return o,[(wall,k),(Z(out(g,5.5),104),o),(Z(g,104),w),(gate,o)]
 def titans():     # 巨大な T の屋根の下に、奥から手前へ伸びる字
     y='#ffd400';k='#15130f';r='#e4002b'
     g=letters('ITANS','anton',14);g=unary_union(g);g=fitb(g,92,64,192,96)
     g=env(g,lambda t:66-6*t,lambda t:118+58*t)
     T=unary_union([P((12,22),(290,8),(290,48),(12,58)),P((30,40),(76,40),(86,186),(18,186))])
-    return y,[(rays(52,190,22),'#ffbf00'),(ext(T.union(g),-7,7),r),(T.union(g),k)]
+    return y,[(rays(52,190,22),'#ffbf00'),(Z(ext(T.union(g),-7,7)),r),(Z(T.union(g)),k)]
 def blazers():    # 炎の尾を引く筆記体
     b='#0a3fb5';w='#ffffff';a='#ff5a1f';y='#ffc53d'
     g=fitb(word('Blazers','kaushan-script'),22,42,250,96);g=A.rotate(g,-9,origin=(150,100))
     def tail(k,s):return Polygon([(18+s,168),(110,150-k),(210,128-k),(292,92-k),(262,118-k*.4),(290,116-k*.3),(246,138-k*.2),(272,142),(196,156),(214,166),(120,166)])
     t=tail(4,0)
-    return b,[(P((0,200),(0,120),(300,20),(300,200)),'#072c85'),(out(t,5),w),(t,a),(A.scale(t,.72,.45,origin=(60,164)),y),(ext(out(g,5),3,4),'#051d5c'),(out(g,4.5),a),(g,w)]
+    return b,[(P((0,200),(0,120),(300,20),(300,200)),'#072c85'),(Z(out(t,5)),w),(Z(t),a),(Z(A.scale(t,.72,.45,origin=(60,164))),y),(Z(ext(out(g,5),3,4)),'#051d5c'),(Z(out(g,4.5)),a),(Z(g),w)]
 def cruisers():   # 船首のように反り上がる字。左は速さの線に流れる
     r='#d3122a';w='#ffffff';n='#0b1f3f'
     g=fitb(word('CRUISERS','russo-one',6),44,50,238,90);g=env(g,lambda t:86-44*t**1.6,lambda t:146-4*t);g=skew(g,14)
     ln=[(98,7),(114,7),(130,7)]
     cuts=unary_union([P((-20,y),(150,y-3),(-20,y+h)) for y,h in ln])
-    sp=unary_union([P((0,y),(x,y-1),(x-12,y+h+1),(0,y+h)) for (y,h),x in zip([(89,8),(105,8),(121,8),(137,7)],[58,54,50,46])])
+    sp=unary_union([P((-60,y),(x,y-1),(x-12,y+h+1),(-60,y+h)) for (y,h),x in zip([(89,8),(105,8),(121,8),(137,7)],[58,54,50,46])])
     wave=lambda o,a,q:Polygon(curve(lambda t:(300*t,o-12*t+a*math.sin(t*math.pi*q)),0,1,120)+[(300,200),(0,200)])
     body=g.difference(cuts).union(sp)
-    return r,[(rays(300,40,20),'#b90d22'),(wave(162,5,7),w),(wave(171,5,7),n),(wave(188,4,9),'#1e4f8f'),(ext(out(body,2),0,6),n),(body,w)]
+    return r,[(rays(300,40,20),'#b90d22'),(wave(162,5,7),w),(wave(171,5,7),n),(wave(188,4,9),'#1e4f8f'),(Z(ext(out(body,2),0,6),96),n),(Z(body,96),w)]
 def dynamos():    # 歯車になった D から、帯に乗って語が走る
     b='#1450c8';w='#ffffff';k='#081a45';y='#ffc629'
     cx,cy=74,100
@@ -110,16 +112,16 @@ def dynamos():    # 歯車になった D から、帯に乗って語が走る
     for i in range(12):gear=gear.union(A.rotate(P((cx-14,cy-76),(cx+14,cy-76),(cx+9,cy-99),(cx-9,cy-99)),30*i+15,origin=(cx,cy)))
     D=fitb(word('D','bowlby-one'),26,46,94,108)
     s=fitb(word('YNAMOS','russo-one',4),163,72,127,58);s=env(s,lambda t:70+6*t,lambda t:136-8*t)
-    bar=P((78,58),(300,64),(300,140),(78,148))
-    return b,[(bar,y),(P((78,64),(300,70),(300,134),(78,142)),k),(gear,y),(Point(cx,cy).buffer(67),k),(ext(D,-4,5),'#1450c8'),(D,w),(s,w),(box(170,154,300,160),y),(box(196,166,300,170),y),(box(222,176,300,179),y)]
+    bar=P((78,58),(360,64),(360,140),(78,148))
+    return b,[(Z(g,100),c) for g,c in[(bar,y),(P((78,64),(360,70),(360,134),(78,142)),k),(gear,y),(Point(cx,cy).buffer(67),k),(ext(D,-4,5),'#1450c8'),(D,w),(s,w),(box(170,154,360,160),y),(box(196,166,360,170),y),(box(222,176,360,179),y)]]
 def sparks():     # 稲妻で上下に割れてずれた字
     g0='#00703c';w='#ffffff';y='#ffe600';k='#04311c'
     g=fitb(word('SPARKS','archivo-black',-10),24,36,250,128);g=skew(g,9)
-    z=[(-20,128),(128,92),(120,112),(320,62)]
-    up=Polygon(z+[(320,-20),(-20,-20)]);dn=Polygon(z+[(320,220),(-20,220)])
+    z=[(-70,140),(128,92),(120,112),(370,49.5)]
+    up=Polygon(z+[(370,-70),(-70,-70)]);dn=Polygon(z+[(370,300),(-70,300)])
     U=A.translate(g.intersection(up),6,-7);L=A.translate(g.intersection(dn),-6,7)
-    bolt=Polygon([(-20,124),(134,84),(127,104),(320,57),(320,67),(114,119),(121,99),(-20,133)])
-    return g0,[(Polygon(z+[(320,220),(-20,220)]),k),(ext(U,-3,4),k),(U,w),(ext(L,-3,4),g0),(L,w),(bolt,y)]
+    bolt=Polygon([(-70,137),(134,84),(127,104),(370,45),(370,54.5),(114,119),(121,99),(-70,145)])
+    return g0,[(Z(g),c) for g,c in[(Polygon(z+[(370,300),(-70,300)]),k),(ext(U,-3,4),k),(U,w),(ext(L,-3,4),g0),(L,w),(bolt,y)]]
 def breakers():   # 波の形に盛り上がって砕ける字
     n='#0a2357';w='#ffffff';c='#19a7d8';g0='#f2b705'
     top=lambda t:104-70*math.exp(-((t-.78)/.26)**2)
@@ -127,7 +129,7 @@ def breakers():   # 波の形に盛り上がって砕ける字
     crest=Polygon(curve(lambda t:(300*t,top(t)-13),0,1,80)+[(300,200),(0,200)])
     foam=Polygon(curve(lambda t:(300*t,163-6*math.sin(t*math.pi*2.2)),0,1,80)+[(300,200),(0,200)])
     foam2=Polygon(curve(lambda t:(300*t,176+5*math.sin(t*math.pi*4)),0,1,80)+[(300,200),(0,200)])
-    return n,[(Point(62,52).buffer(30),g0),(crest,c),(g,w),(ext(g,0,0),w),(foam,n),(foam2,c)]
+    return n,[(Point(62,52).buffer(30),g0),(crest,c),(Z(g,118),w),(foam,n),(foam2,c)]
 def hurricanes(): # 渦に巻き込まれる語
     y='#f6b800';k='#14110b';w='#ffffff'
     cx,cy=150,100;arms=[]
@@ -142,14 +144,14 @@ def hurricanes(): # 渦に巻き込まれる語
     def tw(x,y0):
         d=(x-150)/150;return x,y0-26*math.sin(d*math.pi/2)*(1-.25*abs(d))
     g=warp(g,tw)
-    return y,[(unary_union(arms),'#d98f00'),(out(g,6),w),(out(g,.1),k)]
+    return y,[(unary_union(arms),'#d98f00'),(Z(out(g,6)),w),(Z(g),k)]
 def lancers():    # L が槍になって語を貫く
     n='#0b2a5b';w='#ffffff';s='#7fd0ff';r='#e8313a'
     L=P((34,26),(70,26),(52,136),(16,136))
     g=fitb(word('ANCERS','racing-sans-one',10),72,56,186,64);g=skew(g,4)
     sp=P((10,138),(226,138),(220,128),(294,146),(212,168),(219,157),(6,157))
     fl=P((74,20),(196,20),(180,32),(192,44),(70,44))
-    return n,[(P((0,200),(300,120),(300,200)),'#071b3d'),(ext(unary_union([L,g,sp]),4,6),r),(unary_union([L,sp]),w),(g,w),(fl,s)]
+    return n,[(P((0,200),(300,120),(300,200)),'#071b3d'),(Z(ext(unary_union([L,g,sp]),4,6),96),r),(Z(unary_union([L,sp]),96),w),(Z(g,96),w),(Z(fl,96),s)]
 def emperors():   # 字の頭が王冠の山になる
     c='#8c0f1f';g0='#f4c430';w='#fff6e0';k='#3b0510'
     def tooth(t):
@@ -159,7 +161,7 @@ def emperors():   # 字の頭が王冠の山になる
     cr=Polygon(curve(lambda t:(16+268*t,tooth(t)-9),0,1,120)+curve(lambda t:(284-268*t,160+8*math.sin(math.pi*t)),0,1))
     jew=unary_union([Point(16+268*(i+.5)/4,tooth((i+.5)/4)-15).buffer(7.5) for i in range(4)])
     b=Polygon(curve(lambda t:(22+256*t,166+8*math.sin(math.pi*t)),0,1)+curve(lambda t:(278-256*t,180+8*math.sin(math.pi*t)),0,1))
-    return c,[(cr,g0),(jew,g0),(b,g0),(ext(g,0,0),k)]
+    return c,[(Z(q),h) for q,h in((cr,g0),(jew,g0),(b,g0),(g,k))]
 def mirage():     # 水平線に映って、ほどけていく字
     d='#23262d';w='#f7f7f5';p='#ff4f8b';t0='#19c3c0'
     g=fitb(word('MIRAGE','big-shoulders-display@900',14),24,30,252,76)
@@ -168,7 +170,7 @@ def mirage():     # 水平線に映って、ほどけていく字
     def wob(x,y):return x+5*math.sin((y-112)/7),y
     m=warp(m,wob).difference(cuts)
     sun=Point(150,106).buffer(82).intersection(box(0,0,300,106))
-    return d,[(sun,p),(box(0,105,300,109),t0),(m,t0),(ext(g,0,0),w)]
+    return d,[(Z(sun,106),p),(box(0,105,300,109),t0),(Z(m,107),t0),(Z(g,106),w)]
 def frontiers():  # 地平へ伸びる道の遠近の字と、山の稜線
     b='#0067b1';w='#ffffff';k='#082b52';y='#ffcc33'
     g=fitb(word('FRONTIERS','saira-extra-condensed@900',6),0,0,300,100)
@@ -178,7 +180,7 @@ def frontiers():  # 地平へ伸びる道の遠近の字と、山の稜線
     g=warp(g,pr)
     mt=P((0,96),(38,58),(56,72),(104,18),(134,54),(152,40),(196,78),(222,60),(300,96))
     sn=P((104,18),(134,54),(120,50),(110,60),(100,48),(88,56),(82,43)).union(P((38,58),(56,72),(44,70),(36,76),(26,70)))
-    return b,[(Point(226,48).buffer(24),y),(mt,k),(sn,w),(box(0,92,300,200),w),(g,k)]
+    return b,[(Point(226,48).buffer(24),y),(mt,k),(sn,w),(box(0,92,300,200),w),(Z(g,140),k)]
 CL={f.__name__:f for f in(guardians,titans,blazers,cruisers,dynamos,sparks,breakers,hurricanes,lancers,emperors,mirage,frontiers)}
 def d(g):
     g=g.intersection(W).simplify(.12);o=''
