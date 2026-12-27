@@ -1,5 +1,6 @@
 import { tell } from './shell/ask.js';
 import React, { useState, useEffect, useRef } from 'react';
+import { Zones } from './opening/Backdrop.jsx';
 import { SpinBall } from './opening/SpinBall.jsx';
 import './opening/title.css';
 import { calmMotion, isFirstVisit, Opening } from './opening/Opening.jsx';
@@ -16,8 +17,6 @@ import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 // タイトル画面（2026-12-23 に作り直し。オープニングと同じ紺・紙・3つの球界の色）。
 // 左（スマホは上）の紺に題字とボール、右（下）の紙にメニュー。見た目は `opening/title.css`。
 // ⚠ 題字の `h1` の字の場所へ、オープニングが1字ずつ降りてくる（`Opening.jsx` の lettersOf）。中身は1つの文のまま置く
-
-const STAGE = Array.from({ length: 9 }, (_, i) => i);
 
 const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
   const [showSlotSelect, setShowSlotSelect] = useState(false);
@@ -111,7 +110,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
   return (
     // data-fit-height: 1画面に収める設計の画面という印。縦が足りない端末では App.jsx の自動フィットが縮めて収める
     <div data-fit-height className="title-stage">
-      <div className="title-tunnel" aria-hidden="true">{STAGE.map((i) => <i key={i} style={{ '--i': i }} />)}</div>
+      <Zones />
       {playing && <Opening heading={headingRef} onReveal={() => setOpening('open')} onEnd={() => setOpening('done')} />}
 
       {/* key: 開いたところで、入ってくる動きを頭から始める（題字はオープニングが同じ場所に置いていく） */}

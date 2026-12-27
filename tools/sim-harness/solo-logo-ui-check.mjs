@@ -82,7 +82,7 @@ try {
   // 2. まとめて。名前・「大学」を取った名前・当たらない名前・プロの旗
   await page.getByRole('button', { name: 'プロ野球', exact: true }).click();
   const club = (await page.locator('.logo-tiles span').allInnerTexts())[0];
-  assert.ok(!(await page.locator('.pick-words').innerText()).includes('undefined'));
+  assert.ok(!(await page.locator('.pick-words canvas').getAttribute('data-word')).includes('undefined'));
   await shot('pro');
   await page.getByRole('button', { name: '大学', exact: true }).click();
   await page.getByTestId('logo-images').setInputFiles([
