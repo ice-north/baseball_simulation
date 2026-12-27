@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
+import { PUBLIC_EDITION } from './edition.js';
 import { installClickFeedback } from './components/motion/clickFeedback.js';
 import { installRowFlip } from './components/motion/rowFlip.js';
 import { installSegSlide } from './components/motion/segSlide.js';
@@ -12,7 +13,7 @@ import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 // こちらにはオンラインの画面を入れない（監査22 B2: 1枚にまとめていた頃は 3.4MB）。
 // ⚠ 本番は vercel.json の rewrites で `/online` を `online.html` へ振り分けるので、ここへは来ない。
 //    来たとき（古い振り分け・ほかの置き場）は、オンラインの入口へ送り直す。
-if (window.location.pathname.replace(/\/$/, '') === '/online') {
+if (!PUBLIC_EDITION && window.location.pathname.replace(/\/$/, '') === '/online') {
   window.location.replace(`/online.html${window.location.search}${window.location.hash}`);
 } else {
   // 一人用だけに当てる見た目の印（`index.css` の狭い画面の表）。オンラインの配布HTMLには付かない

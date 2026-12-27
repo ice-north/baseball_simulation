@@ -9,6 +9,7 @@ import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '..
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import { getUiScale, cycleUiScale, UI_SCALE_LABEL } from '../game/uiSettings.js';
+import { PUBLIC_EDITION } from '../edition.js';
 import LegalLinks from './LegalLinks.jsx';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
@@ -151,7 +152,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
               <h2>エディット</h2>
               <button type="button" onClick={onEditNames} className="title-slot">
                 <b>チーム名・大会名・高校名</b>
-                <span>実名とオリジナル名を切り替える・自分で名前を付ける</span>
+                <span>{PUBLIC_EDITION ? '好きな名前に付け替える・ファイルでまとめて替える' : '実名とオリジナル名を切り替える・自分で名前を付ける'}</span>
               </button>
               <button type="button" onClick={onEditLogos} className="title-slot">
                 <b>ロゴ</b>
@@ -169,7 +170,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
             <>
               {item('つづきから', handleContinue, { main: canContinue, disabled: !canContinue })}
               {item('はじめから', onNewGame, { main: !canContinue })}
-              {window.location.protocol.startsWith('http') && <a href="/online" className="title-item"><span>オンラインペナント</span></a>}
+              {!PUBLIC_EDITION && window.location.protocol.startsWith('http') && <a href="/online" className="title-item"><span>オンラインペナント</span></a>}
               {item('箱庭モード', onSandbox)}
               {item('エディット', () => setShowEditSlotSelect(true))}
               {item('マニュアル', onManual)}
