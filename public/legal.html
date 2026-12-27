@@ -101,7 +101,7 @@ small { color: var(--sub); font-size: 14px; }
 
 <section id="privacy">
 <h2>プライバシーポリシー</h2>
-<p><strong><!--身内-->一人用だけを遊ぶ方から、<!--/身内--><!--公開 遊ぶ方から、-->名前やメールアドレスをいただくことはありません</strong>（問い合わせのときを除きます）。<!--身内-->オンラインペナントに参加する方からは、遊ぶために必要なものだけを預かります。<!--/身内-->広告と、行動を調べるための分析の道具は入れていません。クッキー（Cookie）も使っていません。</p>
+<p><strong><!--身内-->一人用だけを遊ぶ方から、<!--/身内--><!--公開 遊ぶ方から、-->名前やメールアドレスをいただくことはありません</strong>（問い合わせのときを除きます）。<!--身内-->オンラインペナントに参加する方からは、遊ぶために必要なものだけを預かります。<!--/身内--><!--身内-->広告と、行動を調べるための分析の道具は入れていません。クッキー（Cookie）も使っていません。<!--/身内--><!--公開 どれくらいの方が来たかを知るために、アクセスを数える道具（Cloudflare の「Web Analytics」）を、2026年12月28日から使います。だれが来たかを見分けるものではなく、クッキー（Cookie）も使いません。広告は入れていません。--></p>
 
 <h3>1. 端末の中だけに保存するもの</h3>
 <p>次のものはブラウザの保存領域（localStorage と IndexedDB）に置かれ、運営者には送られません。ブラウザのサイトデータを消すと、すべて消えます。</p>
@@ -116,7 +116,8 @@ small { color: var(--sub); font-size: 14px; }
 <thead><tr><th>だれから</th><th>情報</th><th>使いみち</th></tr></thead>
 <tbody>
 <tr><th>開いた方全員</th><td>IP アドレス、ブラウザの種類、開いた時刻とページ（配信に使っているサービスが、接続の記録として自動で受け取ります）</td><td>ゲームを届ける、障害と不正な接続に対応する</td></tr>
-<!--身内--><tr><th rowspan="4">オンラインの参加者</th><td>メールアドレスとパスワード（パスワードは、元の文字が読めない形に変えて保存されます）</td><td>ログイン、本人の確認</td></tr>
+<!--公開 <tr><th>開いた方全員</th><td>開いたページ、どこのページから来たか、国、ブラウザと端末の種類、表示にかかった時間（アクセスを数える道具が受け取り、運営者は、まとめた数だけを見ます。ゲームの中身・セーブ・入れた名前は送りません）</td><td>来た方のおおよその数を知る、表示が遅いのを直す</td></tr>
+--><!--身内--><tr><th rowspan="4">オンラインの参加者</th><td>メールアドレスとパスワード（パスワードは、元の文字が読めない形に変えて保存されます）</td><td>ログイン、本人の確認</td></tr>
 <tr><td>球団とオーナーの名前、ロゴ、ひとこと、トレードなどに添えた文</td><td>ゲームの画面に出す</td></tr>
 <tr><td>球団の操作と試合の記録、最後に来た時刻</td><td>ゲームを進める、来ていない方の球団を自動で動かす</td></tr>
 <tr><td>画面でエラーが起きたときの、エラーの中身・ページ・ブラウザやアプリの種類・時刻・だれの画面か</td><td>不具合を直す</td></tr>
@@ -129,18 +130,18 @@ small { color: var(--sub); font-size: 14px; }
 <p>オンラインでは、球団とオーナーの名前、ロゴ、ひとこと、球団の成績や取引の記録、最後に来た日が、同じリーグの参加者に見えます。添えた文は、送った相手に見えます。メールアドレスとパスワードは、ほかの参加者には見えません。</p>
 
 <!--/身内--><h3>4. 預け先</h3>
-<p>情報を売ったり、宣伝のために人に渡したりすることはありません。法律で求められたときを除き、本人の同意なく第三者に渡しません。<!--身内-->ゲームを動かすために、次のサービスに保存や配信を任せています。<!--/身内--><!--公開 次のサービスに、配信と問い合わせの受け付けを任せています。--></p>
+<p>情報を売ったり、宣伝のために人に渡したりすることはありません。法律で求められたときを除き、本人の同意なく第三者に渡しません。<!--身内-->ゲームを動かすために、次のサービスに保存や配信を任せています。<!--/身内--><!--公開 次のサービスに、配信、アクセスを数えること、問い合わせの受け付けを任せています。--></p>
 <div class="wide"><table>
 <thead><tr><th>サービス</th><th>任せていること</th><th>場所</th></tr></thead>
 <tbody>
 <!--身内--><tr><th>Vercel</th><td>ゲームの配信、オンラインの処理、接続の記録</td><td>アメリカの会社。オンラインの処理は東京で動かしています</td></tr>
 <tr><th>Supabase</th><td>オンラインのアカウントとゲームの記録の保存</td><td>アメリカの会社。保存する場所は東京です</td></tr>
-<!--/身内--><!--公開 <tr><th>Cloudflare</th><td>ゲームの配信、接続の記録</td><td>アメリカの会社。世界の各地から配信します</td></tr>
+<!--/身内--><!--公開 <tr><th>Cloudflare</th><td>ゲームの配信、接続の記録、アクセスを数えること</td><td>アメリカの会社。世界の各地から配信します</td></tr>
 --><tr><th>Google</th><td>問い合わせフォーム（Google フォーム）と、その返事のメール</td><td>アメリカの会社</td></tr>
 <!--身内--><tr><th>GitHub</th><td>アプリ版だけ: 新しい版があるかの問い合わせ（IP アドレスが届きます。アカウントの情報は送りません）</td><td>アメリカの会社</td></tr><!--/身内-->
 </tbody>
 </table></div>
-<p>それぞれの扱い: <!--身内--><a href="https://vercel.com/legal/privacy-policy" rel="noopener">Vercel</a>・<a href="https://supabase.com/privacy" rel="noopener">Supabase</a><!--/身内--><!--公開 <a href="https://www.cloudflare.com/ja-jp/privacypolicy/" rel="noopener">Cloudflare</a>-->・<a href="https://policies.google.com/privacy?hl=ja" rel="noopener">Google</a><!--身内-->・<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub</a><!--/身内--></p>
+<p>それぞれの扱い: <!--身内--><a href="https://vercel.com/legal/privacy-policy" rel="noopener">Vercel</a>・<a href="https://supabase.com/privacy" rel="noopener">Supabase</a><!--/身内--><!--公開 <a href="https://www.cloudflare.com/ja-jp/privacypolicy/" rel="noopener">Cloudflare</a>（<a href="https://www.cloudflare.com/web-analytics/" rel="noopener">アクセスを数える道具の説明・英語</a>）-->・<a href="https://policies.google.com/privacy?hl=ja" rel="noopener">Google</a><!--身内-->・<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub</a><!--/身内--></p>
 
 <h3>5. 守り方</h3>
 <p>通信は暗号化しています。<!--身内-->保存した情報は、運営者とサーバーの処理だけが読めるようにし、保存先の鍵はブラウザやアプリに渡していません。<!--/身内--><!--公開 問い合わせの中身は、運営者だけが読めます。--></p>
@@ -154,12 +155,12 @@ small { color: var(--sub); font-size: 14px; }
 </ul>
 
 <h3>7. これから変わるとき</h3>
-<p>広告や分析の道具を入れるときなど、このポリシーを変えるときは、始める前に、このページで中身と始める日をお知らせします。</p>
+<p><!--身内-->広告や分析の道具を入れるときなど、<!--/身内--><!--公開 広告を入れるとき、集める情報を増やすときなど、-->このポリシーを変えるときは、始める前に、このページで中身と始める日をお知らせします。</p>
 
 <h3>8. 運営者と連絡先</h3>
 <p>運営者: 北乃あいす<br>連絡先: <a href="https://docs.google.com/forms/d/e/1FAIpQLSdIfrOX8M4RBa66aDgeYzwReL8ubddNVMw9vH0Cy0IG1ZVofQ/viewform" target="_blank" rel="noopener">問い合わせフォーム</a>（別の画面で開きます）</p>
 <p>運営者の本名と住所は、本人からの求めがあれば、遅れずにお答えします。</p>
-<p><small>制定日: 2026年12月26日</small></p>
+<p><small>制定日: 2026年12月26日<!--公開 ／改定日: 2026年12月28日（アクセスを数える道具について足しました）--></small></p>
 </section>
 
 <section id="credits">

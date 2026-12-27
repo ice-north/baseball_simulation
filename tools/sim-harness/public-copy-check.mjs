@@ -18,6 +18,7 @@ try {
   assert.ok(NPB_CLUBS.every((club) => !read('src/season/npbTeams.js').includes(`'${club.name}'`)), 'プロの球団の実名が残っている');
   for (const path of ['public/flag', 'public/online.webmanifest', 'online.html', 'api', 'tools', 'src/onlineMain.jsx', 'src/online/OnlineApp.jsx']) assert.ok(!existsSync(join(out, path)), `${path} まで写している`);
   assert.doesNotMatch(read('public/legal.html'), /身内|<!--公開|オンライン/);
-  assert.match(read('public/legal.html'), /Cloudflare/);
+  assert.match(read('public/legal.html'), /Web Analytics/);
+  assert.doesNotMatch(read('public/legal.html'), /分析の道具は入れていません/);
 } finally { rmSync(out, { recursive: true, force: true }); }
 console.log('public-copy-check PASS');
