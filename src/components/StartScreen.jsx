@@ -1,5 +1,6 @@
 import { tell } from './shell/ask.js';
 import React, { useState, useEffect, useRef } from 'react';
+import { Zones } from './opening/Backdrop.jsx';
 import { SpinBall } from './opening/SpinBall.jsx';
 import './opening/title.css';
 import { calmMotion, isFirstVisit, Opening } from './opening/Opening.jsx';
@@ -9,14 +10,13 @@ import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '..
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import { getUiScale, cycleUiScale, UI_SCALE_LABEL } from '../game/uiSettings.js';
+import { PUBLIC_EDITION } from '../edition.js';
 import LegalLinks from './LegalLinks.jsx';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
 // タイトル画面（2026-12-23 に作り直し。オープニングと同じ紺・紙・3つの球界の色）。
 // 左（スマホは上）の紺に題字とボール、右（下）の紙にメニュー。見た目は `opening/title.css`。
 // ⚠ 題字の `h1` の字の場所へ、オープニングが1字ずつ降りてくる（`Opening.jsx` の lettersOf）。中身は1つの文のまま置く
-
-const STAGE = Array.from({ length: 9 }, (_, i) => i);
 
 const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
   const [showSlotSelect, setShowSlotSelect] = useState(false);
@@ -110,7 +110,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
   return (
     // data-fit-height: 1画面に収める設計の画面という印。縦が足りない端末では App.jsx の自動フィットが縮めて収める
     <div data-fit-height className="title-stage">
-      <div className="title-tunnel" aria-hidden="true">{STAGE.map((i) => <i key={i} style={{ '--i': i }} />)}</div>
+      <Zones />
       {playing && <Opening heading={headingRef} onReveal={() => setOpening('open')} onEnd={() => setOpening('done')} />}
 
       {/* key: 開いたところで、入ってくる動きを頭から始める（題字はオープニングが同じ場所に置いていく） */}
@@ -151,7 +151,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
               <h2>エディット</h2>
               <button type="button" onClick={onEditNames} className="title-slot">
                 <b>チーム名・大会名・高校名</b>
-                <span>実名とオリジナル名を切り替える・自分で名前を付ける</span>
+                <span>{PUBLIC_EDITION ? '好きな名前に付け替える・ファイルでまとめて替える' : '実名とオリジナル名を切り替える・自分で名前を付ける'}</span>
               </button>
               <button type="button" onClick={onEditLogos} className="title-slot">
                 <b>ロゴ</b>
@@ -169,7 +169,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
             <>
               {item('つづきから', handleContinue, { main: canContinue, disabled: !canContinue })}
               {item('はじめから', onNewGame, { main: !canContinue })}
-              {window.location.protocol.startsWith('http') && <a href="/online" className="title-item"><span>オンラインペナント</span></a>}
+              {!PUBLIC_EDITION && window.location.protocol.startsWith('http') && <a href="/online" className="title-item"><span>オンラインペナント</span></a>}
               {item('箱庭モード', onSandbox)}
               {item('エディット', () => setShowEditSlotSelect(true))}
               {item('マニュアル', onManual)}

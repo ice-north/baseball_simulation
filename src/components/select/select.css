@@ -10,9 +10,11 @@
 .pick.tone-none { color: var(--paper); background: #143250; }
 /* 後ろを流れる、球界の名前の輪郭 */
 .pick-words { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pick-words canvas { display: block; width: 100%; height: 125vh; font-family: var(--head); color: rgba(14, 36, 56, 0.15); }
+.tone-none .pick-words canvas { color: rgba(244, 241, 232, 0.08); }
+/* 就任の1枚だけは CSS で流す（世界を作っている間、canvas は止まる） */
 .pick-words span { position: absolute; left: 0; top: calc(var(--i) * 25vh - 4vh); font: 900 21vh/1 var(--head); white-space: nowrap; color: transparent; -webkit-text-stroke: 2px rgba(14, 36, 56, 0.15); animation: pick-words 70s linear infinite alternate; }
 .pick-words span:nth-child(even) { animation-direction: alternate-reverse; }
-.tone-none .pick-words span { -webkit-text-stroke-color: rgba(244, 241, 232, 0.08); }
 @keyframes pick-words { from { transform: translateX(-2%); } to { transform: translateX(-34%); } }
 /* 画面が替わるとき: 濃紺の板が、紙の色の縁を引いて斜めに左へ抜ける */
 .pick-wipe { position: fixed; z-index: 40; inset: 0 -30%; background: var(--deep); border-right: 5vw solid var(--paper); transform: translateX(-130%) skewX(-14deg); animation: pick-wipe 0.5s cubic-bezier(0.5, 0, 0.15, 1) backwards; pointer-events: none; }

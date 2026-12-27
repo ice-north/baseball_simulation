@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
 import { UISCALE_EVENT } from '../../game/uiSettings.js';
+import { DriftWords } from '../opening/Backdrop.jsx';
 import './select.css';
 
 // 導入画面（球界 → リーグ・地区 → チーム）の外枠。オープニングと同じ見た目で、選んだ球界の色を画面いっぱいに敷き、
 // 球界の名前の輪郭が後ろを流れる（まだ選んでいない最初の1枚は紺）。色は select.css の `.tone-…`。
 const WORD = { none: '野球', university: '大学', corporate: '社会人', independent: '独立リーグ' };
-const ROWS = [0, 1, 2, 3, 4];
 
 /**
  * `fitHeight`: 1画面に収める画面は true（既定）。
@@ -24,9 +24,7 @@ const SelectShell = ({ title, sub, children, onBack, backLabel = '戻る', fitHe
   return (
     <div key={title} {...(fitHeight ? { 'data-fit-height': true } : {})}
       className={`pick tone-${mode}${flat ? ' is-flat' : ''}${decide === undefined ? '' : ' has-decide'}`}>
-      <div className="pick-words" aria-hidden="true">
-        {ROWS.map((i) => <span key={i} style={{ '--i': i }}>{`${WORD[mode]}　`.repeat(12)}</span>)}
-      </div>
+      <DriftWords word={WORD[mode]} />
       <i className="pick-wipe" aria-hidden="true" />
 
       <div className="select-enter pick-body">

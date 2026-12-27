@@ -31,6 +31,7 @@ const CHECKS = [
   { name: 'scope-check', group: 'quick', slow: 3 },
   { name: 'names-check', group: 'quick', slow: 3 },
   { name: 'legal-check', group: 'quick', slow: 1 },               // 規約・プライバシー・著作権表示が中身と食い違わない
+  { name: 'public-copy-check', group: 'quick', slow: 1 },               // 公開用の置き場へ写す道具が最後まで通る
   { name: 'save-check', group: 'quick', slow: 4 },
   { name: 'review-check', group: 'quick', slow: 1 },
   { name: 'long-run-report-check', group: 'quick', slow: 1 },   // 週1の長期シミュの見張りの表・絵・ずれの決まり（Issue #33）
