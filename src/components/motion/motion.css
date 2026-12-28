@@ -410,3 +410,13 @@ tbody tr:nth-child(n + 9) { animation-delay: 0.16s; }
   .flash-band, .flash-band::before, .flash-band *, .flash-finale::before { animation-duration: 0.01s !important; }
   .last-out::before, .last-out > p, .cup-exit, .cup-exit *, .send-off, .send-off * { animation: none !important; }
 }
+
+/* 携帯の幅の采配の試合: 進めるボタンを画面の下の端に固定する（以前は下へ送らないと「1球」が見えなかった。監査 2026-12-28） */
+@media (max-width: 767px) {
+  .game-stage { padding-bottom: 104px; }
+  .game-stage .game-go { position: fixed; inset: auto 0 0; z-index: 30; gap: 6px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); border: 0; background: #0e2438; }
+  .game-stage .game-go > span { display: none; }
+  .game-stage .game-go > button { min-height: 40px; }
+  .game-stage .game-go > .seg-on { color: #0e2438; background: #f4f1e8; }
+  .game-stage .game-go > .seg { color: #f4f1e8; background: #2b4a68; }
+}

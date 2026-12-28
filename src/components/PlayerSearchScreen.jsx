@@ -446,9 +446,9 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName, scouting = false }
               {filtered.length === 0 && (
                 <tr><td colSpan={gameMode === 'university' ? 26 : 25} className="py-8 text-center text-gray-400">
                   {sources.highschool && !sources.university && !sources.released && !sources.teams && highSchoolPool.players.length === 0
-                    ? '高校生プールは4月に生成されます。4月以降に再度確認してください。'
+                    ? '高校生の名簿は4月2日に届きます'
                     : sources.highschool && highSchoolPool.players.length === 0
-                    ? '高校生は4月以降に表示されます（現在プール未生成）'
+                    ? '高校生の名簿は4月2日に届きます。ほかの条件に合う選手は見つかりません'
                     : '条件に一致する選手が見つかりません'}
                 </td></tr>
               )}

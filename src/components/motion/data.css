@@ -184,3 +184,9 @@
 }
 .budget-left { font: 700 34px/1 var(--num); }
 .budget-left small { margin-left: 3px; font: 500 13px/1 var(--sans); }
+/* スマホの幅: トレードの表は横へ送っても名前が残る（監査 2026-12-28） */
+@media (max-width: 767px) {
+  .trade-list :is(tbody td:first-child, thead tr:last-child th:first-child) { position: sticky; left: 0; z-index: 1; }
+  .trade-list tbody tr:not(.is-picked) td:first-child { background: var(--surface-2); }
+  .trade-list :is(tbody tr.is-picked td:first-child, thead th:first-child) { background: inherit; }
+}

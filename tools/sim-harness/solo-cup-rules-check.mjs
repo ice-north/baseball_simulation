@@ -115,4 +115,16 @@ withSeededRandom(12, () => {
   assert.equal(tournamentStory({ match: { team1: 'A', team2: 'B', winner: 'A', score: [3, 1], box }, title: 't', roundName: '1回戦' }, 'A').game.result.lineScore.away.length, 11);
   console.log(`   1試合の記録 約${Math.round(JSON.stringify(q.mainBracket.rounds.flat().find(m => m.box)).length)}〜${JSON.stringify(cup.simulateQuickMatch({ name: h }, { name: a }).box).length}字`);
 });
+// ⑦ 上の帯の「次の試合」: 相手がまだ決まっていない試合（シードで勝者待ち）と、大学の全国大会も数える（監査 2026-12-28）
+{
+  const { nextFixtureOf } = await import('../../src/components/dateProgress/nextFixture.js');
+  const day = (d) => ({ year: 2024, month: 4, day: d });
+  const bracket = { rounds: [[{ team1: 'B', team2: 'C', winner: null }], [{ team1: 'A', team2: null, winner: null }]], matchDates: [[day(6)], [day(7)]], teamCount: 4 };
+  const base = { currentDate: day(1) };
+  const seeded = nextFixtureOf({ ...base, regionalTournament: { generated: true, phase: 'main', userRegionId: 's', brackets: { s: { regionName: '四国', bracket, teamDefsMap: {} } } } }, 'A', null);
+  assert.deepEqual([seeded?.days, seeded?.away, seeded?.home], [6, null, 'A'], '⑦ 勝者待ちの試合が「次の試合」に出ない');
+  const uni = nextFixtureOf({ ...base, universityChampionship: { generated: true, phase: 'main', bracket } }, 'B', null);
+  assert.deepEqual([uni?.days, uni?.away], [5, 'C'], '⑦ 大学の全国大会が「次の試合」に出ない');
+  assert.equal(nextFixtureOf({ ...base, universityChampionship: { generated: true, phase: 'done', bracket } }, 'B', null), null, '⑦ 終わった大会を数えた');
+}
 console.log('OK 一人用の大会と日程の決まり（敗者復活・書く大会・止まる日・遅れて作った大会・ニュース）');

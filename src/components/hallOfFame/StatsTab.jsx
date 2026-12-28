@@ -24,8 +24,9 @@ export default function StatsTab({ battingCategories, currentCategory, getPositi
                 <th className="py-2 px-3 text-center w-14">順位</th>
                 <th className="py-2 px-3 text-left">選手名</th>
                 <th className="py-2 px-2 text-center">守備</th>
-                <th className="py-2 px-3 text-left">チーム</th>
-                <th className="py-2 px-2 text-center">状態</th>
+                {/* 狭い幅では、チームを名前の下へ・状態を外して、肝心の数字を画面の中に入れる */}
+                <th className="py-2 px-3 text-left max-md:hidden">チーム</th>
+                <th className="py-2 px-2 text-center max-md:hidden">状態</th>
                 <th className="py-2 px-4 text-right is-sorted">{currentCategory.label}</th>
               </tr>
             </thead>
@@ -37,10 +38,10 @@ export default function StatsTab({ battingCategories, currentCategory, getPositi
                 return (
                   <tr key={idx} className={`border-b border-gray-700/50 ${known ? 'cursor-pointer' : ''}`} title={known ? undefined : '能力の記録がありません'} onClick={known ? () => openModal(player.source) : undefined}>
                     <td className="py-1.5 px-3 text-center"><Place n={idx + 1} /></td>
-                    <td className="py-1.5 px-3 font-bold">{player.name}</td>
+                    <td className="py-1.5 px-3 font-bold">{player.name}<span className="md:hidden block text-xs font-normal">{player.teamName}</span></td>
                     <td className="py-1.5 px-2 text-center">{getPositionName(player.position)}</td>
-                    <td className="py-1.5 px-3">{player.teamName}</td>
-                    <td className={`py-1.5 px-2 text-center text-xs font-bold ${statusColor(player.status)}`}>{player.status}</td>
+                    <td className="py-1.5 px-3 max-md:hidden">{player.teamName}</td>
+                    <td className={`py-1.5 px-2 text-center text-xs font-bold max-md:hidden ${statusColor(player.status)}`}>{player.status}</td>
                     <td className="py-1.5 px-4 text-right"><span className="place-n">{currentCategory.format(val)}</span></td>
                   </tr>
                 );

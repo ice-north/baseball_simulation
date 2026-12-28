@@ -390,6 +390,10 @@ const ManagementScreen = ({
       const opening = openSoloSeason({
         userTeamName, year: seasonData.year, resetCondition: false, preserveUserLineup: true,
         snapshotYear: seasonData.year,
+        // 社会人は開幕の日から地域トーナメントの日程が見えるようにする（無いと、開幕の日の帯が
+        // 「この先に決まっている試合はありません」になり「次の試合まで」が押せない。1日進めると出ていた）
+        regional: gameMode === 'corporate' && !seasonData.regionalTournament?.generated
+          ? { seeds: seasonData.tournamentSeeds || null } : null,
       });
       setSeasonData(prev => ({ ...prev, ...opening }));
       setSelectedMonth(4);

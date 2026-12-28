@@ -52,6 +52,11 @@ try {
     assert.equal(await page.getByRole('button', { name: /試合開始/ }).count(), 0, '「試合采配」のあとにまたスタメン画面が出た');
     assert.ok(await page.getByRole('button', { name: omakase ? /おまかせ ON/ : /おまかせ OFF/ }).count(),
       '試合前の窓で選んだおまかせ采配が試合に引き継がれていない');
+    // スマホの幅で、送らなくても「1球」が押せる（以前は画面の外。監査 2026-12-28）
+    await page.setViewportSize({ width: 390, height: 844 });
+    const goBox = await page.getByRole('button', { name: /^1球/ }).boundingBox();
+    assert.ok(goBox && goBox.x >= 0 && goBox.x + goBox.width <= 390 && goBox.y + goBox.height <= 844, `スマホの幅で「1球」が画面の外: ${JSON.stringify(goBox)}`);
+    await page.setViewportSize({ width: 1400, height: 900 });
     await page.getByRole('button', { name: /試合終了まで/ }).click();
     await page.getByRole('button', { name: /結果確定・翌日へ/ }).waitFor({ timeout: 180000 });
     // 確定ボタンは進行の列（1球の場所）に出て、送らずに見えること（以前は結果の欄の下で、900pxの画面の外）

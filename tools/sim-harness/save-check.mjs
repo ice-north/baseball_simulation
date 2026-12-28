@@ -344,4 +344,32 @@ assert.equal(getPlayerIdCounter(), 90001, 'ロード失敗後に採番位置を�
   assert.equal(independent.seasonData.settings.teamNames[0], '札幌大学');
 }
 
+// オートセーブ（監査 2026-12-28）: 開幕の時と約1週間ごと。別のゲームを始めても前のゲームの分を残し、
+// 続けて呼ばれても古い進行で上書きしない
+{
+  const { autoSave, getAutosaveInfo, AUTOSAVE_PREV_KEY } = await import('../../src/game/saveSystem.js');
+  for (const map of [idbValues, localValues]) map.clear();
+  const at = (team, year, month) => () => ({ seasonData: { year, currentDate: { month, day: 1 }, settings: { teamNames: [team] } } });
+  const names = async () => [await getAutosaveInfo(), await getAutosaveInfo(AUTOSAVE_PREV_KEY)].map((i) => i && `${i.teamName}${i.year}`);
+  await autoSave(at('A', 1, 4), { fresh: true });
+  await autoSave(at('A', 5, 4));
+  assert.deepEqual(await names(), ['A5', null], '同じゲームの続きなのに、前のゲームの枠へよけた');
+  await autoSave(at('B', 1, 4), { fresh: true });
+  assert.deepEqual(await names(), ['B1', 'A5'], '新しく始めたとき、前のゲームのオートセーブが消えた');
+  await autoSave(at('C', 1, 4), { fresh: true });
+  assert.deepEqual(await names(), ['C1', 'A5'], '試し遊びの1年目が、先の年まで進めたオートセーブを押し出した');
+  // 待っている間に日が進んだら、書く番が来たときの状態を保存する
+  let month = 4;
+  const jobs = [autoSave(() => at('C', 1, month)()), autoSave(() => at('C', 1, month)())];
+  await jobs[0];
+  month = 9;
+  const late = autoSave(() => at('C', 1, month)());
+  await Promise.all([...jobs, late]);
+  assert.equal((await getAutosaveInfo()).date.month, 9, '後の進行が、前の保存で上書きされた');
+  // 写しを省いた保存（live）は、写した保存と同じ中身
+  const state = at('C', 1, 4)();
+  const same = (o) => { const { timestamp, ...rest } = JSON.parse(JSON.stringify(o)); return rest; };
+  assert.deepEqual(same(buildSaveData(state, 0, { live: true })), same(buildSaveData(state)), '写しを省いた保存の中身が違う');
+}
+
 console.log('save-check PASS');

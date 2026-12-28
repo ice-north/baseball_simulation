@@ -436,7 +436,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
       {emptyMessage ? (
         <div className="text-gray-400 text-sm text-center py-12">{emptyMessage}</div>
       ) : (
-      <div className="overflow-y-auto max-h-[420px]">
+      <div className="trade-list overflow-y-auto max-h-[420px]">
         <table className="w-full text-left">
           <thead className="sticky top-0 z-10">
             <tr className="bg-surface-2 border-b border-gray-700/30 text-xs font-medium">

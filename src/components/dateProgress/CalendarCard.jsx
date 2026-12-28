@@ -98,7 +98,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                         if (userRegionEvents.length === 0) {
                           const hasAnyDone = cell.tournamentEvents.some(t => t.done);
                           const name = getTournamentName(cell.tournamentEvents[0]?.type);
-                          return <div title={name} className={`text-xs font-bold leading-tight max-md:truncate ${hasAnyDone ? 'text-gray-400' : 'text-orange-400'}`}>{name}</div>;
+                          return <div title={name} className={`text-xs font-bold leading-tight max-md:break-all max-md:line-clamp-2 ${hasAnyDone ? 'text-gray-400' : 'text-orange-400'}`}>{name}</div>;
                         }
                         const deduped = [];
                         const seen = new Set();
@@ -114,13 +114,13 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                           const tournamentCount = new Set(userRegionEvents.map(e => getTournamentName(e.type))).size;
                           const label = tournamentCount > 1 ? `${getTournamentName(t.type)} ${rawLabel}` : rawLabel;
                           const color = t.isUserMatch ? 'text-yellow-400' : t.done ? 'text-gray-400' : 'text-orange-400';
-                          return <div key={ti} title={label} className={`text-xs font-bold leading-tight max-md:truncate ${color}`}>{label}{t.isUserMatch ? '⚾' : ''}</div>;
+                          return <div key={ti} title={label} className={`text-xs font-bold leading-tight max-md:break-all max-md:line-clamp-2 ${color}`}>{label}{t.isUserMatch ? '⚾' : ''}</div>;
                         });
                       })()}
                     </div>
                   )}
                   {cell.eventLabel && cell.games.length > 0 && (
-                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mb-0.5 max-md:truncate ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
+                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mb-0.5 max-md:break-all max-md:line-clamp-2 ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
                   )}
                   {cell.games.length > 0 ? (
                     <div className="space-y-0">
@@ -179,7 +179,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                     </div>
                   ) : cell.eventLabel ? (
                     // ⚠ 390幅（1マス約50px）では1行で切る。折ると「地域ト/ーナメ/ント」とマスが縦に伸びた
-                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mt-0.5 max-md:truncate ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
+                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mt-0.5 max-md:break-all max-md:line-clamp-2 ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
                   ) : null}
                 </>
               )}

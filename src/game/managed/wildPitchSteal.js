@@ -54,19 +54,19 @@ export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
   const throwoutChance = (at) =>
     Math.max(0, catcherArm * 0.40 - (runnerOf(play.bases[at])?.speed ?? batter.speed) / 100 * 0.20);
 
-  let wpDescription = '💥 ワイルドピッチ！';
+  let wpDescription = 'ワイルドピッチ！';
 
   // 三塁→ホーム
   if (play.bases[2]) {
     if (Math.random() < throwoutChance(2)) {
-      wpDescription += ' 🛡️ 捕手が三塁ランナーを刺した！';
+      wpDescription += ' 捕手が三塁ランナーを刺した！';
       throwOut('pitcher');
       play.outs++;
       updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { outs: 1 });
     } else {
       isTopInning ? play.score.away++ : play.score.home++;
       recordRunsToCurrentPitcher(1, outs, unearnedAt(play.bases, 2), play.bases[2]);
-      wpDescription += ' ⚡ 三塁ランナーがホームイン';
+      wpDescription += ' 三塁ランナーがホームイン';
     }
     play.bases[2] = false;
   }
@@ -74,13 +74,13 @@ export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
   // 二塁→三塁
   if (play.bases[1] && play.outs < 3) {
     if (Math.random() < throwoutChance(1)) {
-      wpDescription += ' 🛡️ 二塁ランナーを刺した！';
+      wpDescription += ' 二塁ランナーを刺した！';
       throwOut('third');
       play.outs++;
       updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { outs: 1 });
     } else {
       play.bases[2] = play.bases[1];
-      wpDescription += ' ⚡ 二塁ランナーが三塁へ';
+      wpDescription += ' 二塁ランナーが三塁へ';
     }
     play.bases[1] = false;
   }
@@ -88,13 +88,13 @@ export function rollWildPitch(ctx, play, { result, batter, pitcher, defense }) {
   // 一塁→二塁
   if (play.bases[0] && play.outs < 3) {
     if (Math.random() < throwoutChance(0)) {
-      wpDescription += ' 🛡️ 一塁ランナーを刺した！';
+      wpDescription += ' 一塁ランナーを刺した！';
       throwOut('second');
       play.outs++;
       updatePitcherStats(getCurrentPitcher().id, isTopInning ? 'home' : 'away', { outs: 1 });
     } else {
       play.bases[1] = play.bases[0];
-      wpDescription += ' ⚡ 一塁ランナーが二塁へ';
+      wpDescription += ' 一塁ランナーが二塁へ';
     }
     play.bases[0] = false;
   }

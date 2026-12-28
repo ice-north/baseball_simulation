@@ -175,6 +175,8 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
           <SettingRow label="DH制（指名打者）">
             <input type="checkbox" checked={tempSettings.useDH} onChange={(e) => setTempSettings({ ...tempSettings, useDH: e.target.checked })} disabled={!canModify} />
           </SettingRow>
+          {/* 大学・社会人は決まっていて変えられないので出さない（社会人は大会で戦うのに「1リーグ制」、試合数は空欄と出ていた） */}
+          {independent && (<>
           <SettingRow label="チーム数">
             <select value={tempSettings.teamsCount} onChange={(e) => handleTeamsCountChange(parseInt(e.target.value))} disabled={!canModifyStructure} className="w-24">
               {/* ⚠ 奇数の球団数（新規の規定画面では選べる）はいまの値として残す。無いと選択欄が「2チーム」を見せた */}
@@ -245,6 +247,7 @@ const RegulationsContent = ({ seasonData, setSeasonData, onConfirm, confirmLabel
               })()}
             </select>
           </SettingRow>
+          </>)}
           {leaguePlayoffs && (<>
           <SettingRow label="プレーオフ形式">
             <select value={tempSettings.playoffFormat} onChange={(e) => setTempSettings({ ...tempSettings, playoffFormat: e.target.value })} disabled={!canModify}>

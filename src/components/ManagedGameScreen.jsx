@@ -870,11 +870,11 @@ export default function ManagedGameScreen(props) {
             ⚠ 試合が終わったら、この場所をそのまま「結果確定・翌日へ」に替える（UI点検 S3）。
             以前は1球などが灰色になるだけで、確定ボタンは結果の欄のいちばん下（900pxの画面では外）にあった */}
         {gameOver ? (
-          <div className="flex justify-center items-center gap-2 flex-wrap border-t border-gray-700/60 pt-1">
+          <div className="game-go flex justify-center items-center gap-2 flex-wrap border-t border-gray-700/60 pt-1">
             {endGameButton}
           </div>
         ) : (
-        <div className="flex justify-center items-center gap-2 flex-wrap border-t border-gray-700/60 pt-1">
+        <div className="game-go flex justify-center items-center gap-2 flex-wrap border-t border-gray-700/60 pt-1">
           <button onClick={throwPitch} disabled={isAutoSimulating || gameOver}
             className="btn-primary px-5 py-1.5 rounded disabled:opacity-50">
             1球<kbd aria-hidden="true" className={KEY_HINT_CLASS}>Space</kbd>
@@ -1120,7 +1120,7 @@ export default function ManagedGameScreen(props) {
           const seasonHR = (shownSeason(p)?.batting?.homeruns || 0) + (p.gameStats?.homeruns || 0);
           const count = p.gameStats?.homeruns || 0;
           for (let i = 0; i < count; i++) {
-            scrollParts.push(`⚾${p.name}（${p.team}）${seasonHR - count + i + 1}号`);
+            scrollParts.push(`${p.name}（${p.team}）${seasonHR - count + i + 1}号`);
           }
         });
 
@@ -1134,7 +1134,7 @@ export default function ManagedGameScreen(props) {
           const ab = gs.atBats || 0;
           const hits = gs.hits || 0;
           if (ab >= 3 && hits >= 3) {
-            scrollParts.push(`🔥${p.name}（${p.teamLabel}）${ab}打数${hits}安打の猛打賞！`);
+            scrollParts.push(`${p.name}（${p.teamLabel}）${ab}打数${hits}安打の猛打賞！`);
           }
         });
 
@@ -1142,7 +1142,7 @@ export default function ManagedGameScreen(props) {
         allGamePlayers.forEach(p => {
           const rbis = p.gameStats?.rbis || 0;
           if (rbis >= 3) {
-            scrollParts.push(`💥${p.name}（${p.teamLabel}）${rbis}打点の大活躍！`);
+            scrollParts.push(`${p.name}（${p.teamLabel}）${rbis}打点の大活躍！`);
           }
         });
 
@@ -1224,7 +1224,7 @@ export default function ManagedGameScreen(props) {
               以前は「名前: N打数 N安打 NHR N打点」という自由文で、
               名前の長さで数字の位置が毎行ずれて縦に読めなかった。
               ⚠ players.sort() は state配列を破壊するので必ずコピーしてから並べる */}
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             {[[awayTeam, 'ビジター'], [homeTeam, 'ホーム']].map(([team, icon]) => (
               <div key={team.name} className="min-w-0">
                 <h4 className="font-bold text-gray-100 mb-2 truncate" title={team.name}>

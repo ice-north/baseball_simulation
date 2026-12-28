@@ -409,7 +409,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
               <th className="px-1 py-2 text-center">制球</th>
               <th className="px-1 py-2 text-center">変化球</th>
               <th className="px-1 py-2 text-center">スタミナ</th>
-              {hasScouts && <th className="px-1 py-2 text-left w-[18%]">スカウト注目</th>}
+              {hasScouts && <th className="px-1 py-2 text-left w-[18%] min-w-[200px]">スカウト注目</th>}
             </tr>
           </thead>
           <tbody>
@@ -516,7 +516,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
           ) : (
             <>
               {hsPlayers.length === 0 ? (
-                <div className="text-ink-sub text-center py-8">高校3年生はまだ生成されていません（4月に生成されます）</div>
+                <div className="text-ink-sub text-center py-8">高校3年生の名簿は4月2日に届きます</div>
               ) : (
                 <>
                   {renderPlayerTable(filteredHsPlayers, true)}

@@ -991,7 +991,7 @@ export const TeamMemberPanel = ({
                           return <span>防御率 {era}</span>;
                         }
                       }
-                      return <span className={isCurrentBatter ? '' : 'text-gray-300'}>出場なし</span>;
+                      return <span className={isCurrentBatter ? '' : 'text-gray-300'}>今季初出場</span>;
                     })()}
                   </div>
                   {player.gameStats?.atBatResults?.length > 0 && (
