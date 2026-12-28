@@ -1,6 +1,7 @@
 # 紹介動画の音。ドラムとベースだけ（和音・旋律は入れない＝2026-12-28）。全部ここで計算して作る（借りた音は無い）。
 #   python3 tools/public/promo/sound.py <marks.json> <出す wav> [zutto|nama|omoi|yotsu]
-#   zutto: 使っているもの。nama の太鼓を、出だしの形のまま最後まで続ける（止め・連打なし。ベースは太鼓と同じ所で1つの音だけ＝2026-12-28）
+#   zutto: 使っているもの。nama の太鼓を、出だしの形のまま最後まで続ける（止め・連打・バットの音・拍より早い入りは無し。
+#          ベースは太鼓と同じ所で1つの音だけ、小さく＝2026-12-28）
 import json, sys, wave
 import numpy as np
 
@@ -50,7 +51,7 @@ def pluck(note, steps, v=1.0, grit=1.0):
     for h in range(1, 26): x += np.sin(2 * np.pi * f * h * t + 0.4 * h) / h ** 0.75 * np.exp(-t * (1.2 + h * 1.1 / grit)) * (0.42 if h == 1 else 1)
     x *= np.minimum(1, t / 0.003) * np.minimum(1, (d - t) / 0.025)
     return np.tanh(x * 0.9 * grit) * v
-def low(at, note, steps, v=1.0): put(bass, at, pluck(note, steps, v, {'omoi': 1.5, 'yotsu': 1.1, 'nama': 0.8}[KIND]), 0.42)
+def low(at, note, steps, v=1.0): put(bass, at, pluck(note, steps, v, 0.5 if STEADY else {'omoi': 1.5, 'yotsu': 1.1, 'nama': 0.8}[KIND]), 0.2 if STEADY else 0.42)
 
 A, C, D, G, E1 = 33, 36, 38, 31, 28
 def groove(at, bar, only_drums=False):
@@ -70,6 +71,11 @@ def groove(at, bar, only_drums=False):
         for n in (2, 6, 10, 14): hat(s(n), 1, True)
         for n in range(16): hat(s(n), 0.35 if n % 2 else 0.6)
         line = [(n, C if bar % 4 == 3 and n >= 14 else G if bar % 4 == 1 and n >= 14 else A, 1) for n in range(16) if n % 4]
+    elif STEADY:  # まっすぐ: 太鼓は1・3拍、小太鼓は2・4拍、刻みは8分
+        for n in (0, 8): kick(s(n))
+        for n in (4, 12): snare(s(n))
+        for n in range(0, 16, 2): hat(s(n), 1 if n % 4 == 0 else 0.6)
+        line = ((0, A, 4), (8, A, 4))
     else:  # 生っぽい: 跳ねるバンドの刻み
         w = 0.022
         for n in (0, 7, 10): kick(s(n, w), 1 if n != 7 else 0.7)
@@ -77,7 +83,6 @@ def groove(at, bar, only_drums=False):
         for n in (9, 15): snare(s(n, w), 0.16)
         for n in range(0, 16, 2): hat(s(n), 1 if n % 4 == 0 else 0.6, n == 14)
         line = ((0, A, 2), (3, A, 1), (6, C, 1), (7, D, 2), (10, A, 2), (13, G, 1), (14, A, 2)) if bar % 4 != 3 else ((0, A, 2), (3, A, 1), (6, C, 1), (7, D, 2), (10, E1, 2), (12, G, 2), (14, G, 2))
-        if STEADY: line = ((0, A, 3), (7, A, 2), (10, A, 2))
     if not only_drums:
         for n, note, k in line: low(s(n, 0.022 if KIND == 'nama' else 0), note, k)
 
@@ -87,7 +92,6 @@ for i in range(10): hat(first - (10 - i) * 2 * STEP, 0.25 + 0.05 * i)          #
 kick(first); low(first, A, 8)
 if STEADY:
     for b in range(round((M['end'] - first) / BAR)): groove(first + b * BAR, b, b < 2)
-    put(drums, M['crack'], CRACK, 0.8); put(wet, M['crack'], CRACK, 0.5)
 else:
     groove(first, 0, True) if KIND != 'omoi' else [hat(first + n * STEP, 0.6) for n in range(0, 16, 2)]
     groove(first + BAR, 1, True)
@@ -102,7 +106,7 @@ else:
     for n in range(3): snare(M['open'] - (3 - n) * STEP, 0.35 + n * 0.2)
     bars = round((M['end'] - M['open']) / BAR)
     for b in range(bars): groove(M['open'] + b * BAR, b)
-put(drums, M['homer'], CRACK, 0.85); put(wet, M['homer'], CRACK, 0.5)
+if not STEADY: put(drums, M['homer'], CRACK, 0.85); put(wet, M['homer'], CRACK, 0.5)
 for b in range(2): groove(M['end'] + b * BAR, b)
 last = M['end'] + 2 * BAR; kick(last); snare(last); low(last, A, 12, 1.1)         # 最後の1発で止める
 
