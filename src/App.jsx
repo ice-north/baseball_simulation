@@ -10,7 +10,7 @@ import { getUiScale, UISCALE_EVENT } from './game/uiSettings.js';
 import { initializeAllPlayersCondition } from './game/condition.js';
 
 // Save system imports
-import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, deleteSaveSlot, autoSave, isAutosaveEnabled, AUTOSAVE_KEY, resumeTargetOf } from './game/saveSystem.js';
+import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, deleteSaveSlot, autoSave, isAutosaveEnabled, AUTOSAVE_KEY, AUTOSAVE_PREV_KEY, resumeTargetOf } from './game/saveSystem.js';
 
 // Season management imports
 import { applyTeamTone } from './season/teamTone.js';
@@ -300,6 +300,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
         //    ロードしただけで節目が変わったと判断し、**別の保存の進行を入れていた
         //    オートセーブを、いまロードした保存で上書きしていた**
         _prevAutoSaveKey.current = null;
+        freshGameRef.current = false;
         const loadedMode = saveData.gameMode || 'normal';
         setGameMode(loadedMode);
 
@@ -339,31 +340,34 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       };
 
       // オートセーブ枠からロード
-      const loadAutosave = async () => {
-        const result = await loadGameFromSlot(0, AUTOSAVE_KEY);
+      const loadAutosave = async ({ previous = false } = {}) => {
+        const result = await loadGameFromSlot(0, previous ? AUTOSAVE_PREV_KEY : AUTOSAVE_KEY);
         return applyLoadedGame(result);
       };
 
-      // オートセーブ: 月替わり・年替わりの節目で自動保存（手動3スロットとは別枠）
-      const _autoSaveKey = seasonData ? `${seasonData.year}-${seasonData.currentDate?.month}` : null;
+      // オートセーブ: 新しく始めた開幕の時と、日付が約1週間（1・8・15・22・29日）進むたびに自動保存（手動3スロットとは別枠）。
+      // ⚠ 前は月替わりだけで、初めて遊ぶ人が4月の途中で閉じると、トライアウトとキャンプごと消えていた（監査 2026-12-28）
+      const _autoSaveKey = seasonData ? `${seasonData.year}-${seasonData.currentDate?.month}-${Math.floor(((seasonData.currentDate?.day ?? 1) - 1) / 7)}` : null;
+      const freshGameRef = React.useRef(false);
       const _prevAutoSaveKey = React.useRef(null);
       React.useEffect(() => {
         if (!_autoSaveKey || gameFlowState !== 'season') return;
-        // 初回（ロード直後等）はスキップし、以降の節目変化でのみ保存
-        if (_prevAutoSaveKey.current === null) { _prevAutoSaveKey.current = _autoSaveKey; return; }
+        // ロードした直後はスキップし、以降の節目変化でだけ保存。新しく始めたゲームは、すぐに1回保存する
+        const fresh = freshGameRef.current;
+        const first = _prevAutoSaveKey.current === null;
         if (_prevAutoSaveKey.current === _autoSaveKey) return;
         _prevAutoSaveKey.current = _autoSaveKey;
-        if (!isAutosaveEnabled()) return;
+        if ((first && !fresh) || !isAutosaveEnabled()) return;
         // オートセーブは全世界(数百チーム)のシリアライズで数百ms〜メインスレッドを占有する。
         // 月替わりの日程進行をブロックしないよう、アイドル時間へ逃がして実行する
         // （画面の切り替わりを先に描画し、保存は空き時間に行う）。
         const runAutoSave = () => {
-          // 保存の瞬間の世界（`TEAMS_DATA`）と揃った日付を使う（`seasonDataLiveRef` の説明を参照）
-          const liveSeasonData = seasonDataLiveRef.current || seasonData;
-          autoSave({
-            seasonData: liveSeasonData, leagueConfig, screenMode, managementView,
+          freshGameRef.current = false;
+          autoSave(() => ({
+            // 保存の瞬間の世界（`TEAMS_DATA`）と揃った日付を使う（`seasonDataLiveRef` の説明を参照）
+            seasonData: seasonDataLiveRef.current || seasonData, leagueConfig, screenMode, managementView,
             gameFlowState, gameMode, selectedMonth, hallOfFamePlayers, teamHistory,
-          }).then(r => { if (r.success) { setAutoSaveFlash(true); setTimeout(() => setAutoSaveFlash(false), 2000); } });
+          }), { fresh }).then(r => { if (r.success) { setAutoSaveFlash(true); setTimeout(() => setAutoSaveFlash(false), 2000); } });
         };
         const ric = typeof window !== 'undefined' && window.requestIdleCallback;
         if (ric) {
@@ -381,6 +385,15 @@ import { Sidebar } from './components/GameUIComponents.jsx';
         setHallOfFamePlayers([]);
         setTeamHistory([]);
         _prevAutoSaveKey.current = null;
+        freshGameRef.current = true;
+      }, [gameFlowState]);
+
+      // 開幕までの準備（トライアウト・キャンプなど）はオートセーブがまだ無いので、閉じる・読み直す前にブラウザに確かめさせる
+      React.useEffect(() => {
+        if (!IN_TEAM_FLOW.includes(gameFlowState) && gameFlowState !== 'sandbox_setup') return undefined;
+        const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+        window.addEventListener('beforeunload', warn);
+        return () => window.removeEventListener('beforeunload', warn);
       }, [gameFlowState]);
 
       const deleteSave = async (slotIndex = 0) => {
@@ -448,10 +461,10 @@ import { Sidebar } from './components/GameUIComponents.jsx';
         <div className="solo-stage min-h-screen">
           <div className="stage-words" aria-hidden="true" style={{ '--day': seasonData?.currentDate?.day ?? 1 }}>{[0, 1, 2, 3].map((i) => <span key={i}>{`${userTeamName}　`.repeat(4)}</span>)}</div>
           {/* オートセーブ完了トースト。
-              ⚠ 広い幅では左下（左メニューの下の端）、狭い幅では上に出す。右上は「確定して次へ」などのボタン
-                 （スカウト・セレクション）、下の中央は確認の帯（`ConfirmBar`）の置き場で、重なっていた */}
+              ⚠ 広い幅では左下（左メニューの下の端）、狭い幅では「1日進める」の帯のすぐ上に出す。
+                 右上は見出しと「確定して次へ」などのボタンの置き場で、重なっていた（監査 2026-12-28） */}
           {autoSaveFlash && (
-            <div className="toast-in fixed top-3 right-3 md:top-auto md:right-auto md:bottom-3 md:left-3 z-[60] bg-gray-900/95 border border-cyan-600/50 text-cyan-200 text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
+            <div className="toast-in fixed bottom-[72px] left-3 md:bottom-3 z-[60] bg-gray-900/95 border border-cyan-600/50 text-cyan-200 text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
               オートセーブしました
             </div>
           )}

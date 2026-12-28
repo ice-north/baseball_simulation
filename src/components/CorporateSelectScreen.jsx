@@ -232,6 +232,8 @@ const CorporateTeamSelectScreen = ({ onSelect, onBack }) => {
               <div
                 key={team.id}
                 onClick={() => { if (editingNameId !== team.id) setSelectedTeam(team); }}
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setSelectedTeam(team); }}
                 className={`corp-pick${isSelected ? ' is-picked' : ''}`}
                 style={toneVars(teamTone(team.displayName))}
               >

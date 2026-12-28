@@ -1144,7 +1144,7 @@ export const calculateDefensiveFitness = (player, position) => {
       // センターは特に足が重要
       fitness = (defense * 0.3 + speed * 0.5 + arm * 0.2);
       if (speed < 50) comments.push('⚠️足が遅い');
-      if (speed < 30) comments.push('🔴センター不適');
+      if (speed < 30) comments.push('センター不適');
       if (arm < 30) comments.push('肩が弱い');
       break;
 

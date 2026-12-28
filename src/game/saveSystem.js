@@ -209,6 +209,8 @@ export const clearEmergencySave = async () => {
 // オートセーブ（節目で自動保存する専用スロット。手動3スロットとは別枠）
 // ============================================================
 export const AUTOSAVE_KEY = 'baseballSim_autosave';
+// 別のゲームを始めたときに、前のゲームのオートセーブをよけておく枠
+export const AUTOSAVE_PREV_KEY = 'baseballSim_autosave_prev';
 const AUTOSAVE_ENABLED_KEY = 'baseballSim_autosave_enabled';
 
 export const isAutosaveEnabled = () => {
@@ -221,10 +223,30 @@ export const setAutosaveEnabled = (on) => {
   try { localStorage.setItem(AUTOSAVE_ENABLED_KEY, on ? '1' : '0'); } catch { /* ignore */ }
 };
 
-// 現在の状態をオートセーブ枠へ保存（非同期・圧縮）。
-export const autoSave = async (gameState) => {
+// 前のゲームのオートセーブをよける。⚠ 何度も始め直すと1週間ぶんの試し遊びで長い進行を
+//    押し出してしまうので、よけてある方が先の年まで進んでいればそちらを残す
+const keepPreviousAutosave = async () => {
+  const old = await storageGetItem(AUTOSAVE_KEY);
+  if (!old) return;
+  const [oldInfo, kept] = await Promise.all([getAutosaveInfo(), getAutosaveInfo(AUTOSAVE_PREV_KEY)]);
+  if (!oldInfo || (kept?.year ?? 0) > (oldInfo.year ?? 1)) return;
+  await storageSetItem(AUTOSAVE_PREV_KEY, old);
+};
+
+// 現在の状態をオートセーブ枠へ保存（非同期・圧縮）。`fresh`: 新しく始めたゲームの最初の1回。
+// ⚠ 1つずつ順に書く。続けて呼ばれたとき、前の圧縮が後から終わって古い進行で上書きしないため。
+// ⚠ `readState` は**書く番が来た瞬間に**呼ぶ。待つ間に日が進むので、呼ばれた時の状態を持って待つと
+//    日付は古く選手成績（`TEAMS_DATA`）は新しい保存になり、読み直すと成績が二重に積まれる
+let autoSaveQueue = Promise.resolve();
+export const autoSave = (readState, options) => {
+  const job = autoSaveQueue.then(() => writeAutosave(readState, options));
+  autoSaveQueue = job;
+  return job;
+};
+const writeAutosave = async (readState, { fresh = false } = {}) => {
   try {
-    const saveData = buildSaveData(gameState, gameState?.slotIndex ?? 0);
+    if (fresh) await keepPreviousAutosave().catch((e) => console.warn('前のオートセーブを残せませんでした:', e));
+    const saveData = buildSaveData(readState(), 0, { live: true });
     saveData._autosave = true;
     const compressed = await compressDataAsync(saveData);
     await storageSetItem(AUTOSAVE_KEY, compressed);
@@ -236,9 +258,9 @@ export const autoSave = async (gameState) => {
 };
 
 // オートセーブのメタ情報（存在チェック・表示用）。
-export const getAutosaveInfo = async () => {
+export const getAutosaveInfo = async (key = AUTOSAVE_KEY) => {
   try {
-    const raw = await storageGetItem(AUTOSAVE_KEY);
+    const raw = await storageGetItem(key);
     if (!raw) return null;
     const data = await decompressDataAsync(raw);
     if (!data) return null;
@@ -247,6 +269,7 @@ export const getAutosaveInfo = async () => {
       year: data.seasonData?.year ?? null,
       date: data.seasonData?.currentDate || null,
       phase: data.seasonData?.phase || null,
+      teamName: saveTeamName(data),
       gameMode: data.gameMode || null,
     };
   } catch { return null; }
@@ -338,7 +361,10 @@ export function restoreTournament(saved, marker) {
   return saved;
 }
 
-export const buildSaveData = (gameState, slotIndex = 0) => {
+// `live`: いちばん大きいチームと戦力外のデータを写さず、そのまま渡す（オートセーブ用。写しは数百msかかる）。
+// ⚠ 作ったその場で文字に直す（`compressDataAsync` を待たずに呼ぶ）ときだけ使う。持っておくと中身が動く
+export const buildSaveData = (gameState, slotIndex = 0, { live = false } = {}) => {
+  const copy = (value) => (live ? value : JSON.parse(JSON.stringify(value)));
   const worldDataSnapshot = WORLD_DATA.initialized ? {
     initialized: WORLD_DATA.initialized,
     mode: WORLD_DATA.mode,
@@ -413,7 +439,7 @@ export const buildSaveData = (gameState, slotIndex = 0) => {
     slotIndex,
     seasonData: gameState.seasonData,
     leagueConfig: gameState.leagueConfig,
-    teamsData: JSON.parse(JSON.stringify(TEAMS_DATA)),
+    teamsData: copy(TEAMS_DATA),
     worldData: worldDataSnapshot,
     screenMode: gameState.screenMode,
     managementView: gameState.managementView,
@@ -423,7 +449,7 @@ export const buildSaveData = (gameState, slotIndex = 0) => {
     hallOfFamePlayers: gameState.hallOfFamePlayers,
     teamHistory: gameState.teamHistory,
     universityPool: serializeUniversityPool(),
-    releasedPlayersPool: JSON.parse(JSON.stringify(releasedPlayersPool)),
+    releasedPlayersPool: copy(releasedPlayersPool),
     playerIdCounter: getPlayerIdCounter(),
     staffIdCounter: getStaffIdCounter(),
     // 球団は名前で引くので、始めたときの名前を一緒に残す（`names/nameBook.js`。無い保存は配布の名前で読む）

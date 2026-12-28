@@ -1087,4 +1087,13 @@ for (const [count, games] of [[4, 144], [4, 150], [6, 145], [5, 148], [7, 150]])
   assert.equal(active.filter((p) => p.position === 'pitcher').length, 10);
 }
 
+// 資料室の「OB名鑑」は、自分のチームから送り出した選手だけを教え子に数える（監査 2026-12-28）
+{
+  const { alumniByYear } = await import('../../src/season/alumniBook.js');
+  const ob = (name, draftYear, draftScore) => ({ playerId: name, name, draftYear, draftScore });
+  const teams = { A: { npbAlumni: [ob('a1', 1, 200), ob('a2', 2, 210)] }, B: { npbAlumni: [ob('b1', 2, 300)] } };
+  assert.deepEqual(alumniByYear(teams, 'A').map((g) => [g.year, g.players.map((p) => p.name)]), [[2, ['a2']], [1, ['a1']]], 'よその球団の選手を教え子に数えた');
+  assert.deepEqual(alumniByYear(teams)[0].players.map((p) => [p.name, p.fromTeam]), [['b1', 'B'], ['a2', 'A']]);
+}
+
 console.log('■ 一人用の進行の再発防止: OK（一人用のキャンプでサブポジ練習が自分の守備位置を動かさない・選んだフォームに変わったあと次のクールでまた変わらない・集中練習の代償は伸びた分の割合（伸びないクールは減点も出ない）・走力集中にも天井・上限越えの球速は練習で落ちない / 采配した試合でも経験値を積む・DH は守備位置に数えない / オフの CHAMPION はプレーオフの優勝球団 / 翌年の球団名の変更は改名で名簿を引き継ぐ・使えない名前は確定しない / 翌年の球団数の変更で leagueConfig も揃う・ロードで直す / 控えに回った元の DH に印が残らず DH が2人にならない / DH制の采配試合で相手の先発が予告どおり / 1球団の設定で日程づくりが終わらない / 翌年のレギュレーションの確定で次の画面へ / 監督移籍で自チームが先頭 / 派遣中はキャンプ練習なし / 日程は4月〜10月9日で全試合を置く / 同じ日に同じ球団は1試合・入りきる試合数だけ選べる / DH制の先発と打順が食い違わない / 戦力外の選手を二重に加齢しない / マジックは点灯してから出す / 名簿を離れた選手もその年の成績に残る / FA枠は解雇された選手から引く / 大学の部の入れ替えのあとも先頭は自チーム / 先発ローテにベンチ外の投手を入れない / 防御率の式は1か所 / ベンチ登録の自動で選ぶは25人まで）');

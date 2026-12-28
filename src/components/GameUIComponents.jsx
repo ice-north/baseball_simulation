@@ -658,7 +658,6 @@ export const TeamPitcherPanel = ({ team, gameStarted }) => (
           return (
             <div className="bg-surface-2 rounded p-3 border-2 border-gray-700">
               <div className="text-base text-white mb-2 font-bold flex items-center gap-2">
-                <span>⚾</span>
                 <span>{pitcher.name}</span>
                 <span className="text-sm text-gray-300">{jerseyLabel(pitcher)}</span>
               </div>
@@ -755,7 +754,7 @@ const BenchList = ({ team, side, selectedSubstitute, handleSubstituteClick, getP
               <span className="font-medium text-sm truncate flex-1">{player.name}</span>
               <span className="text-xs text-gray-300 shrink-0">{throwHand}{batHand}</span>
               {isSubbedOut && <span className="text-red-400 text-xs">交代済</span>}
-              {isSubSelected && <span className="text-blue-300">👆</span>}
+              {isSubSelected && <span className="text-blue-300 text-xs">選択中</span>}
             </div>
             <div className="grid grid-cols-3 gap-1 text-xs ml-6 text-gray-300 tabular-nums">
               <span>M{player.batting.meet}</span>
@@ -962,9 +961,9 @@ export const TeamMemberPanel = ({
                 <span className={`text-xs shrink-0 ${isCurrentBatter ? '' : isSelected ? 'text-blue-200' : 'text-gray-300'}`}>{throwHand}{batHand}</span>
                 <span className="flex-1"></span>
                 {isSubbedOut && <span className="text-red-400 text-xs shrink-0">交代済</span>}
-                                {isSubSelected && <span className="text-orange-300 shrink-0">⚡</span>}
-                {isSelected && <span className="shrink-0">👆</span>}
-                {isPositionSelected && <span className="shrink-0">🔄</span>}
+                                {isSubSelected && <span className="text-orange-300 shrink-0 text-xs">交代</span>}
+                {isSelected && <span className="shrink-0 text-xs">選択中</span>}
+                {isPositionSelected && <span className="shrink-0 text-xs">守備変更</span>}
               </div>
               {/* 2行目: 成績（打率・本塁打・打点）と打席結果。
                   打席結果を1行目に置くと選手名が切れるのでこちらへ移した。
@@ -991,7 +990,7 @@ export const TeamMemberPanel = ({
                           return <span>防御率 {era}</span>;
                         }
                       }
-                      return <span className={isCurrentBatter ? '' : 'text-gray-300'}>出場なし</span>;
+                      return <span className={isCurrentBatter ? '' : 'text-gray-300'}>今季初出場</span>;
                     })()}
                   </div>
                   {player.gameStats?.atBatResults?.length > 0 && (

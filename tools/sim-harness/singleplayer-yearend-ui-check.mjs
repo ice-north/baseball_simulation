@@ -171,6 +171,8 @@ function tools(page, context, log, errors) {
     assert.equal(opening.year, 2, `2年目へ進んだのに ${opening.year}年目になっている`);
     assert.deepEqual([opening.y, opening.month, opening.day], [2025, 4, 1],
       `2年目の開幕が ${fmt(opening)}（2025/4/1 のはず）`);
+    // 開幕の日から次の試合が見える（企業チームの2年目だけ、地域大会が翌日まで作られず「ありません」と出ていた。監査 2026-12-28）
+    assert.equal(await page.getByText('この先に決まっている試合はありません').count(), 0, '2年目の開幕の日に、次の試合が出ていない');
     await step(`2年目の開幕 ${fmt(opening)}`);
     await ui.advance(7);
     if (await shown('試合スキップ')) await ui.click('試合スキップ');

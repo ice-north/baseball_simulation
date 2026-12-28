@@ -243,11 +243,11 @@ export const runManagedTactics = ({ memory, homeTeam, awayTeam, inning, isTopInn
     for (const s of entered) {
       if (s.id === pitcherId) continue;
       const out = left.get(s.battingOrder);
-      messages.push(`🔁 [${half}] ${teams[side].name}: ${s.name}${out ? `（${out.name}に代わって）` : ''}`);
+      messages.push(`[${half}] ${teams[side].name}: ${s.name}${out ? `（${out.name}に代わって）` : ''}`);
     }
   }
   for (const c of memory.pitcherChanges.slice(changesBefore)) {
-    messages.push(`⚾ [${half}] ${c.team}: 投手交代 ${c.out} → ${c.in}（${c.role}）【${c.reason}】`);
+    messages.push(`[${half}] ${c.team}: 投手交代 ${c.out} → ${c.in}（${c.role}）【${c.reason}】`);
   }
   const changed = updates.home.size > 0 || updates.away.size > 0;
   return { changed, updates, messages };

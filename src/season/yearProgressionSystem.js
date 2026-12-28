@@ -10,6 +10,7 @@
 import {
   compareStandings,
   qualifiedPA,
+  titleGamesOf,
   qualifiedOuts,
   plateAppearances,
   createSeasonData,
@@ -95,6 +96,10 @@ export function generateAprilHighSchoolClass(year) {
   return players.length;
 }
 
+// タイトルを決めたとき（`processSeasonEnd`）と同じ球団の選手から、規定の元の試合数を出す
+const titleGames = (allTeams, settings, schedule) => titleGamesOf(settings, schedule,
+  (settings?.teamNames?.length ? settings.teamNames : Object.keys(allTeams)).flatMap((name) => allTeams[name]?.players || []));
+
 /**
  * シーズン終了処理
  */
@@ -121,7 +126,7 @@ export function processSeasonEnd(seasonData, allTeams) {
   // 規定はシーズンの長さに連動させる（定義は seasonManager に一本化してある）。
   // 以前は 100打数 / 30 の固定値で、しかも 30 は**アウト数＝10回**だったため
   // 17回で防御率0.00の中継ぎが防御率王になっていた
-  const totalGames = seasonData.settings?.gamesPerSeason || seasonData.schedule?.length || 0;
+  const totalGames = titleGamesOf(seasonData.settings, seasonData.schedule, allPlayers);
   const minPA = qualifiedPA(totalGames);
   const minOuts = qualifiedOuts(totalGames);
   const qualifiedBatters = allPlayers.filter(p => plateAppearances(p.seasonStats.batting) >= minPA);
@@ -263,7 +268,7 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
   const awards = seasonData.frozenAwards || processSeasonEnd(seasonData, allTeams);
 
   // 2. タイトルを選手に記録
-  let updatedTeams = recordAwardsToPlayers(allTeams, awards, played?.gamesPerSeason || seasonData.schedule?.length || 0, played?.teamNames);
+  let updatedTeams = recordAwardsToPlayers(allTeams, awards, titleGames(allTeams, played, seasonData.schedule), played?.teamNames);
 
   // 2.5. 成長率変動を更新（疲労酷使ペナルティ・優勝ボーナス）
   updateGrowthModifiers(updatedTeams, awards);
@@ -519,7 +524,7 @@ export function advanceToNextYearSandbox(seasonData, allTeams) {
   const awards = seasonData.frozenAwards || processSeasonEnd(seasonData, allTeams);
 
   // 2. タイトルを選手に記録
-  let updatedTeams = recordAwardsToPlayers(allTeams, awards, seasonData.settings?.gamesPerSeason || seasonData.schedule?.length || 0, seasonData.settings?.teamNames);
+  let updatedTeams = recordAwardsToPlayers(allTeams, awards, titleGames(allTeams, seasonData.settings, seasonData.schedule), seasonData.settings?.teamNames);
 
   // 3. シーズン統計を通算に加算してリセット
   updatedTeams = resetSeasonStats(updatedTeams, seasonData.year);

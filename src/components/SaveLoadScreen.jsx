@@ -5,7 +5,7 @@ import { PHASE_INFO } from '../season/seasonManager.js';
 import BookStage from './motion/BookStage.jsx';
 import { teamTone } from '../season/teamTone.js';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
-import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getBackupInfo, restoreBackup, getAutosaveInfo, exportSaveSlotToFile, importSaveFileToSlot } from '../game/saveSystem.js';
+import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getBackupInfo, restoreBackup, getAutosaveInfo, AUTOSAVE_PREV_KEY, exportSaveSlotToFile, importSaveFileToSlot } from '../game/saveSystem.js';
 
 const STATUS_TEXT = {
   saving: 'セーブ中...', loading: 'ロード中...', saved: 'セーブしました', loaded: 'ロードしました',
@@ -19,6 +19,7 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
   const [emergencyInfo, setEmergencyInfo] = useState(null);
   const [backupInfos, setBackupInfos] = useState([null, null, null]);
   const [autosaveInfo, setAutosaveInfo] = useState(null);
+  const [prevAutosave, setPrevAutosave] = useState(null);
   // セーブ・ロードの最中は、ほかのボタンを押せないようにする。
   // ⚠ 以前は保存中もロード・削除・別スロットへの保存を押せ、書き込みが重なった。
   //    表示（disabled）は描画を待つので、同じ瞬間の2回押しは ref で止める
@@ -37,17 +38,18 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
       const emergency = await getEmergencyInfo();
       if (alive) setEmergencyInfo(emergency);
       setAutosaveInfo(await getAutosaveInfo());
+      setPrevAutosave(await getAutosaveInfo(AUTOSAVE_PREV_KEY));
       const infos = await Promise.all([0, 1, 2].map(i => getBackupInfo(i)));
       if (alive) setBackupInfos(infos);
     })();
     return () => { alive = false; };
   }, [saveSlots]);
 
-  const handleLoadAutosave = async () => {
+  const handleLoadAutosave = async (previous = false) => {
     if (!onLoadAutosave || busyRef.current) return;
-    if (!await ask({ title: 'オートセーブをロードしますか？', detail: 'セーブしていない今の進行は失われます。', yes: 'ロードする' })) return;
+    if (!await ask({ title: previous ? '前のゲームのオートセーブをロードしますか？' : 'オートセーブをロードしますか？', detail: 'セーブしていない今の進行は失われます。', yes: 'ロードする' })) return;
     setSaveStatus({ type: 'loading' });
-    const result = await runExclusive(() => onLoadAutosave());
+    const result = await runExclusive(() => onLoadAutosave({ previous }));
     setSaveStatus(result?.success ? { type: 'loaded' } : { type: 'error', message: result?.error || 'ロードに失敗しました' });
     setTimeout(() => setSaveStatus(null), 4000);
   };
@@ -212,10 +214,26 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
               <span className="ml-3 font-bold">{autosaveInfo.year ? `${autosaveInfo.year}年目 ` : ''}{autosaveInfo.date ? `${autosaveInfo.date.month}月${autosaveInfo.date.day}日` : ''}</span>
               <span className="ml-3 text-sm">保存日時: {formatTimestamp(autosaveInfo.timestamp)}</span>
             </p>
-            <p className="text-xs text-gray-300">月替わり・年替わりの節目で自動保存されます（タイトル画面で入／切を替えられます）</p>
+            <p className="text-xs text-gray-300">開幕の時と、約1週間進むごとに自動で保存されます（タイトル画面で入／切を替えられます）</p>
           </div>
-          <button onClick={handleLoadAutosave} disabled={!onLoadAutosave || busy} className="btn-primary px-5 py-2 text-sm">
+          <button onClick={() => handleLoadAutosave()} disabled={!onLoadAutosave || busy} className="btn-primary px-5 py-2 text-sm">
             オートセーブをロード
+          </button>
+        </div>
+      )}
+
+      {prevAutosave && (
+        <div className="bg-surface-2 save-auto">
+          <div>
+            <p>
+              <b>前のゲームのオートセーブ</b>
+              <span className="ml-3 font-bold">{prevAutosave.teamName ? `${prevAutosave.teamName} ` : ''}{prevAutosave.year ? `${prevAutosave.year}年目 ` : ''}{prevAutosave.date ? `${prevAutosave.date.month}月${prevAutosave.date.day}日` : ''}</span>
+              <span className="ml-3 text-sm">保存日時: {formatTimestamp(prevAutosave.timestamp)}</span>
+            </p>
+            <p className="text-xs text-gray-300">新しいゲームを始めたときに、1つ前のゲームの分を残してあります</p>
+          </div>
+          <button onClick={() => handleLoadAutosave(true)} disabled={!onLoadAutosave || busy} className="btn-secondary px-5 py-2 text-sm">
+            こちらをロード
           </button>
         </div>
       )}
@@ -278,11 +296,11 @@ const SaveLoadScreen = ({ onSave, onLoad, onLoadAutosave, onDelete, saveSlots, s
 
         <div className="bg-surface-2 p-4 book-note">
           <h2>セーブデータの置き場所</h2>
-          <p>セーブデータは<b>ブラウザの中</b>（このアドレス専用の領域）に保存されます。ゲームのフォルダには入りません。</p>
+          <p>セーブデータは<b>ブラウザの中</b>（このアドレス専用の領域）に保存されます。</p>
           <p><b>アドレスが変わると別のセーブ置き場になります。</b>
             いつも同じアドレス（いまは <span className="tabular-nums">{typeof location !== 'undefined' ? location.origin : ''}</span>）で開いてください。
             アドレスが違うと、前のセーブは消えたわけではなく<b>見えなくなっている</b>だけです。</p>
-          <p>ブラウザのデータを消去すると削除されます。<b>大事な進行は「ファイルに書き出す」で控えを取ってください。</b></p>
+          <p>ブラウザのデータを消すと、セーブも消えます。iPhone・iPad・Mac の Safari では、1週間ほど開かないと自動で消えることがあります。<b>大事な進行は「ファイルに書き出す」で控えを取ってください。</b></p>
         </div>
       </div>
       </BookStage>

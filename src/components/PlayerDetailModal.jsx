@@ -288,7 +288,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1, 
             <div className="flex flex-wrap gap-1 mb-4 flex-shrink-0">
               {achievements.map((a, i) => (
                 <span key={i} className={`text-xs rounded px-1.5 py-0.5 ${a.result === '優勝' ? 'bg-yellow-900/50 text-yellow-200 border border-yellow-700/50' : 'bg-surface-2 text-gray-300 border border-gray-600/50'}`}>
-                  🏆 {a.grade ? `${a.grade}年時 ` : ''}{a.tournament}{a.result}
+                  {a.grade ? `${a.grade}年時 ` : ''}{a.tournament}{a.result}
                 </span>
               ))}
             </div>
@@ -476,7 +476,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1, 
                       <span className="text-gray-300 text-sm mr-1">タイトル</span>
                       {titles.map((t, i) => (
                         <span key={i} className="px-2 py-0.5 rounded text-xs font-bold bg-yellow-900/50 text-yellow-300 border border-yellow-700/40">
-                          🏆 {t.title}{t.count > 1 ? ` ×${t.count}` : ''}
+                          {t.title}{t.count > 1 ? ` ×${t.count}` : ''}
                         </span>
                       ))}
                     </div>
@@ -499,14 +499,13 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1, 
                           <div className={`absolute -left-[22px] top-2.5 w-3.5 h-3.5 rounded-full border-2 border-gray-800 ${DOT[ev.color] || 'bg-gray-500'}`} />
                           <div className={`rounded-lg border px-3 py-2 ${CARD[ev.color] || CARD.gray}`}>
                             <div className="flex items-center gap-2">
-                              <span className="text-base leading-none">{ev.icon}</span>
                               <span className="font-bold text-white text-sm">{ev.title}</span>
                               {ev.year != null && (
                                 <span className="ml-auto text-xs text-gray-300 tabular-nums">{ev.year}年目</span>
                               )}
                             </div>
                             {ev.detail && (
-                              <div className="text-xs text-gray-300 mt-0.5 ml-6">{ev.detail}</div>
+                              <div className="text-xs text-gray-300 mt-0.5">{ev.detail}</div>
                             )}
                           </div>
                         </div>
@@ -517,7 +516,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1, 
 
                 {breakoutYear != null && (
                   <div className="text-xs text-gray-300 text-center">
-                    🔥 は年度別能力値の伸びから自動検出した「飛躍の年」です
+                    「飛躍の年」は、年度別の能力値の伸びから見つけています
                   </div>
                 )}
               </div>

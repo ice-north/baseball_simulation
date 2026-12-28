@@ -13,6 +13,8 @@ const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const dowOf = (d) => new Date(d.year, d.month - 1, d.day).getDay();
 
 const Side = ({ team, own, tone }) => {
+  // 大会で、別の組の勝者を待っているとき
+  if (!team) return <div className="hud-side" style={{ '--team': '#2b4a68', '--on-team': '#f4f1e8' }}><strong>相手待ち</strong><span>別の組の勝者</span></div>;
   const starter = TEAMS_DATA[team] ? getStartingPitcher(team) : null;
   const p = starter && shownSeason(starter)?.pitching;
   return (
@@ -28,7 +30,7 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
   const dow = dowOf(d);
   const running = autoAdvanceLeft > 0;
   const days = fixture ? fixture.days : -1;
-  const [awayTone, homeTone] = fixture ? versusTones(fixture.away, fixture.home, userTeamName) : [];
+  const [awayTone, homeTone] = fixture ? versusTones(fixture.away || '', fixture.home, userTeamName) : [];
   return (
     <section className={`home-hud${running ? ' is-running' : ''}`} aria-label="今日と次の試合">
       {/* 進めるボタンは左メニュー「日程進行」のすぐ隣に置く（いしだ 2026-12-24。右の端にあって、押しに行くのが遠かった） */}

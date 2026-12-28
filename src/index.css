@@ -192,4 +192,32 @@ body {
   .online.online-embed .online-team-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  /* 選手成績の表は、名前を左に残して横へ送る（以前は12列を画面の幅に詰め、名前が消えて数字が重なった。監査 2026-12-28） */
+  .online.online-embed .online-compact-roster {
+    overflow-x: auto;
+  }
+  .online.online-embed .online-roster-toolbar,
+  .online.online-embed .online-roster-order {
+    position: sticky;
+    left: 0;
+  }
+  .online.online-embed .online-compact-roster[data-wide] :is(.online-roster-columns, .online-roster-rows) {
+    width: 880px;
+  }
+  .online.online-embed .online-compact-roster[data-wide] :is(.online-roster-columns > button, .online-roster-person) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex: 0 0 200px;
+    width: 200px;
+    max-width: 200px;
+    background: var(--surface-2);
+  }
+  .online.online-embed .online-compact-roster[data-wide] .online-roster-columns > button {
+    background: inherit;
+  }
+  .online.online-embed .online-compact-roster[data-wide] .online-roster-values {
+    flex: 1 1 0;
+    width: auto;
+  }
 }

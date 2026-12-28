@@ -89,7 +89,7 @@ const renderPlayoffBracket = (seasonData) => {
           {/* チーム名と勝敗 */}
           <div className="flex items-center justify-between mb-2">
             <div className={`text-sm font-bold flex-1 text-center ${winner === team1 ? 'text-yellow-300' : winner === team2 ? 'text-gray-400 line-through' : 'text-white'}`}>
-              {winner === team1 && <span className="text-xs mr-0.5">👑</span>}{t1Abbr}
+              {t1Abbr}
             </div>
             <div className="px-2.5">
               <div className="flex items-center gap-1">
@@ -99,7 +99,7 @@ const renderPlayoffBracket = (seasonData) => {
               </div>
             </div>
             <div className={`text-sm font-bold flex-1 text-center ${winner === team2 ? 'text-yellow-300' : winner === team1 ? 'text-gray-400 line-through' : 'text-white'}`}>
-              {winner === team2 && <span className="text-xs mr-0.5">👑</span>}{t2Abbr}
+              {t2Abbr}
             </div>
           </div>
           {/* 各試合スコア */}
@@ -139,9 +139,6 @@ const renderPlayoffBracket = (seasonData) => {
   const renderBracketContainer = (title, content) => (
     <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-2xl p-3 shadow-xl border border-gray-700/30 mt-3">
       <h2 className="text-base font-bold mb-3 text-white flex items-center gap-2">
-        <div className="w-8 h-8 rounded-lg bg-yellow-600/30 flex items-center justify-center">
-          <span className="text-yellow-400 text-sm">🏆</span>
-        </div>
         <span>{title}</span>
       </h2>
       {content}

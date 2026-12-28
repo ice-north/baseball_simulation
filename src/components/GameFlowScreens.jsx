@@ -96,8 +96,8 @@ const GameFlowScreens = ({
       onEditLogos={() => { applyChosen(); setGameFlowState('edit_logos'); }}
       onEditCorporateNames={() => { applyChosen(); setGameFlowState('edit_corporate_names'); }}
       onManual={() => setGameFlowState('manual')}
-      onContinueAutosave={async () => {
-        const result = await loadAutosave();
+      onContinueAutosave={async (options) => {
+        const result = await loadAutosave(options);
         if (!result?.success) tell('オートセーブをロードできませんでした', result?.error);
       }}
       hasSaveData={hasSaveData}

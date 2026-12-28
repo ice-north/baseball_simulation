@@ -197,7 +197,7 @@ for (const [roll, expected] of [[0.99, { away: 1, outs: 1, atBats: 0, sf: 1 }], 
 for (const roll of [0.05, 0.5, 0.75, 0.99]) {
   const g = managedGame(h, a, { auto: false });
   withRolls([roll], () => g.bunt());
-  assert.ok(g.s.gameLog.some(l => l.isSpecial && l.description.startsWith('🏏')), 'バントが投球ログに残らない');
+  assert.ok(g.s.gameLog.some(l => l.isSpecial && /バント|スクイズ|犠打/.test(l.description)), 'バントが投球ログに残らない');
 }
 
 // ⑫

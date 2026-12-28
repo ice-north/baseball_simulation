@@ -5,7 +5,7 @@ import { SpinBall } from './opening/SpinBall.jsx';
 import './opening/title.css';
 import { calmMotion, isFirstVisit, Opening } from './opening/Opening.jsx';
 import { forgetMoments } from './dateProgress/seenMoments.js';
-import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveSystem.js';
+import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, AUTOSAVE_PREV_KEY, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveSystem.js';
 import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '../game/tutorial.js';
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
@@ -26,6 +26,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
   const [unseen, setUnseen] = useState(() => PUBLIC_EDITION && hasUnseenRelease());
   const [emergencyInfo, setEmergencyInfo] = useState(null);
   const [autosaveInfo, setAutosaveInfo] = useState(null);
+  const [prevAutosave, setPrevAutosave] = useState(null);
   const [tutorialOn, setTutorialOn] = useState(isTutorialEnabled());
   const [autosaveOn, setAutosaveOn] = useState(isAutosaveEnabled());
   const [soundOn, setSoundOn] = useState(isUiSoundOn());
@@ -40,6 +41,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
   useEffect(() => {
     getEmergencyInfo().then(setEmergencyInfo);
     getAutosaveInfo().then(setAutosaveInfo);
+    getAutosaveInfo(AUTOSAVE_PREV_KEY).then(setPrevAutosave);
   }, []);
 
   const fmtDate = (ts) => {
@@ -64,7 +66,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
     }
   };
 
-  const hasAutosave = !!(autosaveInfo && onContinueAutosave);
+  const hasAutosave = !!((autosaveInfo || prevAutosave) && onContinueAutosave);
   const canContinue = hasSaveData || hasAutosave;
 
   const handleContinue = () => {
@@ -90,6 +92,13 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
       ) : <span>空</span>}
     </button>
   );
+  const autosaveRow = (label, info, onPick) => (
+    <button type="button" onClick={onPick} className="title-slot">
+      <b>{label}</b>
+      {info.teamName && <strong>{info.teamName}</strong>}
+      <span>{info.year ? `${info.year}年目` : ''}{info.date ? ` ${info.date.month}/${info.date.day}` : ''}{info.timestamp ? `　保存 ${fmtDate(info.timestamp)}` : ''}</span>
+    </button>
+  );
   const item = (label, onClick, { main = false, disabled = false } = {}) => (
     <button type="button" onClick={onClick} disabled={disabled} className={`title-item${main ? ' is-main' : ''}`}><span>{label}</span></button>
   );
@@ -100,7 +109,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
       title: 'ゲーム中に操作ヒントを表示するかどうか' },
     { label: 'オートセーブ', value: autosaveOn ? 'ON' : 'OFF', on: autosaveOn,
       onClick: () => { const n = !autosaveOn; setAutosaveEnabled(n); setAutosaveOn(n); },
-      title: '月替わり・年替わりの節目で自動保存します' },
+      title: '開幕の時と、約1週間進むごとに自動で保存します' },
     { label: '効果音', value: soundOn ? 'ON' : 'OFF', on: soundOn,
       onClick: () => { const n = !soundOn; setUiSoundOn(n); setSoundOn(n); if (n) playUiTone('tap'); },
       title: 'ボタンを押したときの音です' },
@@ -142,10 +151,10 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
               <h2>つづきから</h2>
               {saveSlots.map((slot, index) => slotRow(slot, index, onContinue))}
               {hasAutosave && (
-                <button type="button" onClick={onContinueAutosave} className="title-slot">
-                  <b>オートセーブから続ける</b>
-                  <span>{autosaveInfo.year ? `${autosaveInfo.year}年目` : ''}{autosaveInfo.date ? ` ${autosaveInfo.date.month}月` : ''}{fmtDate(autosaveInfo.timestamp) ? `　保存 ${fmtDate(autosaveInfo.timestamp)}` : ''}</span>
-                </button>
+                <>
+                  {autosaveInfo && autosaveRow('オートセーブから続ける', autosaveInfo, () => onContinueAutosave())}
+                  {prevAutosave && autosaveRow('前のゲームのオートセーブ', prevAutosave, () => onContinueAutosave({ previous: true }))}
+                </>
               )}
               <button type="button" onClick={() => setShowSlotSelect(false)} className="pick-back">← 戻る</button>
             </>

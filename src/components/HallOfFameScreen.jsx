@@ -20,34 +20,11 @@ import WatchTab from './hallOfFame/WatchTab.jsx';
 import AlumniTab from './hallOfFame/AlumniTab.jsx';
 import { shownSeason } from '../season/shownStats.js';
 
-const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory = [], seasonData, onClose }) => {
+const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory = [], seasonData, userTeamName, onClose }) => {
   const [activeTab, setActiveTab] = useState('npbdraft');
   const [statCategory, setStatCategory] = useState('avg');
   const [modalPlayer, setModalPlayer] = useState(null);
   const [refreshWatch, setRefreshWatch] = useState(0);   // 注目リスト解除後の再描画
-
-  // OB名鑑: プロへ送り出した教え子（team.npbAlumni）を年度降順で集約
-  const alumniByYear = useMemo(() => {
-    const rows = [];
-    Object.entries(allTeams || {}).forEach(([teamName, team]) => {
-      (team?.npbAlumni || []).forEach(a => rows.push({ ...a, fromTeam: teamName }));
-    });
-    const byYear = {};
-    rows.forEach(a => {
-      const y = a.draftYear || 0;
-      if (!byYear[y]) byYear[y] = [];
-      byYear[y].push(a);
-    });
-    Object.values(byYear).forEach(list => list.sort((x, y) => (y.draftScore || 0) - (x.draftScore || 0)));
-    return Object.keys(byYear)
-      .map(Number)
-      .sort((a, b) => b - a)
-      .map(year => ({ year, players: byYear[year] }));
-  }, [allTeams]);
-  const alumniTotal = useMemo(
-    () => alumniByYear.reduce((s, g) => s + g.players.length, 0),
-    [alumniByYear]
-  );
 
   const openModal = (entry) => {
     // draftStats にドラフト時点の能力値スナップショットが入っている
@@ -365,7 +342,7 @@ const HallOfFameScreen = ({ hallOfFamePlayers = [], allTeams = {}, teamHistory =
         {activeTab === 'watch' && <WatchTab refreshWatch={refreshWatch} setRefreshWatch={setRefreshWatch} />}
 
         {/* OB名鑑: プロへ送り出した教え子を能力込みで保存・閲覧 */}
-        {activeTab === 'alumni' && <AlumniTab alumniByYear={alumniByYear} alumniTotal={alumniTotal} setModalPlayer={setModalPlayer} />}
+        {activeTab === 'alumni' && <AlumniTab allTeams={allTeams} userTeamName={userTeamName} setModalPlayer={setModalPlayer} />}
         </BookStage>
 
         {onClose && (

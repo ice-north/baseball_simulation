@@ -216,3 +216,5 @@
 @media (prefers-reduced-motion: reduce) {
   .paper.book .save-slot, .save-note, .manual [data-manual-body], .manual h2 span, .champ-bars i { animation: none !important; }
 }
+/* 指で押す幅では、ファイルの書き出し・読み込みを押しやすい高さにする */
+@media (max-width: 767px) { .save-links button { min-height: 40px; } }

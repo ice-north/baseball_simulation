@@ -179,7 +179,6 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     return (
       <div className="p-3 min-h-screen flex items-center justify-center" data-testid="tournament-generating">
         <div className="text-center">
-          <div className="text-4xl mb-4">⚾</div>
           {/* isGeneratingTournament は作っている大会の名前（dayEvents.js が渡す。false で閉じる）。
               画面検査（lib/singleplayer.mjs の devIdle）は data-testid でこの画面を待つ */}
           <div className="text-ink text-xl font-bold mb-2">{typeof isGeneratingTournament === 'string' ? isGeneratingTournament : '大会'}を準備中...</div>
@@ -193,7 +192,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   return (
     <ScreenShell width="panel">
       <TutorialHint id="dateprogress-intro" title="シーズンの進め方">
-        ここが基本画面です。左上の<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。自分の試合は采配してプレイすることもできます。左のメニューから編成・チーム・成績などへ移動できます。
+        ここが基本画面です。<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。自分の試合は采配してプレイすることもできます。「メニュー」から編成・チーム・成績などへ移動できます。
       </TutorialHint>
 
       {/* 一番上の帯（進めるボタン・日付・次の試合・順位）→ 左に暦と今日の対戦、右は切り替え。
