@@ -114,7 +114,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                           const tournamentCount = new Set(userRegionEvents.map(e => getTournamentName(e.type))).size;
                           const label = tournamentCount > 1 ? `${getTournamentName(t.type)} ${rawLabel}` : rawLabel;
                           const color = t.isUserMatch ? 'text-yellow-400' : t.done ? 'text-gray-400' : 'text-orange-400';
-                          return <div key={ti} title={label} className={`text-xs font-bold leading-tight max-md:break-all max-md:line-clamp-2 ${color}`}>{label}{t.isUserMatch ? '⚾' : ''}</div>;
+                          return <div key={ti} title={label} className={`text-xs font-bold leading-tight max-md:break-all max-md:line-clamp-2 ${color}`}>{label}</div>;
                         });
                       })()}
                     </div>

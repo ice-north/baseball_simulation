@@ -32,7 +32,6 @@ const NewsPanels = ({ seasonData, newsFeed, setShowNewspaper }) => {
                   : n.src === 'scout' ? 'bg-cyan-900/30 border-cyan-700/30'
                   : 'bg-gray-800/60 border-transparent'
               }`}>
-                <span className="text-sm shrink-0">{n.icon}</span>
                 <span className={`text-xs ${n.color}`}>{n.text}</span>
               </div>
             ))}
@@ -61,7 +60,7 @@ export const AttentionNotes = ({ notes, onOpenRoster, onOpen }) => {
               : n.level === 'warning' ? 'bg-amber-950/40 border-amber-800/40 text-amber-200'
               : 'bg-gray-800/60 border-gray-700/40 text-gray-200'
           }`}>
-            <span className="shrink-0">{n.level === 'danger' ? '⚠️' : n.level === 'warning' ? '💤' : 'ℹ️'}</span>
+            <span className="shrink-0">{n.level === 'danger' ? '要注意' : n.level === 'warning' ? '注意' : '参考'}</span>
             <span>{n.text}</span>
             {n.go && onOpen && <button type="button" onClick={() => onOpen(n.go.view)} className="btn-secondary ml-auto shrink-0 text-xs px-2 rounded">{n.go.label}</button>}
           </li>

@@ -17,6 +17,7 @@
 // ============================================================
 import { selectHonors, ROOKIE_MAX_AGE } from '../online/seasonAwards.js';
 import { processSeasonEnd } from './yearProgressionSystem.js';
+import { titleGamesOf } from './seasonManager.js';
 import { CAREER_MILESTONES, SEASON_MILESTONES, crossedCareer, crossedSeason } from '../online/milestones.js';
 
 /** 1人用の部の名前（`honors` の鍵）。部は1つだけ */
@@ -54,7 +55,7 @@ export function soloHonors(seasonData, allTeams) {
       year: seasonData.year,
       settings: {
         teamNames: names,
-        gamesPerSeason: seasonData.settings?.gamesPerSeason || seasonData.schedule?.length || 0,
+        gamesPerSeason: titleGamesOf(seasonData.settings, seasonData.schedule, names.flatMap((name) => allTeams[name].players || [])),
       },
       standings: seasonData.standings || [],
     },

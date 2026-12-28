@@ -30,7 +30,7 @@ const TodaysGames = ({ seasonData, userTeamName, todaysGames, todaysTournamentMa
           onClick={() => setShowTournamentMatchModal(tm)}
           className={`mb-1.5 rounded-lg p-2.5 border shadow-md cursor-pointer hover:brightness-125 transition bg-gradient-to-r ${c.bg} ${c.border} ${c.shadow}`}>
           <div className={`text-xs font-bold mb-1 ${c.text}`}>
-            🏆 {tm.label}
+            {tm.label}
           </div>
           <div className="flex items-center justify-center gap-4">
             <div className="text-center">
@@ -48,7 +48,6 @@ const TodaysGames = ({ seasonData, userTeamName, todaysGames, todaysTournamentMa
       })}
       {todaysGames.length === 0 && todaysTournamentMatches.length === 0 ? (
         <div className="text-center py-3 bg-gray-800/50 rounded-xl h-full flex flex-col items-center justify-center">
-          <div className="text-gray-400 text-xl mb-1">⚾</div>
           <span className="text-gray-400 text-xs">本日は試合がありません（休養日）</span>
         </div>
       ) : todaysGames.length > 0 ? (

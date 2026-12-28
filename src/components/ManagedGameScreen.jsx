@@ -1108,9 +1108,9 @@ export default function ManagedGameScreen(props) {
           if (winTeamPitchers.length === 1) {
             const loseScore = isHomeWin ? score.away : score.home;
             if (loseScore === 0) {
-              scrollParts.push(`✨${winPitcher.name}が完封勝利！`);
+              scrollParts.push(`${winPitcher.name}が完封勝利！`);
             } else {
-              scrollParts.push(`💪${winPitcher.name}が完投勝利！`);
+              scrollParts.push(`${winPitcher.name}が完投勝利！`);
             }
           }
         }
@@ -1154,7 +1154,7 @@ export default function ManagedGameScreen(props) {
         allPitchers.forEach(p => {
           const so = p.stats?.pitching?.strikeouts || 0;
           if (so >= 10) {
-            scrollParts.push(`🌟${p.name}（${p.teamLabel}）${so}奪三振の力投！`);
+            scrollParts.push(`${p.name}（${p.teamLabel}）${so}奪三振の力投！`);
           }
         });
 

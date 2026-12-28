@@ -510,6 +510,15 @@ export const initializeStandings = (teams) => {
 export const PA_PER_GAME = 3.1;
 export const INNINGS_PER_GAME = 1.0;
 
+/**
+ * 規定の元にする、その年の試合数。
+ * ⚠ 社会人はリーグ戦が無く、決まった試合数も日程表も無い。以前は 0 になって規定が1打席・3アウトまで下がり、
+ *    1試合だけ出た選手が「首位打者 1.000」になっていた（監査 2026-12-28）。いちばん多く出た選手の試合数で数える
+ */
+export const titleGamesOf = (settings, schedule, players) =>
+  settings?.gamesPerSeason || schedule?.length
+  || (players || []).reduce((n, p) => Math.max(n, p.seasonStats?.batting?.games || 0), 0);
+
 /** 規定打席（打席数）。シーズン途中は進行度で按分する */
 export const qualifiedPA = (totalGames, progress = 1) =>
   Math.max(1, Math.floor((totalGames || 0) * PA_PER_GAME * Math.max(0, Math.min(1, progress))));

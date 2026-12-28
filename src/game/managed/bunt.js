@@ -28,7 +28,7 @@ export function executeBunt(ctx) {
   // バントの結果は投球ログにも1行で残す（以前はファウルだけが「0-0 km →」の形で出て、ほかは残らなかった）
   const setLastResult = (r) => {
     ctx.setLastResult(r);
-    setGameLog(prev => appendGameLog(prev, { description: `🏏 ${r.description}`, isSpecial: true }));
+    setGameLog(prev => appendGameLog(prev, { description: r.description, isSpecial: true }));
   };
   if (!count || count.balls === undefined) return;
   ctx.strategy?.consumeOneShot();   // 盗塁・敬遠の指示を後の打者まで残さない

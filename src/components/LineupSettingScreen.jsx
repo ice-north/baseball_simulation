@@ -346,8 +346,8 @@ const LineupSettingContent = ({
   };
 
   const POS_OPTIONS = [
-    { key: 'pitcher', label: '投手', icon: '⚾' },
-    { key: 'catcher', label: '捕手', icon: '🧤' },
+    { key: 'pitcher', label: '投手', icon: 'P' },
+    { key: 'catcher', label: '捕手', icon: 'C' },
     { key: 'first', label: '一塁手', icon: '1B' },
     { key: 'second', label: '二塁手', icon: '2B' },
     { key: 'short', label: '遊撃手', icon: 'SS' },

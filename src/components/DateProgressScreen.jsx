@@ -179,7 +179,6 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     return (
       <div className="p-3 min-h-screen flex items-center justify-center" data-testid="tournament-generating">
         <div className="text-center">
-          <div className="text-4xl mb-4">⚾</div>
           {/* isGeneratingTournament は作っている大会の名前（dayEvents.js が渡す。false で閉じる）。
               画面検査（lib/singleplayer.mjs の devIdle）は data-testid でこの画面を待つ */}
           <div className="text-ink text-xl font-bold mb-2">{typeof isGeneratingTournament === 'string' ? isGeneratingTournament : '大会'}を準備中...</div>

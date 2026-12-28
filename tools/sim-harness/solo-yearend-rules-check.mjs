@@ -240,4 +240,14 @@ quiet(() => withSeededRandom(32, () => {
   assert.deepEqual(moved.teamNames, [names[4], names[3], names[5], names[0], names[1], names[2]], '⑧ 顔ぶれと2リーグの分け方はそのまま');
   assert.deepEqual([moved.gamesPerSeason, moved.useDH, moved.leagueNames, moved.teamAbbreviations.join('')], [44, true, ['西', '東'], 'EDFABC'], '⑧ 規定はそのまま');
 }));
+// ⑨ 社会人（決まった試合数が無い）のタイトルの規定は、実際に戦った試合数から数える。1打席だけの選手は首位打者にならない
+{
+  const { processSeasonEnd } = await import('../../src/season/yearProgressionSystem.js');
+  const { OK, ERA } = { OK: 'レギュラー', ERA: '主戦' };
+  const man = (name, bat, pit = {}) => ({ id: name, name, position: 'left', seasonStats: { batting: { games: 0, atBats: 0, hits: 0, homeruns: 0, rbis: 0, stolenBases: 0, ...bat }, pitching: { inningsPitched: 0, earnedRuns: 0, wins: 0, strikeouts: 0, saves: 0, ...pit } } });
+  const team = { players: [man('代打', { games: 1, atBats: 1, hits: 1 }, { inningsPitched: 3 }), man(OK, { games: 10, atBats: 40, hits: 12 }), man(ERA, { games: 5 }, { inningsPitched: 90, earnedRuns: 8, wins: 3 })] };
+  const awards = quiet(() => processSeasonEnd({ year: 1, settings: { teamNames: ['X'] }, standings: [] }, { X: team }));
+  assert.equal(awards.battingChampion?.name, OK, '⑨ 1打席だけの選手が首位打者になる');
+  assert.equal(awards.eraChampion?.name, ERA, '⑨ 1回だけ投げた投手が最優秀防御率になる');
+}
 console.log('OK 一人用の年度末（推薦の行き先・指名された確保・卒業の後の投手・移籍と入替・スカウトの本人・赤字の罰・戦力外は1度・同じリーグの移籍）');

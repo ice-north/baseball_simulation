@@ -104,7 +104,7 @@ function Bracket({ bracket, teamDefsMap, userTeamName }) {
             const fw = isUser ? 'bold' : 'normal';
             const seedNum = bracket.seeds?.[team];
             const seedPrefix = seedNum ? `[${seedNum}]` : '';
-            const champPrefix = bracket.champion === team ? '🏆' : '';
+            const champPrefix = bracket.champion === team ? '★' : '';
             return (
               <text key={`t${mi}-${isTop}`} x={PAD_LEFT} y={cy + FONT * 0.35}
                 fill={fill} fontSize={FONT} fontWeight={fw}

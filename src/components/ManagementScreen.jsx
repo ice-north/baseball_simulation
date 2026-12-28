@@ -421,6 +421,7 @@ const ManagementScreen = ({
     allTeams={TEAMS_DATA}
     teamHistory={teamHistory}
     seasonData={seasonData}
+    userTeamName={userTeamName}
   />;
   if (managementView === 'save') return <SaveLoadScreen
     onSave={saveGame}

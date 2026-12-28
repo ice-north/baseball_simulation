@@ -1,20 +1,35 @@
 // 球団史の「OB名鑑」タブ（プロへ送り出した教え子）。入口は `src/components/HallOfFameScreen.jsx`。
+import { useMemo, useState } from 'react';
 import { POSITION_NAMES } from '../../utils/constants.js';
 import { summarizeNpbCareer } from '../../game/npbCareer.js';
 import { Blank } from '../motion/BookStage.jsx';
+import { SegmentBar, Segments } from '../SoloSegments.jsx';
+import { alumniByYear } from '../../season/alumniBook.js';
 
-export default function AlumniTab({ alumniByYear, alumniTotal, setModalPlayer }) {
-  if (alumniTotal === 0) return <Blank title="まだプロへ送り出した選手はいません">ドラフトで指名された所属選手がここに記録されます。</Blank>;
+const count = (groups) => groups.reduce((n, g) => n + g.players.length, 0);
+
+export default function AlumniTab({ allTeams, userTeamName, setModalPlayer }) {
+  const [scope, setScope] = useState('own');
+  const own = useMemo(() => alumniByYear(allTeams, userTeamName), [allTeams, userTeamName]);
+  const all = useMemo(() => alumniByYear(allTeams), [allTeams]);
+  const shown = scope === 'own' ? own : all;
+  const alumniTotal = count(shown);
+  if (count(all) === 0) return <Blank title="まだプロへ送り出した選手はいません">ドラフトで指名された所属選手がここに記録されます。</Blank>;
   return (
     <>
+      <SegmentBar>
+        <Segments label="どこから送り出した選手か" value={scope} onChange={setScope}
+          items={[{ id: 'own', label: '自分のチーム' }, { id: 'all', label: '球界の全部' }]} />
+      </SegmentBar>
       <div className="bg-surface-2 p-4">
-        <h2>プロへ送り出した教え子 <span className="year-tag">{alumniTotal}</span> 名</h2>
+        <h2>{scope === 'own' ? 'プロへ送り出した教え子' : 'プロへ進んだ選手'} <span className="year-tag">{alumniTotal}</span> 名</h2>
         <p className="book-note">
           プロでの成績は毎年オフに更新されます。操作はできません。送り出した後の姿を見届ける名簿です。
           指名時の能力を保存しているので、箱庭モードで再登場させられます。
         </p>
       </div>
-      {alumniByYear.map(({ year, players }) => (
+      {alumniTotal === 0 && <Blank title="まだプロへ送り出した選手はいません">ドラフトで指名された所属選手がここに記録されます</Blank>}
+      {shown.map(({ year, players }) => (
         <section key={year} className="bg-surface-2">
           <h2 className="mx-4 mt-3"><span className="year-tag">{year}<small>年目</small></span> のドラフト（{players.length}名）</h2>
           <div className="book-scroll">

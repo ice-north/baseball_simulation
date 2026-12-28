@@ -407,7 +407,7 @@ const renderCorporateTournaments = ({ renderBracketWithLines, uniRtRegionTab, se
                 className="px-2 py-1.5 flex items-center gap-1 cursor-pointer select-none"
                 onClick={() => setExpandedCorpTournaments(prev => ({ ...prev, [t.key]: !prev[t.key] }))}
               >
-                <span className={`text-xs font-bold ${thColors[t.color]}`}>{t.champion || (t.champions?.length > 0 && !t.status) ? '🏆' : '⚾'} {t.label}</span>
+                <span className={`text-xs font-bold ${thColors[t.color]}`}>{t.label}</span>
                 {t.status && <span className="text-xs text-gray-400 font-normal ml-1">{t.status}</span>}
                 <span className="text-xs text-gray-400 ml-auto">{isExpanded ? '▲' : '▼'}</span>
               </div>
