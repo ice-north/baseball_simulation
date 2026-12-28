@@ -15,6 +15,10 @@ try {
   const { FEEDBACK_URL, RELEASES } = await import('../../src/releases.js');
   assert.ok(read('public/legal.html').includes(FEEDBACK_URL), '意見のボタンと規約で、フォームの宛先が違う');
   assert.ok(RELEASES.every((r) => /^\d+\.\d+(\.\d+)?$/.test(r.version) && r.date && r.items.length), 'お知らせの書き方');
+  const page = read('index.html');
+  for (const mark of ['name="description"', 'property="og:image"', 'summary_large_image']) assert.ok(page.includes(mark), `検索・SNS 用の ${mark} が無い`);
+  assert.ok(page.includes(`<title>${page.match(/og:title" content="([^"]+)/)[1]}</title>`), 'SNS 用の題が、ページの題と違う');
+  assert.ok(existsSync(join(out, 'public/ogp.png')), 'SNS 用の絵が無い');
   assert.match(read('src/edition.js'), /PUBLIC_EDITION = true/);
   assert.match(read('src/season/npbTeams.js'), /CLUB_FLAGS = false/);
   const { NPB_CLUBS } = await import('../../src/season/npbTeams.js');

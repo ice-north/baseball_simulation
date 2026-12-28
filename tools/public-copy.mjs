@@ -78,7 +78,26 @@ rmSync(join(out, 'tools'), { recursive: true });
 const edit = (file, change) => writeFileSync(join(out, file), change(read(join(out, file))));
 edit('src/edition.js', (text) => swap(text, 'PUBLIC_EDITION = false', 'PUBLIC_EDITION = true'));
 const noComments = (text) => text.replace(/\s*<!--(?!\[)[\s\S]*?-->/g, '');
-edit('index.html', noComments);
+// 検索の結果と、SNS に貼ったときに出る文と絵（絵は tools/public/ogp.mjs で作る。アドレスを変えたらここも直す）
+const SITE = 'https://nextstage-baseball.pages.dev/';
+const TITLE = 'NEXT STAGE | 野球シミュレーター';
+const ABOUT = '大学野球・社会人野球・独立リーグの監督になって、選手を集めて育て、日本一を目指す野球シミュレーションゲーム。ブラウザですぐに遊べて、無料・登録なし。';
+edit('index.html', (text) => swap(noComments(text), '</title>\n', `</title>
+  <meta name="description" content="${ABOUT}">
+  <link rel="canonical" href="${SITE}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NEXT STAGE">
+  <meta property="og:title" content="${TITLE}">
+  <meta property="og:description" content="${ABOUT}">
+  <meta property="og:url" content="${SITE}">
+  <meta property="og:image" content="${SITE}ogp.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="NEXT STAGE 野球シミュレーター">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary_large_image">
+`));
+cpSync(join(root, 'tools/public/ogp.png'), join(out, 'public/ogp.png'));
 edit('public/legal.html', (text) => {
   // <!--身内--> … <!--/身内--> は外し、<!--公開 … --> は中身を出す。項目の番号は振り直す
   let page = noComments(text.replace(/<!--身内-->[\s\S]*?<!--\/身内-->\n?/g, '').replace(/<!--公開 ([\s\S]*?)-->/g, '$1'));
