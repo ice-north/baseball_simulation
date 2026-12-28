@@ -87,7 +87,7 @@ def groove(at, bar, only_drums=False):
         for n, note, k in line: low(s(n, 0.022 if KIND == 'nama' else 0), note, k)
 
 # --- 並べる ---
-BAR = 16 * STEP; first = M['open'] - 5 * BAR  # 2.1秒 =「アマチュアだ！」
+BAR = 16 * STEP; first = M['first']  # 2.1秒 =「アマチュアだ！」
 for i in range(10): hat(first - (10 - i) * 2 * STEP, 0.25 + 0.05 * i)          # 問いの間は、刻む音だけ
 kick(first); low(first, A, 8)
 if STEADY:

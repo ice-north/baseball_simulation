@@ -1,5 +1,6 @@
 // 撮ってあるコマから紹介動画の絵を描き出す（scene.js）。4つに分けて同時に描く。
 //   node tools/public/promo/render.mjs <コマのフォルダ> <出すフォルダ> <幅>x<高さ> [時刻,時刻…]   時刻を渡すとその1枚ずつだけ
+//   最後に --play を付けると、オープニングを使わない版
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
@@ -7,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from '../../sim-harness/lib/browser.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const [clips, out, size, only] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
+const args = process.argv.slice(2), SCENE = `/tools/public/promo/scene.js${args.includes('--play') ? '?play' : ''}`;
+const [clips, out, size, only] = args.filter((a) => a !== '--play'), [w, h] = size.split('x').map(Number);
 mkdirSync(out, { recursive: true });
 const TYPES = { '.js': 'text/javascript', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const server = createServer((req, res) => {
@@ -22,7 +24,7 @@ const url = `http://127.0.0.1:${server.address().port}/`, browser = await launch
 const lane = async (list) => {
   const page = await browser.newPage(); page.on('pageerror', (e) => { console.error(e.message); process.exitCode = 1; });
   await page.goto(url);
-  await page.evaluate(async () => { await Promise.all([document.fonts.load("900 40px 'Opening Head'", '大A'), document.fonts.load("700 40px 'Solo Num'", '1')]); window.promo = await import('/tools/public/promo/scene.js'); });
+  await page.evaluate(async (src) => { await Promise.all([document.fonts.load("900 40px 'Opening Head'", '大A'), document.fonts.load("700 40px 'Solo Num'", '1')]); window.promo = await import(src); }, SCENE);
   for (const { name, t } of list) {
     const data = await page.evaluate(async ([time, w, h]) => {
       const images = await Promise.all(window.promo.clipsAt(time).map(async (src) => { const i = new Image(); i.src = `/clips/${src}`; await i.decode(); return i; }));
@@ -34,7 +36,7 @@ const lane = async (list) => {
   await page.close();
 };
 const probe = await browser.newPage(); await probe.goto(url);
-const { TOTAL, FPS, MARKS } = await probe.evaluate(async () => { const s = await import('/tools/public/promo/scene.js'); return { TOTAL: s.TOTAL, FPS: s.FPS, MARKS: s.MARKS }; });
+const { TOTAL, FPS, MARKS } = await probe.evaluate(async (src) => { const s = await import(src); return { TOTAL: s.TOTAL, FPS: s.FPS, MARKS: s.MARKS }; }, SCENE);
 writeFileSync(join(out, 'marks.json'), JSON.stringify(MARKS));
 const all = only ? only.split(',').map((t) => ({ name: `t${t}`, t: Number(t) })) : Array.from({ length: Math.round(TOTAL * FPS) }, (_, i) => ({ name: String(i).padStart(5, '0'), t: i / FPS }));
 await Promise.all([0, 1, 2, 3].map((n) => lane(all.filter((_, i) => i % 4 === n))));
