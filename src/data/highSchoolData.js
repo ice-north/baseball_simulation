@@ -1004,7 +1004,12 @@ export const HIGH_SCHOOLS = [
 ];
 
 const BY_RANK = {};
-for (const row of HIGH_SCHOOLS) (BY_RANK[row[2]] ||= []).push(row);
+/** ランクごとに分け直す（エディットでランクを替えたとき。`names/teamRanks.js`） */
+export function groupHighSchools() {
+  for (const rank of Object.keys(BY_RANK)) delete BY_RANK[rank];
+  for (const row of HIGH_SCHOOLS) (BY_RANK[row[2]] ||= []).push(row);
+}
+groupHighSchools();
 const originOf = ([, name, rank, pref]) => ({ name, rank, pref });
 
 // 才能ランクに応じた出身校割り当て

@@ -516,3 +516,9 @@ export function resetUniversityTeamsState() {
     }
   });
 }
+/** 始めるときのランクと強化予算を替える（エディット。`names/teamRanks.js`） */
+export function setUniversityStart(team, rank, budget) {
+  INITIAL_UNI_STATE[UNIVERSITY_TEAMS.indexOf(team)].rank = rank;
+  team.rank = rank;
+  team.budget = budget;
+}

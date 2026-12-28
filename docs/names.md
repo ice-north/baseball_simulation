@@ -7,6 +7,7 @@
 - 名前の帳面は `src/names/nameBook.js`。球団・リーグ・プロの球団・大会・高校を、変わらない鍵（`uni.1`・`corp.194`・`team.il_shikoku_1`・`pro.giants` など）で引き、名簿の `name` を入れ替える。
 - 名前ファイル（JSON）を選ぶと、次に始めるゲームからその名前になる（`chooseNames`）。画面はタイトルの「エディット」→「チーム名・大会名・高校名」（`src/components/names/TeamNamesScreen.jsx`、中身は `src/names/nameEdit.js`）。社会人チーム設定で前に付けた名前は、この画面で何か変えたときに帳面へ移す。
 - 保存は球団を名前で引くので、始めたときの名前を保存に入れる（`names`）。別の名前を選んでいても、その保存は元の名前で開く。
+- 強さのランクも同じ画面で替える（`src/names/teamRanks.js`。替えた分だけ保存の `ranks` に入る。社会人は「社会人チーム設定」と同じ記録）。1校も無いランクは作れない。
 - ロゴは `src/names/teamLogos.js`。この端末に鍵ごとに覚え（セーブには入れない）、作っていない球団は頭文字のまま。画面はエディットの「ロゴ」（`TeamLogosScreen.jsx`）、出すのは `TeamCrest.jsx`。
   画像のロゴ（PNG など）は `src/names/logoImages.js` が IndexedDB に置き、下ごしらえとファイル名当ては `logoImport.js`。プロの12球団は付けなければ `public/flag` の旗（`ClubFlag.jsx`）。**名前を替えた球団には旗を出さず**、「おまかせ」の旗にする（`nameBook.js` の `clubHasFlag`）。オリジナル名の12球団は、球団名の字を図柄にした旗（`public/look/clubs`。描き直すのは `tools/club-flags.py`、愛称との組は `teamLogos.js` の `FLAG_ART`）、ほかの名前はその愛称の字を大きく置いた旗。オリジナル名の愛称を変えたら、旗も描き直す。
 - 大会の名前（7つ）は `src/season/cupNames.js`（鍵は `cup.toshi`・`cupShort.toshi` など）。画面は `cupName`・`cupShort` で読む。直に書くと `names-check` が落ちる（オンラインは対象外）。選手の経歴と始まった大会には、そのときの名前が文字で残る。
