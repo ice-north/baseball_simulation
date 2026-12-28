@@ -7,7 +7,7 @@
 W=<作業用のフォルダ>
 node tools/public/promo/record.mjs <公開用の置き場。ビルド済み> $W   # ゲーム画面を撮る
 node tools/public/promo/render.mjs $W $W/yoko 1920x1080             # 縦長は $W/tate 1080x1920
-python3 tools/public/promo/sound.py $W/yoko/marks.json $W/a.wav omoi  # numpy が要る。音は omoi・yotsu・nama の3通り（ドラムとベースだけ）
+python3 tools/public/promo/sound.py $W/yoko/marks.json $W/a.wav     # numpy が要る。ドラムとベースだけ
 ffmpeg -framerate 30 -i $W/yoko/%05d.jpg -i $W/a.wav -c:v libx264 -crf 17 -pix_fmt yuv420p \
   -vf scale=in_range=pc:out_range=tv:out_color_matrix=bt709 -c:a aac -b:a 192k -shortest -movflags +faststart yoko.mp4
 ```

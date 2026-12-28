@@ -1,9 +1,11 @@
 # 紹介動画の音。ドラムとベースだけ（和音・旋律は入れない＝2026-12-28）。全部ここで計算して作る（借りた音は無い）。
-#   python3 tools/public/promo/sound.py <marks.json> <出す wav> [omoi|yotsu|nama]
+#   python3 tools/public/promo/sound.py <marks.json> <出す wav> [zutto|nama|omoi|yotsu]
+#   zutto: 使っているもの。nama の太鼓を、出だしの形のまま最後まで続ける（止め・連打なし。ベースは太鼓と同じ所で1つの音だけ＝2026-12-28）
 import json, sys, wave
 import numpy as np
 
-M = json.load(open(sys.argv[1])); KIND = sys.argv[3] if len(sys.argv) > 3 else 'omoi'
+M = json.load(open(sys.argv[1])); KIND = sys.argv[3] if len(sys.argv) > 3 else 'zutto'
+STEADY = KIND == 'zutto'; KIND = 'nama' if STEADY else KIND
 SR = 48000; STEP = 0.1  # 16分音符。1小節1.6秒（150BPM）で、章の変わり目と小節の頭がそろう
 N = int((M['total'] + 0.05) * SR); rng = np.random.default_rng(5)
 drums, wet, bass, duck = np.zeros((N, 2)), np.zeros((N, 2)), np.zeros(N), np.ones(N)
@@ -75,6 +77,7 @@ def groove(at, bar, only_drums=False):
         for n in (9, 15): snare(s(n, w), 0.16)
         for n in range(0, 16, 2): hat(s(n), 1 if n % 4 == 0 else 0.6, n == 14)
         line = ((0, A, 2), (3, A, 1), (6, C, 1), (7, D, 2), (10, A, 2), (13, G, 1), (14, A, 2)) if bar % 4 != 3 else ((0, A, 2), (3, A, 1), (6, C, 1), (7, D, 2), (10, E1, 2), (12, G, 2), (14, G, 2))
+        if STEADY: line = ((0, A, 3), (7, A, 2), (10, A, 2))
     if not only_drums:
         for n, note, k in line: low(s(n, 0.022 if KIND == 'nama' else 0), note, k)
 
@@ -82,19 +85,23 @@ def groove(at, bar, only_drums=False):
 BAR = 16 * STEP; first = M['open'] - 5 * BAR  # 2.1秒 =「アマチュアだ！」
 for i in range(10): hat(first - (10 - i) * 2 * STEP, 0.25 + 0.05 * i)          # 問いの間は、刻む音だけ
 kick(first); low(first, A, 8)
-groove(first, 0, True) if KIND != 'omoi' else [hat(first + n * STEP, 0.6) for n in range(0, 16, 2)]
-groove(first + BAR, 1, True)
-for n in range(3): snare(first + 2 * BAR + n * STEP, 0.3 + n * 0.2)              # 打つ直前は、いちど止める
-c = M['crack']; put(drums, c, CRACK, 0.95); put(wet, c, CRACK, 0.5); kick(c); low(c, A, 9, 1.1)
-for n in range(1, 10): hat(c + n * 2 * STEP, 0.55)
-kick(c + 1.0, 0.7); low(c + 1.0, A, 3); kick(c + 1.6, 0.8); low(c + 1.6, G, 3)
-wide = (M['open'] - M['worlds']) / 3
-for i, note in enumerate((A, C, D)):                                              # 3つの球界は、絵に合わせて1発ずつ
-    a = M['worlds'] + 0.04 + i * wide; kick(a); snare(a, 0.8); low(a, note, 5)
-    for n in (2, 4): hat(a + n * STEP, 0.6)
-for n in range(3): snare(M['open'] - (3 - n) * STEP, 0.35 + n * 0.2)
-bars = round((M['end'] - M['open']) / BAR)
-for b in range(bars): groove(M['open'] + b * BAR, b)
+if STEADY:
+    for b in range(round((M['end'] - first) / BAR)): groove(first + b * BAR, b, b < 2)
+    put(drums, M['crack'], CRACK, 0.8); put(wet, M['crack'], CRACK, 0.5)
+else:
+    groove(first, 0, True) if KIND != 'omoi' else [hat(first + n * STEP, 0.6) for n in range(0, 16, 2)]
+    groove(first + BAR, 1, True)
+    for n in range(3): snare(first + 2 * BAR + n * STEP, 0.3 + n * 0.2)              # 打つ直前は、いちど止める
+    c = M['crack']; put(drums, c, CRACK, 0.95); put(wet, c, CRACK, 0.5); kick(c); low(c, A, 9, 1.1)
+    for n in range(1, 10): hat(c + n * 2 * STEP, 0.55)
+    kick(c + 1.0, 0.7); low(c + 1.0, A, 3); kick(c + 1.6, 0.8); low(c + 1.6, G, 3)
+    wide = (M['open'] - M['worlds']) / 3
+    for i, note in enumerate((A, C, D)):                                              # 3つの球界は、絵に合わせて1発ずつ
+        a = M['worlds'] + 0.04 + i * wide; kick(a); snare(a, 0.8); low(a, note, 5)
+        for n in (2, 4): hat(a + n * STEP, 0.6)
+    for n in range(3): snare(M['open'] - (3 - n) * STEP, 0.35 + n * 0.2)
+    bars = round((M['end'] - M['open']) / BAR)
+    for b in range(bars): groove(M['open'] + b * BAR, b)
 put(drums, M['homer'], CRACK, 0.85); put(wet, M['homer'], CRACK, 0.5)
 for b in range(2): groove(M['end'] + b * BAR, b)
 last = M['end'] + 2 * BAR; kick(last); snare(last); low(last, A, 12, 1.1)         # 最後の1発で止める
