@@ -51,7 +51,7 @@ def pluck(note, steps, v=1.0, grit=1.0):
     for h in range(1, 26): x += np.sin(2 * np.pi * f * h * t + 0.4 * h) / h ** 0.75 * np.exp(-t * (1.2 + h * 1.1 / grit)) * (0.42 if h == 1 else 1)
     x *= np.minimum(1, t / 0.003) * np.minimum(1, (d - t) / 0.025)
     return np.tanh(x * 0.9 * grit) * v
-def low(at, note, steps, v=1.0): put(bass, at, pluck(note, steps, v, 0.5 if STEADY else {'omoi': 1.5, 'yotsu': 1.1, 'nama': 0.8}[KIND]), 0.42)
+def low(at, note, steps, v=1.0): put(bass, at, pluck(note, steps, v, 0.5 if STEADY else {'omoi': 1.5, 'yotsu': 1.1, 'nama': 0.8}[KIND]), 0.62 if STEADY else 0.42)
 
 A, C, D, G, E1 = 33, 36, 38, 31, 28
 def groove(at, bar, only_drums=False):
