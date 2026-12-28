@@ -10,7 +10,7 @@ const PLAY = new URL(import.meta.url).searchParams.has('play');
 const OPEN = PLAY ? 1.6 : AT.title - AT.from; // 10.1秒
 /** 章。`from` は撮ったコマの始め、`last` は撮った最後のコマ、`hold` はその前に止めておくコマ数、`at` は寄る場所（0〜1）、`zoom` は寄り始めと終わり */
 const CHAPTERS = [
-  ...(PLAY ? [{ clip: 'select', last: 124, word: '選ぶ。', line: '大学・社会人・独立。好きなチームで。', tone: MINT, beats: 8, from: 0, at: [0.5, 0.5], zoom: [1, 1.08], tall: [0.5, 1] }] : []),
+  ...(PLAY ? [{ clip: 'select', last: 124, word: '選ぶ。', line: '大学・社会人・独立。好きなチームで。', tone: MINT, beats: 12, from: 0, hold: 34, at: [0.5, 0.5], zoom: [1, 1.08], tall: [0.3, 1] }] : []),
   { clip: 'tryout', last: 124, word: '見つける。', line: 'トライアウトで、まだ見ぬ才能を。', tone: AMBER, beats: 8, from: 28, at: [0.42, 0.62], zoom: [1.12, 1.32], tall: [0.4, 1.02] },
   { clip: 'camp', last: 124, word: '鍛える。', line: '練習は、ひとりずつ決められる。', tone: SKY, beats: 8, from: 20, at: [0.4, 0.38], zoom: [1, 1.18], tall: [0.36, 1] },
   { clip: 'order', last: 124, word: '並べる。', line: '打順も守りも、自分の手で。', tone: MINT, beats: 8, from: 26, at: [0.42, 0.55], zoom: [1.15, 1.35], tall: [0.5, 1.05] },

@@ -12,6 +12,6 @@ ffmpeg -framerate 30 -i $W/yoko/%05d.jpg -i $W/a.wav -c:v libx264 -crf 17 -pix_f
   -vf scale=in_range=pc:out_range=tv:out_color_matrix=bt709 -c:a aac -b:a 192k -shortest -movflags +faststart yoko.mp4
 ```
 
-オープニングを使わない版（約28秒）は、`render.mjs` の最後に `--play` を付ける（音もその `marks.json` から作る）。
+オープニングを使わない版（約29秒）は、`render.mjs` の最後に `--play` を付ける（音もその `marks.json` から作る）。
 
 言葉・章の順・長さ・寄る場所は `scene.js` の `CHAPTERS`。1枚だけ見るときは `render.mjs … 1920x1080 12.8,20.9`（秒）。
