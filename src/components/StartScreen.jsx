@@ -10,7 +10,8 @@ import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '..
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import { getUiScale, cycleUiScale, UI_SCALE_LABEL } from '../game/uiSettings.js';
-import { PUBLIC_EDITION, PUBLIC_VERSION } from '../edition.js';
+import { PUBLIC_EDITION } from '../edition.js';
+import { FEEDBACK_URL, PUBLIC_VERSION, RELEASES, hasUnseenRelease, markReleaseSeen } from '../releases.js';
 import LegalLinks from './LegalLinks.jsx';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
@@ -21,6 +22,8 @@ import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
   const [showSlotSelect, setShowSlotSelect] = useState(false);
   const [showEditSlotSelect, setShowEditSlotSelect] = useState(false);
+  const [showNews, setShowNews] = useState(false);
+  const [unseen, setUnseen] = useState(() => PUBLIC_EDITION && hasUnseenRelease());
   const [emergencyInfo, setEmergencyInfo] = useState(null);
   const [autosaveInfo, setAutosaveInfo] = useState(null);
   const [tutorialOn, setTutorialOn] = useState(isTutorialEnabled());
@@ -125,7 +128,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
 
         <div className="title-menu">
           {/* 緊急バックアップ復旧（前回クラッシュ時に自動保存されたデータ） */}
-          {emergencyInfo && !showSlotSelect && !showEditSlotSelect && (
+          {emergencyInfo && !showSlotSelect && !showEditSlotSelect && !showNews && (
             <EmergencyBackupNotice
               info={emergencyInfo}
               saveSlots={saveSlots}
@@ -165,6 +168,19 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
               {isDevToolsEnabled() && saveSlots.map((slot, index) => slotRow(slot, index, onEdit))}
               <button type="button" onClick={() => setShowEditSlotSelect(false)} className="pick-back">← 戻る</button>
             </>
+          ) : showNews ? (
+            <>
+              <h2>更新のお知らせ</h2>
+              <div className="title-news" tabIndex={0} role="region" aria-label="更新のお知らせ">
+                {RELEASES.map((r) => (
+                  <section key={r.version}>
+                    <h3>Ver. {r.version}<small>{r.date}</small></h3>
+                    <ul>{r.items.map((t) => <li key={t}>{t}</li>)}</ul>
+                  </section>
+                ))}
+              </div>
+              <button type="button" onClick={() => setShowNews(false)} className="pick-back">← 戻る</button>
+            </>
           ) : (
             <>
               {item('つづきから', handleContinue, { main: canContinue, disabled: !canContinue })}
@@ -178,6 +194,12 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
                   <button key={o.label} type="button" onClick={o.onClick} title={o.title}>{o.label}<b className={o.on ? 'is-on' : undefined}>{o.value}</b></button>
                 ))}
               </div>
+              {PUBLIC_EDITION && (
+                <div className="title-voice">
+                  <button type="button" onClick={() => { markReleaseSeen(); setUnseen(false); setShowNews(true); }}>更新のお知らせ{unseen && <b>NEW</b>}</button>
+                  <a href={FEEDBACK_URL} target="_blank" rel="noopener" title="問い合わせフォームが別の画面で開きます">意見・不具合を送る</a>
+                </div>
+              )}
               <LegalLinks className="title-legal" />
             </>
           )}

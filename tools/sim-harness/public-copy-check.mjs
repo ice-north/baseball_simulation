@@ -12,6 +12,9 @@ try {
   mkdirSync(join(out, '.git'));
   execFileSync(process.execPath, ['tools/public-copy.mjs', out], { cwd: root, stdio: 'pipe' });
   const read = (path) => readFileSync(join(out, path), 'utf8');
+  const { FEEDBACK_URL, RELEASES } = await import('../../src/releases.js');
+  assert.ok(read('public/legal.html').includes(FEEDBACK_URL), '意見のボタンと規約で、フォームの宛先が違う');
+  assert.ok(RELEASES.every((r) => /^\d+\.\d+(\.\d+)?$/.test(r.version) && r.date && r.items.length), 'お知らせの書き方');
   assert.match(read('src/edition.js'), /PUBLIC_EDITION = true/);
   assert.match(read('src/season/npbTeams.js'), /CLUB_FLAGS = false/);
   const { NPB_CLUBS } = await import('../../src/season/npbTeams.js');
