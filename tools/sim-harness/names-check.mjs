@@ -172,6 +172,7 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   const edit = await import('../../src/names/nameEdit.js');
   const corp = await import('../../src/corporate/corporateTeamsData.js');
   const original = JSON.parse(readFileSync(new URL('../../src/names/original-names.json', import.meta.url), 'utf8')).names;
+  for (const r of edit.nameSections().flatMap((s) => s.parts.flatMap((p) => p.rows))) assert.equal(/^[SABCDEF]$/.test(r.rank), /^(uni|corp|team|hs)\./.test(r.key), `${r.key} のランクの札`);
   const listed = edit.nameSections().flatMap((s) => s.parts.flatMap((p) => p.rows.flatMap(edit.keysOfRow)));
   assert.deepEqual([...listed].sort(), [...keys].sort(), '画面に並ばない名前がある（または2回並ぶ）');
   const first = CORPORATE_TEAMS[0], key = `corp.${first.id}`;

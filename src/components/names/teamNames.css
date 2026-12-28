@@ -54,6 +54,9 @@
 .is-one > li > .name-line, .name-line.is-one { grid-template-columns: 4.6em repeat(2, minmax(0, 1fr)); }
 .name-line.is-head { padding: 5px 14px; font-size: 13px; color: #f4f1e8; background: #143250; }
 .name-label { font-size: 12px; font-weight: 700; color: #344454; }
+.name-rank { justify-self: center; width: 1.6em; font: 700 21px/30px var(--num); text-align: center; color: #0e2438; background: #cbc7bb; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.name-rank.is-S { background: #ffb020; }
+.name-rank.is-A { color: #f4f1e8; background: #0e2438; }
 .name-line .name-pick { min-height: 36px; padding: 5px 12px; text-align: left; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; color: #283848; background: linear-gradient(#0e2438, #0e2438) 0 0 / 0 100% no-repeat #d9d6cc; transition: background-size 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.12s; }
 .name-line .name-pick:hover { background-color: #c7c3b7; }
 .name-line .name-pick[aria-pressed='true'] { font-weight: 700; color: #f4f1e8; background-size: 100% 100%; }
@@ -83,6 +86,8 @@
   .name-line.is-head { display: none; }
   .name-label { grid-column: 1 / -1; }
   .name-label:empty { display: none; }
+  .name-line.has-rank, .is-one > li > .name-line.has-rank { grid-template-columns: 34px repeat(2, minmax(0, 1fr)); }
+  .is-one > li > .name-line.has-rank .name-pick { grid-column: span 2; }
   .name-line input { grid-column: 1 / -1; font-size: 16px; }
   .name-line.is-small input { font-size: 16px; }
   .name-line p { grid-column: 1 / -1; }

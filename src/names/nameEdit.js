@@ -10,30 +10,32 @@ import { CUPS } from '../season/cupNames.js';
 import { HIGH_SCHOOLS } from '../data/highSchoolData.js';
 import { PREF_BLOCK } from '../data/regions.js';
 
-/** 球界 → 地区・リーグ（1画面ぶん）→ 行。`sub` はその行と一緒に替わる短い名前 */
+/** 球界 → 地区・リーグ（1画面ぶん）→ 行。`sub` はその行と一緒に替わる短い名前、`rank` はチームの強さ（無い行もある） */
 export function nameSections() {
   const shipped = shippedNames();
-  const row = (key, label = '', sub = []) => ({ key, label, sub });
+  const row = (key, label = '', sub = [], rank = '') => ({ key, label, sub, rank });
+  // 社会人チーム設定で変えた強さも読む
+  const corpRank = Object.fromEntries(getAllMasterTeamsEffective().map((t) => [t.id, t.rank]));
   return [
     { id: 'university', label: '大学', parts: UNIVERSITY_REGIONS.map((r) => ({
       id: r.id, title: `uniLeague.${r.id}`,
-      rows: [row(`uniLeague.${r.id}`, 'リーグ'), ...UNIVERSITY_TEAMS.filter((t) => t.region === r.id).map((t) => row(`uni.${t.id}`))],
+      rows: [row(`uniLeague.${r.id}`, 'リーグ'), ...UNIVERSITY_TEAMS.filter((t) => t.region === r.id).map((t) => row(`uni.${t.id}`, '', [], t.rank))],
     })) },
     { id: 'corporate', label: '社会人', parts: REGIONS.map((r) => ({
-      id: r.id, name: r.name, rows: CORPORATE_TEAMS.filter((t) => t.region === r.id).map((t) => row(`corp.${t.id}`)),
+      id: r.id, name: r.name, rows: CORPORATE_TEAMS.filter((t) => t.region === r.id).map((t) => row(`corp.${t.id}`, '', [], corpRank[t.id] ?? t.rank)),
     })) },
     { id: 'independent', label: '独立リーグ', parts: Object.entries(INDEPENDENT_LEAGUES).map(([id, league]) => ({
       id, title: `league.${id}`,
       rows: [row(`league.${id}`, 'リーグ'),
         ...(league.leagueNames || []).map((_, i) => `league.${id}.${i}`).filter((k) => shipped[k]).map((k) => row(k, '地区')),
-        ...league.teams.map((t) => row(`team.${t.id}`, '', [{ key: `abbr.${t.id}`, label: '略称' }]))],
+        ...league.teams.map((t) => row(`team.${t.id}`, '', [{ key: `abbr.${t.id}`, label: '略称' }], t.rank))],
     })) },
     { id: 'pro', label: 'プロ野球', parts: [{ id: 'npb', name: '12球団',
       rows: NPB_CLUBS.map((c) => row(`pro.${c.flag}`, '', [{ key: `proShort.${c.flag}`, label: '札' }, { key: `proScout.${c.flag}`, label: '短い名前' }])) }] },
     { id: 'cup', label: '大会', parts: [{ id: 'cup', name: '全国大会',
       rows: CUPS.map((c) => row(`cup.${c.id}`, '', [{ key: `cupShort.${c.id}`, label: '短い名前' }])) }] },
     { id: 'high', label: '高校', parts: Object.keys(PREF_BLOCK).map((pref) => ({
-      id: pref, name: pref, rows: HIGH_SCHOOLS.filter((s) => s[3] === pref).map((s) => row(`hs.${s[0]}`)),
+      id: pref, name: pref, rows: HIGH_SCHOOLS.filter((s) => s[3] === pref).map((s) => row(`hs.${s[0]}`, '', [], s[2])),
     })) },
   ];
 }

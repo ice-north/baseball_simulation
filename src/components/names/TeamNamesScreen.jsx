@@ -18,7 +18,7 @@ const REAL = TWO ? '実名' : '最初の名前';
 const WORLD = { university: 'university', corporate: 'corporate', independent: 'independent', pro: 'none', cup: 'none', high: 'none' };
 
 /** 1つの名前。左の2つは押して選び、右の欄は打って付ける */
-function NameLine({ rowKey, label, name, onPick, small = false }) {
+function NameLine({ rowKey, label, rank, name, onPick, small = false }) {
   const kind = kindOf(rowKey, name, ORIGINAL);
   const [text, setText] = useState(null); // 打っている間だけ持つ
   const [error, setError] = useState('');
@@ -34,8 +34,8 @@ function NameLine({ rowKey, label, name, onPick, small = false }) {
     <button type="button" className={`name-pick${id === 'same' && TWO ? ' is-both' : ''}`} aria-pressed={kind === id} onClick={() => { setText(null); setError(onPick(value).error || ''); }}>{value}</button>
   );
   return (
-    <div className={`name-line${small ? ' is-small' : ''}`}>
-      <span className="name-label">{label}</span>
+    <div className={`name-line${small ? ' is-small' : ''}${rank ? ' has-rank' : ''}`}>
+      {rank ? <b className={`name-rank is-${rank}`} title="強さのランク" aria-label={`ランク ${rank}`}>{rank}</b> : <span className="name-label">{label}</span>}
       {TWO && SHIPPED[rowKey] === ORIGINAL[rowKey] ? choice('same', SHIPPED[rowKey]) : choice(TWO ? 'real' : 'same', SHIPPED[rowKey])}
       {TWO && SHIPPED[rowKey] !== ORIGINAL[rowKey] && choice('made', ORIGINAL[rowKey])}
       <input type="text" maxLength={NAME_MAX} aria-label={`「${SHIPPED[rowKey]}」に自分で付ける名前`} placeholder="自分で付ける"
@@ -153,11 +153,11 @@ const TeamNamesScreen = ({ onBack }) => {
                 </div>
               )}
             </header>
-            <div className={`name-line is-head${TWO ? '' : ' is-one'}`} aria-hidden="true"><span /><b>{REAL}</b>{TWO && <b>オリジナル名</b>}<b>自分で付ける</b></div>
+            <div className={`name-line is-head${TWO ? '' : ' is-one'}`} aria-hidden="true"><span>{rows.some((r) => r.rank) && 'ランク'}</span><b>{REAL}</b>{TWO && <b>オリジナル名</b>}<b>自分で付ける</b></div>
             <ul className={TWO ? undefined : 'is-one'}>
               {rows.map((r, i) => (
                 <li key={r.key} style={{ '--i': Math.min(i, 14), '--c': isTeamKey(r.key) ? teamTone(names[r.key]).solid : '#0e2438' }}>
-                  <NameLine rowKey={r.key} label={r.label} name={names[r.key]} onPick={(v) => pick(r, r.key, v)} />
+                  <NameLine rowKey={r.key} label={r.label} rank={r.rank} name={names[r.key]} onPick={(v) => pick(r, r.key, v)} />
                   {r.sub.map((s) => <NameLine key={s.key} small rowKey={s.key} label={s.label} name={names[s.key]} onPick={(v) => pick(r, s.key, v)} />)}
                 </li>
               ))}
