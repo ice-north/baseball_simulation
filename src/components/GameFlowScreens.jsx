@@ -8,6 +8,7 @@ import { Roll } from './motion/Roll.jsx';
 import TeamSelectCard from './select/TeamSelectCard.jsx';
 import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
 import { applyChosenNames } from '../names/nameBook.js';
+import { applyChosenRanks } from '../names/teamRanks.js';
 import TeamNamesScreen from './names/TeamNamesScreen.jsx';
 import TeamLogosScreen from './names/TeamLogosScreen.jsx';
 import { createSeasonData } from '../season/seasonManager.js';
@@ -34,6 +35,9 @@ import UniversityTeamSelectScreen from './UniversitySelectScreen.jsx';
 import { ModeSelectScreen, CorporateTeamSelectScreen } from './CorporateSelectScreen.jsx';
 import CorporateTeamsScreen from './names/CorporateTeamsScreen.jsx';
 import { withoutTryoutDraft } from '../season/tryoutDraftState.js';
+
+// 名前とランクを、この端末のエディットで選んだものにする（別の保存を開いた後でも）
+const applyChosen = () => { applyChosenNames(); applyChosenRanks(); };
 
 // ゲームフロースタート画面群
 const GameFlowScreens = ({
@@ -73,8 +77,8 @@ const GameFlowScreens = ({
   // TITLE: スタート画面
   if (gameFlowState === 'title') {
     return <StartScreen
-      onNewGame={() => { applyChosenNames(); setGameMode('normal'); setGameFlowState('newgame_mode_select'); }}
-      onSandbox={() => { applyChosenNames(); setGameMode('sandbox'); setGameFlowState('sandbox_regulations'); }}
+      onNewGame={() => { applyChosen(); setGameMode('normal'); setGameFlowState('newgame_mode_select'); }}
+      onSandbox={() => { applyChosen(); setGameMode('sandbox'); setGameFlowState('sandbox_regulations'); }}
       onContinue={async (slotIndex) => {
         const result = await loadGame(slotIndex);
         if (!result?.success) tell('ロードできませんでした', result?.error);
@@ -88,9 +92,9 @@ const GameFlowScreens = ({
           tell('ロードできませんでした', result?.error);
         }
       }}
-      onEditNames={() => { applyChosenNames(); setGameFlowState('edit_names'); }}
-      onEditLogos={() => { applyChosenNames(); setGameFlowState('edit_logos'); }}
-      onEditCorporateNames={() => { applyChosenNames(); setGameFlowState('edit_corporate_names'); }}
+      onEditNames={() => { applyChosen(); setGameFlowState('edit_names'); }}
+      onEditLogos={() => { applyChosen(); setGameFlowState('edit_logos'); }}
+      onEditCorporateNames={() => { applyChosen(); setGameFlowState('edit_corporate_names'); }}
       onManual={() => setGameFlowState('manual')}
       onContinueAutosave={async () => {
         const result = await loadAutosave();

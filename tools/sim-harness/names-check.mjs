@@ -137,16 +137,22 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   const uni = UNIVERSITY_TEAMS.find((t) => t.id === 1);
   uni.rankPosition = 7;
   TEAMS_DATA['甲大学'] = { name: '甲大学', universityTeamId: 1, players: [] };
+  const R = await import('../../src/names/teamRanks.js'), low = UNIVERSITY_TEAMS.find((t) => t.id === 6), lowFirst = low.rank;
+  assert.equal(R.chooseRank('uni.6', 'A').ok, true);
   const state = { seasonData: { year: 1, settings: { teamNames: ['甲大学'] } }, gameMode: 'university' };
   assert.equal((await save.saveGameToSlot(0, state)).success, true);
   assert.equal(book.chooseNames(null).ok, true);
   assert.equal(uni.name, real['uni.1']);
+  assert.equal(R.chooseRanks({}).ok, true);
+  assert.equal(low.rank, lowFirst);
   const loaded = await save.loadGameFromSlot(0);
   console.log = quiet;
   assert.equal(loaded.success, true, loaded.error);
   assert.equal(uni.name, '甲大学', '保存した名前で開かない');
   assert.ok(TEAMS_DATA['甲大学']);
-  book.applyChosenNames();
+  assert.equal(low.rank, 'A', '保存したランクで開かない');
+  book.applyChosenNames(); R.applyChosenRanks();
+  assert.equal(low.rank, lowFirst, '次に始めるゲームに、前の保存のランクが残った');
   assert.equal(uni.name, real['uni.1'], '次に始めるゲームに、前の保存の名前が残った');
 }
 
@@ -172,6 +178,7 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   const edit = await import('../../src/names/nameEdit.js');
   const corp = await import('../../src/corporate/corporateTeamsData.js');
   const original = JSON.parse(readFileSync(new URL('../../src/names/original-names.json', import.meta.url), 'utf8')).names;
+  for (const r of edit.nameSections().flatMap((s) => s.parts.flatMap((p) => p.rows))) assert.equal(r.rank, /^(uni|corp|team|hs)\./.test(r.key), `${r.key} のランクの札`);
   const listed = edit.nameSections().flatMap((s) => s.parts.flatMap((p) => p.rows.flatMap(edit.keysOfRow)));
   assert.deepEqual([...listed].sort(), [...keys].sort(), '画面に並ばない名前がある（または2回並ぶ）');
   const first = CORPORATE_TEAMS[0], key = `corp.${first.id}`;
@@ -192,6 +199,43 @@ assert.equal(UNIVERSITY_TEAMS.find((t) => t.id === 1).name, '甲大学');
   assert.equal(edit.saveNames(real).ok, true);
   assert.equal(book.chosenNames(), null, '全部実名なら、選んだ名前は無いことにする');
   assert.deepEqual(book.currentNames(), real);
+}
+
+// ⑦の2 ランク（teamRanks.js）: 替えると始めるときの名簿に効く・新しい世界の用意で消えない・1校も無いランクは作れない・戻せる
+{
+  const R = await import('../../src/names/teamRanks.js');
+  const uniData = await import('../../src/university/universityTeamsData.js');
+  const { HIGH_SCHOOLS, assignHighSchool } = await import('../../src/data/highSchoolData.js');
+  const { INDEPENDENT_LEAGUES } = await import('../../src/corporate/independentLeagueData.js');
+  const uni = uniData.UNIVERSITY_TEAMS.find((t) => t.rank === 'D'), corp = CORPORATE_TEAMS.find((t) => t.rank !== 'S'), budget = uni.budget;
+  const indep = INDEPENDENT_LEAGUES.shikoku.teams[0], first = { ...R.shippedRanks() };
+  for (const key of [`uni.${uni.id}`, `corp.${corp.id}`, `team.${indep.id}`, 'hs.996']) assert.equal(R.chooseRank(key, 'S').ok, true);
+  uniData.resetUniversityTeamsState();
+  assert.equal(uni.rank, 'S', '新しい世界を用意したら、替えたランクが戻った');
+  assert.ok(uni.budget > budget);
+  assert.equal(indep.rank, 'S');
+  assert.equal(R.ranksInUse()[`corp.${corp.id}`], 'S');
+  assert.equal(Object.keys(R.changedRanks()).length, 4);
+  assert.ok(!(`corp.${corp.id}` in R.currentRanks()));
+  const seen = new Set();
+  for (let i = 0; i < 4000; i += 1) { const s = assignHighSchool('S'); if (s.rank === 'S') seen.add(s.name); }
+  assert.ok(seen.has(HIGH_SCHOOLS.find((s) => s[0] === 996)[1]), '替えた高校が、そのランクで選ばれない');
+  // 別のランクで始めた保存を開いた後でも、選んだランクで始まる
+  const saved = R.currentRanks();
+  R.applyRanks(null);
+  assert.equal(uni.rank, 'D');
+  R.applyRanks(saved);
+  assert.equal(uni.rank, 'S');
+  R.applyRanks(null); R.applyChosenRanks();
+  assert.equal(uni.rank, 'S');
+  // 1校も無いランクは作れない。だめなときは何も変わらない
+  const noS = Object.fromEntries(Object.keys(first).filter((k) => k.startsWith('uni.') && first[k] === 'S').map((k) => [k, 'A']));
+  assert.equal(R.chooseRanks(noS).ok, false);
+  assert.equal(uni.rank, 'S');
+  assert.equal(R.chooseRanks({}).ok, true);
+  assert.deepEqual(R.ranksInUse(), first);
+  assert.equal(uni.budget, budget);
+  assert.equal(HIGH_SCHOOLS.find((s) => s[0] === 996)[2], first['hs.996']);
 }
 
 // ⑧ ロゴ（teamLogos.js）: 付けない球団は頭文字・名前を変えても付いたまま・おまかせはどの球団も作れる・ファイルで戻せる

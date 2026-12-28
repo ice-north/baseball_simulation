@@ -5,6 +5,7 @@ import { downloadJson } from '../../game/saveSystem.js';
 import { teamTone } from '../../season/teamTone.js';
 import { NAME_MAX, isTeamKey, nameFileText, readNameFile, shippedNames } from '../../names/nameBook.js';
 import { countKinds, keysOfRow, kindOf, nameSections, namesInUse, saveNames } from '../../names/nameEdit.js';
+import { changedRanks, chooseRank, chooseRanks, rankChoices, ranksInUse, shippedRanks } from '../../names/teamRanks.js';
 import originalFile from '../../names/original-names.json';
 import './teamNames.css';
 
@@ -18,7 +19,7 @@ const REAL = TWO ? '実名' : '最初の名前';
 const WORLD = { university: 'university', corporate: 'corporate', independent: 'independent', pro: 'none', cup: 'none', high: 'none' };
 
 /** 1つの名前。左の2つは押して選び、右の欄は打って付ける */
-function NameLine({ rowKey, label, name, onPick, small = false }) {
+function NameLine({ rowKey, label, rank, open = false, onRank, name, onPick, small = false }) {
   const kind = kindOf(rowKey, name, ORIGINAL);
   const [text, setText] = useState(null); // 打っている間だけ持つ
   const [error, setError] = useState('');
@@ -34,8 +35,8 @@ function NameLine({ rowKey, label, name, onPick, small = false }) {
     <button type="button" className={`name-pick${id === 'same' && TWO ? ' is-both' : ''}`} aria-pressed={kind === id} onClick={() => { setText(null); setError(onPick(value).error || ''); }}>{value}</button>
   );
   return (
-    <div className={`name-line${small ? ' is-small' : ''}`}>
-      <span className="name-label">{label}</span>
+    <div className={`name-line${small ? ' is-small' : ''}${rank ? ' has-rank' : ''}`}>
+      {rank ? <button type="button" className={`name-rank is-${rank}${rank === shippedRanks()[rowKey] ? '' : ' is-moved'}`} title="押してランクを変える" aria-label={`「${name}」のランク ${rank}`} aria-expanded={open} onClick={onRank}>{rank}</button> : <span className="name-label">{label}</span>}
       {TWO && SHIPPED[rowKey] === ORIGINAL[rowKey] ? choice('same', SHIPPED[rowKey]) : choice(TWO ? 'real' : 'same', SHIPPED[rowKey])}
       {TWO && SHIPPED[rowKey] !== ORIGINAL[rowKey] && choice('made', ORIGINAL[rowKey])}
       <input type="text" maxLength={NAME_MAX} aria-label={`「${SHIPPED[rowKey]}」に自分で付ける名前`} placeholder="自分で付ける"
@@ -47,11 +48,26 @@ function NameLine({ rowKey, label, name, onPick, small = false }) {
   );
 }
 
+/** ランクを選ぶ1行。札を押した行の下に開く */
+function RankLine({ rowKey, rank, onRank }) {
+  const [error, setError] = useState('');
+  const first = shippedRanks()[rowKey];
+  return (
+    <div className="rank-line" role="group" aria-label="ランクを選ぶ">
+      {rankChoices(rowKey).map((r) => <button key={r} type="button" aria-pressed={r === rank} onClick={() => setError(onRank(r).error || '')}>{r}</button>)}
+      <span>{rank === first ? '最初のランク' : `最初は ${first}`}</span>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
 const TeamNamesScreen = ({ onBack }) => {
   const sections = useMemo(nameSections, []);
   const [names, setNames] = useState(namesInUse);
   const [sectionId, setSectionId] = useState('university');
   const [partId, setPartId] = useState(sections[0].parts[0].id);
+  const [ranks, setRanks] = useState(ranksInUse);
+  const [rankOpen, setRankOpen] = useState(null); // ランクを選んでいる行
   const [query, setQuery] = useState('');
   const fileRef = useRef(null);
 
@@ -78,6 +94,18 @@ const TeamNamesScreen = ({ onBack }) => {
     }
     return save(next);
   };
+  const pickRank = (key, rank) => {
+    const result = chooseRank(key, rank);
+    if (result.ok) setRanks(ranksInUse());
+    return result;
+  };
+  const moved = Object.keys(ranks).filter((key) => ranks[key] !== shippedRanks()[key]).length;
+  const resetRanks = async () => {
+    if (!await ask({ title: 'ランクをすべて最初に戻しますか？', detail: `変えたランク ${moved}個が戻ります。名前は変わりません。`, yes: '戻す' })) return;
+    chooseRanks({});
+    setRanks(ranksInUse());
+    setRankOpen(null);
+  };
   const pickAll = async (list, set, title) => {
     const own = countKinds(list, names, ORIGINAL).own;
     if (own && !await ask({ title, detail: `自分で付けた名前 ${own}個も替わります。`, yes: '替える' })) return;
@@ -88,14 +116,18 @@ const TeamNamesScreen = ({ onBack }) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const read = readNameFile(await file.text());
+    const text = await file.text(), read = readNameFile(text);
     if (!read.ok) { tell('読めませんでした', read.error); return; }
     if (count.own && !await ask({ title: `「${read.title}」に替えますか？`, detail: `自分で付けた名前 ${count.own}個も替わります。`, yes: '替える' })) return;
     const result = save({ ...SHIPPED, ...read.names });
-    if (result.ok) tell('名前を替えました', `${read.title}（${Object.keys(read.names).length}個）`);
-    else tell('替えられませんでした', result.error);
+    if (!result.ok) { tell('替えられませんでした', result.error); return; }
+    // ランクの入っていない名前ファイルでは、ランクはそのまま
+    const fileRanks = JSON.parse(text).ranks;
+    const ranked = fileRanks && typeof fileRanks === 'object' ? chooseRanks(fileRanks) : { ok: true };
+    setRanks(ranksInUse());
+    tell('名前を替えました', `${read.title}（${Object.keys(read.names).length}個）${ranked.ok ? '' : `。ランクは替えていません（${ranked.error}）`}`);
   };
-  const writeFile = () => downloadJson(new Blob([nameFileText('自分の名前', names)], { type: 'application/json' }), 'team-names.json');
+  const writeFile = () => downloadJson(new Blob([JSON.stringify({ ...JSON.parse(nameFileText('自分の名前', names)), ranks: changedRanks() }, null, 1)], { type: 'application/json' }), 'team-names.json');
 
   const partKeys = part.rows.flatMap(keysOfRow);
   const partName = (p) => (p.title ? names[p.title] : p.name);
@@ -105,7 +137,7 @@ const TeamNamesScreen = ({ onBack }) => {
   const now = allReal ? REAL : allMade ? 'オリジナル名' : '組み合わせ';
 
   return (
-    <SelectShell title="チーム名・大会名・高校名" sub="次に「はじめから」で始めるゲームから、この名前になります" onBack={onBack} backLabel="タイトル" fitHeight={false} mode={WORLD[sectionId]}>
+    <SelectShell title="チーム名・大会名・高校名" sub="次に「はじめから」で始めるゲームから、この名前とランクになります" onBack={onBack} backLabel="タイトル" fitHeight={false} mode={WORLD[sectionId]}>
       <div className="names">
         <section className="names-now">
           <div>
@@ -153,11 +185,12 @@ const TeamNamesScreen = ({ onBack }) => {
                 </div>
               )}
             </header>
-            <div className={`name-line is-head${TWO ? '' : ' is-one'}`} aria-hidden="true"><span /><b>{REAL}</b>{TWO && <b>オリジナル名</b>}<b>自分で付ける</b></div>
+            <div className={`name-line is-head${TWO ? '' : ' is-one'}`} aria-hidden="true"><span>{rows.some((r) => r.rank) && 'ランク'}</span><b>{REAL}</b>{TWO && <b>オリジナル名</b>}<b>自分で付ける</b></div>
             <ul className={TWO ? undefined : 'is-one'}>
               {rows.map((r, i) => (
                 <li key={r.key} style={{ '--i': Math.min(i, 14), '--c': isTeamKey(r.key) ? teamTone(names[r.key]).solid : '#0e2438' }}>
-                  <NameLine rowKey={r.key} label={r.label} name={names[r.key]} onPick={(v) => pick(r, r.key, v)} />
+                  <NameLine rowKey={r.key} label={r.label} rank={r.rank && ranks[r.key]} open={rankOpen === r.key} onRank={() => setRankOpen(rankOpen === r.key ? null : r.key)} name={names[r.key]} onPick={(v) => pick(r, r.key, v)} />
+                  {rankOpen === r.key && <RankLine rowKey={r.key} rank={ranks[r.key]} onRank={(v) => pickRank(r.key, v)} />}
                   {r.sub.map((s) => <NameLine key={s.key} small rowKey={s.key} label={s.label} name={names[s.key]} onPick={(v) => pick(r, s.key, v)} />)}
                 </li>
               ))}
@@ -166,13 +199,19 @@ const TeamNamesScreen = ({ onBack }) => {
           </div>
         </div>
 
+        {moved > 0 && (
+          <section className="names-file">
+            <p><b>ランク</b>最初から変えたのは {moved}個です。</p>
+            <button type="button" onClick={resetRanks}>ランクをすべて最初に戻す</button>
+          </section>
+        )}
         <section className="names-file">
-          <p><b>名前ファイル</b>いまの名前をファイルに残して、別の端末で読んだり、あとで戻したりできます。</p>
+          <p><b>名前ファイル</b>いまの名前とランクをファイルに残して、別の端末で読んだり、あとで戻したりできます。</p>
           <button type="button" onClick={writeFile}>ファイルに書き出す</button>
           <button type="button" onClick={() => fileRef.current?.click()}>ファイルから読む</button>
           <input ref={fileRef} type="file" accept=".json,application/json" onChange={readFile} hidden data-testid="names-file" />
         </section>
-        <p className="names-foot">いまあるセーブは、始めたときの名前のまま続きます。</p>
+        <p className="names-foot">いまあるセーブは、始めたときの名前とランクのまま続きます。</p>
       </div>
     </SelectShell>
   );

@@ -6,14 +6,15 @@ import { CORPORATE_TEAMS, REGIONS, clearTeamNameOverrides, getAllMasterTeamsEffe
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { NPB_CLUBS } from '../season/npbTeams.js';
 import { chooseNames, currentNames, nameFileText, readNameFile, shippedNames } from './nameBook.js';
+import { shippedRanks } from './teamRanks.js';
 import { CUPS } from '../season/cupNames.js';
 import { HIGH_SCHOOLS } from '../data/highSchoolData.js';
 import { PREF_BLOCK } from '../data/regions.js';
 
-/** 球界 → 地区・リーグ（1画面ぶん）→ 行。`sub` はその行と一緒に替わる短い名前 */
+/** 球界 → 地区・リーグ（1画面ぶん）→ 行。`sub` はその行と一緒に替わる短い名前、`rank` は強さのランクがある行か（いまのランクは `teamRanks.js`） */
 export function nameSections() {
   const shipped = shippedNames();
-  const row = (key, label = '', sub = []) => ({ key, label, sub });
+  const row = (key, label = '', sub = []) => ({ key, label, sub, rank: key in shippedRanks() });
   return [
     { id: 'university', label: '大学', parts: UNIVERSITY_REGIONS.map((r) => ({
       id: r.id, title: `uniLeague.${r.id}`,

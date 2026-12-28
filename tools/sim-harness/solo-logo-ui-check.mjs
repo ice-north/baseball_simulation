@@ -146,6 +146,20 @@ try {
   await shot('select');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(wide <= 0, `横にはみ出す（${wide}px）`);
+  // 5. チーム名の画面で変えたランクが、チーム選びに出る
+  await page.goto(`${BASE}/`);
+  await click('^エディット$'); await click('^チーム名');
+  const badge = page.locator('.name-rank').first();
+  const was = await badge.innerText(), to = was === 'D' ? 'B' : 'D';
+  await badge.click();
+  await page.locator('.rank-line').getByRole('button', { name: to, exact: true }).click();
+  assert.equal(await badge.innerText(), to);
+  await shot('rank');
+  await page.goto(`${BASE}/`);
+  await click('はじめから'); await click('大学野球');
+  await page.locator('.pick-card').first().click();
+  assert.equal((await page.locator('.team-pick .pick-rank').first().innerText()).trim(), to, '変えたランクで始まらない');
+
   assert.deepEqual(errors, []);
   console.log('solo-logo-ui-check PASS');
 } catch (e) {
