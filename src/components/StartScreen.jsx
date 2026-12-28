@@ -10,7 +10,7 @@ import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '..
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
 import { getUiScale, cycleUiScale, UI_SCALE_LABEL } from '../game/uiSettings.js';
-import { PUBLIC_EDITION } from '../edition.js';
+import { PUBLIC_EDITION, PUBLIC_VERSION } from '../edition.js';
 import LegalLinks from './LegalLinks.jsx';
 import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 
@@ -120,7 +120,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
         <header className="title-name">
           <h1 ref={headingRef}>NEXT STAGE</h1>
           <div className="title-bars" aria-hidden="true"><i /><i /><i /></div>
-          <p><span>野球シミュレーター</span></p>
+          <p><span>野球シミュレーター</span>{PUBLIC_EDITION && <small>Ver. {PUBLIC_VERSION}</small>}</p>
         </header>
 
         <div className="title-menu">

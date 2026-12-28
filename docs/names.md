@@ -19,7 +19,7 @@
 オンラインは身内だけで遊ぶので、名前を替えない。サーバーも同じ名簿を読むため、**この置き場では bake を流さない**（流すとオンラインも替わり、前からある保存の実名と混ざる）。
 
 - 今の置き場とサイト: 実名のまま、オンラインと身内用に残す。
-- 公開用: 履歴の無い非公開の置き場 `ice-north/next-stage`（2026-12-27）。中身は `node tools/public-copy.mjs <そのフォルダ>` がここから写す（一人用が読むファイルだけ・オリジナル名・オンラインの入口と項目なし）。**向こうでは直さず、ここで直して写し直す**。写したら `npm ci && npm run build` → `node tools/public-copy.mjs --check <そのフォルダ>`。画面で分ける所は `src/edition.js` の `PUBLIC_EDITION`、規約は `<!--身内-->`・`<!--公開 …-->` の印。サイトは Cloudflare Pages（`npm run build`・`dist`）。
+- 公開用: 履歴の無い非公開の置き場 `ice-north/next-stage`（2026-12-27）。中身は `node tools/public-copy.mjs <そのフォルダ>` がここから写す（一人用が読むファイルだけ・オリジナル名・オンラインの入口と項目なし）。**向こうでは直さず、ここで直して写し直す**。写したら `npm ci && npm run build` → `node tools/public-copy.mjs --check <そのフォルダ>`。画面で分ける所は `src/edition.js` の `PUBLIC_EDITION`、タイトルに出る版の番号は `PUBLIC_VERSION`（見える変化を出すときに上げる。1.0 は 2026-12-28）、規約は `<!--身内-->`・`<!--公開 …-->` の印。サイトは Cloudflare Pages（`npm run build`・`dist`）。
 - 今の置き場とサイトの一人用は、URL を知っていれば誰でも実名で開ける。公開の前に、置き場を非公開にするかとあわせて決める。
 
 ## 公開のときの手順（2・3 は `public-copy.mjs` が流す）

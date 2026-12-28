@@ -25,6 +25,9 @@
 @keyframes title-bar { from { transform: translateX(-120%) skewX(-24deg); } }
 .title-name p { margin-top: 2.4vh; font-size: 22px; animation: fx-rise 0.35s ease-out 0.45s backwards; }
 
+/* 公開版の番号 */
+.title-name p small { margin-left: 14px; font: 700 18px/1 var(--num); letter-spacing: 0.02em; color: #a9c4dd; }
+
 /* メニュー: 乗せると、色の面が左から走る */
 .title-menu { position: relative; align-self: center; width: min(430px, 88%); margin: 24px 0 24px 15%; color: var(--ink-deep); }
 .title-menu h2 { margin-bottom: 14px; font-size: 32px; }
