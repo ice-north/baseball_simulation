@@ -19,7 +19,7 @@ import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 // 左（スマホは上）の紺に題字とボール、右（下）の紙にメニュー。見た目は `opening/title.css`。
 // ⚠ 題字の `h1` の字の場所へ、オープニングが1字ずつ降りてくる（`Opening.jsx` の lettersOf）。中身は1つの文のまま置く
 
-const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onEditCorporateNames, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
+const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
   const [showSlotSelect, setShowSlotSelect] = useState(false);
   const [showEditSlotSelect, setShowEditSlotSelect] = useState(false);
   const [showNews, setShowNews] = useState(false);
@@ -163,15 +163,11 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
               <h2>エディット</h2>
               <button type="button" onClick={onEditNames} className="title-slot">
                 <b>チーム名・大会名・高校名</b>
-                <span>{PUBLIC_EDITION ? '好きな名前に付け替える・ファイルでまとめて替える' : '実名とオリジナル名を切り替える・自分で名前を付ける'}</span>
+                <span>{PUBLIC_EDITION ? '名前と強さを変える・社会人チームを足す・ファイルでまとめて替える' : '実名とオリジナル名を切り替える・名前と強さを変える・社会人チームを足す'}</span>
               </button>
               <button type="button" onClick={onEditLogos} className="title-slot">
                 <b>ロゴ</b>
                 <span>球団のロゴを作る（作らない球団は頭文字のまま）</span>
-              </button>
-              <button type="button" onClick={onEditCorporateNames} className="title-slot">
-                <b>社会人チーム設定</b>
-                <span>地域・強さ・種別の編集、チームの追加と削除（全セーブ共通）</span>
               </button>
               {/* 選手の能力を直す画面は開発用（devTools.js） */}
               {isDevToolsEnabled() && saveSlots.map((slot, index) => slotRow(slot, index, onEdit))}

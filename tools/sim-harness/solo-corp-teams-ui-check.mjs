@@ -1,4 +1,4 @@
-// 一人用の「社会人チーム設定」（エディット → 社会人チーム設定）の通し検査（ブラウザ）。約10秒。
+// エディットの「チーム名」→「社会人」（社会人チームの編集・追加・削除）の通し検査（ブラウザ）。約10秒。
 // 足す → 同じ名前は断る → 直す（地区を移すと付いていく）→ 最初の内容に戻す → 消す・戻す → 読み直しても残る
 // 引数: --shots <置き場>（見た目を撮る） --mobile（390幅）
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ const button = (name, exact = true) => page.getByRole('button', { name, exact })
 const region = (name) => page.locator('.corp-region', { hasText: name });
 const count = async (name) => Number(await region(name).first().locator('b').innerText());
 const line = (name) => page.locator('.corp-line', { hasText: name });
-const openScreen = async () => { await click('^エディット$'); await click('^社会人チーム設定'); await page.locator('.corp-list').waitFor(); };
+const openScreen = async () => { await click('^エディット$'); await click('^チーム名'); await button('社会人').click(); await page.locator('.corp-list').waitFor(); };
 
 try {
   await page.goto(`${BASE}/`);
@@ -41,7 +41,7 @@ try {
   await shot('add');
   await button('追加する').click();
   await name.fill(' 検査ベアーズ ');
-  assert.match(told.join(), /ほかのチームが使っています/, '同じ名前のチームを足せてしまう');
+  assert.match(told.join(), /ほかで使っている名前です/, '同じ名前のチームを足せてしまう');
   await button('A').click();
   await button('追加する').click();
   await line('検査ベアーズ').waitFor();
@@ -57,14 +57,16 @@ try {
   await line('検査ドーム').waitFor();
   assert.equal(await count('東北'), tohoku + 1, '地区を移したチームが付いてこない');
   assert.match(await line('検査ドーム').innerText(), /変更済み/);
+  assert.equal(await page.getByRole('button', { name: /^社会人チーム設定/ }).count(), 0);
   await page.reload();
   await openScreen();
-  await page.getByLabel('チーム名・都市で探す').fill('検査');
+  await page.getByLabel('名前で探す').fill('検査');
   assert.equal(await page.locator('.corp-line').count(), 2, '読み直すと、変えたチームが残っていない');
   await shot('search');
   await line('検査ドーム').click();
   await button('最初の内容に戻す').click();
-  await page.getByLabel('チーム名・都市で探す').fill('');
+  await page.getByLabel('名前で探す').fill('');
+  await region('北海道').click();
   await line(first).waitFor();
 
   await line(first).click();
@@ -77,7 +79,7 @@ try {
   await line(first).waitFor();
   assert.equal(await count('東北'), tohoku);
   assert.deepEqual(errors, []);
-  console.log('PASS 社会人チーム設定: 追加・同名の断り・編集・地区の移動・最初に戻す・削除と戻す・読み直し');
+  console.log('PASS エディットの社会人チーム: 追加・同名の断り・編集・地区の移動・最初に戻す・削除と戻す・読み直し');
 } catch (e) {
   if (shots) await page.screenshot({ path: `${shots}/corp-fail.png` });
   throw e;

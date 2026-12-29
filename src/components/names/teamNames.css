@@ -213,12 +213,12 @@ img.solo-crest { object-fit: contain; }
 .logo-paper .online-logo-dialog button.online-primary:hover:enabled { color: #f4f1e8; background: #0e2438; }
 @media (max-width: 767px) { .logo-paper .online-logo-dialog .online-segments button { padding: 6px 12px; font-size: 14px; } }
 
-/* ---- 社会人チーム設定（CorporateTeamsScreen.jsx） ---- */
-.corp-now strong { font: 700 34px/1.1 var(--num); }
-.corp-now strong > small { margin-left: 4px; font: 700 14px/1 var(--sans); }
+/* ---- 社会人のチーム（CorporateTeams.jsx） ---- */
 .names-body nav .corp-region { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .corp-region b { font: 700 18px/1.2 var(--num); }
 .names-body nav .corp-region.is-gone:not([aria-current]) { background: #cbc7bb; }
+.names .names-list header > div { flex-wrap: wrap; }
+.names .names-list header button { white-space: nowrap; }
 .names .names-list header .is-main { padding: 8px 18px; font-size: 14px; background: #ffb020; }
 .names-list .corp-list > li { padding: 0; }
 .names-list .corp-list > .is-none { padding: 30px; }
@@ -251,6 +251,10 @@ button.corp-line:is(:hover, :focus-visible) { background-size: 100% 100%; }
 .corp-field > div button { flex: 1; min-height: 40px; font-size: 16px; background: linear-gradient(#0e2438, #0e2438) 0 0 / 0 100% no-repeat #cbc7bb; transition: background-size 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.12s; }
 .corp-field > div button:hover { background-color: #b9b4a5; }
 .corp-field > div button[aria-pressed='true'] { color: #f4f1e8; background-size: 100% 100%; }
+.corp-names { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.corp-names button { padding: 6px 16px; font-size: 14px; background: #cbc7bb; }
+.corp-names button:hover { background: #b9b4a5; }
+.corp-names button[aria-pressed='true'] { color: #f4f1e8; background: #0e2438; }
 .corp-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .corp-acts button { min-height: 42px; padding: 8px 20px; background: #cbc7bb; transition: background 0.15s, color 0.15s; }
 .corp-acts .is-main { min-width: 150px; font-size: 16px; background: #ffb020; }
@@ -258,8 +262,6 @@ button.corp-line:is(:hover, :focus-visible) { background-size: 100% 100%; }
 .corp-acts .is-danger { margin-left: auto; color: #951a14; background: none; }
 .corp-acts .is-danger:hover { color: #fff; background: #951a14; }
 @media (max-width: 767px) {
-  .names-now.corp-now { grid-template-columns: 1fr 1fr; }
-  .corp-now .names-mix { grid-column: 1 / -1; grid-row: 2; }
   .names-body nav .corp-region { display: flex; }
   .corp-line { grid-template-columns: 22px 34px minmax(0, 1fr) 54px; gap: 2px 10px; padding-block: 7px; }
   .corp-line :is(.corp-rank, i) { grid-row: 1 / 3; }

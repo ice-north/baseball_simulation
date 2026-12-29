@@ -1,6 +1,6 @@
 // チームの強さのランクの帳面。エディットの「チーム名」で替えたものを端末に覚え、次に始めるゲームから使う（名前の `nameBook.js` と同じ流れ）。
 // 保存には始めたときのランク（替えた分だけ `ranks`）を入れておき、ロードでそのランクに戻す。遊んでいる間の上がり下がりは保存の `_uniTeamRepData` など。
-// 社会人だけは「社会人チーム設定」と同じ記録（`setTeamOverride`）に書く。鍵は `nameBook.js` と同じ。
+// 社会人だけは、都市・地区・種別と同じ番号ごとの上書き（`setTeamOverride`）に書く。鍵は `nameBook.js` と同じ。
 import { UNIVERSITY_TEAMS, setUniversityStart } from '../university/universityTeamsData.js';
 import { CORPORATE_TEAMS, getAllMasterTeamsEffective, setTeamOverride } from '../corporate/corporateTeamsData.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';

@@ -33,7 +33,6 @@ import CampScreen from './CampScreen.jsx';
 import SandboxSetupScreen from './SandboxSetupScreen.jsx';
 import UniversityTeamSelectScreen from './UniversitySelectScreen.jsx';
 import { ModeSelectScreen, CorporateTeamSelectScreen } from './CorporateSelectScreen.jsx';
-import CorporateTeamsScreen from './names/CorporateTeamsScreen.jsx';
 import { withoutTryoutDraft } from '../season/tryoutDraftState.js';
 
 // 名前とランクを、この端末のエディットで選んだものにする（別の保存を開いた後でも）
@@ -94,7 +93,6 @@ const GameFlowScreens = ({
       }}
       onEditNames={() => { applyChosen(); setGameFlowState('edit_names'); }}
       onEditLogos={() => { applyChosen(); setGameFlowState('edit_logos'); }}
-      onEditCorporateNames={() => { applyChosen(); setGameFlowState('edit_corporate_names'); }}
       onManual={() => setGameFlowState('manual')}
       onContinueAutosave={async (options) => {
         const result = await loadAutosave(options);
@@ -361,11 +359,6 @@ const GameFlowScreens = ({
   // EDIT LOGOS: 球団のロゴ（セーブ不要）
   if (gameFlowState === 'edit_logos') {
     return <TeamLogosScreen onBack={() => setGameFlowState('title')} />;
-  }
-
-  // EDIT CORPORATE NAMES: 社会人チーム名編集（セーブ不要）
-  if (gameFlowState === 'edit_corporate_names') {
-    return <CorporateTeamsScreen onBack={() => setGameFlowState('title')} />;
   }
 
   // NEW GAME: レギュレーション設定（カスタムリーグ専用）

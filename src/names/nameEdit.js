@@ -1,8 +1,8 @@
 // チーム名のエディット画面（components/names/TeamNamesScreen.jsx）の中身: 並び・いまの名前・変えたときの確かめ。
-// 名前を覚えるのは `nameBook.js` の1か所。社会人チーム設定で付けた名前（番号ごとの上書き）は、ここで変えたときに帳面へ移す
+// 名前を覚えるのは `nameBook.js` の1か所。前の「社会人チーム設定」で付けた名前（番号ごとの上書き）は、ここで変えたときに帳面へ移す
 // （両方に残すと、実名に戻しても上書きの名前が勝って出る）。
 import { UNIVERSITY_REGIONS, UNIVERSITY_TEAMS } from '../university/universityTeamsData.js';
-import { CORPORATE_TEAMS, REGIONS, clearTeamNameOverrides, getAllMasterTeamsEffective } from '../corporate/corporateTeamsData.js';
+import { CORPORATE_TEAMS, REGIONS, clearTeamNameOverrides, getAllMasterTeamsEffective, setTeamOverride } from '../corporate/corporateTeamsData.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { NPB_CLUBS } from '../season/npbTeams.js';
 import { chooseNames, currentNames, nameFileText, readNameFile, shippedNames } from './nameBook.js';
@@ -40,7 +40,7 @@ export function nameSections() {
 }
 export const keysOfRow = (row) => [row.key, ...row.sub.map((s) => s.key)];
 
-/** いま使っている名前の全部（社会人チーム設定で付けた名前も入れる） */
+/** いま使っている名前の全部（番号ごとの上書きに残っている名前も入れる） */
 export function namesInUse() {
   const names = currentNames();
   for (const t of getAllMasterTeamsEffective()) if (!t.isCustom && t.name !== t.originalName) names[`corp.${t.id}`] = t.name;
@@ -66,9 +66,24 @@ export function saveNames(names, title = '自分の名前') {
   if (!file.ok) return file;
   const taken = new Set(Object.values({ ...shippedNames(), ...file.names }));
   const clash = getAllMasterTeamsEffective().find((t) => t.isCustom && taken.has(t.name));
-  if (clash) return { ok: false, error: `「${clash.name}」は、社会人チーム設定で足したチームが使っています` };
+  if (clash) return { ok: false, error: `「${clash.name}」は、「社会人」に足したチームが使っています` };
   const shipped = shippedNames();
   const result = chooseNames(Object.keys(shipped).every((key) => (file.names[key] ?? shipped[key]) === shipped[key]) ? null : text);
   if (result.ok) clearTeamNameOverrides();
   return result;
 }
+
+/** 足すチームに使えない名前か（どこかの名前か、足したチームの名前）。`saveNames` が見る範囲と同じ。違うと、足した後にほかの名前を変えられなくなる */
+export const isNameTaken = (name) => [shippedNames(), namesInUse()].some((names) => Object.values(names).includes(name))
+  || getAllMasterTeamsEffective().some((t) => t.name === name);
+
+/** 社会人チームの名前・都市・地区・種別・強さを変える。名前が使えなければ何も変えずに `{ ok: false, error }` */
+export function saveCorporateTeam(id, { name, ...rest }) {
+  const names = namesInUse(), key = `corp.${id}`;
+  const result = names[key] === name ? { ok: true } : saveNames({ ...names, [key]: name });
+  if (result.ok) for (const field of ['city', 'region', 'type', 'rank']) if (rest[field] !== undefined) setTeamOverride(id, field, rest[field]);
+  return result;
+}
+/** 名前か都市に `word` を含む社会人チーム */
+export const corporateTeamsWith = (word) => getAllMasterTeamsEffective()
+  .filter((t) => [t.name, t.city, shippedNames()[`corp.${t.id}`]].some((s) => s?.includes(word)));
