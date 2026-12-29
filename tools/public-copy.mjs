@@ -28,7 +28,9 @@ if (check) {
   const kept = { has: (name) => words.includes(name) || names.some((own) => own.includes(name)) };
   const left = [];
   const html = readdirSync(join(out, 'dist')).filter((name) => name.endsWith('.html'));
-  for (const file of html) {
+  const code = readdirSync(join(out, 'dist/assets')).map((name) => `assets/${name}`);
+  if (code.filter((name) => name.endsWith('.js')).length < 2) die('ゲーム本体が、タイトルと分かれていない');
+  for (const file of [...html, ...code]) {
     const text = read(join(out, 'dist', file));
     for (const [key, name] of Object.entries(shippedNames())) {
       // 高校と略称は地名・名字と同じ字が多いので、4文字以上の高校だけ見る
@@ -38,10 +40,10 @@ if (check) {
     for (const word of ['オンラインペナント', 'Supabase', 'supabase', 'Vercel', '/api/online']) if (text.includes(word)) left.push(`${file}: ${word}`);
   }
   for (const path of ['flag', 'online.html', 'online.webmanifest']) if (existsSync(join(out, 'dist', path))) left.push(`dist/${path}`);
-  const page = readFileSync(join(out, 'dist/index.html')), about = page.indexOf('id="about"');
-  if (about < 0 || page.indexOf('</section>', about) > 1_500_000) die('紹介文が、検索エンジンの読む範囲（先頭 2MB）に入っていない');
+  const page = readFileSync(join(out, 'dist/index.html'));
+  if (page.indexOf('id="about"') < 0 || page.length > 100_000) die('紹介文が無いか、ページが重い（検索エンジンは先頭 2MB しか読まない）');
   if (left.length) die(`公開用に残っている:\n  ${left.join('\n  ')}`);
-  console.log(`public-copy --check PASS（${html.join('・')}）`);
+  console.log(`public-copy --check PASS（${[...html, ...code].join('・')}）`);
   process.exit(0);
 }
 
@@ -125,31 +127,35 @@ const pkg = JSON.parse(read(join(root, 'package.json')));
 writeFileSync(join(out, 'package.json'), `${JSON.stringify({ ...pkg, name: 'next-stage', private: true, scripts: { dev: 'vite', build: 'vite build', preview: 'vite preview' } }, null, 2)}\n`);
 writeFileSync(join(out, 'vite.config.js'), `import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { viteSingleFile } from 'vite-plugin-singlefile'
 
-// プログラムを本文の後ろへ移す。Google はページの先頭 2MB しか読まないので、頭に置くと（約2.4MB）紹介文まで届かない
-const scriptLast = {
-  name: 'script-last',
+// タイトルを先に出し、ゲーム本体（src/App.jsx）は後ろで読む（src/components/TitleHost.jsx）。
+// 本体の場所を印に書いておき、オープニングの間に取っておけるようにする。見た目の表は「読み込んでいます」の後ろに置き、待たせない
+const gameLater = {
+  name: 'game-later',
   enforce: 'post',
   generateBundle(_, bundle) {
-    const page = bundle['index.html'], html = String(page.source);
-    const from = html.indexOf('<script type="module"'), to = html.indexOf('</script>', from) + '</script>'.length, body = html.lastIndexOf('</body>');
-    if (from < 0 || to > html.indexOf('<div id="root">')) throw new Error('プログラムの場所が、思った所と違う');
-    page.source = html.slice(0, from) + html.slice(to, body) + html.slice(from, to) + html.slice(body);
+    const app = Object.values(bundle).filter((file) => file.type === 'chunk' && file.isDynamicEntry);
+    if (app.length !== 1) throw new Error('後ろで読む本体は1つのはず: ' + app.map((file) => file.fileName).join('・'));
+    const page = bundle['index.html'], html = String(page.source), css = html.match(/<link rel="stylesheet"[^>]*>/), about = '<section id="about"';
+    if (!css || !html.includes(about)) throw new Error('index.html の形が、思った所と違う');
+    page.source = html.replace(css[0], '').replace(about, () => css[0] + '\\n<link id="game-code" data-href="/' + app[0].fileName + '" crossorigin>\\n' + about);
   },
 }
 
 // セーブはアドレス（ポートも）ごとに分かれるので、番号を勝手にずらさない
 export default defineConfig({
-  plugins: [react(), viteSingleFile(), scriptLast],
+  plugins: [react(), gameLater],
   server: { port: 3000, strictPort: true },
-  build: { assetsInlineLimit: 100000000, chunkSizeWarningLimit: 100000000 },
+  // 見た目の表は分けない（分けると読む順番が変わり、重ね方が変わる）
+  build: { cssCodeSplit: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 100000000 },
 })
 `);
 writeFileSync(join(out, '.node-version'), '22\n');
 writeFileSync(join(out, '.gitignore'), 'node_modules\ndist/\n*.log\n.env\n.env.*\n');
 // 配信（Cloudflare Pages）の決まり。404.html が無いと、無いページでもゲームが開いてしまう
-writeFileSync(join(out, 'public/_headers'), '/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n');
+writeFileSync(join(out, 'public/_headers'), '/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n\n'
+  // 中身が変わると名前も変わるファイルは、2回目から取り直さない。字は名前が変わらないので1日だけ
+  + '/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/fonts/*\n  Cache-Control: public, max-age=86400\n');
 writeFileSync(join(out, 'public/404.html'), `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>ページがありません | NEXT STAGE</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;font:700 18px/1.7 sans-serif;color:#0e2438;background:#f4f1e8}a{color:#0b4f91}</style></head>

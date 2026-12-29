@@ -1,11 +1,12 @@
+import './soloStyles.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import './index.css';
-import App from './App.jsx';
+import TitleHost from './components/TitleHost.jsx';
 import { PUBLIC_EDITION } from './edition.js';
 import { installClickFeedback } from './components/motion/clickFeedback.js';
 import { installRowFlip } from './components/motion/rowFlip.js';
 import { installSegSlide } from './components/motion/segSlide.js';
+import { installScreenFit } from './components/screenFit.js';
 import AskHost from './components/shell/AskHost.jsx';
 import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 
@@ -21,10 +22,11 @@ if (!PUBLIC_EDITION && window.location.pathname.replace(/\/$/, '') === '/online'
   installClickFeedback();
   installRowFlip();
   installSegSlide();
+  installScreenFit();
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <AppErrorBoundary>
-        <App />
+        <TitleHost />
       </AppErrorBoundary>
       <AskHost />
     </React.StrictMode>,

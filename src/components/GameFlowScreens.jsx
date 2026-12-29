@@ -25,7 +25,7 @@ let selectedIndependentLeague = null;
 // 就任の1枚（`select/Appointment.jsx`）に出す名前
 let appointed = null;
 
-import StartScreen from './StartScreen.jsx';
+import TitleSlot from './TitleSlot.jsx';
 import ManualScreen from './ManualScreen.jsx';
 import NewGameRegulationsScreen from './NewGameRegulationsScreen.jsx';
 import TryoutScreen from './TryoutScreen.jsx';
@@ -48,7 +48,6 @@ const GameFlowScreens = ({
   setSeasonData,
   allTeams,
   userTeamName,
-  hasSaveData,
   saveSlots,
   saveGame,
   loadGame,
@@ -75,7 +74,7 @@ const GameFlowScreens = ({
 
   // TITLE: スタート画面
   if (gameFlowState === 'title') {
-    return <StartScreen
+    return <TitleSlot
       onNewGame={() => { applyChosen(); setGameMode('normal'); setGameFlowState('newgame_mode_select'); }}
       onSandbox={() => { applyChosen(); setGameMode('sandbox'); setGameFlowState('sandbox_regulations'); }}
       onContinue={async (slotIndex) => {
@@ -98,7 +97,6 @@ const GameFlowScreens = ({
         const result = await loadAutosave(options);
         if (!result?.success) tell('オートセーブをロードできませんでした', result?.error);
       }}
-      hasSaveData={hasSaveData}
       saveSlots={saveSlots}
     />;
   }

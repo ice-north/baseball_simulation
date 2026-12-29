@@ -1,4 +1,6 @@
 /* 一人用のオープニング。絵は canvas（openingScene.js） */
+/* タイトルとオープニングに出る字だけの小さい写し（tools/title-font.py）。無い字は Opening Head が出す */
+@font-face { font-family: 'Title Head'; src: url('/fonts/title-head.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 @font-face { font-family: 'Opening Head'; src: url('/fonts/opening-head.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 .opening { position: fixed; z-index: 200; inset: 0; overflow: hidden; background: #143250; cursor: pointer; }
 .opening.is-open { background: none; pointer-events: none; }

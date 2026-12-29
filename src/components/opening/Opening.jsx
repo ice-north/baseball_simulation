@@ -58,7 +58,7 @@ export function Opening({ heading, onReveal, onEnd }) {
     const go = () => { if (!over && !raf) raf = requestAnimationFrame(frame); };
     // 字がそろってから始める。届かなくても、待つのは少しだけ
     const wait = setTimeout(go, 900);
-    Promise.all([document.fonts.load("900 40px 'Opening Head'", '大'), document.fonts.load("700 40px 'Solo Num'", '1')]).then(go, go);
+    Promise.all([document.fonts.load("900 40px 'Title Head'", '大'), document.fonts.load("700 40px 'Solo Num'", '1')]).then(go, go);
     const skip = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)) return; // 読み直しなど、ブラウザの操作はそのまま通す
       e.preventDefault(); e.stopPropagation(); end();

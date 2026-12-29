@@ -6,8 +6,7 @@
 // ============================================================
 import React from 'react';
 import './shell/ask.css';
-import { getGameSnapshot } from '../game/crashRecovery.js';
-import { saveEmergency } from '../game/saveSystem.js';
+import { getGameSnapshot, saveEmergencyNow } from '../game/crashRecovery.js';
 
 export default class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -25,7 +24,7 @@ export default class AppErrorBoundary extends React.Component {
     let pending = null;
     try {
       const snap = getGameSnapshot();
-      if (snap && snap.seasonData) pending = saveEmergency(snap);
+      if (snap && snap.seasonData) pending = saveEmergencyNow(snap);
     } catch (e) { /* 緊急保存の失敗はここで握りつぶす */ }
     if (!pending) {
       this.setState({ emergencySaved: false });

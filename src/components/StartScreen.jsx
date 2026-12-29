@@ -5,7 +5,7 @@ import { SpinBall } from './opening/SpinBall.jsx';
 import './opening/title.css';
 import { calmMotion, isFirstVisit, Opening } from './opening/Opening.jsx';
 import { forgetMoments } from './dateProgress/seenMoments.js';
-import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, AUTOSAVE_PREV_KEY, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveSystem.js';
+import { getEmergencyInfo, promoteEmergencyToSlot, clearEmergencySave, getAutosaveInfo, AUTOSAVE_PREV_KEY, isAutosaveEnabled, setAutosaveEnabled } from '../game/saveStore.js';
 import { isTutorialEnabled, setTutorialEnabled, resetTutorialProgress } from '../game/tutorial.js';
 import { isDevToolsEnabled } from '../game/devTools.js';
 import { isUiSoundOn, playUiTone, setUiSoundOn } from '../game/uiSound.js';
@@ -19,7 +19,7 @@ import EmergencyBackupNotice from './EmergencyBackupNotice.jsx';
 // 左（スマホは上）の紺に題字とボール、右（下）の紙にメニュー。見た目は `opening/title.css`。
 // ⚠ 題字の `h1` の字の場所へ、オープニングが1字ずつ降りてくる（`Opening.jsx` の lettersOf）。中身は1つの文のまま置く
 
-const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onManual, onContinueAutosave, hasSaveData, saveSlots = [] }) => {
+const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, onEditLogos, onManual, onContinueAutosave, hasSaveData, saveSlots = [], waiting = false, onOpeningEnd }) => {
   const [showSlotSelect, setShowSlotSelect] = useState(false);
   const [showEditSlotSelect, setShowEditSlotSelect] = useState(false);
   const [showNews, setShowNews] = useState(false);
@@ -130,7 +130,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
     // data-fit-height: 1画面に収める設計の画面という印。縦が足りない端末では App.jsx の自動フィットが縮めて収める
     <div data-fit-height className="title-stage">
       <Zones />
-      {playing && <Opening heading={headingRef} onReveal={() => setOpening('open')} onEnd={() => setOpening('done')} />}
+      {playing && <Opening heading={headingRef} onReveal={() => setOpening('open')} onEnd={() => { setOpening('done'); onOpeningEnd?.(); }} />}
 
       {/* key: 開いたところで、入ってくる動きを頭から始める（題字はオープニングが同じ場所に置いていく） */}
       <div key={opening === 'play' ? 'wait' : 'show'} className={`title-cols${opening ? ' is-handed' : ''}${opening === 'open' ? ' is-landing' : ''}`}>
@@ -143,6 +143,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
         </header>
 
         <div className="title-menu">
+          {waiting && <p className="title-wait" role="status">ゲームを読み込んでいます…</p>}
           {/* 緊急バックアップ復旧（前回クラッシュ時に自動保存されたデータ） */}
           {emergencyInfo && !showSlotSelect && !showEditSlotSelect && !showNews && (
             <EmergencyBackupNotice
