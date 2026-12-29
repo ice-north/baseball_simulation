@@ -7,6 +7,8 @@ import { monthTurn } from '../../season/monthTurn.js';
 import { MonthTurn } from './MonthTurn.jsx';
 import { seenMoments } from './seenMoments.js';
 import { FlashBand } from '../motion/FlashBand.jsx';
+import ShareButton from '../ShareButton.jsx';
+import { titleShareText } from '../../season/shareText.js';
 import { useKeyAction } from '../useKeyAction.js';
 
 const CROWN_MS = 9000;
@@ -98,6 +100,7 @@ export function SeasonMoments({ seasonData, rows, userTeamName, hidden, busy, sk
         {[...(crown.own ? crown.team : getTeamAbbreviation(crown.team))].map((c, i) => <span key={i} style={{ '--i': i }} aria-hidden="true">{c}</span>)}
       </h2>
       <small>{record}{!crown.own && crown.ownRank && `　（${getTeamAbbreviation(userTeamName)}は${crown.ownRank}位）`}</small>
+      {crown.own && <ShareButton text={titleShareText(crown.team, crown.title)} />}
       <button type="button" onClick={() => setCrown(null)} aria-label="閉じる">✕</button>
     </div>
   );

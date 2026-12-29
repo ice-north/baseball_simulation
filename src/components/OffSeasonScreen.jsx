@@ -11,6 +11,8 @@ import { NextBar, Tally } from './motion/YearBoard.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
 import { POSITION_NAMES } from '../utils/constants.js';
 import { advanceToNextYear, advanceToNextYearSandbox } from '../season/yearProgressionSystem.js';
+import ShareButton from './ShareButton.jsx';
+import { titleShareText } from '../season/shareText.js';
 import { getPlayoffChampion, isYearAdvanced, seasonChampion } from '../season/seasonManager.js';
 import { generatePitchingRotation } from '../game/lineupGenerator.js';
 import { repairLeagueConfig } from '../season/nextSeasonRegulations.js';
@@ -411,6 +413,7 @@ const OffSeasonScreen = ({ seasonData, setSeasonData, onSave, onStartNextSeason,
                   <h2>{myTeamName}</h2>
                   {mine && record(mine)}
                   {won && seasonSummary.byPlayoff && seasonSummary.leagueFirst.team === myTeamName && <p>レギュラーシーズンも1位</p>}
+                  {won && <ShareButton text={titleShareText(myTeamName, gameMode === 'university' ? '秋季リーグ優勝' : 'リーグ優勝')} />}
                   {springMine && <p>春季は{springMine.rank}位（{springMine.wins}勝{springMine.losses}敗）</p>}
                   {corporate && (
                     <div className="trade-value"><span>注目度</span><b>{Math.round(corporate.reputation)}</b><i style={{ '--n': Math.min(1, corporate.reputation / 100) }} /></div>

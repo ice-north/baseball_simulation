@@ -6,6 +6,8 @@ import { useEffect, useMemo } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { matchStory, tournamentStory } from '../../season/dayStory.js';
 import { toneVars, versusTones } from '../../season/teamTone.js';
+import ShareButton from '../ShareButton.jsx';
+import { cupShareText } from '../../season/shareText.js';
 import { useKeyAction } from '../useKeyAction.js';
 import '../motion/motion.css';
 import '../motion/matchReel.css';
@@ -91,6 +93,7 @@ export function MatchReel({ seasonData, rows, userTeamName, gameId, orderBefore,
           <div className="reel-ranks" style={{ animationDelay: `${ranksAt - 300}ms` }}>
             <p>{story.title}</p>
             <h3 className={outcome === 'win' ? 'is-hit' : undefined} style={{ animationDelay: `${ranksAt}ms` }}>{headline}</h3>
+            {story.champion && <ShareButton text={cupShareText(userTeamName, story.title)} />}
           </div>
         )}
         {ranks && (

@@ -18,7 +18,16 @@ try {
   const page = read('index.html');
   for (const mark of ['name="description"', 'property="og:image"', 'summary_large_image']) assert.ok(page.includes(mark), `検索・SNS 用の ${mark} が無い`);
   assert.ok(page.includes(`<title>${page.match(/og:title" content="([^"]+)/)[1]}</title>`), 'SNS 用の題が、ページの題と違う');
-  assert.ok(existsSync(join(out, 'public/ogp.png')), 'SNS 用の絵が無い');
+  assert.ok(existsSync(join(out, 'public', page.match(/og:image" content="[^"]+\/([^"/]+)"/)[1])), 'SNS 用の絵が無い');
+  assert.match(page, /<section id="about"[\s\S]+よくある質問/, '検索エンジンが読む紹介文が無い');
+  assert.match(read('public/robots.txt'), /Sitemap: https:.+sitemap\.xml/);
+  assert.match(read('public/sitemap.xml'), /<loc>https:[^<]+<\/loc><lastmod>\d{4}-\d\d-\d\d</);
+  const share = await import('../../src/season/shareText.js'), link = new URL(share.shareUrl(share.draftShareText('甲大学', 3)));
+  assert.equal(link.origin + link.pathname, 'https://x.com/intent/tweet');
+  assert.match(link.searchParams.get('text'), /^甲大学から3人がプロ入りしました。/);
+  assert.equal(link.searchParams.get('hashtags'), '社会人野球,大学野球,独立リーグ');
+  assert.ok(page.includes(`href="${link.searchParams.get('url')}"`), 'シェアのアドレスが、ページのアドレスと違う');
+  assert.equal(share.draftShareText('甲大学', 0), '');
   assert.match(read('src/edition.js'), /PUBLIC_EDITION = true/);
   assert.match(read('src/season/npbTeams.js'), /CLUB_FLAGS = false/);
   const { NPB_CLUBS } = await import('../../src/season/npbTeams.js');
