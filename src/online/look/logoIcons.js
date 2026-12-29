@@ -49,9 +49,3 @@ export function onLogoIcons(fn) {
   return () => listeners.delete(fn);
 }
 
-/** 検査用: 絵の形を直接入れる（ブラウザの外では fetch で読めない） */
-export function setLogoIconsForTest(data) {
-  icons = data;
-  failed = false;
-  notify();
-}

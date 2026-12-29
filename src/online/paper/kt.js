@@ -77,12 +77,6 @@ function cmp(a, b) {
 /** 文字の比べ方（Kotlin の String.compareTo と同じく UTF-16 の並び） */
 export const cmpStr = (a, b) => (a === b ? 0 : a < b ? -1 : 1);
 
-export const chunked = (list, n) => {
-  const out = [];
-  for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
-  return out;
-};
-
 /** 「a・b」のように、空でないものだけつなぐ（listOfNotNull(...).joinToString） */
 export const joinNN = (parts, sep = '') => parts.filter((x) => x != null).join(sep);
 

@@ -551,21 +551,3 @@ export function decompressData(compressed) {
 }
 
 
-/**
- * Get total localStorage usage
- * @returns {Object} { used: bytes, total: bytes, percentage: number }
- */
-export function getLocalStorageUsage() {
-  let total = 0;
-  for (let key in localStorage) {
-    if (localStorage.hasOwnProperty(key)) {
-      total += localStorage[key].length * 2; // UTF-16 encoding
-    }
-  }
-  const maxSize = 5 * 1024 * 1024; // 5MB typical limit
-  return {
-    used: total,
-    total: maxSize,
-    percentage: (total / maxSize * 100).toFixed(1)
-  };
-}

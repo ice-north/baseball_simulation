@@ -226,31 +226,6 @@ export const formatDate = (date) => {
 };
 
 /**
- * 日付から曜日を取得（0:日曜日 - 6:土曜日）
- */
-export const getDayOfWeek = (date) => {
-  return new Date(date.year, date.month - 1, date.day).getDay();
-};
-
-/**
- * 試合日かどうかを判定
- * - レギュラーシーズン：火・水・木・金・土・日（月曜休み）
- * - プレーオフ：全日
- */
-export const isGameDay = (date, phase) => {
-  const dayOfWeek = getDayOfWeek(date);
-
-  if (phase === SEASON_PHASES.REGULAR_SEASON) {
-    return dayOfWeek !== 1; // 月曜以外
-  } else if (phase === SEASON_PHASES.PLAYOFFS) {
-    return true; // 全日
-  }
-
-  return false;
-};
-
-
-/**
  * プレーオフスケジュールを生成
  * @param {Array} teams - 上位チーム配列（順位順）
  * @param {string} format - 'short'（3回戦2勝先取）/ 'full'（5回戦3勝先取）/ 'tournament'（4チームトーナメント）

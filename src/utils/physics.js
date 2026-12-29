@@ -112,49 +112,6 @@ export const getVelocityCatchupMult = (arm, currentVelocity) => {
 };
 
 /**
- * スタミナによる能力補正を計算
- * @param {number} currentStamina - 現在のスタミナ
- * @param {number} maxStamina - 最大スタミナ
- * @returns {Object} { velocityPenalty, controlPenalty }
- */
-export const getStaminaPenalty = (currentStamina, maxStamina) => {
-  const staminaRate = Math.max(0, Math.min(currentStamina / maxStamina, 1));
-
-  // 2次曲線: 50%以上はほぼ影響なし、50%未満で急激に悪化
-  // staminaRate=1.0→0, 0.5→-8, 0.3→-18, 0.1→-27, 0→-30
-  let velocityPenalty = 0;
-  let controlPenalty = 0;
-
-  if (staminaRate < 0.50) {
-    // (1 - 2*rate)^2 * maxPenalty: rate=0.5→0, rate=0→maxPenalty
-    const deficit = 1 - staminaRate * 2; // 0→1 when rate goes 0.5→0
-    controlPenalty = -Math.round(deficit * deficit * 30);
-    velocityPenalty = -Math.round(deficit * deficit * 20);
-  }
-
-  return { velocityPenalty, controlPenalty };
-};
-
-/**
- * 内野手の実効肩力を取得（左投げペナルティ込み）
- * @param {string} position - ポジション名
- * @param {Object} defense - 守備配置オブジェクト
- * @returns {number} 実効肩力
- */
-export const getInfielderEffectiveArm = (position, defense) => {
-  const player = defense[position];
-  let arm = player.arm;
-
-  // セカンド・ショート・サードは左投げで-20
-  if ((position === 'second' || position === 'short' || position === 'third')
-      && player.throws === 'left') {
-    arm = Math.max(0, arm - 20);
-  }
-
-  return arm;
-};
-
-/**
  * 左右の相性効果を計算
  * @param {string} pitcherThrows - 投手の投げ手（'right'/'left'）
  * @param {string} batterBats - 打者の打席（'right'/'left'/'switch'）

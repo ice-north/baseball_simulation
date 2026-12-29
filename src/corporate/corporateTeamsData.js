@@ -414,14 +414,6 @@ export const setTeamOverride = (teamId, field, value) => {
   saveOverrides(overrides);
 };
 
-export const resetTeamOverrides = (teamId) => {
-  const overrides = loadOverrides();
-  delete overrides[teamId];
-  saveOverrides(overrides);
-};
-
-
-
 /** 付け直した名前だけを全部消す（地域・強さなどは残す）。チーム名のエディット画面が、名前を帳面へ移すときに使う */
 export const clearTeamNameOverrides = () => {
   const overrides = loadOverrides();

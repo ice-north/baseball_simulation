@@ -413,25 +413,6 @@ export const POSITION_COLORS = {
   dh: POS_BADGE.dh
 };
 
-/**
- * ポジション「群」の識別色。キャンプのタブなど、群単位で色分けするときに使う。
- * ⚠ **色を別に持たないこと**。`POSITION_COLORS` と同じ割り当て
- * （投手=赤 / 捕手=水色 / 内野=黄 / 外野=緑）を群にまとめただけ。
- * 選択中は塗り、非選択は同系の枠と文字だけにして、識別色は保ったまま格を落とす。
- */
-// ⚠ 非選択も不透明にすること。このタブ列はキャンプの紙（明るい地色）の上に直に載るので、
-//    `bg-*-900/25` だと淡く薄まって文字が 1.8〜2.3:1 まで落ちていた
-export const POSITION_GROUP_COLORS = {
-  pitcher:  { on: 'bg-red-600 text-white border-red-500',
-              off: 'bg-red-950 text-red-300 border-red-700 hover:bg-red-900' },
-  catcher:  { on: 'bg-sky-600 text-white border-sky-500',
-              off: 'bg-sky-950 text-sky-300 border-sky-700 hover:bg-sky-900' },
-  infield:  { on: 'bg-yellow-600 text-white border-yellow-500',
-              off: 'bg-yellow-950 text-yellow-300 border-yellow-700 hover:bg-yellow-900' },
-  outfield: { on: 'bg-green-600 text-white border-green-500',
-              off: 'bg-green-950 text-green-300 border-green-700 hover:bg-green-900' },
-};
-
 // ============================================================
 // チームランク（S〜D）の共有テーブル
 //
@@ -458,46 +439,6 @@ export const RANK_COLORS = {
   B: 'text-blue-400',
   C: 'text-green-400',
   D: 'text-gray-300',
-};
-
-/**
- * ランク色の実値。`RANK_COLORS` と**同じ意味**で、Tailwind のクラス名では
- * 書けない場所（SVG の fill / グラデーション / box-shadow）のために持つ。
- * ⚠ **`RANK_COLORS` と必ず揃えること**。片方だけ変えると、同じランクが
- *   文字とバッジで違う色になる。
- * ⚠ 背景色はここに置かない。`RANK_BG` は画面ごとに濃さが別物
- *   （`TeamRankingScreen` は900段、`UniversitySelectScreen` は500/20）。
- */
-export const RANK_HEX = {
-  S: '#facc15',
-  A: '#f87171',
-  B: '#60a5fa',
-  C: '#4ade80',
-  D: '#d1d5db',
-};
-
-/**
- * 利き手ラベル（日本語表記）
- */
-export const HAND_LABELS = {
-  right: '右',
-  left: '左',
-  switch: '両'
-};
-
-/**
- * ポジション名（フル表記）
- */
-export const POSITION_NAMES_FULL = {
-  pitcher: 'ピッチャー',
-  catcher: 'キャッチャー',
-  first: 'ファースト',
-  second: 'セカンド',
-  third: 'サード',
-  short: 'ショート',
-  left: 'レフト',
-  center: 'センター',
-  right: 'ライト'
 };
 
 /**

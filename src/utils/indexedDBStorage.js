@@ -64,19 +64,6 @@ export async function idbRemoveItem(key) {
   });
 }
 
-// ⚠ **今は誰も呼んでいない**。保存領域の中身を数える唯一の手段なので、
-//    「セーブが消えた」系の切り分け（オリジンが変わっていないか等）のために残してある。
-export async function idbGetAllKeys() {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.getAllKeys();
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
 export function isIndexedDBAvailable() {
   return typeof indexedDB !== 'undefined';
 }
@@ -123,14 +110,3 @@ export async function migrateLocalStorageToIDB(slotKeys) {
   return migrated;
 }
 
-export async function getIDBUsage() {
-  if (navigator.storage && navigator.storage.estimate) {
-    const estimate = await navigator.storage.estimate();
-    return {
-      used: estimate.usage || 0,
-      total: estimate.quota || 0,
-      percentage: estimate.quota ? ((estimate.usage || 0) / estimate.quota * 100).toFixed(1) : '0'
-    };
-  }
-  return { used: 0, total: 0, percentage: '0' };
-}

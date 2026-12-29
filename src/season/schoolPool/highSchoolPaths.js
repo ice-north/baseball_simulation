@@ -1,5 +1,4 @@
 // 高校3年生の進路（NPBドラフト・大学のランク別の枠・社会人／独立／引退への振り分け）。入口は `src/season/universityPool.js`。
-import { npbClubNames } from '../npbTeams.js';
 import { UNIVERSITY_TEAMS } from '../../university/universityTeamsData.js';
 import { buildToolNorms, toolProfile } from '../../game/scoutTools.js';
 import { highSchoolPool } from '../../state/schoolPools.js';
@@ -26,55 +25,6 @@ export function getUniversitySlotsByRank() {
     slots[rank] = (teamCounts[rank] || 0) * (UNI_PER_TEAM[rank] || 7);
   }
   return slots;
-}
-
-/**
- * NPBドラフトで高校生プールから有力選手を除去
- * 高校生は18歳なので年齢ボーナス+25ptがつく
- * @returns {{ drafted: Array, remaining: Array }}
- */
-export function processHighSchoolNPBDraft() {
-  const NPB_TEAMS = npbClubNames();
-
-  // 高校生用の閾値（社会人/大学よりやや低い → 将来性重視）
-  const HS_PITCHER_THRESHOLD = 200;
-  const HS_FIELDER_THRESHOLD = 230;
-  const DRAFT_ROUND_LABELS = ['育成指名', 'ドラフト6位', 'ドラフト5位', 'ドラフト4位', 'ドラフト3位', 'ドラフト2位', 'ドラフト1位'];
-
-  const drafted = [];
-  const remaining = [];
-
-  highSchoolPool.players.forEach(player => {
-    const score = evaluatePlayerPotential(player);
-    const isPitcher = player.position === 'pitcher';
-    const threshold = isPitcher ? HS_PITCHER_THRESHOLD : HS_FIELDER_THRESHOLD;
-
-    // 成長力が高い選手は追加評価
-    const gpBonus = Math.max(0, (player.growthPotential - 1.0) * 40);
-    const totalScore = score + gpBonus;
-
-    if (totalScore >= threshold) {
-      const npbTeam = NPB_TEAMS[Math.floor(Math.random() * NPB_TEAMS.length)];
-      const overThreshold = totalScore - threshold;
-      const roundIndex = Math.min(Math.floor(overThreshold / 10), DRAFT_ROUND_LABELS.length - 1);
-      drafted.push({
-        player,
-        npbTeam,
-        draftRound: DRAFT_ROUND_LABELS[Math.max(0, roundIndex)],
-        position: player.position,
-        age: player.age,
-        name: player.name,
-        playerId: player.id,
-        score: totalScore,
-        source: 'highschool'
-      });
-    } else {
-      remaining.push(player);
-    }
-  });
-
-  highSchoolPool.players = remaining;
-  return { drafted, remaining };
 }
 
 /**

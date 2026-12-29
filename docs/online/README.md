@@ -148,19 +148,10 @@ Supabaseの休止・容量上限・Storage/DBの復旧手段、Vercelの実測�
 
 参照: [Supabase Storage権限](https://supabase.com/docs/guides/storage/security/access-control)、[Database Functionsの権限](https://supabase.com/docs/guides/database/functions)、[Cron](https://supabase.com/docs/guides/cron)、[pg_net](https://supabase.com/docs/guides/database/extensions/pg_net)、[Vercelの実行時間](https://vercel.com/docs/functions/configuring-functions/duration)。
 
-## 表示確認の記録
+## 表示と編集の決め事
 
-ローカルの独立したChromeプロフィールで取得した画面。実サービス・スマホ実機の画像ではない。
+いまの画面の絵は、遊ぶ人向けの説明書（[docs/baseball](../baseball/README.md)）にある。過去のレビューは [REVIEWS.md](REVIEWS.md)。
 
-- [PCの編成画面](images/desktop-lineup.png)
-- [スマホの今日](images/mobile-home.png)
-- [スマホの打順と固定操作欄](images/mobile-lineup.png)
-- [320×640の手続き確認](images/mobile-decision.png)
-- [お知らせ4件のページ送り](images/mobile-news.png)
-
-追加レビュー: [PR全体の指摘・修正・再発確認](REVIEW_20261028.md)。
-
-第2回レビュー: [別タブの編集競合・保存世代の読取り・画面復帰](REVIEW_20261028_2.md)。
 PCで保存済みの提出が別タブから変更された場合は「最新の提出を読み直す」、編成は「変更を取り消す」で再取得する。スマホの手続きもPCと同じ部品で編集でき、編集していなければ最新の保存案へ追従し、編集中ならPCと同じ「最新の提出を読み直す」を出す。保存中は入力を停止し、古い案による上書きをAPIでも拒否する。
 
 成績ラベル: [対人版だけの基本ラベル・表示・検証と後続範囲](PERFORMANCE_LABELS.md)。PCは「選手」、スマホは「打順」の選手名または「選手成績」から確認できる。

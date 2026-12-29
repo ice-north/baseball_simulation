@@ -493,38 +493,6 @@ function generateFielderArsenalBasic() {
 // ============================================================
 
 /**
- * 高卒世代の進路を振り分け
- * 能力順にソートし、上位層から大学→社会人→独立の順で配分
- * @param {Array} highSchoolClass - 高卒選手の配列
- * @param {number} year - 入学年度
- * @returns {{ university: Array, corporate: Array, independent: Array, undrafted: Array }}
- */
-export function assignCareerPaths(highSchoolClass, year) {
-  // 総合力でソート
-  const scored = highSchoolClass.map(p => ({
-    player: p,
-    score: evaluatePlayerPotential(p)
-  }));
-  scored.sort((a, b) => b.score - a.score);
-
-  const total = scored.length;
-  // 上位30%: 大学進学
-  const uniCut = Math.floor(total * 0.30);
-  // 次の10%: 社会人入り候補
-  const corpCut = uniCut + Math.floor(total * 0.10);
-  // 次の10%: 独立リーグ候補
-  const indCut = corpCut + Math.floor(total * 0.10);
-  // 残り50%: 野球を辞める（破棄）
-
-  const university = scored.slice(0, uniCut).map(s => s.player);
-  const corporate = scored.slice(uniCut, corpCut).map(s => s.player);
-  const independent = scored.slice(corpCut, indCut).map(s => s.player);
-  const undrafted = scored.slice(indCut).map(s => s.player);
-
-  return { university, corporate, independent, undrafted };
-}
-
-/**
  * 選手の潜在能力を評価（進路振り分け用）
  * 現在の能力 + 成長力を加味
  */

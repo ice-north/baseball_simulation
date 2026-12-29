@@ -1,5 +1,5 @@
 import { tell } from '../components/shell/ask.js';
-import { compressDataAsync, decompressDataAsync, getLocalStorageUsage } from '../utils/compression.js';
+import { compressDataAsync, decompressDataAsync } from '../utils/compression.js';
 import { TEAMS_DATA, releasedPlayersPool, clearReleasedPlayersPool } from '../teams-data.js';
 import { addManyToReleasedPool } from '../state/pools.js';
 import { createSeasonStats, createCareerStats } from '../players.js';
@@ -7,7 +7,7 @@ import { WORLD_DATA, initializeWorld } from '../corporate/worldData.js';
 import { serializeUniversityPool, deserializeUniversityPool, seedInitialUniversityClasses, absorbUniversityPoolIntoRosters } from '../season/universityPool.js';
 import { universityPool, highSchoolPool } from '../state/schoolPools.js';
 import { UNIVERSITY_TEAMS, generateLeagueAbbreviations } from '../university/universityTeamsData.js';
-import { isIndexedDBAvailable, idbGetItem, idbSetItem, idbRemoveItem, migrateLocalStorageToIDB, getIDBUsage, requestPersistentStorage } from '../utils/indexedDBStorage.js';
+import { isIndexedDBAvailable, idbGetItem, idbSetItem, idbRemoveItem, migrateLocalStorageToIDB, requestPersistentStorage } from '../utils/indexedDBStorage.js';
 import { applyNames, currentNames } from '../names/nameBook.js';
 import { applyRanks, currentRanks } from '../names/teamRanks.js';
 import { migrateSaveData, CURRENT_SAVE_VERSION } from './saveMigration.js';
@@ -315,22 +315,7 @@ export const readSaveSlots = async () => {
 
 // 同期版（後方互換用 — 既にロード済みデータがあればキャッシュから返す）
 let _cachedSlots = null;
-export const readSaveSlotsSync = () => _cachedSlots || [null, null, null];
 export const setCachedSlots = (slots) => { _cachedSlots = slots; };
-
-// 旧データ移行チェック（IndexedDBへの移行はensureMigrationで実施）
-export const migrateOldSaveData = () => {
-  if (useIDB) return false;
-  const oldData = localStorage.getItem('baseballSim_saveData');
-  if (oldData && !localStorage.getItem(SAVE_SLOT_KEYS[0])) {
-    localStorage.setItem(SAVE_SLOT_KEYS[0], oldData);
-    if (localStorage.getItem(SAVE_SLOT_KEYS[0]) === oldData) {
-      localStorage.removeItem('baseballSim_saveData');
-      return true;
-    }
-  }
-  return false;
-};
 
 // ゲームデータを保存（async版）
 // セーブ用データオブジェクトを構築（saveGameToSlot / 緊急バックアップで共用）
@@ -783,19 +768,6 @@ export const importSaveFileToSlot = async (slotIndex, file) => {
     return { success: false, error: '読み込みに失敗しました: ' + e.message };
   }
 };
-
-// ストレージ使用量を取得
-// ⚠ **今は誰も呼んでいない**（未使用exportの掃除で見つかった）。消さずに残してあるのは、
-//    これが `getIDBUsage` / `getLocalStorageUsage` の唯一の呼び出し口で、消すと3ファイルに
-//    またがって道連れになるため。セーブは約1.46MB あり、容量が逼迫するとブラウザが
-//    IndexedDB を捨てる（`requestPersistentStorage` を足したのはそのため）ので、
-//    セーブ画面に使用量を出すときにここを使う。
-export async function getStorageUsage() {
-  if (useIDB) {
-    return getIDBUsage();
-  }
-  return getLocalStorageUsage();
-}
 
 // ============================================================
 // ドラフト指名選手のエクスポート/インポート
