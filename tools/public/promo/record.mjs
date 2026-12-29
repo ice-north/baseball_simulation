@@ -1,5 +1,5 @@
 // 紹介動画に使うゲーム画面を、公開版（オリジナル名）から1コマずつ撮る。時計と CSS の動きを止めて進めるので、重くてもカクつかない。
-//   node tools/public/promo/record.mjs <公開用の置き場のフォルダ（ビルド済み）> <コマを置くフォルダ> [order|game|draft]   約3分。名前を付けると、作ったセーブからその画面だけ撮る
+//   node tools/public/promo/record.mjs <公開用の置き場のフォルダ（ビルド済み）> <コマを置くフォルダ> [order|game|draft|select]   約3分。名前を付けると、作ったセーブからその画面だけ撮る
 //   続けて: render.mjs → sound.py → ffmpeg（README.md）
 // ⚠ 本塁打の球は、試合を進めて探してから、同じ種で同じ球まで進め直して撮る。種（試合）を4つ同時に探し、本塁打が無ければ長打を撮る
 import { spawn } from 'node:child_process';
@@ -50,6 +50,10 @@ async function tryout() {
   const s = await open(); await s.ui.newIndependentTryout(); await s.page.waitForTimeout(800);
   const row = (n) => () => s.page.locator('.cand-table tbody tr').nth(n).evaluate((e) => e.click());
   await shoot(s, 'tryout', 125, { 8: row(3), 30: row(1), 52: row(0), 74: s.tap(/^指名する$/) }); await s.browser.close();
+}
+async function select() {
+  const s = await open(); await s.page.goto(BASE); await s.ui.click('はじめから'); await s.page.waitForTimeout(1500);
+  await shoot(s, 'select', 125, { 34: s.tap('大学野球'), 54: s.tap(NAMES.tokyo), 74: s.tap(NAMES.hosei) }); await s.browser.close();
 }
 async function camp() {
   const s = await open(); await s.page.goto(`${BASE}/?dev=1`);
@@ -105,5 +109,5 @@ async function game() {
   const s = await start(seed); for (let i = 0; i < n; i += 1) await s.throwNo(i);
   await s.page.waitForTimeout(3000); await shoot(s, 'game', 130, { 6: () => s.page.evaluate((k) => { window.__reseed(k); [...document.querySelectorAll('button')].find((e) => /^1球/.test(e.textContent.trim())).click(); }, seed * 1000 + n) }); await s.browser.close();
 }
-try { await (only ? { order, game, draft }[only]() : Promise.all([saves(), tryout(), camp()])); } finally { server.kill(); }
+try { await (only ? { order, game, draft, select }[only]() : Promise.all([saves(), tryout(), camp(), select()])); } finally { server.kill(); }
 process.exit(0);

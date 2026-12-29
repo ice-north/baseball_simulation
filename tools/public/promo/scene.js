@@ -1,13 +1,16 @@
 // 紹介動画の1コマ。時刻 `t`（秒）と、撮ってあるゲーム画面のコマだけで決まる（乱数なし）。横長も縦長も同じ関数で描く。
 //   オープニング（文字 → 投球 → 打球 → 3つの球界）→ ゲーム画面の5つの章 → 題字とアドレス
+//   `scene.js?play` で読むと、オープニングを使わない版（言葉ひとつ → 「選ぶ。」を足した6つの章 → 題字とアドレス）
 import { AT, drawBall, drawOpening } from '/src/components/opening/openingScene.js';
 
 const HEAD = "'Opening Head'", NUM = "'Solo Num'", TEXT = "'Hiragino Sans', 'Noto Sans CJK JP', 'IPAGothic', sans-serif";
 const INK = '#0e2438', NIGHT = '#143250', PAPER = '#f4f1e8', AMBER = '#ffb020', SKY = '#7cbcff', MINT = '#34d399', RED = '#e2402f';
 export const BEAT = 0.4;
-const OPEN = AT.title - AT.from; // 10.1秒
+const PLAY = new URL(import.meta.url).searchParams.has('play');
+const OPEN = PLAY ? 1.6 : AT.title - AT.from; // 10.1秒
 /** 章。`from` は撮ったコマの始め、`last` は撮った最後のコマ、`hold` はその前に止めておくコマ数、`at` は寄る場所（0〜1）、`zoom` は寄り始めと終わり */
 const CHAPTERS = [
+  ...(PLAY ? [{ clip: 'select', last: 124, word: '選ぶ。', line: '大学・社会人・独立。好きなチームで。', tone: MINT, beats: 12, from: 0, hold: 34, at: [0.5, 0.5], zoom: [1, 1.08], tall: [0.3, 1] }] : []),
   { clip: 'tryout', last: 124, word: '見つける。', line: 'トライアウトで、まだ見ぬ才能を。', tone: AMBER, beats: 8, from: 28, at: [0.42, 0.62], zoom: [1.12, 1.32], tall: [0.4, 1.02] },
   { clip: 'camp', last: 124, word: '鍛える。', line: '練習は、ひとりずつ決められる。', tone: SKY, beats: 8, from: 20, at: [0.4, 0.38], zoom: [1, 1.18], tall: [0.36, 1] },
   { clip: 'order', last: 124, word: '並べる。', line: '打順も守りも、自分の手で。', tone: MINT, beats: 8, from: 26, at: [0.42, 0.55], zoom: [1.15, 1.35], tall: [0.5, 1.05] },
@@ -17,7 +20,8 @@ const CHAPTERS = [
 let at = OPEN;
 for (const c of CHAPTERS) { c.start = at; at += c.beats * BEAT; c.end = at; }
 export const END = at, TOTAL = END + 5.4, FPS = 30;
-export const MARKS = { answer: AT.answer - AT.from, go: AT.go - AT.from, crack: AT.crack - AT.from, worlds: AT.worlds - AT.from, open: OPEN, end: END, total: TOTAL, homer: CHAPTERS[3].start + (CHAPTERS[3].hold + 7) / FPS, chapters: CHAPTERS.map((c) => c.start) };
+const GAME = CHAPTERS.find((c) => c.clip === 'game'), LAST = CHAPTERS[CHAPTERS.length - 1];
+export const MARKS = { first: PLAY ? 0 : OPEN - 8, answer: AT.answer - AT.from, go: AT.go - AT.from, crack: AT.crack - AT.from, worlds: AT.worlds - AT.from, open: OPEN, end: END, total: TOTAL, homer: GAME.start + (GAME.hold + 7) / FPS, chapters: CHAPTERS.map((c) => c.start) };
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, p) => a + (b - a) * p;
 const out = (p) => (p >= 1 ? 1 : 1 - 2 ** (-10 * p)), inOut = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
@@ -85,6 +89,16 @@ function chapter(c, w, h, ch, t, img) {
   }
 }
 
+/** オープニングを使わない版の出だし。止まった1枚目（一覧の小さい絵）でも読めるように、最初の言葉は置いてある */
+function hook(c, w, h, t) {
+  const tall = h > w, a = '今日から、', b = '監督。', cut = inOut(seg(t, 0.35, 0.75)), size = fit(c, a, HEAD, 900, w * (tall ? 0.86 : 0.62), h * 0.3);
+  c.fillStyle = PAPER; c.fillRect(0, 0, w, h); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `900 ${size}px ${HEAD}`; c.fillText(a, w / 2 + size * 0.2, h / 2);
+  if (cut <= 0) return;
+  c.save(); slash(c, w, h, cut); c.clip(); c.fillStyle = RED; c.fillRect(0, 0, w, h);
+  c.fillStyle = PAPER; const big = fit(c, b, HEAD, 900, w * (tall ? 0.86 : 0.7), h * 0.56); slam(c, b, w / 2 + big * 0.2, h / 2, big, t - 0.55, 0.12); c.restore();
+}
+
 function ending(c, w, h, t) {
   const k = t - END, tall = h > w, s = Math.hypot(w, h), cx = w / 2;
   c.save(); slash(c, w, h, out(seg(k, 0, 0.4))); c.fillStyle = NIGHT; c.fill(); c.clip();
@@ -114,15 +128,15 @@ function ending(c, w, h, t) {
 /** `t` に要るゲーム画面のコマ（最大2枚） */
 export function clipsAt(t) {
   const i = CHAPTERS.findIndex((c) => t >= c.start && t < c.end), pick = (c) => `${c.clip}/${String(clamp(c.from + Math.floor((t - c.start) * FPS + 1e-6) - (c.hold || 0), 0, c.last)).padStart(4, '0')}.jpg`;
-  if (i < 0) return t >= END && t < END + 0.5 ? [pick(CHAPTERS[4])] : [];
+  if (i < 0) return t >= END && t < END + 0.5 ? [pick(LAST)] : [];
   return [pick(CHAPTERS[i]), ...(i && t < CHAPTERS[i].start + 0.45 ? [pick(CHAPTERS[i - 1])] : [])];
 }
 export function drawFrame(c, w, h, t, images) {
   const i = CHAPTERS.findIndex((ch) => t >= ch.start && t < ch.end);
-  if (t < OPEN) return drawOpening(c, w, h, t + AT.from);
-  if (i === 0 && t < CHAPTERS[0].start + 0.45) drawOpening(c, w, h, AT.title - 0.001);
+  if (t < OPEN) return PLAY ? hook(c, w, h, t) : drawOpening(c, w, h, t + AT.from);
+  if (i === 0 && t < CHAPTERS[0].start + 0.45) { if (PLAY) hook(c, w, h, t); else drawOpening(c, w, h, AT.title - 0.001); }
   else if (i > 0 && t < CHAPTERS[i].start + 0.45) chapter(c, w, h, CHAPTERS[i - 1], t, images[1]);
-  else if (i < 0 && t < END + 0.5) chapter(c, w, h, CHAPTERS[4], t, images[0]);
+  else if (i < 0 && t < END + 0.5) chapter(c, w, h, LAST, t, images[0]);
   if (i >= 0) return chapter(c, w, h, CHAPTERS[i], t, images[0]);
   return ending(c, w, h, t);
 }
