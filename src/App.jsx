@@ -5,12 +5,12 @@ import { initializeTeamsData, TEAMS_DATA, LEAGUE_SETTINGS, normalizeMaxExtraInni
 
 // Game logic imports
 import { useManagedGame } from './game/useManagedGame.jsx';
-import { setGameSnapshotProvider } from './game/crashRecovery.js';
-import { getUiScale, UISCALE_EVENT } from './game/uiSettings.js';
+import { setEmergencySaver, setGameSnapshotProvider } from './game/crashRecovery.js';
+import { refitScreen } from './components/screenFit.js';
 import { initializeAllPlayersCondition } from './game/condition.js';
 
 // Save system imports
-import { readSaveSlots, setCachedSlots, saveGameToSlot, loadGameFromSlot, deleteSaveSlot, autoSave, isAutosaveEnabled, AUTOSAVE_KEY, AUTOSAVE_PREV_KEY, resumeTargetOf } from './game/saveSystem.js';
+import { firstSaveSlots, knownSaveSlots, readSaveSlots, saveEmergency, saveGameToSlot, loadGameFromSlot, deleteSaveSlot, autoSave, isAutosaveEnabled, AUTOSAVE_KEY, AUTOSAVE_PREV_KEY, resumeTargetOf } from './game/saveSystem.js';
 
 // Season management imports
 import { applyTeamTone } from './season/teamTone.js';
@@ -168,21 +168,16 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       };
 
       // セーブスロット管理（3スロット対応）
-      const [saveSlots, setSaveSlots] = useState([null, null, null]);
-      const [hasSaveData, setHasSaveData] = useState(false);
+      const [saveSlots, setSaveSlots] = useState(() => knownSaveSlots() || [null, null, null]);
       const [hallOfFamePlayers, setHallOfFamePlayers] = useState([]);
       const [teamHistory, setTeamHistory] = useState([]); // 年度別チーム成績履歴
       const [draftResults, setDraftResults] = useState(null); // { draftedPlayers, nearMissPlayers }
 
-      const refreshSaveSlots = async () => {
-        const slots = await readSaveSlots();
-        setCachedSlots(slots);
-        setSaveSlots(slots);
-        setHasSaveData(slots.some(s => s !== null));
-      };
+      const refreshSaveSlots = async () => setSaveSlots(await readSaveSlots());
 
       useEffect(() => {
-        refreshSaveSlots();
+        firstSaveSlots().then(setSaveSlots);
+        setEmergencySaver(saveEmergency);
       }, []);
 
       // LEAGUE_SETTINGSをseasonDataと同期
@@ -202,55 +197,6 @@ import { Sidebar } from './components/GameUIComponents.jsx';
         return result;
       };
 
-      // 画面スケール（ズーム）: 'auto'はビューポートに合わせて自動縮小し、
-      // 情報量・レイアウトを保ったまま1画面に収める（はみ出し・スクロールバー抑制）。
-      //
-      // ⚠ **かつては横幅しか見ておらず、一度も発動していなかった**。
-      // レイアウトが flex/% の流動幅なので `root.scrollWidth` は常にビューポート幅と
-      // 一致し、`natural > vw` が成立しない。実測でも 1024px 幅で zoom は 1 のままだった。
-      // 実際に溢れるのは**縦**で、1536×864（Full HDの125%スケーリング。実世界で最も多い
-      // 構成のひとつ）ではブラウザの可視高が約730pxしかなく、試合画面が下へ切れていた。
-      //
-      // ⚠ **縦のフィットは「1画面に収める設計の画面」だけに掛けること**（`data-fit-height`）。
-      // 能力ランキングのように縦に読み進める画面（自然高1900px超）まで縮めると、
-      // 文字が小さくなるだけで何の得もない。
-      const refitRef = React.useRef(null);
-      React.useEffect(() => {
-        let pending = 0;
-        const applyFit = () => {
-          pending = 0;
-          const root = document.getElementById('root');
-          if (!root) return;
-          const scale = getUiScale();
-          if (scale !== 'auto') { root.style.zoom = scale; return; }
-          root.style.zoom = '1'; // 一旦等倍で自然サイズを測る
-          const de = document.documentElement;
-          const vw = de.clientWidth, vh = de.clientHeight;
-          // ⚠ 幅が md（768px）未満では縮めない。PC 向けの横幅の画面を 390px に収めようとして
-          //   いつも下限の0.7になり、文字が小さくなるうえ、収まりきらずに横へはみ出し、
-          //   縦では下に地色の帯が残っていた。狭い画面は等倍のまま横に送って読む
-          if (vw < 768) return;
-          let z = root.scrollWidth > vw ? vw / root.scrollWidth : 1;
-          if (root.querySelector('[data-fit-height]') && root.scrollHeight > vh) {
-            z = Math.min(z, vh / root.scrollHeight);
-          }
-          // 下限0.7。これ以上縮めると text-xs(12px) が 8px 台になって読めない
-          root.style.zoom = z < 1 ? String(Math.max(0.7, z)) : '1';
-        };
-        // rAFで束ねる。1フレームに何度呼ばれても実測は1回
-        const schedule = () => { if (!pending) pending = requestAnimationFrame(applyFit); };
-        refitRef.current = schedule;
-        schedule();
-        window.addEventListener('resize', schedule);
-        window.addEventListener(UISCALE_EVENT, schedule);
-        return () => {
-          if (pending) cancelAnimationFrame(pending);
-          refitRef.current = null;
-          window.removeEventListener('resize', schedule);
-          window.removeEventListener(UISCALE_EVENT, schedule);
-        };
-      }, []);
-
       // ⚠ **依存配列を持たせない**（毎レンダー後に再フィット）。
       // 以前は [screenMode, managementView, gameFlowState] だけを見ていたため、
       // **画面内で中身の高さが変わっても再計算されなかった**。実際
@@ -259,7 +205,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
       // このフックより後で宣言されるので依存に入れられない、という事情もあった）。
       // 打者交代・チュートリアルヒントの開閉でも高さは動くので、レンダーに追従させる。
       // 実測は rAF で束ねてあるので1フレーム1回。
-      React.useEffect(() => { refitRef.current?.(); });
+      React.useEffect(refitScreen);
 
       // 画面を切り替えたら一番上から見せる（描く前に戻すので、前の位置が一瞬も見えない）。
       // ⚠ 以前は一人用に scrollTo が無く、前の画面の縦のスクロール位置のまま次の画面を開いていた
@@ -436,7 +382,6 @@ import { Sidebar } from './components/GameUIComponents.jsx';
           setSeasonData={setSeasonData}
           allTeams={allTeams}
           userTeamName={userTeamName}
-          hasSaveData={hasSaveData}
           saveSlots={saveSlots}
           saveGame={saveGame}
           loadGame={loadGame}

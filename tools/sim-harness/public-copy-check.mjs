@@ -19,6 +19,7 @@ try {
   for (const mark of ['name="description"', 'property="og:image"', 'summary_large_image']) assert.ok(page.includes(mark), `検索・SNS 用の ${mark} が無い`);
   assert.ok(page.includes(`<title>${page.match(/og:title" content="([^"]+)/)[1]}</title>`), 'SNS 用の題が、ページの題と違う');
   assert.ok(existsSync(join(out, 'public', page.match(/og:image" content="[^"]+\/([^"/]+)"/)[1])), 'SNS 用の絵が無い');
+  assert.match(page, /name="google-site-verification" content="[\w-]{43}"/, 'Search Console の印が無い');
   assert.match(page, /<section id="about"[\s\S]+よくある質問/, '検索エンジンが読む紹介文が無い');
   assert.match(read('public/robots.txt'), /Sitemap: https:.+sitemap\.xml/);
   assert.match(read('public/sitemap.xml'), /<loc>https:[^<]+<\/loc><lastmod>\d{4}-\d\d-\d\d</);

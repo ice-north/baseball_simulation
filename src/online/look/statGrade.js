@@ -41,8 +41,6 @@ const BANDS = {
   ],
 };
 
-export const isGradedColumn = (column) => !!column && Object.hasOwn(GRADED, column.id);
-
 /**
  * その球団（省くと自球団）と同じ部の平均（球団ごとの値をならす）と、その球団の試合数。
  * 値の無い球団（開幕前）は数えない。1球団も無ければ `null`。

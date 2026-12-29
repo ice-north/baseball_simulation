@@ -374,12 +374,6 @@ export const getTeamStaffBonus = (staffList) => {
 
 
 
-// 交渉成功率ボーナス
-export const getNegotiationBonus = (staffBonus) => {
-  const neg = staffBonus.negotiation || 50;
-  return neg / 100; // 0〜1.0
-};
-
 // 年次更新: 全スタッフの経験+1、高齢退職判定、AIチーム自動補充
 // 返り値: 退職者リスト（UIでの通知用）
 export const advanceStaffYear = (staffList, autoReplenish = false, teamRank = null) => {

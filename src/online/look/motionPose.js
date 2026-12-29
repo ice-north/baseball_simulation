@@ -24,7 +24,6 @@ export const BATTER_BOX = [-1.25, 0.2];
  */
 export const batterBoxOf = (motion) => (motion?.hands?.bats === 'L' ? [-BATTER_BOX[0], BATTER_BOX[1]] : BATTER_BOX);
 /** 球審と塁審の定位置（動く先は `playMotion.js` の `umpires`） */
-const UMPIRE_HOME = UMPIRE_SPOTS[0];
 const UMPIRES = [null, UMPIRE_SPOTS[1], UMPIRE_SPOTS[2], UMPIRE_SPOTS[3]];
 const COACHES = [
   [BASES[1][0] + 5.5, BASES[1][1] - 3],
@@ -383,4 +382,3 @@ export function holderAt(motion, t) {
   return 0;
 }
 
-export const MOTION_SPOTS = { UMPIRE_HOME, UMPIRES, COACHES, FIELDER_HOME };

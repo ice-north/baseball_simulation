@@ -94,7 +94,7 @@ npm run dev -- --port 3001
 └── tailwind.config.js
 ```
 
-Vite移行前のHTML、旧チームエディターとその `js/`・説明（`TEAM_EDITOR_README.md`）、移行前の `開発ガイド.md`、資料は `docs/archive/legacy-app/` に保存しています。
+Vite移行前の古い版と資料は 2026-12-29 に片付けた（見るときは git の履歴。最後にあったのは `cbbed496` の `docs/archive/legacy-app/`）。
 
 ## ✨ 機能
 

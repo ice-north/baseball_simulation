@@ -70,9 +70,6 @@ export function jstWeekKey(now) {
 export const releasedByOwn = (p, teamName, year) =>
   p.previousTeam === teamName && (p.releasedYear ?? -Infinity) >= year - 1;
 
-/** その年に自由契約で獲った選手か（トレードの価値が無い） */
-export const freeSignedIn = (p, year) => p?.freeSignedYear != null && p.freeSignedYear === year;
-
 /** 芯に置く一覧の1人ぶん（画面の表に要る能力と前の所属だけ。経歴・成績・素質は載せない） */
 const slimOf = (p) => ({
   id: p.id,

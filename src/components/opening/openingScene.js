@@ -10,7 +10,7 @@ export const WORLDS = [
   { name: '社会人', line: '負けたら、終わり。', tone: '#7cbcff' },
   { name: '独立リーグ', line: 'ここから、プロへ。', tone: '#34d399' },
 ];
-const HEAD = "'Opening Head', 'Hiragino Sans', 'Yu Gothic', sans-serif";
+const HEAD = "'Title Head', 'Opening Head', 'Hiragino Sans', 'Yu Gothic', sans-serif";
 const NUM = "'Solo Num', 'Arial Narrow', sans-serif";
 const INK = '#0e2438', NIGHT = '#143250', TURF = '#2fa866', SAND = '#e9b872', PAPER = '#f4f1e8', RED = '#e2402f';
 

@@ -7,23 +7,6 @@ import { SEASON_PHASES } from './seasonManager.js';
 import { twoLeagueSizes } from './scheduleGenerator.js';
 
 /**
- * デフォルトレギュレーション設定
- */
-export const DEFAULT_REGULATIONS = {
-  useDH: false,           // DH制
-  gamesPerSeason: 60,     // 年間試合数（チームあたり）
-  teamsCount: 4,          // チーム数
-  leagueFormat: 'single', // リーグ形式: 'single'=1リーグ, 'two'=2リーグ制
-  playoffFormat: 'short', // プレーオフ形式: 'short'=3戦2勝, 'full'=5戦3勝, 'tournament'=4チームトーナメント
-  maxExtraInnings: 12,    // 延長最大回数
-  roster: {
-    starters: 9,          // スタメン人数
-    benchFielders: 8,     // 控え野手数
-    benchPitchers: 7      // 控え投手数
-  }
-};
-
-/**
  * レギュレーション設定の検証
  * @param {Object} regulations - 設定オブジェクト
  * @returns {Object} {valid: boolean, errors: string[]}
@@ -215,16 +198,6 @@ export const REGULATION_PRESETS = {
       roster: { starters: 9, benchFielders: 8, benchPitchers: 7 }
     }
   }
-};
-
-/**
- * プリセットを適用
- * @param {string} presetName - プリセット名
- * @returns {Object} レギュレーション設定
- */
-export const applyPreset = (presetName) => {
-  const preset = REGULATION_PRESETS[presetName];
-  return preset ? { ...preset.regulations } : { ...DEFAULT_REGULATIONS };
 };
 
 // ES module exports
