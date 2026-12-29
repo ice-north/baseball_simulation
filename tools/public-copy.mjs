@@ -80,7 +80,8 @@ rmSync(join(out, 'tools'), { recursive: true });
 const edit = (file, change) => writeFileSync(join(out, file), change(read(join(out, file))));
 edit('src/edition.js', (text) => swap(text, 'PUBLIC_EDITION = false', 'PUBLIC_EDITION = true'));
 const noComments = (text) => text.replace(/\s*<!--(?!\[)[\s\S]*?-->/g, '');
-// 検索の結果と、SNS に貼ったときに出る文と絵（絵は tools/public/ogp.mjs で作る。アドレスを変えたらここも直す）
+// 検索の結果と、SNS に貼ったときに出る文と絵（絵は tools/public/ogp.mjs で作る。アドレスを変えたらここも直す）。
+// google-site-verification は Search Console の持ち主の印。消すと登録が外れる
 const { PUBLIC_URL: SITE } = await import('../src/edition.js');
 const { RELEASES } = await import('../src/releases.js');
 const TITLE = 'NEXT STAGE｜アマチュア野球の監督ゲーム（大学・社会人・独立リーグ）無料ブラウザゲーム';
@@ -90,6 +91,7 @@ edit('index.html', (text) => swap(swap(swap(noComments(text), /<title>.*<\/title
 ${read(join(root, 'tools/public/about.html'))}`), '</title>\n', `</title>
   <meta name="description" content="${ABOUT}">
   <link rel="canonical" href="${SITE}">
+  <meta name="google-site-verification" content="WRF8MUv6xGbuoVWcuGZgshJHK1DrLSX4-Ii8nD6Axs4">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NEXT STAGE">
   <meta property="og:title" content="${TITLE}">
