@@ -38,6 +38,8 @@ if (check) {
     for (const word of ['オンラインペナント', 'Supabase', 'supabase', 'Vercel', '/api/online']) if (text.includes(word)) left.push(`${file}: ${word}`);
   }
   for (const path of ['flag', 'online.html', 'online.webmanifest']) if (existsSync(join(out, 'dist', path))) left.push(`dist/${path}`);
+  const page = readFileSync(join(out, 'dist/index.html')), about = page.indexOf('id="about"');
+  if (about < 0 || page.indexOf('</section>', about) > 1_500_000) die('紹介文が、検索エンジンの読む範囲（先頭 2MB）に入っていない');
   if (left.length) die(`公開用に残っている:\n  ${left.join('\n  ')}`);
   console.log(`public-copy --check PASS（${html.join('・')}）`);
   process.exit(0);
@@ -79,10 +81,13 @@ const edit = (file, change) => writeFileSync(join(out, file), change(read(join(o
 edit('src/edition.js', (text) => swap(text, 'PUBLIC_EDITION = false', 'PUBLIC_EDITION = true'));
 const noComments = (text) => text.replace(/\s*<!--(?!\[)[\s\S]*?-->/g, '');
 // 検索の結果と、SNS に貼ったときに出る文と絵（絵は tools/public/ogp.mjs で作る。アドレスを変えたらここも直す）
-const SITE = 'https://nextstage-baseball.pages.dev/';
-const TITLE = 'NEXT STAGE | 野球シミュレーター';
-const ABOUT = '大学野球・社会人野球・独立リーグの監督になって、選手を集めて育て、日本一を目指す野球シミュレーションゲーム。ブラウザですぐに遊べて、無料・登録なし。';
-edit('index.html', (text) => swap(noComments(text), '</title>\n', `</title>
+const { PUBLIC_URL: SITE } = await import('../src/edition.js');
+const { RELEASES } = await import('../src/releases.js');
+const TITLE = 'NEXT STAGE｜アマチュア野球の監督ゲーム（大学・社会人・独立リーグ）無料ブラウザゲーム';
+const ABOUT = '大学・社会人・独立リーグの監督になって選手を育て、プロへ送り出す無料ブラウザゲーム。登録なし、スマホ・PCで遊べます。';
+const rootTag = '<div id="root"></div>';
+edit('index.html', (text) => swap(swap(swap(noComments(text), /<title>.*<\/title>/.exec(text)[0], `<title>${TITLE}</title>`), rootTag, `<div id="root"><div id="boot"><h1>NEXT STAGE</h1><p>読み込んでいます…</p></div></div>
+${read(join(root, 'tools/public/about.html'))}`), '</title>\n', `</title>
   <meta name="description" content="${ABOUT}">
   <link rel="canonical" href="${SITE}">
   <meta property="og:type" content="website">
@@ -90,14 +95,22 @@ edit('index.html', (text) => swap(noComments(text), '</title>\n', `</title>
   <meta property="og:title" content="${TITLE}">
   <meta property="og:description" content="${ABOUT}">
   <meta property="og:url" content="${SITE}">
-  <meta property="og:image" content="${SITE}ogp.png">
+  <meta property="og:image" content="${SITE}card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="NEXT STAGE 野球シミュレーター">
+  <meta property="og:image:alt" content="NEXT STAGE アマチュア野球の監督ゲーム">
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary_large_image">
 `));
-cpSync(join(root, 'tools/public/ogp.png'), join(out, 'public/ogp.png'));
+cpSync(join(root, 'tools/public/card.png'), join(out, 'public/card.png'));
+cpSync(join(root, 'tools/public/ogp.png'), join(out, 'public/ogp.png')); // 前の絵。もう貼られた投稿が読む
+const updated = RELEASES[0].date.replace(/(\d+)年(\d+)月(\d+)日/, (_, y, m, d) => `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`);
+writeFileSync(join(out, 'public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${SITE}</loc><lastmod>${updated}</lastmod></url>
+</urlset>
+`);
+writeFileSync(join(out, 'public/robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 edit('public/legal.html', (text) => {
   // <!--身内--> … <!--/身内--> は外し、<!--公開 … --> は中身を出す。項目の番号は振り直す
   let page = noComments(text.replace(/<!--身内-->[\s\S]*?<!--\/身内-->\n?/g, '').replace(/<!--公開 ([\s\S]*?)-->/g, '$1'));
@@ -112,9 +125,21 @@ writeFileSync(join(out, 'vite.config.js'), `import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
+// プログラムを本文の後ろへ移す。Google はページの先頭 2MB しか読まないので、頭に置くと（約2.4MB）紹介文まで届かない
+const scriptLast = {
+  name: 'script-last',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const page = bundle['index.html'], html = String(page.source);
+    const from = html.indexOf('<script type="module"'), to = html.indexOf('</script>', from) + '</script>'.length, body = html.lastIndexOf('</body>');
+    if (from < 0 || to > html.indexOf('<div id="root">')) throw new Error('プログラムの場所が、思った所と違う');
+    page.source = html.slice(0, from) + html.slice(to, body) + html.slice(from, to) + html.slice(body);
+  },
+}
+
 // セーブはアドレス（ポートも）ごとに分かれるので、番号を勝手にずらさない
 export default defineConfig({
-  plugins: [react(), viteSingleFile()],
+  plugins: [react(), viteSingleFile(), scriptLast],
   server: { port: 3000, strictPort: true },
   build: { assetsInlineLimit: 100000000, chunkSizeWarningLimit: 100000000 },
 })

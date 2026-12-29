@@ -38,6 +38,13 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
 
   // 前回クラッシュ時の緊急バックアップ／オートセーブの有無をチェック
   useEffect(forgetMoments, []);
+  // 公開版のページの下にある紹介文（tools/public/about.html）は、タイトルにいる間だけ出す
+  useEffect(() => {
+    const about = document.getElementById('about');
+    if (!about) return undefined;
+    about.hidden = false;
+    return () => { about.hidden = true; };
+  }, []);
   useEffect(() => {
     getEmergencyInfo().then(setEmergencyInfo);
     getAutosaveInfo().then(setAutosaveInfo);
@@ -205,6 +212,7 @@ const StartScreen = ({ onNewGame, onSandbox, onContinue, onEdit, onEditNames, on
                   <a href={FEEDBACK_URL} target="_blank" rel="noopener" title="問い合わせフォームが別の画面で開きます">意見・不具合を送る</a>
                 </div>
               )}
+              {PUBLIC_EDITION && <p className="title-legal"><a href="#about">このゲームについて・よくある質問</a></p>}
               <LegalLinks className="title-legal" />
             </>
           )}

@@ -147,6 +147,7 @@ export function tournamentStory({ match, title, roundName, best }, team) {
     game: { away: b.away, home: b.home, result: { awayScore: b.score.away, homeScore: b.score.home, lineScore: b.line,
       decisions: { winningPitcher: pitcher(box.win), losingPitcher: pitcher(box.lose), savePitcher: pitcher(box.save) } } },
     outcome: won ? 'win' : 'loss', ranks: null, streak: { kind: null, count: 0 }, title,
+    champion: won && !!best,
     headline: won ? (best ? '優勝！' : `${roundName}を突破！`) : `${roundName}で敗れる`,
   };
 }

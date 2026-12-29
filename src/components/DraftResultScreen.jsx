@@ -5,6 +5,8 @@ import './motion/motion.css';
 import DataStage from './motion/DataStage.jsx';
 import DraftTelop from './motion/DraftTelop.jsx';
 import { draftWords } from '../season/draftCall.js';
+import ShareButton from './ShareButton.jsx';
+import { draftShareText } from '../season/shareText.js';
 import { NextBar, Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader, ScreenShell } from './GameUIComponents.jsx';
 import { useEscapeToClose } from './useEscapeToClose.js';
@@ -752,6 +754,7 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
         ]} />
       )}
       <DataStage>
+        {myTeamDrafted.length > 0 && <div className="share-row"><ShareButton text={draftShareText(userTeamName, myTeamDrafted.length)} /></div>}
         {myTeamDrafted.length > 0 ? (
           <>
             {[...myTeamDrafted].sort((a, b) => sortRound(a.draftRound) - sortRound(b.draftRound)).map((entry, idx) => {
