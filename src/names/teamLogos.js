@@ -90,7 +90,7 @@ export function logoKeyOf(name) {
   if (key) return key;
   const club = clubOf(name);
   if (club) return `pro.${club.flag}`;
-  // 社会人チーム設定で名前を付け直した球団（帳面の名前では引けない）
+  // 社会人で、番号ごとの上書きに名前が残っている球団（帳面の名前では引けない）
   const renamed = getAllTeamsEffective().find((t) => !t.isCustom && t.name === name);
   return renamed ? `corp.${renamed.id}` : `name.${name}`;
 }

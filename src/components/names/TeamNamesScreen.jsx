@@ -1,10 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import SelectShell from '../select/SelectShell.jsx';
+import CorporateTeams from './CorporateTeams.jsx';
 import { ask, tell } from '../shell/ask.js';
 import { downloadJson } from '../../game/saveSystem.js';
 import { teamTone } from '../../season/teamTone.js';
 import { NAME_MAX, isTeamKey, nameFileText, readNameFile, shippedNames } from '../../names/nameBook.js';
-import { countKinds, keysOfRow, kindOf, nameSections, namesInUse, saveNames } from '../../names/nameEdit.js';
+import { corporateTeamsWith, countKinds, keysOfRow, kindOf, nameSections, namesInUse, saveNames } from '../../names/nameEdit.js';
 import { changedRanks, chooseRank, chooseRanks, rankChoices, ranksInUse, shippedRanks } from '../../names/teamRanks.js';
 import originalFile from '../../names/original-names.json';
 import './teamNames.css';
@@ -75,9 +76,12 @@ const TeamNamesScreen = ({ onBack }) => {
   const part = section.parts.find((p) => p.id === partId) || section.parts[0];
   const word = query.trim();
   const keys = Object.keys(SHIPPED);
+  const corporate = !word && sectionId === 'corporate';
+  const found = word ? corporateTeamsWith(word).length : 0;
+  const redraw = () => { setNames(namesInUse()); setRanks(ranksInUse()); };
   const count = countKinds(keys, names, ORIGINAL);
   const rows = word
-    ? sections.flatMap((s) => s.parts.flatMap((p) => p.rows)).filter((r) => [SHIPPED[r.key], ORIGINAL[r.key], names[r.key]].some((n) => n?.includes(word))).slice(0, 60)
+    ? sections.flatMap((s) => s.parts.flatMap((p) => p.rows)).filter((r) => !r.key.startsWith('corp.') && [SHIPPED[r.key], ORIGINAL[r.key], names[r.key]].some((n) => n?.includes(word))).slice(0, 60)
     : part.rows;
 
   const save = (next) => {
@@ -130,6 +134,12 @@ const TeamNamesScreen = ({ onBack }) => {
   const writeFile = () => downloadJson(new Blob([JSON.stringify({ ...JSON.parse(nameFileText('自分の名前', names)), ranks: changedRanks() }, null, 1)], { type: 'application/json' }), 'team-names.json');
 
   const partKeys = part.rows.flatMap(keysOfRow);
+  const setButtons = (
+    <>
+      {TWO && <button type="button" onClick={() => pickAll(partKeys, ORIGINAL, 'ここをオリジナル名にしますか？')}>ここをオリジナル名に</button>}
+      <button type="button" onClick={() => pickAll(partKeys, SHIPPED, `ここを${REAL}に戻しますか？`)}>ここを{REAL}に</button>
+    </>
+  );
   const partName = (p) => (p.title ? names[p.title] : p.name);
   // 同じ字の名前（same）はどちらにも数えない
   const allReal = count.made + count.own === 0;
@@ -161,7 +171,7 @@ const TeamNamesScreen = ({ onBack }) => {
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="名前で探す" aria-label="名前で探す" />
         </div>
 
-        <div className={`names-body${word || section.parts.length === 1 ? ' is-single' : ''}`}>
+        {corporate ? <CorporateTeams place={partId} onPlace={setPartId} onChange={redraw} tools={setButtons} /> : <div className={`names-body${word || section.parts.length === 1 ? ' is-single' : ''}`}>
           {!word && section.parts.length > 1 && (
             <nav aria-label="リーグ・地区">
               {section.parts.map((p) => {
@@ -178,14 +188,9 @@ const TeamNamesScreen = ({ onBack }) => {
           <div className="names-list" key={word ? 'search' : part.id}>
             <header>
               <h2>{word ? `「${word}」を含む名前` : partName(part)}</h2>
-              {!word && section.parts.length > 1 && (
-                <div>
-                  {TWO && <button type="button" onClick={() => pickAll(partKeys, ORIGINAL, 'ここをオリジナル名にしますか？')}>ここをオリジナル名に</button>}
-                  <button type="button" onClick={() => pickAll(partKeys, SHIPPED, `ここを${REAL}に戻しますか？`)}>ここを{REAL}に</button>
-                </div>
-              )}
+              {!word && section.parts.length > 1 && <div>{setButtons}</div>}
             </header>
-            <div className={`name-line is-head${TWO ? '' : ' is-one'}`} aria-hidden="true"><span>{rows.some((r) => r.rank) && 'ランク'}</span><b>{REAL}</b>{TWO && <b>オリジナル名</b>}<b>自分で付ける</b></div>
+            {rows.length > 0 && <div className={`name-line is-head${TWO ? '' : ' is-one'}`} aria-hidden="true"><span>{rows.some((r) => r.rank) && 'ランク'}</span><b>{REAL}</b>{TWO && <b>オリジナル名</b>}<b>自分で付ける</b></div>}
             <ul className={TWO ? undefined : 'is-one'}>
               {rows.map((r, i) => (
                 <li key={r.key} style={{ '--i': Math.min(i, 14), '--c': isTeamKey(r.key) ? teamTone(names[r.key]).solid : '#0e2438' }}>
@@ -194,10 +199,11 @@ const TeamNamesScreen = ({ onBack }) => {
                   {r.sub.map((s) => <NameLine key={s.key} small rowKey={s.key} label={s.label} name={names[s.key]} onPick={(v) => pick(r, s.key, v)} />)}
                 </li>
               ))}
-              {rows.length === 0 && <li className="is-none">見つかりませんでした</li>}
+              {rows.length + found === 0 && <li className="is-none">見つかりませんでした</li>}
             </ul>
+            {found > 0 && <CorporateTeams word={word} onChange={redraw} />}
           </div>
-        </div>
+        </div>}
 
         {moved > 0 && (
           <section className="names-file">
@@ -211,7 +217,7 @@ const TeamNamesScreen = ({ onBack }) => {
           <button type="button" onClick={() => fileRef.current?.click()}>ファイルから読む</button>
           <input ref={fileRef} type="file" accept=".json,application/json" onChange={readFile} hidden data-testid="names-file" />
         </section>
-        <p className="names-foot">いまあるセーブは、始めたときの名前とランクのまま続きます。</p>
+        <p className="names-foot">いまあるセーブは、始めたときの名前とランクのまま続きます。{sectionId === 'corporate' && '社会人だけは、都市・地区・種別・強さの変更と、チームの追加・削除が、いまあるセーブでこれから組む大会にも出ます。'}</p>
       </div>
     </SelectShell>
   );
