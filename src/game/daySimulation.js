@@ -5,6 +5,7 @@ import { getScheduleByDate } from '../season/scheduleGenerator.js';
 import { autoSimulateGame } from './autoSimulation.js';
 import { scheduledGameSeed } from './rng.js';
 import { decisionsFromResult } from './pitcherDecisions.js';
+import { slimResult } from './storedResults.js';
 
 export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDraws = true } = {}) => {
   const gamesOnDate = getScheduleByDate(sData.schedule, sData.currentDate);
@@ -33,7 +34,9 @@ export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDr
       savePitcher: decisions.savePitcher ? { id: decisions.savePitcher.id, name: decisions.savePitcher.name } : null,
       holdPitchers: decisions.holdPitchers.map(p => ({ id: p.id, name: p.name }))
     };
-    const resultWithChanges = { ...result, pitcherChanges: result.pitcherChanges || [], decisions: decisionsForDisplay };
+    const whole = { ...result, pitcherChanges: result.pitcherChanges || [], decisions: decisionsForDisplay };
+    // オンラインは、記録を作り終えてから保存の前に外す（`server/engine/days.mjs` の `slimStoredResults`）
+    const resultWithChanges = recording ? whole : slimResult(whole);
     if (scheduleIndex !== -1) updatedSchedule[scheduleIndex] = { ...game, rngSeed: seed, result: resultWithChanges };
     gameResults.push({ gameId: game.id, home: game.home, away: game.away, homeScore: result.homeScore, awayScore: result.awayScore, winner: result.winner, decisions, pitcherChanges: result.pitcherChanges || [] });
     updatedResults.push({ gameId: game.id, date: { ...sData.currentDate }, home: game.home, away: game.away, result: resultWithChanges });

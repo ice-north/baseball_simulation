@@ -36,6 +36,7 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+import { slimSeasonResults } from './storedResults.js';
 import { createSeededRandom, hashSeed } from './rng.js';
 import { tryoutDraftPlayers } from '../season/tryoutDraftState.js';
 import { clampOverCap } from '../utils/constants.js';
@@ -180,6 +181,7 @@ export function putUniversityUserTeamFirst(data) {
 
 // セーブ全体の選手を正規化（teamsData ＋ releasedPlayersPool）。
 function normalizeSaveData(data) {
+  slimSeasonResults(data.seasonData);
   if (putUniversityUserTeamFirst(data)) console.log('[Save] 大学の設定の球団の先頭を自チームに戻した');
   if (data.teamsData && typeof data.teamsData === 'object') {
     Object.values(data.teamsData).forEach(team => {

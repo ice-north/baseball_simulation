@@ -1,6 +1,6 @@
 import DataStage from './motion/DataStage.jsx';
 import NumberInput from './NumberInput.jsx';
-import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
 import PlayerDetailModal from './PlayerDetailModal.jsx';
 import { ScreenShell, ScreenHeader } from './GameUIComponents.jsx';
 import { TEAMS_DATA } from '../teams-data.js';
@@ -10,6 +10,13 @@ import { POSITION_NAMES, POSITION_ORDER, FORM_CODE } from '../utils/constants.js
 import { AbilityValue, overallRating } from './AbilityValue.jsx';
 import { WORLD_DATA } from '../corporate/worldData.js';
 import { addHighSchoolPlayerToScoutList } from '../university/universityScout.js';
+
+// 能力表示は共通の AbilityValue に集約（配色の単一の真実の源）。
+// ⚠ 画面の中で部品を作らない（描き直すたびに別の部品になり、数千個を毎回作り直す）
+const StatVal = AbilityValue;
+
+// 表は、はじめにこの行数だけ描き、下へ送ると足す（200行を一度に描くと、遅いスマホで1秒固まる）
+const ROWS = 30;
 
 const SOURCES = [
   { key: 'highschool', label: '高校生' },
@@ -169,6 +176,20 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName, scouting = false }
     return list.slice(0, 200);
   }, [allPlayers, sources, posFilter, nameQuery, filters, sortKey, sortAsc]);
 
+  const [rows, setRows] = useState({ of: null, count: ROWS });
+  const shown = rows.of === filtered ? rows.count : ROWS; // 絞り込みと並べ替えを変えたら、上から描き直す
+  const more = useRef(null);
+  useEffect(() => {
+    const el = more.current;
+    if (!el) return undefined;
+    // 表が枠の中で動く幅では枠を、広い画面ではページを基準に、下端に着く前に足す
+    const box = el.parentElement;
+    const root = window.getComputedStyle(box).overflowY === 'visible' ? null : box;
+    const watch = new window.IntersectionObserver(([e]) => { if (e.isIntersecting) setRows({ of: filtered, count: shown + ROWS }); }, { root, rootMargin: '1200px 0px' });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [filtered, shown]);
+
   const updateFilter = (key, field, value) => {
     setFilters(prev => ({
       ...prev,
@@ -197,9 +218,6 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName, scouting = false }
   );
 
   const handLabel = (v) => v === 'right' ? '右' : v === 'left' ? '左' : v === 'switch' ? '両' : '?';
-
-  // 能力表示は共通の AbilityValue に集約（配色の単一の真実の源）
-  const StatVal = ({ value, isVel, isSta }) => <AbilityValue value={value} isVel={isVel} isSta={isSta} />;
 
   return (
     <ScreenShell className="text-white">
@@ -348,7 +366,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName, scouting = false }
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p, idx) => {
+              {filtered.slice(0, shown).map((p, idx) => {
                 const isScoutable = gameMode === 'university' && p._source === 'highschool';
                 const scout = WORLD_DATA._universityScout;
                 const alreadyScouted = isScoutable && scout && (
@@ -454,6 +472,7 @@ const PlayerSearchScreen = ({ onBack, gameMode, userTeamName, scouting = false }
               )}
             </tbody>
           </table>
+          {shown < filtered.length && <div ref={more} aria-hidden="true" style={{ height: 1 }} />}
         </div></DataStage>
 
         {selectedPlayer && <PlayerDetailModal player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}

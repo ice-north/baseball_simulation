@@ -13,6 +13,7 @@ import { formatEra } from '../utils/pitchingRates.js';
 import { shownSeason } from '../season/shownStats.js';
 import { toneVars } from '../season/teamTone.js';
 import './shell/paper.css';
+import { useAfterPaint } from './shell/afterPaint.js';
 
 // ============================================================
 // 画面の外枠と見出し（全画面で共通）
@@ -449,14 +450,14 @@ const isNavBlocked = (managementView, seasonData) => {
 // `dim`: 押せるが、いまは見るだけの項目（レギュレーションのシーズン中）。薄く出し、理由は `title` と開いた画面の帯で見せる
 // 見た目は `shell/soloShell.css` の `.solo-menu`。前はオンライン（PC）の左メニューにそろえた13pxの行だったが、
 //    字が小さいという声で、一人用は16pxと斜めの札にした（2026-12-23）。絵文字のアイコンは持たない
-const SidebarButton = ({ view, label, screenMode, managementView, seasonData, setScreenMode, setManagementView, dim = false, title, home = false }) => {
+const SidebarButton = ({ view, label, screenMode, managementView, seasonData, setManagementView, dim = false, title, home = false }) => {
   const isActive = screenMode === 'management' && managementView === view;
   const isBlocked = screenMode === 'management' && isNavBlocked(managementView, seasonData) && !isActive;
   return (
     <button
       onClick={() => {
         if (isBlocked) return;
-        setScreenMode('management'); setManagementView(view);
+        setManagementView(view);
       }}
       className={`solo-menu-item${home ? ' is-home' : ''}${isBlocked ? ' is-blocked' : isActive ? ' is-on' : dim ? ' is-dim' : ''}`}
       title={title}
@@ -501,8 +502,16 @@ export const Sidebar = ({
 }) => {
   const [open, setOpen] = React.useState(false);
   // 項目を選んだら畳む（狭い画面で開いたまま本文を覆わないように）
-  const setManagementView = (v) => { setOpen(false); setView(v); };
-  const nav = { screenMode, managementView, seasonData, setScreenMode, setManagementView };
+  // 先に選んだ項目へ印を移して（狭い幅では畳んで）1コマ描き、それから画面を開く。選手の多い画面は開くのに時間がかかる
+  const [going, setGoing] = React.useState(null);
+  const [moving, afterPress] = useAfterPaint();
+  const setManagementView = (v) => {
+    setOpen(false);
+    if (moving) return;
+    setGoing(v);
+    afterPress(() => { setScreenMode('management'); setView(v); });
+  };
+  const nav = { screenMode: moving ? 'management' : screenMode, managementView: moving ? going : managementView, seasonData, setManagementView };
   const regulationsEditable = canModifyRegulations(seasonData?.phase || 'off_season');
   return (
   <>

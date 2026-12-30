@@ -25,7 +25,7 @@ const Side = ({ team, own, tone }) => {
   );
 };
 
-export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSimulating, autoAdvanceLeft, startAutoAdvance, handleProgressDate }) {
+export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSimulating, autoAdvanceLeft, startAutoAdvance, pressed, onAdvance }) {
   const d = seasonData.currentDate;
   const dow = dowOf(d);
   const running = autoAdvanceLeft > 0;
@@ -35,7 +35,7 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
     <section className={`home-hud${running ? ' is-running' : ''}`} aria-label="今日と次の試合">
       {/* 進めるボタンは左メニュー「日程進行」のすぐ隣に置く（いしだ 2026-12-24。右の端にあって、押しに行くのが遠かった） */}
       <div className="hud-actions">
-        <button type="button" className="hud-go" data-quiet onClick={() => handleProgressDate(1)} disabled={isSimulating || running}
+        <button type="button" className="hud-go" data-quiet aria-busy={pressed} onClick={onAdvance} disabled={isSimulating || running}
           title="1日進める（Space か Enter キーでも進みます）">
           {/* 残りは「試合日まで」で数える（`autoAdvanceLeft` は試合日に呼ぶ1回分を含む） */}
           {autoAdvanceLeft > 1 ? `進行中… 残り${autoAdvanceLeft - 1}日` : running ? '進行中…' : '1日進める'}

@@ -87,6 +87,11 @@
 .hud-actions button { padding-right: 24px; font-family: var(--head); font-weight: 900; transition: filter 0.15s, background 0.15s; }
 .hud-go { flex: 1.9; font-size: 27px; line-height: 1.2; color: var(--deep); background: var(--paper); }
 .hud-go:hover:not(:disabled) { color: var(--on-team); background: var(--team); }
+/* 押してから計算が終わるまでの印。下を走る線は、すぐ終わる日は出ない。計算中でも動くように transform だけを動かす */
+/* 色はすぐ変える（transition を切る）。見た目が何も変わらないと、計算が終わるまで1コマも描かれない */
+.hud-actions .hud-go[aria-busy="true"]:not(:disabled) { position: relative; background: #d5cfbf; transition: none; }
+.hud-go[aria-busy="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: #ffb020; transform: translateX(-101%); animation: hud-busy 0.9s 0.12s ease-in-out infinite; }
+@keyframes hud-busy { to { transform: translateX(101%); } }
 .hud-go kbd { display: block; margin-top: 2px; font: 700 13px/1 var(--num); opacity: 0.7; }
 .hud-skip { flex: 1; font-size: 16px; color: var(--paper); background: var(--deep); }
 .hud-skip:hover:not(:disabled) { color: var(--deep); background: #ffb020; }
