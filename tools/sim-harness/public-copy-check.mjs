@@ -19,6 +19,8 @@ try {
   for (const mark of ['name="description"', 'property="og:image"', 'summary_large_image']) assert.ok(page.includes(mark), `検索・SNS 用の ${mark} が無い`);
   assert.ok(page.includes(`<title>${page.match(/og:title" content="([^"]+)/)[1]}</title>`), 'SNS 用の題が、ページの題と違う');
   assert.ok(existsSync(join(out, 'public', page.match(/og:image" content="[^"]+\/([^"/]+)"/)[1])), 'SNS 用の絵が無い');
+  for (const file of ['favicon.ico', 'icon.svg', 'icon.png']) assert.ok(page.includes(`href="/${file}"`) && existsSync(join(out, 'public', file)), `アイコン ${file} が無い`);
+  assert.equal(JSON.parse(page.match(/<script type="application\/ld\+json">(.+)<\/script>/)[1]).name, 'NEXT STAGE', '検索結果に出るサイト名');
   assert.match(page, /name="google-site-verification" content="[\w-]{43}"/, 'Search Console の印が無い');
   assert.match(page, /<section id="about"[\s\S]+よくある質問/, '検索エンジンが読む紹介文が無い');
   assert.match(read('public/robots.txt'), /Sitemap: https:.+sitemap\.xml/);

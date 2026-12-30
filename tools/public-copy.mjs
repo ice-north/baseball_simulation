@@ -88,8 +88,15 @@ const { PUBLIC_URL: SITE } = await import('../src/edition.js');
 const { RELEASES } = await import('../src/releases.js');
 const TITLE = 'NEXT STAGE｜アマチュア野球の監督ゲーム（大学・社会人・独立リーグ）無料ブラウザゲーム';
 const ABOUT = '大学・社会人・独立リーグの監督になって選手を育て、プロへ送り出す無料ブラウザゲーム。登録なし、スマホ・PCで遊べます。';
+// アイコン（絵は tools/public/icon.svg。直したら icon.mjs で書き出す）と、検索結果に出るサイト名
+const NO_ICON = '<link rel="icon" href="data:,">';
+const ICONS = `<link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.png">`;
+const SITE_NAME = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'NEXT STAGE', alternateName: ['NEXT STAGE 野球シミュレーター', 'ネクストステージ'], url: SITE });
+for (const file of ['favicon.ico', 'icon.svg', 'icon.png']) cpSync(join(root, 'tools/public', file), join(out, 'public', file));
 const rootTag = '<div id="root"></div>';
-edit('index.html', (text) => swap(swap(swap(noComments(text), /<title>.*<\/title>/.exec(text)[0], `<title>${TITLE}</title>`), rootTag, `<div id="root"><div id="boot"><h1>NEXT STAGE</h1><p>読み込んでいます…</p></div></div>
+edit('index.html', (text) => swap(swap(swap(swap(noComments(text), NO_ICON, ICONS), /<title>.*<\/title>/.exec(text)[0], `<title>${TITLE}</title>`), rootTag, `<div id="root"><div id="boot"><h1>NEXT STAGE</h1><p>読み込んでいます…</p></div></div>
 ${read(join(root, 'tools/public/about.html'))}`), '</title>\n', `</title>
   <meta name="description" content="${ABOUT}">
   <link rel="canonical" href="${SITE}">
@@ -105,6 +112,7 @@ ${read(join(root, 'tools/public/about.html'))}`), '</title>\n', `</title>
   <meta property="og:image:alt" content="NEXT STAGE アマチュア野球の監督ゲーム">
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">${SITE_NAME}</script>
 `));
 cpSync(join(root, 'tools/public/card.png'), join(out, 'public/card.png'));
 cpSync(join(root, 'tools/public/ogp.png'), join(out, 'public/ogp.png')); // 前の絵。もう貼られた投稿が読む
@@ -117,7 +125,7 @@ writeFileSync(join(out, 'public/sitemap.xml'), `<?xml version="1.0" encoding="UT
 writeFileSync(join(out, 'public/robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 edit('public/legal.html', (text) => {
   // <!--身内--> … <!--/身内--> は外し、<!--公開 … --> は中身を出す。項目の番号は振り直す
-  let page = noComments(text.replace(/<!--身内-->[\s\S]*?<!--\/身内-->\n?/g, '').replace(/<!--公開 ([\s\S]*?)-->/g, '$1'));
+  let page = noComments(swap(text, NO_ICON, ICONS).replace(/<!--身内-->[\s\S]*?<!--\/身内-->\n?/g, '').replace(/<!--公開 ([\s\S]*?)-->/g, '$1'));
   page = page.replace(/<section[\s\S]*?<\/section>/g, (part) => { let n = 0; return part.replace(/<h3>\d+\. /g, () => `<h3>${n += 1}. `); });
   const left = page.match(/オンライン|参加者|アカウント|Vercel|Supabase|GitHub|アプリ/);
   if (left) die(`規約に身内用の言葉が残っている: ${left[0]}（public/legal.html に印を付ける）`);
@@ -157,7 +165,7 @@ writeFileSync(join(out, 'public/_headers'), '/*\n  X-Content-Type-Options: nosni
   // 中身が変わると名前も変わるファイルは、2回目から取り直さない。字は名前が変わらないので1日だけ
   + '/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/fonts/*\n  Cache-Control: public, max-age=86400\n');
 writeFileSync(join(out, 'public/404.html'), `<!DOCTYPE html>
-<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>ページがありません | NEXT STAGE</title>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">${ICONS}<title>ページがありません | NEXT STAGE</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;font:700 18px/1.7 sans-serif;color:#0e2438;background:#f4f1e8}a{color:#0b4f91}</style></head>
 <body><p>このページはありません。</p><p><a href="/">NEXT STAGE のタイトルへ</a></p></body></html>
 `);
