@@ -566,8 +566,14 @@ export const recoverAllPitcherFatigue = (recoveryAmount = 20) => {
 export const SIM_CLONE_OMIT = new Set([
   'growthHistory', 'statsHistory', 'careerHistory', 'careerStats', 'previousSeasonStats',
 ]);
+// ⚠ JSON.stringify の第2引数で落とすと、全部の項目で関数が呼ばれて倍遅い。履歴を持つのは選手だけなので、先に外す
+const withoutHistory = (player) => {
+  const slim = { ...player };
+  for (const key of SIM_CLONE_OMIT) delete slim[key];
+  return slim;
+};
 const cloneTeamForSim = (team) =>
-  JSON.parse(JSON.stringify(team, (k, v) => (SIM_CLONE_OMIT.has(k) ? undefined : v)));
+  JSON.parse(JSON.stringify({ ...team, players: team.players?.map(withoutHistory) }));
 
 // スタメン設定を適用（なければAI生成）
 // AI監督は毎試合新しくスタメンを決める

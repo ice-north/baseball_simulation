@@ -7,7 +7,7 @@ import { getRoundName, simulateQuickMatch, recordResult as recordTournamentResul
 import { getStartingPitcher } from './gameInfo.js';
 import { cupName } from '../../season/cupNames.js';
 
-const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatchModal, seasonData, setSeasonData, userTeamName, startTournamentMatch, executeSkipDay, setSkipNotice }) => {
+const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatchModal, seasonData, setSeasonData, userTeamName, startTournamentMatch, executeSkipDay, afterPress, setSkipNotice }) => {
   const tm = showTournamentMatchModal;
   const oppName = tm.match.team1 === userTeamName ? tm.match.team2 : tm.match.team1;
   const isNsType = tm.bracketType === 'nihon_senshuken' || tm.bracketType === 'nihon_senshuken_qualifier' || tm.bracketType === 'nihon_senshuken_qualifier_losers';
@@ -99,7 +99,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
         matchIdx: tm.matchIdx,
         bracketType: tm.bracketType,
       }, { ...opts, notice });
-    } else {
+    } else afterPress(() => { // 窓を閉じて、1コマ描いてから試合を消化する
       if (isUcType || isMjType) {
         const dataKey = isUcType ? 'universityChampionship' : 'meijiJingu';
         const srcData = { ...seasonData[dataKey] };
@@ -174,7 +174,7 @@ const TournamentMatchModal = ({ showTournamentMatchModal, setShowTournamentMatch
       }
       setSkipNotice(notice);
       executeSkipDay(1);
-    }
+    });
   };
 
   return <PreGameModal

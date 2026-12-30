@@ -10,6 +10,7 @@ import PreGameModal from './dateProgress/PreGameModal.jsx';
 import NewspaperModal, { buildNewspaperData, buildTeamPageData } from './dateProgress/Newspaper.jsx';
 import { KoshienNoticeModal, PhaseTransitionModal } from './dateProgress/Modals.jsx';
 import { useKeyAction } from './useKeyAction.js';
+import { useAfterPaint, useLatest } from './shell/afterPaint.js';
 // 日程画面の中身は場面ごとに dateProgress/ に分けてある。
 //   日を進める処理: useDayAdvance.js（イベント判定は dayEvents.js）
 //   次の試合まで: autoAdvance.js / 開発用の早送り: devFastForward.jsx / スキップした試合の結果: MatchReel.jsx（まとめは season/dayStory.js）
@@ -84,6 +85,19 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     modalOpen: !!(showGameChoiceModal || showTournamentMatchModal || pendingPhaseEvent || koshienNotice || showNewspaper),
   });
 
+  // 人が押したときは、押した反応を1コマ描いてから進める（試合の計算で画面が固まる前に）。
+  // 「次の試合まで」と早送りの繰り返しは、上のフックが `handleProgressDate` を直に呼ぶ
+  const [pressed, afterPress] = useAfterPaint();
+  const advanceNow = useLatest(() => handleProgressDate(1));
+  const startAutoNow = useLatest(startAutoAdvance);
+  const chooseNow = useLatest(handleGameChoice);
+  const pressAdvance = () => afterPress(advanceNow);
+  const pressChoice = (choice, opts) => {
+    if (choice !== 'skip') { handleGameChoice(choice, opts); return; }
+    setShowGameChoiceModal(false);
+    afterPress(() => chooseNow(choice, opts));
+  };
+
   const { devToolsEnabled, devLeft, setDevLeft, startDevAdvance } = useDevFastForward({
     seasonData, isSimulating, isGeneratingTournament, handleProgressDate, handleGameChoice,
     showGameChoiceModal, showTournamentMatchModal, pendingPhaseEvent, koshienNotice, setKoshienNotice,
@@ -145,10 +159,10 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   // キー操作: Space / Enter で「1日進める」（ボタンを押すのと同じ。UI点検 S4）。
   // この画面の窓（試合前・大会の試合・フェーズ移行・甲子園の結果・スポーツ新聞）が開いている間と、
   // 進めている途中（次の試合まで・開発用の早送り）は効かない
-  const keyBlocked = isSimulating || autoAdvanceLeft > 0 || devLeft > 0 || isGeneratingTournament
+  const keyBlocked = pressed || isSimulating || autoAdvanceLeft > 0 || devLeft > 0 || isGeneratingTournament
     || showGameChoiceModal || !!showTournamentMatchModal || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
   // 結果の帯（MatchReel）が出ている間も、最初の1回は帯を閉じるのに使う
-  const reelBlocked = isSimulating || devLeft > 0 || showGameChoiceModal || !!showTournamentMatchModal
+  const reelBlocked = pressed || isSimulating || devLeft > 0 || showGameChoiceModal || !!showTournamentMatchModal
     || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
   const reelOpen = skipNotice != null && !reelBlocked;
   // 出ている間に窓が開いたら、そこで終わりにする（窓を閉じた後に頭からやり直さない）
@@ -158,7 +172,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     [skipNotice, userTeamName]);
   useKeyAction((e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return false;
-    handleProgressDate(1);
+    pressAdvance();
     return 'quiet';   // 音は鳴らさない（ボタンの data-quiet と同じ）
   }, !keyBlocked && !reelOpen && !crownOpen);
 
@@ -205,8 +219,9 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         fixture={fixture}
         isSimulating={isSimulating}
         autoAdvanceLeft={autoAdvanceLeft}
-        startAutoAdvance={startAutoAdvance}
-        handleProgressDate={handleProgressDate}
+        startAutoAdvance={() => afterPress(startAutoNow)}
+        pressed={pressed}
+        onAdvance={pressAdvance}
       />
       <div className={`home-body paper${reelOpen ? ' day-veil' : ''}`}>
         <div>
@@ -346,6 +361,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
           startTournamentMatch={startTournamentMatch}
           setSkipNotice={setSkipNotice}
           executeSkipDay={executeSkipDay}
+          afterPress={afterPress}
         />
       )}
 
@@ -389,7 +405,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         userTeamName={userTeamName}
         formatDate={formatDate}
         getStartingPitcher={getStartingPitcher}
-        handleGameChoice={handleGameChoice}
+        handleGameChoice={pressChoice}
         setShowGameChoiceModal={setShowGameChoiceModal}
       />}
 

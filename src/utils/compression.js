@@ -469,6 +469,25 @@ export function compressData(data) {
   return 'LZ:' + compressToBase64(jsonStr);
 }
 
+// 長い字を少しずつバイト列にして流す（一度に直すと、大きな保存で画面が固まる）
+const PIECE = 1 << 18;
+function textStream(text) {
+  const encoder = new TextEncoder();
+  let at = 0;
+  return new ReadableStream({
+    async pull(controller) {
+      if (at >= text.length) { controller.close(); return; }
+      let end = Math.min(at + PIECE, text.length);
+      const last = text.charCodeAt(end - 1);
+      if (end < text.length && last >= 0xd800 && last <= 0xdbff) end -= 1; // 2つで1字のものを割らない
+      controller.enqueue(encoder.encode(text.slice(at, end)));
+      at = end;
+      // 画面を見ている間だけ間を空ける（隠れた画面の setTimeout は1秒ごとに遅らされ、保存が終わらなくなる）
+      if (typeof document !== 'undefined' && !document.hidden) await new Promise((resolve) => { setTimeout(resolve, 0); });
+    },
+  });
+}
+
 /**
  * Compress JSON data using native CompressionStream API (async, much faster).
  * Falls back to synchronous LZ if CompressionStream is unavailable.
@@ -481,7 +500,7 @@ export async function compressDataAsync(data) {
   if (typeof CompressionStream !== 'undefined') {
     try {
       const cs = new CompressionStream('gzip');
-      const stream = new Blob([jsonStr]).stream().pipeThrough(cs);
+      const stream = textStream(jsonStr).pipeThrough(cs);
       const buf = await new Response(stream).arrayBuffer();
       const bytes = new Uint8Array(buf);
       // Chunk-based binary→base64 to avoid stack overflow on large data

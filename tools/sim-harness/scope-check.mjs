@@ -34,7 +34,7 @@ const GLOBALS = new Set([
   'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame',
   'localStorage', 'sessionStorage', 'indexedDB', 'fetch', 'alert', 'confirm', 'prompt',
   'Blob', 'File', 'FileReader', 'URL', 'TextEncoder', 'TextDecoder', 'Intl',
-  'structuredClone', 'CompressionStream', 'DecompressionStream', 'Response', 'Request',
+  'structuredClone', 'CompressionStream', 'ReadableStream', 'DecompressionStream', 'Response', 'Request',
   'btoa', 'atob', 'crypto', 'performance', 'navigator', 'location', 'history',
   'process', 'Buffer', 'React', 'HTMLElement', 'Event', 'CustomEvent', 'AbortController',
   'Uint8Array', 'Int8Array', 'Float32Array', 'Float64Array', 'ArrayBuffer', 'DataView',

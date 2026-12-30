@@ -254,10 +254,16 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
     const allCandidates = [...players, ...hs].filter(c => c.draftScore >= 80);
     const scoutMap = {};
     for (const profile of SCOUT_PROFILES) {
-      const scored = allCandidates
-        .map(c => ({ id: c.id, score: c.draftScore + profile.bias(c, toSource(c.teamType)) }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, profile.topN);
+      // 上位だけを持ち回る（全員を球団ごとに並べ替えると重い）。同じ点は先に見た人が上
+      const scored = [];
+      for (const c of allCandidates) {
+        const score = c.draftScore + profile.bias(c, toSource(c.teamType));
+        if (scored.length === profile.topN && !(score > scored[scored.length - 1].score)) continue;
+        let at = scored.length;
+        while (at > 0 && score > scored[at - 1].score) at -= 1;
+        scored.splice(at, 0, { id: c.id, score });
+        if (scored.length > profile.topN) scored.pop();
+      }
       for (const { id } of scored) {
         if (!scoutMap[id]) scoutMap[id] = [];
         scoutMap[id].push(profile.abbr);

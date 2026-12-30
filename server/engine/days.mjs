@@ -22,6 +22,7 @@ import { withFielderRecoveryScale, withFielderGameFatigue } from '../../src/game
 import { prepareDailyLineup } from '../dailyLineup.mjs';
 import { initializeCondition } from '../../src/game/condition.js';
 import { simulateScheduledGamesOnDate } from '../../src/game/daySimulation.js';
+import { NOT_STORED } from '../../src/game/storedResults.js';
 import { tradeJudgeForLeague } from '../tradeJudge.mjs';
 import { captureWorld } from '../worldSnapshot.mjs';
 import { resolveFreeAgents, refreshFreeAgentList, freeAgentWindowOpen } from '../freeAgents.mjs';
@@ -79,11 +80,10 @@ export function slimStoredResults(season) {
   //    （監査 2026-11-20。1年目8月の芯で圧縮後 456KB → 276KB）。勝敗投手は試合の直後に
   //    `decisions` へ確定していて（`autoSimulation.js` の `decisionsFromResult`）、
   //    保存後に読むところは無い（オンラインの画面・アプリ・サーバーとも）
-  const DROP = ['homeTeam', 'awayTeam', 'decisionLog', 'pitcherAppearances'];
   const slim = (result) => {
-    if (!result || !DROP.some((key) => key in result)) return result;
+    if (!result || !NOT_STORED.some((key) => key in result)) return result;
     const rest = { ...result };
-    for (const key of DROP) delete rest[key];
+    for (const key of NOT_STORED) delete rest[key];
     return rest;
   };
   for (const game of season.results || []) game.result = slim(game.result);

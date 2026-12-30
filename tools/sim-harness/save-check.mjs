@@ -372,4 +372,27 @@ assert.equal(getPlayerIdCounter(), 90001, 'ロード失敗後に採番位置を�
   assert.deepEqual(same(buildSaveData(state, 0, { live: true })), same(buildSaveData(state)), '写しを省いた保存の中身が違う');
 }
 
+// 終わった試合の結果に、両チームの選手の写しを残さない（2026-12-30。残していて大学の10月の保存が108MBになった）
+{
+  const { slimResult } = await import('../../src/game/storedResults.js');
+  const { migrateSaveData } = await import('../../src/game/saveMigration.js');
+  const heavy = () => ({ homeScore: 3, awayScore: 1, winner: 'A', lineScore: { home: [3] }, decisions: { winningPitcher: { id: 1, name: 'x' } }, homeTeam: { players: [1] }, awayTeam: { players: [2] }, decisionLog: {}, pitcherAppearances: {} });
+  assert.deepEqual(Object.keys(slimResult(heavy())), ['homeScore', 'awayScore', 'winner', 'lineScore', 'decisions'], '結果に選手の写しが残っている');
+  const old = { ...heavy(), decisions: undefined };
+  assert.equal(slimResult(old), old, '勝敗投手の無い古い結果から、数えるための写しを外した');
+  const quiet = console.log;
+  console.log = () => {};
+  let data;
+  try { data = migrateSaveData({ version: '2.20.0', seasonData: { schedule: [{ id: 1, result: heavy() }, { id: 2 }], results: [{ gameId: 1, result: heavy() }] }, teamsData: {} }).data; } finally { console.log = quiet; }
+  assert.ok(![...data.seasonData.schedule, ...data.seasonData.results].some((g) => g.result?.homeTeam), '前の保存を読んでも写しが残る');
+  assert.equal(data.seasonData.schedule[0].result.homeScore, 3);
+
+  // 少しずつ流して縮めても、元の字に戻る（2つで1字のものが切れ目に来ても）
+  const { compressDataAsync, decompressDataAsync } = await import('../../src/utils/compression.js');
+  for (const pad of [0, 1]) {
+    const text = 'a'.repeat(pad) + '𠮷野'.repeat(200_000);
+    assert.equal((await decompressDataAsync(await compressDataAsync({ text }))).text, text, '縮めた保存が元に戻らない');
+  }
+}
+
 console.log('save-check PASS');
