@@ -183,6 +183,35 @@ try {
   await groundContrast('日程進行');
   await scene('season-start', '大学1年目の開幕日');
 
+  step('「1週間」: 自分の試合をスキップしながら7日進み、得点と勝敗が上の帯に出る。途中でも止められる');
+  {
+    assert.equal(await ui.bulk('1週間'), '1週間進みました');
+    const at = await ui.date();
+    assert.equal(Date.UTC(at.y, at.month - 1, at.day) - Date.UTC(opening.y, opening.month - 1, opening.day), 7 * 86400000, '「1週間」で7日進んでいない');
+    const cards = await page.getByTestId('ticker-card').count();
+    const tally = await page.getByTestId('ticker-tally').innerText();
+    assert.ok(cards >= 2, `開幕の週の試合が帯に${cards}枚しか出ない`);
+    assert.equal([...tally.matchAll(/\d+/g)].reduce((n, [x]) => n + Number(x), 0), cards, `勝敗（${tally}）と試合の数（${cards}）が合わない`);
+    assert.equal(await page.getByRole('button', { name: /試合スキップ/ }).count(), 0, '試合前の窓が残っている');
+    // スマホの試合前の窓は、進むボタンが上半分にある（アプリの中で開くと、画面の下に欄が重なって押せない）
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (let i = 0; i < 9 && !(await page.locator('.pg-foot').count()); i++) { await ui.btn(/^1日進める/).first().click(); await page.waitForTimeout(700); }
+    const foot = await page.locator('.pg-foot').boundingBox();
+    assert.ok(foot && foot.y + foot.height < 844 * 0.55, `スマホの試合前の窓で、進むボタンが下にある（${JSON.stringify(foot)}）`);
+    await page.locator('.pregame').getByRole('button', { name: '閉じる' }).click();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await ui.btn('1か月').first().click();
+    await page.waitForTimeout(700);
+    await ui.btn(/^止める/).first().click();
+    await page.waitForTimeout(900);
+    const stopped = await ui.date();
+    assert.equal(await page.getByRole('button', { name: /試合スキップ/ }).count(), 0, '止めた後に試合前の窓が出た');
+    await page.waitForTimeout(700);
+    assert.deepEqual(await ui.date(), stopped, '「止める」を押しても日が進む');
+    await page.getByRole('button', { name: 'まとめを閉じる' }).click();
+    assert.equal(await page.getByTestId('day-ticker').count(), 0, 'まとめを閉じられない');
+  }
+
   step('30日早送り');
   await ui.advance(30);
   const after30 = await ui.date();

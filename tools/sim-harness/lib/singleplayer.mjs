@@ -149,6 +149,13 @@ export function driver(page, { onTell } = {}) {
       await page.getByTestId(`dev-advance-${days}`).click();
       await devIdle();
     },
+    // 遊ぶ人の「1週間」「1か月」。止まった理由（上の帯の見出し）を返す
+    async bulk(name) {
+      await dismissHint();
+      await btn(name).first().click();
+      await page.waitForFunction(() => document.querySelector('[data-testid=day-ticker].is-stopped'), null, { timeout: 180000 });
+      return (await page.locator('.ticker-head em').innerText()).trim();
+    },
     // 大学の1年目: 夏季合宿の画面まで早送りする。
     // ⚠ 春季リーグで優勝すると6月に全日本大学野球選手権があり、早送りは自分の試合の確認で止まる
     //    （優勝するかは毎回違う）。以前は止まったまま合宿の画面を待ち、時々「合宿の画面が出ない」で落ちた。

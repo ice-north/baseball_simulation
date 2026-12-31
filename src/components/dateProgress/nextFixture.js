@@ -43,11 +43,22 @@ function cupMatchOn(brackets, date, userTeamName) {
         if (match.winner || match.isBye || (match.team1 !== userTeamName && match.team2 !== userTeamName)) continue;
         const on = bracket.matchDates?.[r]?.[m] || bracket.roundDates?.[r];
         if (!on || compareDates(on, date) !== 0) continue;
-        return { opponent: (match.team1 === userTeamName ? match.team2 : match.team1) || null, label: `${label} ${getRoundName(bracket, r)}`, match };
+        return { opponent: (match.team1 === userTeamName ? match.team2 : match.team1) || null, label: `${label} ${getRoundName(bracket, r)}`, match, bracket, cup: label };
       }
     }
   }
   return null;
+}
+
+/**
+ * その日が、自チームのその大会（地区予選・本戦はそれぞれ別）の初戦なら `{ cup, opponent }`。違えば null。
+ * 敗者復活は、負けてすぐ続く試合なので初戦とみなさない
+ */
+export function cupDebutOn(seasonData, date, userTeamName) {
+  const hit = cupMatchOn(openBrackets(seasonData).filter((b) => !b.label.endsWith('敗者復活')), date, userTeamName);
+  if (!hit) return null;
+  const begun = hit.bracket.rounds.flat().some((m) => m.winner && !m.isBye && (m.team1 === userTeamName || m.team2 === userTeamName));
+  return begun ? null : { cup: hit.cup, opponent: hit.opponent };
 }
 
 /** `away` は相手が決まっていないとき null。@returns {{ days: number, date: object, away: string|null, home: string, label: string, cup: object|null } | null} */

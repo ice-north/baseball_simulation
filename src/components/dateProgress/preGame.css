@@ -117,7 +117,10 @@ button.pg-row:hover { background: #ffe0a3; }
   .pg-legend b, .pg-abil b { display: none; }
   .pg-legend { padding: 2px 6px; }
   .pg-cols h3 button { padding: 4px 9px; }
-  .pg-foot { flex-wrap: wrap; }
+  /* ⚠ 進むボタンは上（対戦のすぐ下）に置く。X などのアプリの中で開くと、画面の下に投稿の欄が重なり、下に固定したボタンが
+     押せずに進めなくなった（2026-12-31）。本文の終わりも、重なる分だけ余らせて送れるようにする */
+  .pg-foot { order: 1; flex-wrap: wrap; }
+  .pg-body { order: 2; padding-bottom: 150px; }
   .pg-foot .pg-auto { width: 100%; padding: 8px; font-size: 14px; }
   .pg-foot .pg-skip, .pg-foot .pg-go { flex: 1; min-height: 56px; margin-left: 0; padding: 6px 16px 6px 26px; font-size: 18px; }
 }

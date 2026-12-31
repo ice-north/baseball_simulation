@@ -13,13 +13,14 @@ import { useKeyAction } from './useKeyAction.js';
 import { useAfterPaint, useLatest } from './shell/afterPaint.js';
 // 日程画面の中身は場面ごとに dateProgress/ に分けてある。
 //   日を進める処理: useDayAdvance.js（イベント判定は dayEvents.js）
-//   次の試合まで: autoAdvance.js / 開発用の早送り: devFastForward.jsx / スキップした試合の結果: MatchReel.jsx（まとめは season/dayStory.js）
+//   次の試合まで: autoAdvance.js / 1週間・1か月: bulkAdvance.js（前の日に止まる判定は bulkStops.js、得点の流れは DayTicker.jsx） / 開発用の早送り: devFastForward.jsx / スキップした試合の結果: MatchReel.jsx（まとめは season/dayStory.js）
 //   左列: CalendarCard.jsx（中身は calendarMonth.js）・TodaysGames.jsx・PlayerRankings.jsx
 //   右列: UniversityTournaments.jsx・CorporateTournamentTabs.jsx・LeagueStandings.jsx・NewsPanels.jsx（中身は newsFeed.js）・OtherWorlds.jsx
 //   窓: TournamentMatchModal.jsx・PreGameModal.jsx・Newspaper.jsx・Modals.jsx
 import { getStartingPitcher } from './dateProgress/gameInfo.js';
 import { useDayAdvance, useResetStaleIndependentSchedules } from './dateProgress/useDayAdvance.js';
 import { useAutoAdvance } from './dateProgress/autoAdvance.js';
+import { useBulkAdvance } from './dateProgress/bulkAdvance.js';
 import { useDevFastForward, DevAdvancePanel } from './dateProgress/devFastForward.jsx';
 import { MatchReel } from './dateProgress/MatchReel.jsx';
 import { TournamentExit } from './dateProgress/TournamentExit.jsx';
@@ -42,7 +43,7 @@ import OtherWorlds from './dateProgress/OtherWorlds.jsx';
 import TournamentMatchModal from './dateProgress/TournamentMatchModal.jsx';
 
 // ⚠ フックを呼ぶ順番は、元の1つの関数だったときの effect の順番
-//    （スキップの結果 → 采配後の再開 → 次の試合まで → 開発用の早送り → 独立リーグの日程の直し
+//    （スキップの結果 → 采配後の再開 → 次の試合まで → 開発用の早送り → 1週間・1か月 → 独立リーグの日程の直し
 //    → 大会が終わったら畳む → キー操作）に合わせてある。並べ替えないこと
 const HOME_TABS = [['table', '順位'], ['news', 'ニュース'], ['leaders', '個人成績'], ['worlds', 'ほかの球界']];
 
@@ -70,6 +71,19 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const isUniversity = modeCapabilities.university;
   const currentPhase = seasonData.phase || 'off_season';
   const currentDate = seasonData.currentDate || { month: 4, day: 1, year: 1 };
+
+  const standings = seasonData.standings || [];
+  const leagueFormat = seasonData?.settings?.leagueFormat || 'single';
+  const isTwoLeague = leagueFormat === 'two';
+  const teamNamesList = seasonData?.settings?.teamNames || [];
+  const leagueNamesList = seasonData?.settings?.leagueNames || ['リーグ1', 'リーグ2'];
+  const halfTeams = Math.floor((seasonData?.settings?.teamsCount || 4) / 2);
+  const league1Teams = isTwoLeague ? teamNamesList.slice(0, halfTeams) : [];
+  const league2Teams = isTwoLeague ? teamNamesList.slice(halfTeams) : [];
+
+  // 自分のリーグの順位表（2リーグ制は自分の側だけ）
+  const ownLeagueRows = !isTwoLeague ? standings
+    : standings.filter((r) => (league1Teams.includes(userTeamName) ? league1Teams : league2Teams).includes(r.team));
 
   const { handleProgressDate, executeSkipDay, handleGameChoice, startTournamentMatch } = useDayAdvance({
     seasonData, setSeasonData, onForceEvent, onSetupManagedGame,
@@ -101,6 +115,12 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   const { devToolsEnabled, devLeft, setDevLeft, startDevAdvance } = useDevFastForward({
     seasonData, isSimulating, isGeneratingTournament, handleProgressDate, handleGameChoice,
     showGameChoiceModal, showTournamentMatchModal, pendingPhaseEvent, koshienNotice, setKoshienNotice,
+  });
+
+  const bulk = useBulkAdvance({
+    seasonData, userTeamName, rows: isCorporate ? null : ownLeagueRows, nextUserGame, isSimulating, isGeneratingTournament,
+    handleProgressDate, handleGameChoice, showGameChoiceModal, showTournamentMatchModal, pendingPhaseEvent, koshienNotice,
+    showNewspaper, crownOpen, setShowGameChoiceModal,
   });
 
   useResetStaleIndependentSchedules(seasonData);
@@ -136,21 +156,8 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   //    ⚠ データを作る `useMemo` も併せて消してある——描画されない state を残さない。
 
   const totalGames = seasonData?.settings?.gamesPerSeason || 60;
-  const standings = seasonData.standings || [];
   // 順位表の「M」用。残りの直接対決の数（日程が変わった時だけ数え直す）
   const headToHeadLeft = useMemo(() => remainingHeadToHead(seasonData?.schedule), [seasonData?.schedule]);
-
-  const leagueFormat = seasonData?.settings?.leagueFormat || 'single';
-  const isTwoLeague = leagueFormat === 'two';
-  const teamNamesList = seasonData?.settings?.teamNames || [];
-  const leagueNamesList = seasonData?.settings?.leagueNames || ['リーグ1', 'リーグ2'];
-  const halfTeams = Math.floor((seasonData?.settings?.teamsCount || 4) / 2);
-  const league1Teams = isTwoLeague ? teamNamesList.slice(0, halfTeams) : [];
-  const league2Teams = isTwoLeague ? teamNamesList.slice(halfTeams) : [];
-
-  // 自分のリーグの順位表（2リーグ制は自分の側だけ）
-  const ownLeagueRows = !isTwoLeague ? standings
-    : standings.filter((r) => (league1Teams.includes(userTeamName) ? league1Teams : league2Teams).includes(r.team));
 
   const { newsFeed, attentionNotes } = useNewsFeed({
     seasonData, userTeamName, scoutReportNotifications, nextUserGame, isUniversity,
@@ -159,7 +166,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   // キー操作: Space / Enter で「1日進める」（ボタンを押すのと同じ。UI点検 S4）。
   // この画面の窓（試合前・大会の試合・フェーズ移行・甲子園の結果・スポーツ新聞）が開いている間と、
   // 進めている途中（次の試合まで・開発用の早送り）は効かない
-  const keyBlocked = pressed || isSimulating || autoAdvanceLeft > 0 || devLeft > 0 || isGeneratingTournament
+  const keyBlocked = pressed || isSimulating || autoAdvanceLeft > 0 || bulk.running || devLeft > 0 || isGeneratingTournament
     || showGameChoiceModal || !!showTournamentMatchModal || !!pendingPhaseEvent || !!koshienNotice || showNewspaper;
   // 結果の帯（MatchReel）が出ている間も、最初の1回は帯を閉じるのに使う
   const reelBlocked = pressed || isSimulating || devLeft > 0 || showGameChoiceModal || !!showTournamentMatchModal
@@ -175,6 +182,11 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
     pressAdvance();
     return 'quiet';   // 音は鳴らさない（ボタンの data-quiet と同じ）
   }, !keyBlocked && !reelOpen && !crownOpen);
+  useKeyAction((e) => {
+    if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'Escape') return false;
+    bulk.stopBulk();
+    return true;
+  }, bulk.running);
 
   // スポーツ新聞モーダル用のデータ生成
   // 紙面のデータ作りと描画は dateProgress/Newspaper.jsx へ抽出した（合計409行）
@@ -206,7 +218,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
   return (
     <ScreenShell width="panel">
       <TutorialHint id="dateprogress-intro" title="シーズンの進め方">
-        ここが基本画面です。<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。自分の試合は采配してプレイすることもできます。「メニュー」から編成・チーム・成績などへ移動できます。
+        ここが基本画面です。<b className="text-cyan-200">「1日進める」</b>で1日進み、試合が自動で消化されて順位表・成績が更新されます。<b className="text-cyan-200">「次の試合まで」</b>を押すと、自分の試合の直前まで1日ずつまとめて進みます。<b className="text-cyan-200">「1週間」「1か月」</b>は、自分の試合もスキップしながら進み、大会やドラフトなどの前の日で止まります。自分の試合は采配してプレイすることもできます。「メニュー」から編成・チーム・成績などへ移動できます。
       </TutorialHint>
 
       {/* 一番上の帯（進めるボタン・日付・次の試合・順位）→ 左に暦と今日の対戦、右は切り替え。
@@ -222,6 +234,7 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
         startAutoAdvance={() => afterPress(startAutoNow)}
         pressed={pressed}
         onAdvance={pressAdvance}
+        bulk={bulk}
       />
       <div className={`home-body paper${reelOpen ? ' day-veil' : ''}`}>
         <div>
@@ -397,10 +410,10 @@ const DateProgressContent = ({ seasonData, setSeasonData, onForceEvent, onSetupM
 
       {/* 開幕の帯と、リーグの優勝が決まったときの動き（自分の試合の結果を見せた後） */}
       <SeasonMoments seasonData={seasonData} rows={ownLeagueRows} userTeamName={userTeamName}
-        hidden={reelBlocked || reelOpen} busy={isSimulating || autoAdvanceLeft > 0} skip={devLeft > 0} onCrownOpen={setCrownOpen} />
+        hidden={reelBlocked || reelOpen} busy={isSimulating || autoAdvanceLeft > 0 || bulk.running} skip={devLeft > 0} quick={bulk.running} onCrownOpen={setCrownOpen} />
 
       {/* 試合選択モーダル */}
-      {showGameChoiceModal && <PreGameModal
+      {showGameChoiceModal && !(bulk.running && !nextUserGame?.playoffRound) && <PreGameModal
         seasonData={seasonData}
         userTeamName={userTeamName}
         formatDate={formatDate}

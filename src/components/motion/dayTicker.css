@@ -1,0 +1,36 @@
+/* 日をまとめて進めている間の得点の流れ（日程画面の上の帯）。
+   計算で画面が止まりがちな間に動かすので、動かすのは transform だけ */
+@keyframes ticker-shift { from { transform: translateX(150px); } }
+@keyframes ticker-hot { from { transform: skewX(-12deg) scale(1.6); } }
+
+.day-ticker { position: relative; min-width: 0; display: grid; gap: 6px; }
+.ticker-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 28px; padding-right: 32px; }
+.ticker-head em { padding: 2px 14px; font: 900 18px/1.4 var(--head); color: var(--deep); background: #ffb020; transform: skewX(-12deg); }
+.ticker-head b { font: 700 26px/1 var(--num); font-variant-numeric: tabular-nums; }
+.ticker-head span { font-size: 15px; font-weight: 700; color: #cbd5e1; }
+.ticker-text { padding-right: 32px; font-size: 14px; line-height: 1.5; color: #e2e8f0; }
+.ticker-rail { display: flex; flex-direction: row-reverse; overflow: hidden; }
+.is-stopped .ticker-rail { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #44688c transparent; }
+.ticker-rail ol { flex: none; display: flex; flex-direction: row-reverse; gap: 8px; min-width: 100%; animation: ticker-shift 0.24s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.is-stopped .ticker-rail ol { animation: none; }
+.ticker-rail li { position: relative; flex: none; display: flex; width: 142px; height: 56px; overflow: hidden; background: #0e2438; }
+.ticker-rail li > p { flex: none; width: 38px; display: grid; place-content: center; justify-items: center; color: #cbd5e1; background: #2a4866; }
+.ticker-rail li > p small { font: 700 12px/1.2 var(--num); }
+.ticker-rail li > p strong { font: 700 17px/1.2 sans-serif; }
+.ticker-rail li.is-win > p { color: var(--deep); background: var(--paper); }
+.ticker-rail li > div { flex: 1; min-width: 0; display: grid; }
+.ticker-rail li > div span { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 9px; color: var(--on-team); background: var(--team); }
+.ticker-rail li b { overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.ticker-rail li i { font: 700 20px/1 var(--num); }
+.ticker-rail li.is-loss > div { filter: grayscale(0.75) brightness(0.8); }
+.ticker-rail li em { position: absolute; right: 30px; top: 50%; margin-top: -11px; padding: 1px 8px; font: 700 12px/20px sans-serif; color: var(--deep); background: #ffb020; transform: skewX(-12deg); }
+.is-hot:first-child em { animation: ticker-hot 0.25s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.ticker-close { position: absolute; right: 0; top: 0; width: 32px; height: 32px; color: #cbd5e1; }
+.ticker-close:hover { color: #fff; }
+
+@media (max-width: 1180px) {
+  .ticker-head em { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-rail ol, .is-hot:first-child em { animation: none; }
+}

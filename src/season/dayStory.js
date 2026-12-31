@@ -26,6 +26,33 @@ export function outcomesOf(schedule, team, { until = null, fall = false } = {}) 
     .map((g) => outcomeOf(g, team));
 }
 
+/** サヨナラ勝ち（裏の攻撃で、並びかリードされた所から勝ち越した）か完封勝ちなら、その言葉。どちらでもなければ null */
+function winWord(game, team) {
+  const { homeScore, awayScore, lineScore } = game.result;
+  if (outcomeOf(game, team) !== 'win') return null;
+  const home = lineScore?.home || [];
+  const last = home.length === (lineScore?.away || []).length ? home.at(-1) : 0;
+  if (game.home === team && last > 0 && homeScore - last <= awayScore) return 'サヨナラ';
+  return Math.min(homeScore, awayScore) === 0 ? '完封' : null;
+}
+
+/** 日をまとめて進めた間の自分の試合（`from` の日から `to` の前の日まで。古い順）と、勝敗の数 */
+export function digestOf(schedule, team, from, to) {
+  const games = (schedule || [])
+    .filter((g) => played(g) && (g.home === team || g.away === team) && dayKey(g.date) >= dayKey(from) && dayKey(g.date) < dayKey(to))
+    .sort((a, b) => dayKey(a.date) - dayKey(b.date))
+    .map((g) => ({ id: g.id, date: g.date, away: g.away, home: g.home, awayScore: g.result.awayScore, homeScore: g.result.homeScore,
+      outcome: outcomeOf(g, team), word: winWord(g, team) }));
+  const count = (kind) => games.filter((g) => g.outcome === kind).length;
+  return { games, wins: count('win'), losses: count('loss'), draws: count('draw') };
+}
+
+/** 順位表の中の自分の順位（1から）。まだ1試合もしていなければ null */
+export function rankOf(rows, team) {
+  const at = [...(rows || [])].sort(compareStandings).findIndex((r) => r.team === team && (r.wins || 0) + (r.losses || 0) + (r.draws || 0) > 0);
+  return at < 0 ? null : at + 1;
+}
+
 /** 最後から続いている同じ結果の数 */
 export function streakOf(outcomes) {
   const kind = outcomes.at(-1) ?? null;

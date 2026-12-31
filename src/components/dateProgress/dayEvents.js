@@ -3,7 +3,7 @@
 // `executeSkipDay` だけ。画面の state を触る所（setSeasonData・ダイアログ）は `ctx` で受け取る。
 import { generateBackgroundTournaments } from '../../game/backgroundProgression.js';
 import { TEAMS_DATA } from '../../teams-data.js';
-import { SEASON_PHASES, getNPBDraftDay, getPlayoffChampion } from '../../season/seasonManager.js';
+import { SEASON_PHASES, getPlayoffChampion } from '../../season/seasonManager.js';
 import { handlePhaseTransition } from '../../season/dateProgression.js';
 import { getModeCapabilities } from '../../game/modeCapabilities.js';
 import { generateToshitaikou, createMainTournament, generateNihonSenshuken, generateClubSenshuken, createSenshukenMainTournament, generateRegionalTournament } from '../../corporate/toshitaikou.js';
@@ -17,19 +17,7 @@ import { WORLD_DATA } from '../../corporate/worldData.js';
 import { initUniversityScoutList } from '../../university/universityScout.js';
 import { generateUniversityChampionship, generateMeijiJinguTournament, simulateUniversityTournamentOnDate } from '../../university/universityTournament.js';
 import { cupShort } from '../../season/cupNames.js';
-
-// フェーズ移行イベントの表示名（確認ダイアログ）
-export const PHASE_EVENT_INFO = {
-  draft: { label: 'ドラフト会議', desc: 'プロ野球ドラフト会議が始まります。チームの有力選手が指名される可能性があります。' },
-  contract: { label: '契約更改', desc: '選手との契約更改を行います。戦力外通告もこのフェーズで実施します。' },
-  corporate_departure: { label: '退団処理', desc: '引退・戦力外の選手が退団します。' },
-  corporate_scout: { label: 'スカウト入団', desc: '新戦力のスカウト・獲得を行います。' },
-  club_recruit: { label: 'クラブ補強', desc: '新メンバーの獲得を行います。' },
-  tryout: { label: 'トライアウト', desc: '新戦力の獲得のためトライアウトを実施します。' },
-  university_scout: { label: 'スポーツ推薦', desc: '推薦スカウトの最終決定を行います。' },
-  budget_settlement: { label: '予算決算', desc: '今シーズンの収支を確定します。' },
-  offseason: { label: 'オフシーズン', desc: 'シーズンが終了しました。表彰・引退・進路決定を行います。' },
-};
+import { PHASE_EVENT_INFO, isSummerCampDay, phaseEventOn } from '../../season/phaseEvents.js';
 
 // 戻り値は次に保存する seasonData。null はフェーズ移行の確認を出した（`setSeasonData` は済ませてある）。
 // `ctx.seasonData` は進める前の日の seasonData（画面が持っていたもの）、`ctx.isUniversity` はその設定から決めた値。
@@ -194,7 +182,7 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
   }
 
   // 大学モード: 夏季合宿（8月20日）
-  if (isUniversity && month === 8 && day >= 20 && !newData.summerCampDone) {
+  if (isUniversity && isSummerCampDay(newData, newData.currentDate)) {
     setSeasonData(newData);
     if (onForceEvent) onForceEvent('summer_camp');
     return newData;
@@ -308,29 +296,7 @@ export function checkAndTriggerEvents(ctx, oldData, newData) {
     return null;
   };
 
-  if (month === 10 && day === getNPBDraftDay(newData.currentDate.year) && newPhase === SEASON_PHASES.DRAFT) {
-    return triggerPhaseEvent(newData, 'draft');
-  }
-  if (month === 11 && day === 9 && newPhase === SEASON_PHASES.CONTRACT) {
-    if (isUniversity) {
-      // 大学モード: 契約更改なし → オフシーズンへ直行
-    } else {
-      return triggerPhaseEvent(newData, isCorporate ? 'corporate_departure' : 'contract');
-    }
-  }
-  if (month === 11 && day === 10 && !isUniversity && newPhase === SEASON_PHASES.TRYOUT) {
-    const isClub = seasonData?.settings?.clubMode;
-    return triggerPhaseEvent(newData, isCorporate ? (isClub ? 'club_recruit' : 'corporate_scout') : 'tryout');
-  }
-  if (month === 11 && day === 29 && isUniversity) {
-    return triggerPhaseEvent(newData, 'university_scout');
-  }
-  if (month === 11 && day === 30 && isCorporate && !seasonData?.settings?.clubMode) {
-    return triggerPhaseEvent(newData, 'budget_settlement');
-  }
-  if (month >= 12 || (month === 11 && day >= 30)) {
-    newData = { ...newData, phase: SEASON_PHASES.OFF_SEASON };
-    return triggerPhaseEvent(newData, 'offseason');
-  }
-  return newData;
+  const event = phaseEventOn(newData.currentDate, { university: isUniversity, corporate: isCorporate, club: !!seasonData?.settings?.clubMode });
+  if (!event) return newData;
+  return triggerPhaseEvent(event === 'offseason' ? { ...newData, phase: SEASON_PHASES.OFF_SEASON } : newData, event);
 }

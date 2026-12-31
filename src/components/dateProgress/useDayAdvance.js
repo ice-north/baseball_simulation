@@ -19,7 +19,8 @@ import { updateAllTeamReputations, resetIndependentLeagueSchedules } from '../..
 import { checkScoutMissionCompletion, processAutoInvestigation, advanceFavoriteBonus } from '../../corporate/scoutingSystem.js';
 import { processUniversityScoutDay } from '../../university/universityScout.js';
 import { getUserUniversityTournamentMatchOnDate } from '../../university/universityTournament.js';
-import { PHASE_EVENT_INFO, checkAndTriggerEvents } from './dayEvents.js';
+import { checkAndTriggerEvents } from './dayEvents.js';
+import { PHASE_EVENT_INFO } from '../../season/phaseEvents.js';
 
 // 采配に入った試合と、その直前の順位の並び。戻ってきたときに結果の動きを出す（試合の間は日程画面が外れるので、
 // 画面の state には持てない。読み直すと消えるが、動きが出ないだけ）
