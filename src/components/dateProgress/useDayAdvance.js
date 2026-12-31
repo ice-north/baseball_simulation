@@ -4,16 +4,18 @@
 //    止まる条件は `handleProgressDate` の戻り値が唯一の正本（CLAUDE.md の不変条件）。
 import { tell } from '../shell/ask.js';
 import { useRef, useEffect } from 'react';
-import { simulateScheduledGamesOnDate } from '../../game/daySimulation.js';
-import { advanceBackgroundTournaments } from '../../game/backgroundProgression.js';
+import { scheduledGameSteps } from '../../game/daySimulation.js';
+import { backgroundTournamentSteps } from '../../game/backgroundProgression.js';
+import { runInSlices } from '../../utils/steps.js';
+import { beginDayWork, endDayWork } from '../../game/dayWork.js';
 import { TEAMS_DATA, LEAGUE_SETTINGS } from '../../teams-data.js';
 import { SEASON_PHASES } from '../../season/seasonManager.js';
 import { getScheduleByDate } from '../../season/scheduleGenerator.js';
 import { progressDate } from '../../season/dateProgression.js';
 import { ensureCompleteLineup } from '../../game/lineup.js';
 import { tournamentKeyOf } from '../../game/managedTournament.js';
-import { simulateQualifierOnDate, simulateMainTournamentOnDate, getUserMatchOnDate, getUserNihonSenshukenMatchOnDate, simulateNihonSenshukenOnDate, simulateRegionalTournamentOnDate, getUserRegionalTournamentMatchOnDate } from '../../corporate/toshitaikou.js';
-import { simulateParallelWorldDate } from '../../corporate/parallelWorldManager.js';
+import { qualifierSteps, mainTournamentSteps, getUserMatchOnDate, getUserNihonSenshukenMatchOnDate, nihonSenshukenSteps, regionalTournamentSteps, getUserRegionalTournamentMatchOnDate } from '../../corporate/toshitaikou.js';
+import { parallelWorldSteps } from '../../corporate/parallelWorldManager.js';
 import { WORLD_DATA } from '../../corporate/worldData.js';
 import { updateAllTeamReputations, resetIndependentLeagueSchedules } from '../../corporate/corporateInit.js';
 import { checkScoutMissionCompletion, processAutoInvestigation, advanceFavoriteBonus } from '../../corporate/scoutingSystem.js';
@@ -129,15 +131,30 @@ export function useDayAdvance({
     return true;
   };
 
-  const executeSkipDay = (days) => {
+  // 1日の計算を、1試合ごとに画面へ順番を譲りながら進める（一気に進めると、遅いスマホで1〜2秒固まる）。
+  // 計算の間の操作と保存は待たせる（`dayWork.js`）
+  const executeSkipDay = async (days) => {
     setIsSimulating(true);
-    const { data: afterSimData } = simulateScheduledGamesOnDate(seasonData);
+    beginDayWork();
+    try {
+      const newSeasonData = await runInSlices(daySteps(days));
+      if (newSeasonData.currentDate.month !== selectedMonth) setSelectedMonth(newSeasonData.currentDate.month);
+      const finalData = checkAndTriggerEvents(eventCtx, seasonData, newSeasonData);
+      if (finalData !== null) setSeasonData(finalData);
+      setIsSimulating(false);
+    } finally {
+      endDayWork();
+    }
+  };
+
+  function* daySteps(days) {
+    const { data: afterSimData } = yield* scheduledGameSteps(seasonData);
     let newSeasonData = progressDate(afterSimData, days);
     if (newSeasonData._resumeDayAfterManagedGame) newSeasonData = { ...newSeasonData, _resumeDayAfterManagedGame: false };
 
     // 平行世界の試合をシミュレーション
     if (WORLD_DATA.initialized) {
-      simulateParallelWorldDate(seasonData.currentDate);
+      yield* parallelWorldSteps(seasonData.currentDate);
     }
 
     // 都市対抗トーナメントを日付ベースで進行
@@ -148,7 +165,7 @@ export function useDayAdvance({
       // 予選を日付ベースで進行
       if (!td.qualifiersDone && td.qualifiers) {
         for (const regionId of Object.keys(td.qualifiers)) {
-          simulateQualifierOnDate(td.qualifiers[regionId], dateObj, userTeamName);
+          yield* qualifierSteps(td.qualifiers[regionId], dateObj, userTeamName);
         }
         const allDone = Object.values(td.qualifiers).every(q => q.phase === 'done');
         td.qualifiersDone = allDone;
@@ -157,7 +174,7 @@ export function useDayAdvance({
 
       // 本戦を日付ベースで進行
       if (td.mainTournament && td.mainTournament.phase !== 'done') {
-        simulateMainTournamentOnDate(td.mainTournament, dateObj, userTeamName);
+        yield* mainTournamentSteps(td.mainTournament, dateObj, userTeamName);
         if (td.mainTournament.phase === 'done') {
           td.champion = td.mainTournament.champion;
           td.runnerUp = td.mainTournament.runnerUp;
@@ -171,25 +188,25 @@ export function useDayAdvance({
     // 地域トーナメントの試合を消化
     if (newSeasonData.regionalTournament?.generated && newSeasonData.regionalTournament.phase !== 'done') {
       const rt = JSON.parse(JSON.stringify(newSeasonData.regionalTournament));
-      simulateRegionalTournamentOnDate(rt, seasonData.currentDate, userTeamName);
+      yield* regionalTournamentSteps(rt, seasonData.currentDate, userTeamName);
       newSeasonData = { ...newSeasonData, regionalTournament: rt };
     }
 
     // 日本選手権の試合を消化
     if (newSeasonData.nihonSenshuken?.generated && newSeasonData.nihonSenshuken.phase !== 'done') {
       const ns = JSON.parse(JSON.stringify(newSeasonData.nihonSenshuken));
-      simulateNihonSenshukenOnDate(ns, seasonData.currentDate, userTeamName);
+      yield* nihonSenshukenSteps(ns, seasonData.currentDate, userTeamName);
       newSeasonData = { ...newSeasonData, nihonSenshuken: ns };
     }
 
     // クラブ選手権の試合を消化
     if (newSeasonData.clubSenshuken?.generated && newSeasonData.clubSenshuken.phase !== 'done') {
       const cs = JSON.parse(JSON.stringify(newSeasonData.clubSenshuken));
-      simulateNihonSenshukenOnDate(cs, seasonData.currentDate, userTeamName);
+      yield* nihonSenshukenSteps(cs, seasonData.currentDate, userTeamName);
       newSeasonData = { ...newSeasonData, clubSenshuken: cs };
     }
 
-    if (!seasonData.settings?.corporateMode) advanceBackgroundTournaments(seasonData.currentDate);
+    if (!seasonData.settings?.corporateMode) yield* backgroundTournamentSteps(seasonData.currentDate);
 
     // 大学モード: スカウト調査＋注目ボーナスの日次処理
     if (isUniversity && WORLD_DATA._universityScout?.candidates) {
@@ -218,11 +235,8 @@ export function useDayAdvance({
       updateAllTeamReputations(newSeasonData);
     }
 
-    if (newSeasonData.currentDate.month !== selectedMonth) setSelectedMonth(newSeasonData.currentDate.month);
-    const finalData = checkAndTriggerEvents(eventCtx, seasonData, newSeasonData);
-    if (finalData !== null) setSeasonData(finalData);
-    setIsSimulating(false);
-  };
+    return newSeasonData;
+  }
 
   // 采配した試合の後は、その日の残り（他の試合・背景の大会・日次処理・イベント判定）を
   // 通常の日送りと同じ経路で済ませてから翌日へ進む（`gameSetup` が印を付けて戻ってくる）
@@ -230,7 +244,7 @@ export function useDayAdvance({
   // ⚠ **印（フラグ）だけでは二重実行を止められない**。印を落とすのは `executeSkipDay` の中の
   //    `setSeasonData` 経由なので、同じコミットで2回走ると**どちらも印が立ったまま**通る。
   //    `isSimulating` も `setState` なので同じ理由で間に合わない（旧実装はこれだけだった）。
-  //    `executeSkipDay` は先頭で `simulateScheduledGamesOnDate` を呼ぶので、2回通ると
+  //    `executeSkipDay` は先頭で `scheduledGameSteps` を呼ぶので、2回通ると
   //    **その日の他の試合が二重に計算され、順位表の試合数がずれる**。
   //    ⚠ 「開発時の React が effect を2回実行するだけ」で済ませないこと——
   //    `aiManager` の `setTeam(prev => …)` で交代ログと登板疲労が二重になったのと同じ型で、

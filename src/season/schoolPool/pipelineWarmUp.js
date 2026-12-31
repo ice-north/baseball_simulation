@@ -2,6 +2,7 @@
 import { releasedPlayersPool, TEAMS_DATA } from '../../teams-data.js';
 import { addToReleasedPool, replaceReleasedPool } from '../../state/pools.js';
 import { universityPool, highSchoolPool } from '../../state/schoolPools.js';
+import { drain } from '../../utils/steps.js';
 import { addToRoster } from '../../state/roster.js';
 import { distributeHighSchoolGraduates } from './highSchoolPaths.js';
 import {
@@ -108,7 +109,9 @@ function runMockNPBDraft(hsPlayers, uniGraduates) {
   };
 }
 
-export function warmUpPlayerPipeline(gameYear) {
+export const warmUpPlayerPipeline = (gameYear) => drain(pipelineSteps(gameYear));
+/** 区切って進められる形（`utils/steps.js`） */
+export function* pipelineSteps(gameYear) {
   const existingCount = Object.values(universityPool).reduce((sum, cohort) => sum + (cohort?.length || 0), 0);
   if (existingCount > 0) return;
 
@@ -123,6 +126,7 @@ export function warmUpPlayerPipeline(gameYear) {
     const hsPlayers = [];
     for (let j = 0; j < HIGH_SCHOOL_CLASS_SIZE; j++) {
       hsPlayers.push(generateHighSchoolPlayer(idBase + j));
+      if (j % 50 === 49) yield;
     }
 
     // 2. 大学4年生の卒業処理（2年目以降のサイクルで卒業者が出る）
@@ -151,11 +155,13 @@ export function warmUpPlayerPipeline(gameYear) {
       else universityPool[ey] = remaining;
     });
 
+    yield;
     // 3. 簡易NPBドラフト（高校生 + 大学卒業生から上位を除去）
     const { draftedIds } = runMockNPBDraft(hsPlayers, uniGraduates);
     const remainingHS = hsPlayers.filter(p => !draftedIds.has(p.id));
     const remainingGrads = uniGraduates.filter(p => !draftedIds.has(p.id));
 
+    yield;
     // 4. 大学卒業生の進路（ドラフト漏れ → 社会人/独立/引退）
     const gradScored = remainingGrads.map(p => ({ player: p, score: evaluatePlayerPotential(p) }));
     gradScored.sort((a, b) => b.score - a.score);
@@ -177,15 +183,18 @@ export function warmUpPlayerPipeline(gameYear) {
       }
     });
 
+    yield;
     // 5. 高校生の進路振り分け（ドラフト漏れ）
     highSchoolPool.players = remainingHS;
     highSchoolPool.year = simYear;
     const hsDistribution = distributeHighSchoolGraduates(enrollYear);
 
+    yield;
     // 大学入学。⚠ ウォームアップ中は必ずプールに仮置きする（`{}` を渡す）。大学モードでは
     //    自リーグの大学が既に TEAMS_DATA に居るので、名簿へ直接入れると
     //    ウォームアップの加齢・成長・卒業を通らない選手が名簿に混ざる
     enrollInUniversity(hsDistribution.university, enrollYear, {});
+    yield;
 
     // 社会人・独立候補はリリースプールへ（高卒1年目=19歳）
     hsDistribution.corporate.forEach(p => {

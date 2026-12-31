@@ -2813,7 +2813,7 @@ spike は結局 **バッジを出すかの判定だけ**に残してある。
 
 ## ⚠ 社会人チームの生成は3経路あり、同じ28行がコピペされていた（是正済み）
 `initializeCorporateGame`（社会人モード）/ `initializeParallelWorldForIndependent`（独立モード）/
-`initializeCorporateParallelWorld`（大学モード等）が**それぞれ同じループを持って**おり、
+`corporateParallelWorldSteps`（大学モード等）が**それぞれ同じループを持って**おり、
 片方にしか無い処理が2種類あった。
 
 **実測（各モードで初期化直後を数えた）**
@@ -2829,13 +2829,13 @@ spike は結局 **バッジを出すかの判定だけ**に残してある。
   独立・大学モードでは208クラブ全部が予算12000とスタッフを持っていた
 - ⚠ **同名の改名はどこに在るか**——かつてここには「`corporateInit.js` の
   **社会人リーグ初期化**にだけ在る」と書いてあったが**誤り**で、実際に持っていたのは
-  `initializeCorporateParallelWorld`（大学モード等）だった。社会人モードは持っておらず
+  `corporateParallelWorldSteps`（大学モード等）だった。社会人モードは持っておらず
   同名17件が残っていた
-- `createCorporateTeamEntry` / `dedupeCorporatePlayerNames` / `buildAllCorporateTeams` に
+- `createCorporateTeamEntry` / `dedupeCorporatePlayerNames` / `corporateTeamSteps` に
   畳んで3経路で共有。修正後は3モードとも **クラブのスタッフ0・予算0**、同名2〜4件
   （残るのは社会人と独立の**間**の衝突で、これは母集団の大きさから自然に出るぶん）
 - ⚠ **ユーザーチームは最初に作ること**。`App.jsx` が `Object.keys(TEAMS_DATA)[0]` を
-  自チームとして読むので、生成順が意味を持つ（`buildAllCorporateTeams(userTeamName)`）
+  自チームとして読むので、生成順が意味を持つ（`corporateTeamSteps(userTeamName)`）
 
 ## チームランク変動システム (`src/corporate/corporateInit.js`)
 - **対象**: 社会人(300チーム: 企業93+クラブ208、初期化は179チーム)・独立リーグ(5リーグ26チーム)・大学(234校) すべてのチーム

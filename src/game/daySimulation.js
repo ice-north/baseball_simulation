@@ -5,9 +5,12 @@ import { getScheduleByDate } from '../season/scheduleGenerator.js';
 import { autoSimulateGame } from './autoSimulation.js';
 import { scheduledGameSeed } from './rng.js';
 import { decisionsFromResult } from './pitcherDecisions.js';
+import { drain } from '../utils/steps.js';
 import { slimResult } from './storedResults.js';
 
-export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDraws = true } = {}) => {
+export const simulateScheduledGamesOnDate = (...args) => drain(scheduledGameSteps(...args));
+/** 1試合ごとに区切れる形（`utils/steps.js`） */
+export function* scheduledGameSteps(sData, recording = null, { settleDraws = true } = {}) {
   const gamesOnDate = getScheduleByDate(sData.schedule, sData.currentDate);
   if (gamesOnDate.length === 0) return { data: sData, results: [] };
   let updatedSchedule = [...sData.schedule];
@@ -15,11 +18,11 @@ export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDr
   let updatedStandings = sData.standings.map(entry => ({ ...entry }));
   let updatedResults = [...sData.results];
   const gameResults = [];
-  gamesOnDate.forEach(game => {
-    if (game.result) return;
+  for (const game of gamesOnDate) {
+    if (game.result) continue;
     const homeTeam = TEAMS_DATA[game.home];
     const awayTeam = TEAMS_DATA[game.away];
-    if (!homeTeam || !awayTeam) return;
+    if (!homeTeam || !awayTeam) continue;
     const seed = scheduledGameSeed(game);
     const observer = recording?.begin(game);
     // 一人用（記録を取らない）だけ、完投・完封と打順・守備位置を数える（`gameSlots.js`。オンラインは記録から数える）
@@ -50,7 +53,8 @@ export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDr
       standingHome.winRate = standingWinRate(standingHome);
       standingAway.winRate = standingWinRate(standingAway);
     }
-  });
+    yield;
+  }
   updatedStandings.sort(compareStandings);
   let updatedData = { ...sData, schedule: updatedSchedule, standings: updatedStandings, results: updatedResults };
   // プレーオフ進行を更新（シリーズ決着・TBD確定）
@@ -59,4 +63,4 @@ export const simulateScheduledGamesOnDate = (sData, recording = null, { settleDr
     updatedData = updatePlayoffProgress(updatedData, { settleDraws });
   }
   return { data: updatedData, results: gameResults };
-};
+}

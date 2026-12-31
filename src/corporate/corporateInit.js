@@ -35,7 +35,8 @@ import { generateFullSeasonSchedule } from '../season/scheduleGenerator.js';
 import { initializeStandings } from '../season/seasonManager.js';
 import { initializeUniversityLeagues } from '../university/universityLeagueManager.js';
 import { UNIVERSITY_TEAMS } from '../university/universityTeamsData.js';
-import { warmUpPlayerPipeline } from '../season/universityPool.js';
+import { drain } from '../utils/steps.js';
+import { pipelineSteps } from '../season/universityPool.js';
 import { universityPool, clearUniversityPool, clearHighSchoolPool } from '../state/schoolPools.js';
 import { assignInitialUniversityBackgrounds } from '../university/universityPipeSystem.js';
 import { UNIVERSITY_REGIONS } from '../university/universityTeamsData.js';
@@ -655,7 +656,8 @@ const makeAbbreviation = (name) => {
 // 独立リーグチームの初期化（全4リーグ、ユーザーリーグは除外可）
 // ============================================================
 
-export const initializeIndependentLeagues = (excludeLeagueId = null, existingTeamNames = []) => {
+export const initializeIndependentLeagues = (...args) => drain(independentLeagueSteps(...args));
+function* independentLeagueSteps(excludeLeagueId = null, existingTeamNames = []) {
   const existingSet = new Set(existingTeamNames);
 
   for (const leagueId of ALL_INDEPENDENT_LEAGUE_IDS) {
@@ -685,6 +687,7 @@ export const initializeIndependentLeagues = (excludeLeagueId = null, existingTea
         },
       };
       teamNames.push(teamDef.name);
+      yield;
     }
 
     const schedule = generateFullSeasonSchedule({
@@ -891,7 +894,7 @@ const dedupeCorporatePlayerNames = (teamNames) => {
  * @param {string|null} userTeamName 指定するとそのチームを**最初に**作る
  *   （⚠ App.jsx が `Object.keys(TEAMS_DATA)[0]` を自チームとして読むため順序が意味を持つ）
  */
-const buildAllCorporateTeams = (userTeamName = null) => {
+function* corporateTeamSteps(userTeamName = null) {
   const allTeamDefs = getAllTeamsEffective();
   const allTeamNames = [];
   let userRoster = null;
@@ -915,6 +918,7 @@ const buildAllCorporateTeams = (userTeamName = null) => {
     const name = def.displayName || def.name;
     if (TEAMS_DATA[name]) continue;
     add(def);
+    yield;
   }
 
   WORLD_DATA.corporateLeague.teams = {};
@@ -924,9 +928,11 @@ const buildAllCorporateTeams = (userTeamName = null) => {
   dedupeCorporatePlayerNames(allTeamNames);
 
   return { allTeamNames, userRoster, userStaff };
-};
+}
 
-export const initializeCorporateGame = (teamDef) => {
+// `…Steps` は区切って進められる形（`utils/steps.js`。画面は就任の1枚の間にこれで作る）
+export const initializeCorporateGame = (teamDef) => drain(corporateGameSteps(teamDef));
+export function* corporateGameSteps(teamDef) {
   corporatePlayerIdBase = 20000;
 
   initializeWorld('corporate', 'corporate');
@@ -939,12 +945,12 @@ export const initializeCorporateGame = (teamDef) => {
 
   // 社会人179チーム生成
   const userTeamName = teamDef.displayName || teamDef.name;
-  const { allTeamNames, userRoster, userStaff } = buildAllCorporateTeams(userTeamName);
+  const { allTeamNames, userRoster, userStaff } = yield* corporateTeamSteps(userTeamName);
 
   WORLD_DATA.corporateLeague.userTeam = userTeamName;
 
   // 独立リーグ4つも生成
-  initializeIndependentLeagues(null, allTeamNames);
+  yield* independentLeagueSteps(null, allTeamNames);
 
   // 全チームの投手ローテーション初期化
   initializeAllPitchingRotations();
@@ -953,35 +959,36 @@ export const initializeCorporateGame = (teamDef) => {
   initializeUniversityLeagues(2024);
   // パイプラインウォームアップ: 4年分の高校→ドラフト→進路→大学成長→卒業→社会人補充を事前シミュレート
   // これによりYear2以降のドラフトでも全ソースからバランスよく候補が出る
-  warmUpPlayerPipeline(1);
+  yield* pipelineSteps(1);
   // 全234大学チームをTEAMS_DATAに追加（並行世界として選手追跡・移籍を有効化）
   initializeUniversityTeamsForParallelWorld();
 
   return {
     userTeamName, allTeamNames, roster: userRoster, staff: userStaff,
   };
-};
+}
 
 // ============================================================
 // 独立リーグモードの平行世界初期化
 // ユーザーが独立リーグで遊ぶ時に、社会人+他の独立リーグを生成
 // ============================================================
 
-export const initializeParallelWorldForIndependent = (userLeagueId, userTeamNames) => {
+export const initializeParallelWorldForIndependent = (...args) => drain(independentWorldSteps(...args));
+export function* independentWorldSteps(userLeagueId, userTeamNames) {
   initializeWorld('independent', userLeagueId);
   corporatePlayerIdBase = 20000;
   clearUniversityPool();
   clearHighSchoolPool();
 
   // 社会人チーム全179チーム生成（3経路で共有。クラブのスタッフ・予算と同名の改名もここ）
-  const { allTeamNames: corpTeamNames } = buildAllCorporateTeams();
+  const { allTeamNames: corpTeamNames } = yield* corporateTeamSteps();
 
   // ユーザーのリーグ以外の独立リーグを生成
-  initializeIndependentLeagues(userLeagueId, [...userTeamNames, ...corpTeamNames]);
+  yield* independentLeagueSteps(userLeagueId, [...userTeamNames, ...corpTeamNames]);
 
   // 大学リーグ初期化
   initializeUniversityLeagues(2024);
-  warmUpPlayerPipeline(1);
+  yield* pipelineSteps(1);
   // 全234大学チームをTEAMS_DATAに追加
   initializeUniversityTeamsForParallelWorld();
 };
@@ -1112,9 +1119,9 @@ export const recoverMissingParallelTeams = (userLeagueId) => {
 // 社会人＋独立リーグの並行世界生成（大学モード等から呼ばれる）
 // ============================================================
 
-export const initializeCorporateParallelWorld = (existingTeamNames = []) => {
+export function* corporateParallelWorldSteps(existingTeamNames = []) {
   corporatePlayerIdBase = 20000;
   // 3経路で共有（クラブのスタッフ・予算と同名の改名もここが持つ）
-  const { allTeamNames: corpTeamNames } = buildAllCorporateTeams();
-  initializeIndependentLeagues(null, [...existingTeamNames, ...corpTeamNames]);
-};
+  const { allTeamNames: corpTeamNames } = yield* corporateTeamSteps();
+  yield* independentLeagueSteps(null, [...existingTeamNames, ...corpTeamNames]);
+}

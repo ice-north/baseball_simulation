@@ -7,6 +7,7 @@
 //  3. 全12地域の代表31チーム＋前年優勝(推薦)1 = 32チームで本戦
 
 import { getTeamsByRegion, getAllTeamsEffective } from './corporateTeamsData.js';
+import { drain } from '../utils/steps.js';
 import { autoSimulateGame } from '../game/autoSimulation.js';
 import { TEAMS_DATA } from '../teams-data.js';
 import { boxOfAutoGame, boxOfScoreOnly, keepsCupBox } from '../game/cupBox.js';
@@ -669,7 +670,8 @@ function findUserMatchOnDate(bk, dateObj, userTeamName, needOpponent = true) {
 
 // 指定日に該当する試合を消化（matchDates対応）
 // 戻り値: そのラウンドで試合が行われたか
-export function simulateBracketRoundOnDate(bracket, teamDefsMap, dateObj, userTeamName = null) {
+// `…Steps` は1試合ごとに区切れる形（`utils/steps.js`）。同じ名前の `Steps` の無い方は一気に進める
+export function* bracketRoundSteps(bracket, teamDefsMap, dateObj, userTeamName = null) {
   if (!bracket || !bracket.roundDates) return false;
   let played = false;
   for (let r = 0; r < bracket.rounds.length; r++) {
@@ -684,17 +686,20 @@ export function simulateBracketRoundOnDate(bracket, teamDefsMap, dateObj, userTe
       const result = simulateQuickMatch(def1, def2);
       recordResult(bracket, r, m, result.winner, result.score, result.box);
       played = true;
+      yield;
     }
   }
   return played;
 }
+export const simulateBracketRoundOnDate = (...args) => drain(bracketRoundSteps(...args));
 
 // 予選を日付ベースで進行（勝者側＋敗者復活）
-export function simulateQualifierOnDate(qualifier, dateObj, userTeamName = null) {
+export const simulateQualifierOnDate = (...args) => drain(qualifierSteps(...args));
+export function* qualifierSteps(qualifier, dateObj, userTeamName = null) {
   const isUserRegion = userTeamName && qualifier.teamDefsMap[userTeamName];
   const utn = isUserRegion ? userTeamName : null;
 
-  simulateBracketRoundOnDate(qualifier.mainBracket, qualifier.teamDefsMap, dateObj, utn);
+  yield* bracketRoundSteps(qualifier.mainBracket, qualifier.teamDefsMap, dateObj, utn);
 
   // 勝者側が完了したら代表1人目を確定＋敗者復活を生成
   if (isBracketComplete(qualifier.mainBracket) && qualifier.phase === 'main') {
@@ -713,7 +718,7 @@ export function simulateQualifierOnDate(qualifier, dateObj, userTeamName = null)
   // 敗者復活の消化（ユーザーが敗者復活にいる場合はその試合をスキップ）
   if (qualifier.losersBracket && qualifier.phase === 'losers') {
     const userInLosers = utn && isUserEliminated(qualifier.mainBracket, utn);
-    simulateBracketRoundOnDate(qualifier.losersBracket, qualifier.teamDefsMap, dateObj, userInLosers ? utn : null);
+    yield* bracketRoundSteps(qualifier.losersBracket, qualifier.teamDefsMap, dateObj, userInLosers ? utn : null);
     if (isBracketComplete(qualifier.losersBracket)) {
       const losersRankings = getBracketRankings(qualifier.losersBracket);
       qualifier.qualifiedTeams.push(...losersRankings.slice(0, qualifier.slots - 1));
@@ -723,9 +728,10 @@ export function simulateQualifierOnDate(qualifier, dateObj, userTeamName = null)
 }
 
 // 本戦ブラケットを日付ベースで進行
-export function simulateMainTournamentOnDate(tournament, dateObj, userTeamName = null) {
+export const simulateMainTournamentOnDate = (...args) => drain(mainTournamentSteps(...args));
+export function* mainTournamentSteps(tournament, dateObj, userTeamName = null) {
   if (!tournament || tournament.phase === 'done') return;
-  simulateBracketRoundOnDate(tournament.bracket, tournament.teamDefsMap, dateObj, userTeamName);
+  yield* bracketRoundSteps(tournament.bracket, tournament.teamDefsMap, dateObj, userTeamName);
   if (isBracketComplete(tournament.bracket)) {
     const rankings = getBracketRankings(tournament.bracket);
     tournament.champion = rankings[0] || null;
@@ -1061,13 +1067,14 @@ export function createSenshukenMainTournament(qualifiers, calendarYear = 2024, t
   };
 }
 
-export function simulateNihonSenshukenOnDate(tournament, dateObj, userTeamName = null) {
+export const simulateNihonSenshukenOnDate = (...args) => drain(nihonSenshukenSteps(...args));
+export function* nihonSenshukenSteps(tournament, dateObj, userTeamName = null) {
   if (!tournament || tournament.phase === 'done') return;
 
   // 予選フェーズ
   if (tournament.phase === 'qualifiers' && tournament.qualifiers) {
     for (const regionId of Object.keys(tournament.qualifiers)) {
-      simulateQualifierOnDate(tournament.qualifiers[regionId], dateObj, userTeamName);
+      yield* qualifierSteps(tournament.qualifiers[regionId], dateObj, userTeamName);
     }
     const allDone = Object.values(tournament.qualifiers).every(q => q.phase === 'done');
     if (allDone) {
@@ -1080,7 +1087,7 @@ export function simulateNihonSenshukenOnDate(tournament, dateObj, userTeamName =
   // 本戦フェーズ（本戦の進め方は都市対抗と同じ。終わったら優勝・準優勝を大会側へ写す）
   if (tournament.mainTournament && tournament.phase === 'main') {
     const mt = tournament.mainTournament;
-    simulateMainTournamentOnDate(mt, dateObj, userTeamName);
+    yield* mainTournamentSteps(mt, dateObj, userTeamName);
     if (mt.phase === 'done') {
       tournament.champion = mt.champion;
       tournament.runnerUp = mt.runnerUp;
@@ -1195,7 +1202,8 @@ export function generateRegionalTournament(options = {}) {
   };
 }
 
-export function simulateRegionalTournamentOnDate(tournament, dateObj, userTeamName = null) {
+export const simulateRegionalTournamentOnDate = (...args) => drain(regionalTournamentSteps(...args));
+export function* regionalTournamentSteps(tournament, dateObj, userTeamName = null) {
   if (!tournament || tournament.phase === 'done') return;
 
   for (const regionId of Object.keys(tournament.brackets)) {
@@ -1205,7 +1213,7 @@ export function simulateRegionalTournamentOnDate(tournament, dateObj, userTeamNa
     const isUserRegion = userTeamName && region.teamDefsMap[userTeamName];
     const utn = isUserRegion ? userTeamName : null;
 
-    simulateBracketRoundOnDate(region.bracket, region.teamDefsMap, dateObj, utn);
+    yield* bracketRoundSteps(region.bracket, region.teamDefsMap, dateObj, utn);
 
     if (isBracketComplete(region.bracket)) {
       region.champion = region.bracket.champion;

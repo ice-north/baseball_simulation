@@ -42,7 +42,7 @@ export function useAutoAdvance({ seasonData, userTeamName, isSimulating, modalOp
   };
 
   useEffect(() => {
-    if (autoAdvanceLeft <= 0) return;
+    if (autoAdvanceLeft <= 0 || isSimulating) return; // 1日の計算が終わるのを待つ
     // 注意を要するダイアログが開いたら、そこが終点
     if (modalOpen) {
       setAutoAdvanceLeft(0);
@@ -58,7 +58,7 @@ export function useAutoAdvance({ seasonData, userTeamName, isSimulating, modalOp
     if (handleProgressDate(1)) setAutoAdvanceLeft(n => n - 1);
     else setAutoAdvanceLeft(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAdvanceLeft, seasonData?.currentDate]);
+  }, [autoAdvanceLeft, isSimulating, seasonData?.currentDate]);
 
   return { nextUserGame, fixture, autoAdvanceLeft, startAutoAdvance };
 }

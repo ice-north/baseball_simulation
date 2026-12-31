@@ -7,9 +7,10 @@ import { TEAMS_DATA, clearReleasedPlayersPool, initializeAllPitchingRotations } 
 import { WORLD_DATA, initializeWorld } from '../corporate/worldData.js';
 import { UNIVERSITY_TEAMS, UNIVERSITY_REGIONS, generateLeagueAbbreviations } from './universityTeamsData.js';
 import { initializeUniversityLeagues } from './universityLeagueManager.js';
-import { generateCorporateRoster, initializeCorporateParallelWorld } from '../corporate/corporateInit.js';
-import { warmUpPlayerPipeline, absorbUniversityPoolIntoRosters } from '../season/universityPool.js';
+import { generateCorporateRoster, corporateParallelWorldSteps } from '../corporate/corporateInit.js';
+import { pipelineSteps, absorbUniversityPoolIntoRosters } from '../season/universityPool.js';
 import { clearUniversityPool, clearHighSchoolPool, universityPool } from '../state/schoolPools.js';
+import { drain } from '../utils/steps.js';
 import { autoSelectActive } from './activeRoster.js';
 
 // 大学チームの学年あたり人数（1〜4年生 × 人数 = 総在籍数）
@@ -135,7 +136,9 @@ export const openUniversityRegion = (region, year) => {
 // 大学モードの完全初期化
 // ============================================================
 
-export const initializeUniversityGame = (teamDef) => {
+export const initializeUniversityGame = (teamDef) => drain(universityGameSteps(teamDef));
+/** 区切って進められる形（`utils/steps.js`。画面は就任の1枚の間にこれで作る） */
+export function* universityGameSteps(teamDef) {
   initializeWorld('university', teamDef.region);
   Object.keys(TEAMS_DATA).forEach(key => delete TEAMS_DATA[key]);
   clearReleasedPlayersPool();
@@ -178,10 +181,11 @@ export const initializeUniversityGame = (teamDef) => {
   // ⚠ 自チームには在学生を配らない（推薦・一般入部で自前に持つ）。`enrollInUniversity` は
   //    `WORLD_DATA.universityLeague.userTeam` で除外するので、ウォームアップより前に置く
   WORLD_DATA.universityLeague = { ...(WORLD_DATA.universityLeague || {}), userTeam: userTeamName };
-  warmUpPlayerPipeline(1);
+  yield* pipelineSteps(1);
 
   // 同リーグの全チームをTEAMS_DATAに追加（部制でも全チーム生成）
   openUniversityRegion(userRegion, 1);
+  yield;
 
   // 部制の場合、ユーザーの部のチーム名のみをallTeamNamesに
   if (numDivisions >= 2) {
@@ -202,7 +206,7 @@ export const initializeUniversityGame = (teamDef) => {
   initializeUniversityLeagues(2024);
 
   // 社会人チーム＋独立リーグも並行世界として生成
-  initializeCorporateWorldForUniversity();
+  yield* corporateParallelWorldSteps(Object.keys(TEAMS_DATA));
 
   // 全チームの投手ローテーション初期化
   initializeAllPitchingRotations();
@@ -225,12 +229,7 @@ export const initializeUniversityGame = (teamDef) => {
     userDivision,
     numDivisions,
   };
-};
-
-// 社会人・独立リーグを並行世界として生成（大学モード用）
-const initializeCorporateWorldForUniversity = () => {
-  initializeCorporateParallelWorld(Object.keys(TEAMS_DATA));
-};
+}
 
 
 // ユーザーのリーグスケジュールをseasonData.schedule形式で取得

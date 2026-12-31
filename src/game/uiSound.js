@@ -49,6 +49,14 @@ export function toneKindOf({ className = '', text = '', label = '', inNav = fals
 let ctx = null;
 let lastAt = 0;
 
+const context = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());
+
+/** 音の用意を先に済ませる（遅いスマホで0.1秒以上かかり、最初に押したボタンの反応が遅れた） */
+export function warmUiSound() {
+  if (ctx || !isUiSoundOn()) return;
+  try { context(); } catch { /* 鳴らせない環境 */ }
+}
+
 /** ⚠ 押した操作の中から呼ぶ（ブラウザは、押す前の音を止める）。鳴らせない環境では黙って何もしない */
 export function playUiTone(kind) {
   if (!kind || !isUiSoundOn()) return;
@@ -57,7 +65,7 @@ export function playUiTone(kind) {
   if (now - lastAt < 40) return;
   lastAt = now;
   try {
-    ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+    context();
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     scheduleTone(ctx, kind, ctx.currentTime);
   } catch { /* 音が出せないだけなので、遊ぶのは止めない */ }

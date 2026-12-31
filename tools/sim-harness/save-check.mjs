@@ -395,4 +395,41 @@ assert.equal(getPlayerIdCounter(), 90001, 'ロード失敗後に採番位置を�
   }
 }
 
+// 一覧の覚え: 書いた保存と読み直した保存が同じ中身・覚えがあればほどかない・中身が変われば読み直す
+{
+  const { AUTOSAVE_KEY, getAutosaveInfo, storageSetItem } = await import('../../src/game/saveStore.js');
+  const { autoSave } = await import('../../src/game/saveSystem.js');
+  const { beginDayWork, endDayWork } = await import('../../src/game/dayWork.js');
+  putFailure = null;
+  const game = (day) => ({ gameMode: 'university', timestamp: '2026-12-31T00:00:00.000Z', seasonData: { year: 1, phase: 'regular_season', currentDate: { year: 2024, month: 5, day }, settings: { teamNames: ['A大'] } } });
+  await storageSetItem(AUTOSAVE_KEY, await compressDataAsync(game(1)));
+  const first = await getAutosaveInfo();
+  assert.equal(first.teamName, 'A大');
+  assert.deepEqual(await getAutosaveInfo(), first, '覚えから出した中身が違う');
+  await storageSetItem(AUTOSAVE_KEY, await compressDataAsync(game(8)));
+  assert.equal((await getAutosaveInfo()).date.day, 8, '書き直した保存に、前の保存の覚えが出る');
+
+  // 1日の計算の途中では保存しない（終わってから状態を読む）
+  globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
+  let day = 14;
+  beginDayWork();
+  const job = autoSave(() => ({ ...game(day), hallOfFamePlayers: [], teamHistory: [] }));
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  day = 15;
+  endDayWork();
+  assert.equal((await job).success, true);
+  assert.equal((await getAutosaveInfo()).date.day, 15, '1日の計算の途中の状態を保存した');
+}
+
+// 区切って進めても、一気に進めたのと同じ答え
+{
+  const { drain, runInSlices } = await import('../../src/utils/steps.js');
+  const { createSeededRandom } = await import('../../src/game/rng.js');
+  const { clonePlain } = await import('../../src/utils/clonePlain.js');
+  function* count(random) { let sum = 0; for (let i = 0; i < 3e5; i += 1) { sum += random(); if (i % 1000 === 0) yield; } return sum; }
+  assert.equal(await runInSlices(count(createSeededRandom(7))), drain(count(createSeededRandom(7))));
+  const value = { a: [1, undefined, { b: null }], c: undefined, d: { e: 'x', f: [] }, g: false };
+  assert.deepStrictEqual(clonePlain(value), JSON.parse(JSON.stringify(value)));
+}
+
 console.log('save-check PASS');

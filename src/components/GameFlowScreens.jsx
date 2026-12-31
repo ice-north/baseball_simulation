@@ -14,12 +14,13 @@ import TeamLogosScreen from './names/TeamLogosScreen.jsx';
 import { createSeasonData } from '../season/seasonManager.js';
 import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup } from '../game/lineupGenerator.js';
 import { openSoloSeason } from '../season/soloSeasonSteps.js';
-import { initializeCorporateGame, initializeParallelWorldForIndependent, ensureUserIndependentLeagueTagged } from '../corporate/corporateInit.js';
+import { runInSlices } from '../utils/steps.js';
+import { corporateGameSteps, independentWorldSteps, ensureUserIndependentLeagueTagged } from '../corporate/corporateInit.js';
 import { INDEPENDENT_LEAGUES } from '../corporate/independentLeagueData.js';
 import { initializeWorld, WORLD_DATA } from '../corporate/worldData.js';
 import { clearUniversityPool, clearHighSchoolPool } from '../state/schoolPools.js';
 import { UNIVERSITY_REGIONS } from '../university/universityTeamsData.js';
-import { initializeUniversityGame, getUniversityLeagueSchedule, getUniversityLeagueStandings } from '../university/universityInit.js';
+import { universityGameSteps, getUniversityLeagueSchedule, getUniversityLeagueStandings } from '../university/universityInit.js';
 
 let selectedIndependentLeague = null;
 // 就任の1枚（`select/Appointment.jsx`）に出す名前
@@ -201,12 +202,12 @@ const GameFlowScreens = ({
                   initializeNewGame(regulations);
                   appointed = { name: team.name, league: leagueDef.name };
                   setGameFlowState('independent_loading');
-                  setTimeout(() => {
+                  setTimeout(async () => {
                     const teamNames = Object.keys(TEAMS_DATA).filter(name => {
                       const t = TEAMS_DATA[name];
                       return t && !t.corporateTeamId && !t.independentLeagueId;
                     });
-                    initializeParallelWorldForIndependent(selectedIndependentLeague, teamNames);
+                    await runInSlices(independentWorldSteps(selectedIndependentLeague, teamNames));
                     // 自リーグを独立リーグの一員としてタグ付け（ランキング/トレード/注目度に含める）
                     ensureUserIndependentLeagueTagged(regulations.teamNames, selectedIndependentLeague);
                     setGameFlowState('newgame_tryout');
@@ -227,8 +228,8 @@ const GameFlowScreens = ({
         setGameMode('corporate');
         appointed = { name: team.displayName || team.name, league: `${isClubTeam ? 'クラブ' : '企業'}チーム・${team.city}` };
         setGameFlowState('corporate_loading');
-        setTimeout(() => {
-          const result = initializeCorporateGame(team);
+        setTimeout(async () => {
+          const result = await runInSlices(corporateGameSteps(team));
 
           setLeagueConfig({
             format: 'tournament',
@@ -297,8 +298,8 @@ const GameFlowScreens = ({
         setGameMode('university');
         appointed = { name: team.name, league: UNIVERSITY_REGIONS.find((r) => r.id === team.region)?.name };
         setGameFlowState('university_loading');
-        setTimeout(() => {
-          const result = initializeUniversityGame(team);
+        setTimeout(async () => {
+          const result = await runInSlices(universityGameSteps(team));
 
           setLeagueConfig({
             format: 'single',
@@ -369,12 +370,12 @@ const GameFlowScreens = ({
         initializeNewGame({ ...regulations, preset: presetKey });
         appointed = { kicker: 'リーグ発足', name: regulations.leagueNames?.[0] || '新しいリーグ', league: `${regulations.teamNames.length}チーム` };
         setGameFlowState('independent_loading');
-        setTimeout(() => {
+        setTimeout(async () => {
           const teamNames = Object.keys(TEAMS_DATA).filter(name => {
             const team = TEAMS_DATA[name];
             return team && !team.corporateTeamId && !team.independentLeagueId;
           });
-          initializeParallelWorldForIndependent(presetKey || '__custom__', teamNames);
+          await runInSlices(independentWorldSteps(presetKey || '__custom__', teamNames));
           ensureUserIndependentLeagueTagged(regulations.teamNames, presetKey || '__custom__');
           setGameFlowState('newgame_tryout');
         }, APPOINTMENT_MS);

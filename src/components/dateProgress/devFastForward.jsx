@@ -52,10 +52,10 @@ export function useDevFastForward({
 export const DevAdvancePanel = ({ devLeft, setDevLeft, startDevAdvance, isSimulating }) => (
   <div data-testid="dev-advance" className="fixed bottom-3 max-md:bottom-16 right-3 z-40 rounded-xl border border-amber-500/40 bg-gray-900/90 px-3 py-2 text-xs text-amber-200 shadow-lg">
     <div className="mb-1 font-bold">開発用の早送り</div>
-    {devLeft > 0 ? (
+    {devLeft > 0 || isSimulating ? (
       <div className="flex items-center gap-2">
         <span className="tabular-nums">残り{devLeft}日</span>
-        <button onClick={() => setDevLeft(0)} className="rounded bg-gray-700 px-2 py-1 hover:bg-gray-600">止める</button>
+        <button data-while-busy onClick={() => setDevLeft(0)} className="rounded bg-gray-700 px-2 py-1 hover:bg-gray-600">止める</button>
       </div>
     ) : (
       <div className="flex gap-1">

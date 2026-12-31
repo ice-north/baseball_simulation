@@ -41,7 +41,7 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
       {/* 進めるボタンは左メニュー「日程進行」のすぐ隣に置く（いしだ 2026-12-24。右の端にあって、押しに行くのが遠かった） */}
       <div className="hud-actions">
         {bulk.running ? (
-          <button type="button" className="hud-go is-stop" onClick={bulk.stopBulk} title="今日で止める（Space か Esc キーでも止まります）">
+          <button type="button" className="hud-go is-stop" data-while-busy onClick={bulk.stopBulk} title="今日で止める（Space か Esc キーでも止まります）">
             止める<small>残り{bulk.left}日</small>
           </button>
         ) : (
