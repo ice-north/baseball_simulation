@@ -1,6 +1,6 @@
 // 押した手ごたえ（一人用）: 効果音と、押した所から広がる輪。
 // 画面ごとに付けて回らず、ページ全体の click を1か所で受ける（新しいボタンにも自然に付く）。
-import { playUiTone, toneKindOf } from '../../game/uiSound.js';
+import { playUiTone, toneKindOf, warmUiSound } from '../../game/uiSound.js';
 import './motion.css';
 
 const PRESSABLE = 'button, a[href], [role="button"], summary, select, input[type="checkbox"], input[type="radio"], .cursor-pointer';
@@ -17,6 +17,7 @@ function ring(x, y, kind) {
 }
 
 export function installClickFeedback() {
+  setTimeout(warmUiSound, 1500);
   // ⚠ 先に受ける（capture）。中で stopPropagation しているボタンと、押すと消えるボタンでも取りこぼさない
   document.addEventListener('click', (e) => {
     const el = e.isTrusted && e.target.closest?.(PRESSABLE);

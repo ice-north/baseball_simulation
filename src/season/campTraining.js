@@ -8,6 +8,7 @@
 //    説明文が2通りになり、画面の説明とずれる）。数字を変えるときは両方に効くことを前提に
 // ============================================================
 
+import { clonePlain } from '../utils/clonePlain.js';
 import { PHYSICAL_STATS, getAgeGrowthBase, getStatPath, getStatName, getNestedValue, setNestedValue, physiqueMultFor, dexterityMult, dexterityShift } from './growthUtils.js';
 import { PITCHING_FORM_EFFECTS, FORM_PITCH_SYNERGY, getPitchTypeName, FORM_SHORT, BATS_SHORT, ABILITY_CAP, ALL_PITCH_TYPES } from '../utils/constants.js';
 import { syncPositionToFitness, getVelocityCap, getVelocityCatchupMult } from '../utils/physics.js';
@@ -1550,7 +1551,7 @@ export function executeCampTraining(player, trainingType, newPitchType, staffBon
   const experience = player.experience || 0;
   const age = player.age || 20;
   const growthReport = [];
-  let updatedPlayer = JSON.parse(JSON.stringify(player));
+  let updatedPlayer = clonePlain(player);
 
   // 全選手があらゆる練習を受けられるよう、不足する能力オブジェクトをデフォルト値で初期化
   if (!updatedPlayer.batting) {

@@ -3,6 +3,7 @@
 // 選手獲得システム（年次トライアウト、ドラフト）
 // ============================================================
 
+import { clonePlain } from '../utils/clonePlain.js';
 import { releasedPlayersPool, TEAMS_DATA } from '../teams-data.js';
 import {
   getHighSchoolTryoutCandidates,
@@ -202,7 +203,7 @@ function getReleasedCandidatesFromPool(maxPlayers = null, exProFirst = false) {
 
   const candidates = [];
   for (const p of sourcePool) {
-    const aged = JSON.parse(JSON.stringify(p));
+    const aged = clonePlain(p);
 
     // 大学卒業生/新規候補は減衰なし（入団直後のフレッシュな状態）
     if (p.origin === 'university' || p.origin === 'corporate_candidate' || p.origin === 'independent_candidate') {

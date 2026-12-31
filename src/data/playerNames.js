@@ -9012,19 +9012,21 @@ export const PLAYER_NAMES = {
   ]
 };
 
-// ヘルパー関数: 重み付きランダム選択
+// ヘルパー関数: 重み付きランダム選択。9千近い名前を毎回足すと重いので、足し上げた表を覚えて二分探索で引く
+const weightSums = new WeakMap();
 export const weightedRandomSelect = (items) => {
-  const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
-  let random = Math.random() * totalWeight;
-
-  for (const item of items) {
-    random -= item.weight;
-    if (random <= 0) {
-      return item.name;
-    }
+  let sums = weightSums.get(items);
+  if (!sums) {
+    let total = 0;
+    weightSums.set(items, sums = items.map((item) => (total += item.weight)));
   }
-
-  return items[items.length - 1].name;
+  const random = Math.random() * sums[sums.length - 1];
+  let low = 0, high = sums.length - 1;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (sums[mid] >= random) high = mid; else low = mid + 1;
+  }
+  return items[low].name;
 };
 
 // ランダムな姓を取得

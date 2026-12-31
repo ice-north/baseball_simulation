@@ -21,7 +21,8 @@ export function useBulkAdvance({
   const [report, setReport] = useState(null); // 止まった後のまとめ。日が進んだら出さない
   const [tick, setTick] = useState(0);
   const tried = useRef(null);
-  const lastMs = useRef(0);
+  const begunAt = useRef(0); // 前の日の計算を始めた時刻
+  const stopping = useRef(false); // 計算の途中で「止める」を押した
   const oldCrown = useRef(false); // 押す前から優勝の帯が出ていた（日が進めば閉じる。そこでは止めない）
   const seen = useRef(0); // もう流した試合の数
   const today = seasonData.currentDate;
@@ -29,7 +30,8 @@ export function useBulkAdvance({
   const startBulk = (span) => {
     if (isSimulating || run) return;
     tried.current = null;
-    lastMs.current = 0;
+    begunAt.current = 0;
+    stopping.current = false;
     seen.current = 0;
     oldCrown.current = crownOpen;
     const days = span === 'week' ? 7 : getDaysInMonth(today.year, today.month);
@@ -49,6 +51,7 @@ export function useBulkAdvance({
     if (!crownOpen) oldCrown.current = false;
     if (crownOpen && !oldCrown.current) return finish('リーグの優勝が決まりました');
     if (showNewspaper) return finish('ここで止めました');
+    if (stopping.current) { setShowGameChoiceModal(false); return finish('ここで止めました'); }
     if (showGameChoiceModal) {
       if (nextUserGame?.playoffRound) return finish('プレーオフの試合の日です', '采配するか、スキップするかを選べます。');
       return handleGameChoice('skip', { quiet: true });
@@ -78,11 +81,10 @@ export function useBulkAdvance({
     let timer = 0;
     const frame = requestAnimationFrame(() => {
       timer = setTimeout(() => {
-        const begin = performance.now();
+        begunAt.current = performance.now();
         seen.current = played;
         step();
-        lastMs.current = performance.now() - begin;
-      }, played > seen.current ? Math.max(PAINT_MS, GAME_MS - lastMs.current) : PAINT_MS);
+      }, played > seen.current ? Math.max(PAINT_MS, GAME_MS - (performance.now() - begunAt.current)) : PAINT_MS);
     });
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [run, tick, isSimulating, isGeneratingTournament, today, played, showGameChoiceModal, showTournamentMatchModal,
@@ -96,6 +98,7 @@ export function useBulkAdvance({
     startBulk,
     stopBulk: () => {
       if (!run) return;
+      if (isSimulating) { stopping.current = true; return; } // その日の計算が終わったところで止まる
       setShowGameChoiceModal(false); // スキップする直前だった試合の窓を、止めた後に出さない
       finish('ここで止めました');
     },

@@ -1,10 +1,11 @@
 // 背景球界の大会をUIのマウントに依存させず進行する。
+import { drain } from '../utils/steps.js';
 import { WORLD_DATA } from '../corporate/worldData.js';
 import { generateRegionalTournament, generateToshitaikou, generateNihonSenshuken,
   generateClubSenshuken, createMainTournament, createSenshukenMainTournament,
   autoPlayBracket, autoPlayQualifier, autoPlayMainTournament,
-  simulateRegionalTournamentOnDate, simulateQualifierOnDate,
-  simulateMainTournamentOnDate, simulateNihonSenshukenOnDate } from '../corporate/toshitaikou.js';
+  regionalTournamentSteps, qualifierSteps,
+  mainTournamentSteps, nihonSenshukenSteps } from '../corporate/toshitaikou.js';
 
 export function generateBackgroundTournaments(currentDate) {
   if (!WORLD_DATA.initialized) return;
@@ -131,25 +132,26 @@ export function generateBackgroundTournaments(currentDate) {
   }
 }
 
-export function advanceBackgroundTournaments(currentDate) {
+export const advanceBackgroundTournaments = (currentDate) => drain(backgroundTournamentSteps(currentDate));
+export function* backgroundTournamentSteps(currentDate) {
   if (!WORLD_DATA.initialized) return;
   const dateObj = currentDate;
   // 地域トーナメント
   const wdRT = WORLD_DATA.corporateRegionalTournament;
   if (wdRT?.generated && wdRT.phase !== 'done') {
-    simulateRegionalTournamentOnDate(wdRT, dateObj, null);
+    yield* regionalTournamentSteps(wdRT, dateObj, null);
   }
   // 都市対抗予選
   const wdTD = WORLD_DATA.corporateToshitaikou;
   if (wdTD?.generated && !wdTD.mainDone) {
     if (!wdTD.qualifiersDone && wdTD.qualifiers) {
       for (const regionId of Object.keys(wdTD.qualifiers)) {
-        simulateQualifierOnDate(wdTD.qualifiers[regionId], dateObj, null);
+        yield* qualifierSteps(wdTD.qualifiers[regionId], dateObj, null);
       }
       wdTD.qualifiersDone = Object.values(wdTD.qualifiers).every(q => q.phase === 'done');
     }
     if (wdTD.mainTournament && wdTD.mainTournament.phase !== 'done') {
-      simulateMainTournamentOnDate(wdTD.mainTournament, dateObj, null);
+      yield* mainTournamentSteps(wdTD.mainTournament, dateObj, null);
       if (wdTD.mainTournament.phase === 'done') {
         wdTD.champion = wdTD.mainTournament.champion;
         wdTD.runnerUp = wdTD.mainTournament.runnerUp;
@@ -160,7 +162,7 @@ export function advanceBackgroundTournaments(currentDate) {
   // 日本選手権
   const wdNS = WORLD_DATA.corporateNihonSenshuken;
   if (wdNS?.generated && !wdNS.done) {
-    simulateNihonSenshukenOnDate(wdNS, dateObj, null);
+    yield* nihonSenshukenSteps(wdNS, dateObj, null);
     if (wdNS.mainTournament?.phase === 'done') {
       wdNS.champion = wdNS.mainTournament.champion;
       wdNS.runnerUp = wdNS.mainTournament.runnerUp;
@@ -173,7 +175,7 @@ export function advanceBackgroundTournaments(currentDate) {
   // クラブ選手権
   const wdCS = WORLD_DATA.corporateClubSenshuken;
   if (wdCS?.generated && !wdCS.done) {
-    simulateNihonSenshukenOnDate(wdCS, dateObj, null);
+    yield* nihonSenshukenSteps(wdCS, dateObj, null);
     if (wdCS.mainTournament?.phase === 'done') {
       wdCS.champion = wdCS.mainTournament.champion;
       wdCS.runnerUp = wdCS.mainTournament.runnerUp;

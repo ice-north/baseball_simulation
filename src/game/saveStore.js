@@ -4,6 +4,39 @@
 import { decompressDataAsync } from '../utils/compression.js';
 import { isIndexedDBAvailable, idbGetItem, idbSetItem, idbRemoveItem, migrateLocalStorageToIDB, requestPersistentStorage } from '../utils/indexedDBStorage.js';
 
+// 一覧に出す中身の覚え。⚠ 保存は1つで数MBあり、一覧を出すたびに全部ほどくと、遅いスマホではタイトルが何秒も固まった
+// （2026-12-31 に実測）。保存の文字の長さと、終わりと真ん中の字（gzip の終わりは中身の検査の数）を鍵にするので、
+// 別の枠へ写しても、消えても、合わなければほどき直すだけで間違えない。gzip でない古い保存は、毎回ほどく
+const NOTES_KEY = 'baseballSim_save_notes';
+const stampOf = (raw) => raw.startsWith('GZ:') && `${raw.length}:${raw.slice(-28)}:${raw.slice(raw.length >> 1, (raw.length >> 1) + 12)}`;
+const readNotes = () => { try { return JSON.parse(localStorage.getItem(NOTES_KEY)) || {}; } catch { return {}; } };
+const noteOf = (data) => ({
+  timestamp: data.timestamp || null, year: data.seasonData?.year ?? null, date: data.seasonData?.currentDate || null,
+  phase: data.seasonData?.phase || null, teamName: saveTeamName(data), gameMode: data.gameMode || null, version: data.version || null,
+});
+export function rememberSaveNote(raw, data) {
+  const note = noteOf(data);
+  try {
+    const stamp = stampOf(raw);
+    if (!stamp) return note;
+    const old = Object.entries(readNotes()).filter(([key]) => key !== stamp).slice(-11);
+    localStorage.setItem(NOTES_KEY, JSON.stringify(Object.fromEntries([...old, [stamp, note]])));
+  } catch { /* 覚えられなければ、次もほどくだけ */ }
+  return note;
+}
+const reading = new Map(); // 同じ保存を同時に2回ほどかない
+const readSaveNote = async (raw) => {
+  const stamp = stampOf(raw) || raw;
+  const known = readNotes()[stamp];
+  if (known) return known;
+  if (!reading.has(stamp)) {
+    reading.set(stamp, decompressDataAsync(raw)
+      .then((data) => (data ? rememberSaveNote(raw, data) : null))
+      .finally(() => reading.delete(stamp)));
+  }
+  return reading.get(stamp);
+};
+
 export const SAVE_SLOT_KEYS = ['baseballSim_save_1', 'baseballSim_save_2', 'baseballSim_save_3'];
 
 const useIDB = isIndexedDBAvailable();
@@ -110,9 +143,7 @@ export const getBackupInfo = async (slotIndex) => {
   try {
     const raw = await storageGetItem(backupKey(slotIndex));
     if (!raw) return null;
-    const data = await decompressDataAsync(raw);
-    if (!data) return null;
-    return { timestamp: data.timestamp || null, year: data.seasonData?.year ?? null, gameMode: data.gameMode || null };
+    return await readSaveNote(raw);
   } catch { return null; }
 };
 
@@ -138,15 +169,7 @@ export const getEmergencyInfo = async () => {
   try {
     const raw = await storageGetItem(EMERGENCY_KEY);
     if (!raw) return null;
-    const data = await decompressDataAsync(raw);
-    if (!data) return null;
-    return {
-      timestamp: data.timestamp || null,
-      year: data.seasonData?.year ?? null,
-      date: data.seasonData?.currentDate || null,
-      teamName: saveTeamName(data),
-      gameMode: data.gameMode || null,
-    };
+    return await readSaveNote(raw);
   } catch { return null; }
 };
 
@@ -177,16 +200,7 @@ export const getAutosaveInfo = async (key = AUTOSAVE_KEY) => {
   try {
     const raw = await storageGetItem(key);
     if (!raw) return null;
-    const data = await decompressDataAsync(raw);
-    if (!data) return null;
-    return {
-      timestamp: data.timestamp || null,
-      year: data.seasonData?.year ?? null,
-      date: data.seasonData?.currentDate || null,
-      phase: data.seasonData?.phase || null,
-      teamName: saveTeamName(data),
-      gameMode: data.gameMode || null,
-    };
+    return await readSaveNote(raw);
   } catch { return null; }
 };
 
@@ -213,15 +227,10 @@ export const readSaveSlots = async () => {
     try {
       const savedData = await storageGetItem(key);
       if (!savedData) { results.push(null); continue; }
-      const data = await decompressDataAsync(savedData);
-      if (!data) { results.push(null); continue; }
-      results.push({
-        timestamp: data.timestamp,
-        year: data.seasonData?.year || 1,
-        date: data.seasonData?.currentDate || { month: 4, day: 1 },
-        phase: data.seasonData?.phase || 'regular_season',
-        teamName: saveTeamName(data),
-        version: data.version || 'unknown'
+      const note = await readSaveNote(savedData);
+      results.push(note && {
+        ...note, year: note.year || 1, date: note.date || { month: 4, day: 1 },
+        phase: note.phase || 'regular_season', version: note.version || 'unknown',
       });
     } catch { results.push(null); }
   }

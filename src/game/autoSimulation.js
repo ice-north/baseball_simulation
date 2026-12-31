@@ -5,6 +5,7 @@ import { lineupConditionMod, batterFatiguePenalty } from './condition.js';
 import { getPositionFitness } from '../utils/physics.js';
 import { getTeamStaffBonus } from '../corporate/staffData.js';
 import { withSeededRandom } from './rng.js';
+import { clonePlain } from '../utils/clonePlain.js';
 import { fieldDefenseOf } from './pitchEngine.js';
 import { createCpuTactics } from './cpuTactics.js';
 import { bestFieldAssignment, applyBattingOrderEntries } from './lineup.js';
@@ -573,7 +574,7 @@ const withoutHistory = (player) => {
   return slim;
 };
 const cloneTeamForSim = (team) =>
-  JSON.parse(JSON.stringify({ ...team, players: team.players?.map(withoutHistory) }));
+  clonePlain({ ...team, players: team.players?.map(withoutHistory) });
 
 // スタメン設定を適用（なければAI生成）
 // AI監督は毎試合新しくスタメンを決める

@@ -5,6 +5,7 @@
 
 import { WORLD_DATA } from './worldData.js';
 import { TEAMS_DATA } from '../teams-data.js';
+import { drain } from '../utils/steps.js';
 import { autoSimulateGame } from '../game/autoSimulation.js';
 import { scheduledGameSeed } from '../game/rng.js';
 import { simulateUniversityLeagueDate, getAllUniversityLeagues, processSpringPromotionRelegation, regenerateFallSchedules } from '../university/universityLeagueManager.js';
@@ -50,12 +51,14 @@ const updateLeagueStandings = (standings, homeTeam, awayTeam, homeScore, awaySco
   standings.sort(compareStandings);
 };
 
-export const simulateParallelWorldDate = (currentDate) => {
+export const simulateParallelWorldDate = (currentDate) => drain(parallelWorldSteps(currentDate));
+export function* parallelWorldSteps(currentDate) {
   if (!WORLD_DATA.initialized) return;
 
   // 大学リーグ
   if (WORLD_DATA.universityLeagues && Object.keys(WORLD_DATA.universityLeagues).length > 0) {
     simulateUniversityLeagueDate(currentDate);
+    yield;
 
     // 大学全国大会（非大学モード: バックグラウンド自動消化）
     if (WORLD_DATA.mode !== 'university') {
@@ -113,9 +116,10 @@ export const simulateParallelWorldDate = (currentDate) => {
         awayScore: result.awayScore,
         winner: result.winner,
       });
+      yield;
     }
   }
-};
+}
 
 
 

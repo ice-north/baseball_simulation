@@ -7,7 +7,8 @@ import { WORLD_DATA, initializeWorld } from '../corporate/worldData.js';
 import { serializeUniversityPool, deserializeUniversityPool, seedInitialUniversityClasses, absorbUniversityPoolIntoRosters } from '../season/universityPool.js';
 import { universityPool, highSchoolPool } from '../state/schoolPools.js';
 import { UNIVERSITY_TEAMS, generateLeagueAbbreviations } from '../university/universityTeamsData.js';
-import { AUTOSAVE_KEY, AUTOSAVE_PREV_KEY, EMERGENCY_KEY, SAVE_SLOT_KEYS, backupExistingSlot, getAutosaveInfo, storageGetItem, storageRemoveItem, storageSetItem } from './saveStore.js';
+import { dayIdle } from './dayWork.js';
+import { rememberSaveNote, AUTOSAVE_KEY, AUTOSAVE_PREV_KEY, EMERGENCY_KEY, SAVE_SLOT_KEYS, backupExistingSlot, getAutosaveInfo, storageGetItem, storageRemoveItem, storageSetItem } from './saveStore.js';
 import { applyNames, currentNames } from '../names/nameBook.js';
 import { applyRanks, currentRanks } from '../names/teamRanks.js';
 import { migrateSaveData, CURRENT_SAVE_VERSION } from './saveMigration.js';
@@ -80,9 +81,11 @@ export const autoSave = (readState, options) => {
 const writeAutosave = async (readState, { fresh = false } = {}) => {
   try {
     if (fresh) await keepPreviousAutosave().catch((e) => console.warn('前のオートセーブを残せませんでした:', e));
+    await dayIdle(); // 1日の計算の途中の世界は保存しない（`dayWork.js`）
     const saveData = buildSaveData(readState(), 0, { live: true });
     saveData._autosave = true;
     const compressed = await compressDataAsync(saveData);
+    rememberSaveNote(compressed, saveData);
     await storageSetItem(AUTOSAVE_KEY, compressed);
     return { success: true };
   } catch (e) {
@@ -228,6 +231,7 @@ export const saveGameToSlot = async (slotIndex, gameState, onProgress) => {
     progress(45);
     const compressed = await compressDataAsync(saveData);
     progress(85);
+    rememberSaveNote(compressed, saveData);
     const storage = await storageSetItem(SAVE_SLOT_KEYS[slotIndex], compressed);
     progress(100);
     return { success: true, storage };

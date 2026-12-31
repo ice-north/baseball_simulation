@@ -34,7 +34,7 @@ export {
   absorbUniversityPoolIntoRosters,
   seedInitialUniversityClasses,
 } from './schoolPool/universityYear.js';
-export { warmUpPlayerPipeline } from './schoolPool/pipelineWarmUp.js';
+export { warmUpPlayerPipeline, pipelineSteps } from './schoolPool/pipelineWarmUp.js';
 
 /**
  * セーブ/ロード用: 大学プール+高校生プールをシリアライズ
