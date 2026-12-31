@@ -193,6 +193,13 @@ try {
     assert.ok(cards >= 2, `開幕の週の試合が帯に${cards}枚しか出ない`);
     assert.equal([...tally.matchAll(/\d+/g)].reduce((n, [x]) => n + Number(x), 0), cards, `勝敗（${tally}）と試合の数（${cards}）が合わない`);
     assert.equal(await page.getByRole('button', { name: /試合スキップ/ }).count(), 0, '試合前の窓が残っている');
+    // スマホの試合前の窓は、進むボタンが上半分にある（アプリの中で開くと、画面の下に欄が重なって押せない）
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (let i = 0; i < 9 && !(await page.locator('.pg-foot').count()); i++) { await ui.btn(/^1日進める/).first().click(); await page.waitForTimeout(700); }
+    const foot = await page.locator('.pg-foot').boundingBox();
+    assert.ok(foot && foot.y + foot.height < 844 * 0.55, `スマホの試合前の窓で、進むボタンが下にある（${JSON.stringify(foot)}）`);
+    await page.locator('.pregame').getByRole('button', { name: '閉じる' }).click();
+    await page.setViewportSize({ width: 1400, height: 900 });
     await ui.btn('1か月').first().click();
     await page.waitForTimeout(700);
     await ui.btn(/^止める/).first().click();

@@ -122,7 +122,8 @@ function tools(page, context, log, errors) {
   // 止まった理由の一覧を返す
   const bulkToDraftEve = async () => {
     const stops = [];
-    for (let i = 0; i < 80; i++) {
+    // 優勝の帯は閉じずに次を押す（帯が出ている間に押しても進むこと）
+    for (let i = 0; i < 40; i++) {
       const title = await ui.bulk('1か月');
       stops.push(title);
       if (title === '明日はドラフト会議') return stops;
@@ -131,9 +132,8 @@ function tools(page, context, log, errors) {
         await page.waitForTimeout(400);
         await page.keyboard.press('Escape'); // 結果の帯
       } else if (/高校野球/.test(title)) await page.locator('.fx-modal').getByRole('button', { name: /閉じる/ }).last().click();
-      else if (/優勝/.test(title)) await page.keyboard.press('Escape');
     }
-    throw new Error(`「1か月」を80回押してもドラフトの前の日に着かない: ${stops.slice(-12).join(' / ')}`);
+    throw new Error(`「1か月」を40回押してもドラフトの前の日に着かない: ${stops.slice(-12).join(' / ')}`);
   };
   // NPB ドラフト会議の発表を飛ばして日程画面へ戻る
   const finishDraft = async () => {
@@ -613,6 +613,7 @@ async function runClub(page, t) {
 
   await step('「1か月」だけでドラフトの前の日まで進む（大会の前の日と、大会の試合の日に止まる）');
   const stops = await t.bulkToDraftEve();
+  assert.ok(stops.every((s, i) => !/優勝/.test(s) || s !== stops[i - 1]), `優勝の帯が出ている間に押すと進まない: ${stops.join(' / ')}`);
   assert.ok(stops.some((s) => /^明日から.*選手権 地区予選/.test(s)) && stops.includes('大会の試合の日です'), `大会で止まっていない: ${stops.join(' / ')}`);
   await step(`止まった所: ${stops.join(' / ')}`);
   await t.proceedTo(/ドラフト/);

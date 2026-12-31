@@ -22,6 +22,7 @@ export function useBulkAdvance({
   const [tick, setTick] = useState(0);
   const tried = useRef(null);
   const lastMs = useRef(0);
+  const oldCrown = useRef(false); // 押す前から優勝の帯が出ていた（日が進めば閉じる。そこでは止めない）
   const seen = useRef(0); // もう流した試合の数
   const today = seasonData.currentDate;
 
@@ -30,6 +31,7 @@ export function useBulkAdvance({
     tried.current = null;
     lastMs.current = 0;
     seen.current = 0;
+    oldCrown.current = crownOpen;
     const days = span === 'week' ? 7 : getDaysInMonth(today.year, today.month);
     setReport(null);
     setRun({ label: SPANS[span].label, from: today, until: advanceDate(today, days), rank: rankOf(rows, userTeamName) });
@@ -44,7 +46,8 @@ export function useBulkAdvance({
     if (pendingPhaseEvent) return finish(`${pendingPhaseEvent.label}の日です`, pendingPhaseEvent.desc);
     if (showTournamentMatchModal) return finish('大会の試合の日です', '采配するか、おまかせにするかを選べます。');
     if (koshienNotice) return finish('夏の高校野球の結果が届きました', '活躍した選手は、スカウトやドラフトにつながります。');
-    if (crownOpen) return finish('リーグの優勝が決まりました');
+    if (!crownOpen) oldCrown.current = false;
+    if (crownOpen && !oldCrown.current) return finish('リーグの優勝が決まりました');
     if (showNewspaper) return finish('ここで止めました');
     if (showGameChoiceModal) {
       if (nextUserGame?.playoffRound) return finish('プレーオフの試合の日です', '采配するか、スキップするかを選べます。');
