@@ -138,7 +138,7 @@ withSeededRandom(12, () => {
   const stops = (settings) => {
     const list = [];
     for (let d = on(4, 1); d.month < 12; d = advanceDate(d, 1)) {
-      const hit = stopBefore({ currentDate: d, settings, schedule: [], summerCampDone: d.month > 8 || d.day >= 20 }, 'A', null);
+      const hit = stopBefore({ currentDate: d, settings, schedule: [], standings: [], summerCampDone: d.month > 8 || d.day >= 20 }, 'A', null);
       if (hit) { assert.ok(hit.text, `⑧ ${hit.title} の説明が無い`); list.push(`${day(d)} ${hit.title}`); }
     }
     return list;
@@ -158,8 +158,11 @@ withSeededRandom(12, () => {
   // プレーオフも、最初の試合の前の日だけ
   const po = (n, d, result) => ({ id: n, seriesId: 'S', playoffRound: 'semi', date: d, home: 'A', away: 'B', result });
   const g1 = po(1, on(10, 11)), g2 = po(2, on(10, 12));
-  assert.match(stopBefore({ currentDate: on(10, 10), settings: {}, schedule: [g1, g2] }, 'A', g1)?.title || '', /プレーオフ 準決勝/);
-  assert.equal(stopBefore({ currentDate: on(10, 11), settings: {}, schedule: [{ ...g1, result: { homeScore: 1, awayScore: 0 } }, g2] }, 'A', g2), null);
+  const eve = (team) => stopBefore({ currentDate: on(10, 9), phase: 'regular_season', schedule: [], settings: { playoffFormat: 'short' },
+    standings: ['A', 'B', 'C'].map((t, i) => ({ team: t, wins: 9 - i, losses: i, draws: 0, winRate: (9 - i) / 9 })) }, team, null)?.title || null;
+  assert.deepEqual([eve('A'), eve('C')], ['明日からプレーオフ', null], '⑧ プレーオフに出る年だけ、10月9日に止まる');
+  assert.match(stopBefore({ currentDate: on(10, 10), phase: 'playoffs', settings: {}, schedule: [g1, g2] }, 'A', g1)?.title || '', /プレーオフ 準決勝/);
+  assert.equal(stopBefore({ currentDate: on(10, 11), phase: 'playoffs', settings: {}, schedule: [{ ...g1, result: { homeScore: 1, awayScore: 0 } }, g2] }, 'A', g2), null);
   // まとめ: 期間の中の自分の試合だけ。サヨナラと完封の言葉
   const g = (id, d, home, away, hs, as, lineScore) => ({ id, date: on(4, d), home, away, result: { homeScore: hs, awayScore: as, lineScore } });
   const nine = (last, first = 0) => [first, 0, 0, 0, 0, 0, 0, 0, last];

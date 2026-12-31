@@ -217,6 +217,14 @@ import { Sidebar } from './components/GameUIComponents.jsx';
         window.scrollTo(0, 0);
       }, [screenMode, gameFlowState, managementView]);
 
+      // いま画面に出ている状態。オートセーブは空き時間まで遅れて走るので、始めたときの値でなくこれを読む。
+      // ⚠ 前は日付だけ保存の瞬間のもの、画面・殿堂入り・年度の記録は12月に入ったときのものを書いていて、端末が重いと
+      //    「1月1日・日程画面」の保存になり、続けるとキャンプや規定の画面が飛んだ（2026-12-31）
+      const liveGameRef = React.useRef(null);
+      React.useLayoutEffect(() => {
+        liveGameRef.current = { leagueConfig, screenMode, managementView, gameFlowState, gameMode, selectedMonth, hallOfFamePlayers, teamHistory };
+      });
+
       // クラッシュ時の緊急保存用に、現在のゲーム状態を返すスナップショットを登録
       React.useEffect(() => {
         setGameSnapshotProvider(() => ({
@@ -311,8 +319,7 @@ import { Sidebar } from './components/GameUIComponents.jsx';
           freshGameRef.current = false;
           autoSave(() => ({
             // 保存の瞬間の世界（`TEAMS_DATA`）と揃った日付を使う（`seasonDataLiveRef` の説明を参照）
-            seasonData: seasonDataLiveRef.current || seasonData, leagueConfig, screenMode, managementView,
-            gameFlowState, gameMode, selectedMonth, hallOfFamePlayers, teamHistory,
+            seasonData: seasonDataLiveRef.current || seasonData, ...liveGameRef.current,
           }), { fresh }).then(r => { if (r.success) { setAutoSaveFlash(true); setTimeout(() => setAutoSaveFlash(false), 2000); } });
         };
         const ric = typeof window !== 'undefined' && window.requestIdleCallback;
