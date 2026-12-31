@@ -18,6 +18,7 @@ import './online/online.css';
 import './components/motion/home.css';
 import './components/motion/playerCard.css';
 import './components/dateProgress/preGame.css';
+import './components/motion/dayTicker.css';
 import './components/motion/matchReel.css';
 import './components/dateProgress/cupScoreboard.css';
 import './components/dateProgress/monthTurn.css';

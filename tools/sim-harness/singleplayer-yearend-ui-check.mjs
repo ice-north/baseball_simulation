@@ -118,6 +118,23 @@ function tools(page, context, log, errors) {
     await step(`${fmt(date)} ${title}`);
     await ui.click(/^進む$/);
   };
+  // 「1か月」だけでドラフトの前の日まで進む。大会・プレーオフの自分の試合は止まるので、窓からスキップする。
+  // 止まった理由の一覧を返す
+  const bulkToDraftEve = async () => {
+    const stops = [];
+    for (let i = 0; i < 80; i++) {
+      const title = await ui.bulk('1か月');
+      stops.push(title);
+      if (title === '明日はドラフト会議') return stops;
+      if (/^(大会|プレーオフ)の試合の日です$/.test(title)) {
+        await ui.click('試合スキップ');
+        await page.waitForTimeout(400);
+        await page.keyboard.press('Escape'); // 結果の帯
+      } else if (/高校野球/.test(title)) await page.locator('.fx-modal').getByRole('button', { name: /閉じる/ }).last().click();
+      else if (/優勝/.test(title)) await page.keyboard.press('Escape');
+    }
+    throw new Error(`「1か月」を80回押してもドラフトの前の日に着かない: ${stops.slice(-12).join(' / ')}`);
+  };
   // NPB ドラフト会議の発表を飛ばして日程画面へ戻る
   const finishDraft = async () => {
     await page.getByText('プロ野球ドラフト会議').first().waitFor({ timeout: 60000 });
@@ -188,7 +205,7 @@ function tools(page, context, log, errors) {
       await step(`7日進めて ${fmt(after)}`);
     }
   };
-  return { ui, go, confirm, step, button, shown, proceedTo, finishDraft, campToOpening, jerseyToOpening,
+  return { ui, go, confirm, step, button, shown, proceedTo, bulkToDraftEve, finishDraft, campToOpening, jerseyToOpening,
     offseasonToNextYear, confirmNextRegulations, checkSecondYear, passSendOff };
 }
 
@@ -296,6 +313,8 @@ async function runIndependent(page, t) {
   await page.locator('nav').getByRole('button', { name: /日程進行/ }).click();
   await page.getByTestId('dev-advance').waitFor();
 
+  await step('「1か月」だけでドラフトの前の日まで進む');
+  await step(`止まった所: ${(await t.bulkToDraftEve()).join(' / ')}`);
   await t.proceedTo(/ドラフト/);
   await t.finishDraft();
 
@@ -592,6 +611,10 @@ async function runClub(page, t) {
   await t.jerseyToOpening();
   await step(`1年目の開幕 ${fmt(await ui.date())}`);
 
+  await step('「1か月」だけでドラフトの前の日まで進む（大会の前の日と、大会の試合の日に止まる）');
+  const stops = await t.bulkToDraftEve();
+  assert.ok(stops.some((s) => /^明日から.*選手権 地区予選/.test(s)) && stops.includes('大会の試合の日です'), `大会で止まっていない: ${stops.join(' / ')}`);
+  await step(`止まった所: ${stops.join(' / ')}`);
   await t.proceedTo(/ドラフト/);
   await t.finishDraft();
 

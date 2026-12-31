@@ -54,7 +54,7 @@
 
 /* ---- 日程画面の上の帯 ---- */
 .home-hud {
-  position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; min-height: 132px; margin: -16px -16px 16px;
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; min-height: 148px; margin: -16px -16px 16px;
   color: #fff; background: #143250; border-bottom: 6px solid var(--deep);
 }
 .hud-date { flex: none; display: flex; flex-direction: column; justify-content: center; margin-left: -24px; padding: 0 44px; font-size: 14px; font-weight: 700; color: var(--on-team); background: var(--team); clip-path: polygon(30px 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
@@ -85,7 +85,7 @@
 .home-hud .standing-headline p { font-size: 15px; }
 .hud-actions { flex: none; width: 236px; display: flex; flex-direction: column; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
 .hud-actions button { padding-right: 24px; font-family: var(--head); font-weight: 900; transition: filter 0.15s, background 0.15s; }
-.hud-go { flex: 1.9; font-size: 27px; line-height: 1.2; color: var(--deep); background: var(--paper); }
+.hud-go { flex: 1.8; font-size: 27px; line-height: 1.2; color: var(--deep); background: var(--paper); }
 .hud-go:hover:not(:disabled) { color: var(--on-team); background: var(--team); }
 /* 押してから計算が終わるまでの印。下を走る線は、すぐ終わる日は出ない。計算中でも動くように transform だけを動かす */
 /* 色はすぐ変える（transition を切る）。見た目が何も変わらないと、計算が終わるまで1コマも描かれない */
@@ -95,6 +95,13 @@
 .hud-go kbd { display: block; margin-top: 2px; font: 700 13px/1 var(--num); opacity: 0.7; }
 .hud-skip { flex: 1; font-size: 16px; color: var(--paper); background: var(--deep); }
 .hud-skip:hover:not(:disabled) { color: var(--deep); background: #ffb020; }
+/* まとめて進める: 1週間・1か月。進めている間は、上の大きいボタンが「止める」に替わる */
+.hud-bulk { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+.hud-bulk button { padding: 0 8px 0 0; font-size: 16px; color: var(--paper); background: #1d4468; overflow: hidden; }
+.hud-bulk button:last-child { padding-right: 24px; background: #255580; }
+.hud-bulk button:hover:not(:disabled) { color: var(--deep); }
+.hud-go.is-stop { background: #ffb020; }
+.hud-go small { display: block; margin-top: 2px; font: 700 14px/1 sans-serif; }
 .hud-actions button:disabled { color: #b4c6d8; background: #2a4866; cursor: not-allowed; }
 
 /* ほかの画面の見出し: 日程画面の帯と同じ地と線を、画面の端まで敷く。
@@ -142,7 +149,9 @@
   .home-hud .standing-headline { flex: none; }
   /* 狭い幅では画面の下の端に残す（下へ送ったまま、親指で押せる）。本文の終わりが隠れないよう、同じ高さを空ける */
   .hud-actions { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; width: auto; flex-direction: row; height: 58px; clip-path: none; animation: none; border-top: 4px solid var(--deep); }
-  .hud-actions button { padding-right: 0; }
+  .hud-actions button, .hud-bulk button:last-child { padding-right: 0; }
+  .hud-actions .hud-skip, .hud-actions .hud-bulk button { font-size: 14px; line-height: 1.25; }
+  .hud-bulk { flex: 1.5; }
   .home-body { padding-bottom: 64px; }
   .hud-go { font-size: 18px; }
   .hud-go kbd { display: none; }

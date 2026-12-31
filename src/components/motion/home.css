@@ -23,10 +23,11 @@
 /* 進めるボタン: 乗せると球団の色の面が斜めに走り、字が前へ出る */
 .hud-actions button { position: relative; isolation: isolate; }
 .hud-actions button::before { content: ''; position: absolute; z-index: -1; inset: 0 -20px; background: var(--team); transform: skewX(-14deg) scaleX(0); transform-origin: 0 50%; transition: transform 0.28s var(--ease-cut); }
-.hud-actions .hud-skip::before { background: #ffb020; }
+.hud-actions :is(.hud-skip, .hud-bulk button)::before { background: #ffb020; }
 .hud-actions button:hover:not(:disabled)::before, .hud-actions button:focus-visible:not(:disabled)::before { transform: skewX(-14deg); }
 .hud-go:hover:not(:disabled) { background: var(--paper); }
 .hud-skip:hover:not(:disabled) { background: var(--deep); }
+.hud-bulk button:hover:not(:disabled) { background: #1d4468; }
 .hud-actions button { transition: color 0.15s, letter-spacing 0.2s var(--ease-cut), scale 0.12s; }
 .hud-actions button:hover:not(:disabled) { letter-spacing: 0.05em; }
 

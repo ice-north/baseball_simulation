@@ -22,8 +22,8 @@ const BITS = Array.from({ length: 40 }, (_, i) => ({
 
 const daysFrom = (a, b) => (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86400000;
 
-/** `hidden`: 窓や試合の結果が出ている間は待つ。`skip`: 開発用の早送りの間は見せずに済ませる。`busy`: 日を進めている途中（月の1枚は止まってから出す） */
-export function SeasonMoments({ seasonData, rows, userTeamName, hidden, busy, skip, onCrownOpen }) {
+/** `hidden`: 窓や試合の結果が出ている間は待つ。`skip`: 開発用の早送りの間は見せずに済ませる。`quick`: 1週間・1か月をまとめて進めている間（優勝だけ見せる）。`busy`: 日を進めている途中（月の1枚は止まってから出す） */
+export function SeasonMoments({ seasonData, rows, userTeamName, hidden, busy, skip, quick, onCrownOpen }) {
   const [crown, setCrown] = useState(null);
   const [opening, setOpening] = useState(null);
   const [turn, setTurn] = useState(null);
@@ -47,7 +47,7 @@ export function SeasonMoments({ seasonData, rows, userTeamName, hidden, busy, sk
   useEffect(() => {
     if (!openingNow || seenMoments.has(openingNow.key)) return;
     seenMoments.add(openingNow.key);
-    if (!skip) setOpening(openingNow);
+    if (!skip && !quick) setOpening(openingNow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openingNow?.key]);
 
@@ -57,12 +57,12 @@ export function SeasonMoments({ seasonData, rows, userTeamName, hidden, busy, sk
   const monthKey = `month-${currentDate.year}-${currentDate.month}`;
   const calm = !hidden && !busy && !crownOpen && !openingOn;
   useEffect(() => {
-    if (!(calm || skip) || seenMoments.has(monthKey)) return;
+    if (!(calm || skip || quick) || seenMoments.has(monthKey)) return;
     const first = !seenMoments.has('month');
     seenMoments.add('month').add(monthKey);
-    if (!first && !skip) setTurn(monthTurn(seasonData, rows, userTeamName));
+    if (!first && !skip && !quick) setTurn(monthTurn(seasonData, rows, userTeamName));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthKey, calm, skip]);
+  }, [monthKey, calm, skip, quick]);
   const turnOn = !!turn && calm;
   useEffect(() => {
     if (!turnOn) return undefined;
