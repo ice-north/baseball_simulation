@@ -1,9 +1,9 @@
 import React from 'react';
 import { TEAMS_DATA, initializeAllPitchingRotations } from '../teams-data.js';
 import { applyNextSeasonRegulations, relabelRenamedTeams } from '../season/nextSeasonRegulations.js';
-import { withDeparted, rosterIndex, departedSince } from '../season/departedStats.js';
+import { withDeparted } from '../season/departedStats.js';
 import { progressDate } from '../season/dateProgression.js';
-import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup, refillAfterDraft } from '../game/lineupGenerator.js';
+import { generateOptimalLineup, generatePitchingRotation, generateAllTeamsLineup } from '../game/lineupGenerator.js';
 import { openSoloSeason, soloSeasonEndFreeze } from '../season/soloSeasonSteps.js';
 import { processNPBDraft } from '../season/npbDraft.js';
 import { withoutTryoutDraft } from '../season/tryoutDraftState.js';
@@ -227,16 +227,11 @@ const ManagementScreen = ({
       else if (eventType === 'budget_settlement') setManagementView('budget_settlement');
       else if (eventType === 'tryout') setManagementView('tryout');
       else if (eventType === 'draft') {
-        // プロ指名で選手が消える前にランキング・表彰を確定する
+        // 指名の時点でランキング・表彰を確定する
         const preUpdate = soloSeasonEndFreeze(seasonData);
-        // ⚠ 指名で名簿から抜ける社会人・独立・大学の選手の、その年の成績を写しておく
-        //    （選手成績の画面が年度末まで出す。`departedStats.js`）
-        const rosterBefore = rosterIndex(TEAMS_DATA);
-        const starters = TEAMS_DATA[userTeamName]?.pitchingRotation?.starters?.length || 0;
-        const results = processNPBDraft(TEAMS_DATA, seasonData.year);
-        if (results.draftedPlayers.some(d => d.teamName === userTeamName)) refillAfterDraft(userTeamName, starters);
-        const departed = departedSince(rosterBefore, TEAMS_DATA);
-        setSeasonData(prev => withDeparted({ ...prev, ...preUpdate }, departed));
+        // 指名された選手は、年の終わりまでチームに居る（抜くのは年度更新。`proPicks.js`）
+        const results = processNPBDraft(TEAMS_DATA, seasonData.year, { stay: true });
+        setSeasonData(prev => ({ ...prev, ...preUpdate }));
         setDraftResults(results);
         // 大学モード: ドラフト指名された大学チーム選手をseasonDataに記録
         if (seasonData.settings?.universityMode && results.draftedPlayers.length > 0) {

@@ -80,6 +80,7 @@ const BenchRow = ({ player, columns, isActive, isStarter, picked = false, canSwa
       <td className="online-lineup-person">
         <span className="solo-bench-name">{player.name}</span>
         {isStarter && <small className="solo-bench-starter">先発</small>}
+        {player.proPick && <small className="online-role-mark pro-pick" title={`プロに指名されました（${player.proPick.team}・${player.proPick.round}）。12月までチームに居ます`}>プロ内定</small>}
       </td>
       <td>{grade}</td>
       {columns.map((c, i) => (

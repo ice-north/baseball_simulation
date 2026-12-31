@@ -1,3 +1,4 @@
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import DataStage from './motion/DataStage.jsx';
 import { Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader } from './GameUIComponents.jsx';
@@ -298,7 +299,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
         <ScreenHeader title="スカウト入団完了" sub={userTeamName} />
         <Tally items={[
           { label: '今年の獲得', value: totalAcquired, unit: '人', note: totalAcquired > 0 ? '入団した選手はキャンプから合流します' : '今シーズンは選手を獲得しませんでした' },
-          { label: 'いまの人数', value: teamData?.players?.length || 0, unit: '人' },
+          { label: 'いまの人数', value: nextSeasonPlayers(teamData).length, unit: '人' },
         ]} />
         <DataStage>
           {totalAcquired > 0 && (
@@ -342,7 +343,7 @@ const CorporateScoutScreen = ({ seasonData, allTeams, draftedPlayerIds = [], onC
         { label: '候補', value: candidates.length, unit: '人' },
         { label: '選んだ選手', value: selectedIds.length, unit: '人', tone: selectedIds.length > 0 ? 'warn' : undefined },
         { label: '獲得', value: totalAcquired, unit: '人' },
-        { label: 'いまの人数', value: teamData?.players?.length || 0, unit: '人' },
+        { label: 'いまの人数', value: nextSeasonPlayers(teamData).length, unit: '人' },
       ]} />
       <DataStage>
       {scouts.length > 0 && (

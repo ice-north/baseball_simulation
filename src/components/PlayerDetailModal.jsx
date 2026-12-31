@@ -217,6 +217,7 @@ export default function PlayerDetailModal({ player, onClose, scoutAccuracy = 1, 
         <dl className="player-facts">
           <div><dt>守備</dt><dd>{POSITION_NAMES[player.position] || player.position}{edit?.role && `・${edit.role}`}</dd>
             {edit?.onMove && <button type="button" onClick={edit.onMove}>守備位置を変える</button>}</div>
+          {player.proPick && <div><dt>プロ内定</dt><dd>{player.proPick.team}・{player.proPick.round}</dd></div>}
           <div><dt>年齢</dt><dd>{player.age || '?'}歳</dd></div>
           <div><dt>投打</dt><dd>{player.physical?.throws === 'left' ? '左' : '右'}投{player.batting?.bats === 'left' ? '左' : player.batting?.bats === 'switch' ? '両' : '右'}打</dd></div>
           <div><dt>体格</dt><dd>{player.physical?.build === 'large' ? '大柄' : player.physical?.build === 'small' ? '小柄' : '中肉'}</dd></div>

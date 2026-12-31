@@ -1,3 +1,4 @@
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import DataStage from './motion/DataStage.jsx';
 import { Stamp, Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader } from './GameUIComponents.jsx';
@@ -47,7 +48,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
       if (teamName === userTeamName) return;
       const team = TEAMS_DATA[teamName];
       if (!team?.players) return;
-      const candidates = getAIReleaseCandidates(team.players);
+      const candidates = getAIReleaseCandidates(nextSeasonPlayers(team));
       if (candidates.length > 0) aiReleases[teamName] = candidates;
     });
     return aiReleases;
@@ -64,7 +65,7 @@ const ContractScreen = ({ seasonData, allTeams, onComplete }) => {
   const [review, setReview] = useState(null);
 
   const teamData = TEAMS_DATA[userTeamName];
-  const players = teamData?.players || [];
+  const players = useMemo(() => nextSeasonPlayers(teamData), [teamData, teamData?.players]); // eslint-disable-line react-hooks/exhaustive-deps
   const userReleased = releasedPlayers[userTeamName] || [];
 
   // ソート用の値を取得

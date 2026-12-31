@@ -1,3 +1,4 @@
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import { ask, tell } from './shell/ask.js';
 import DataStage from './motion/DataStage.jsx';
 import './motion/year.css';
@@ -187,7 +188,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
       // ⚠ タイマーは必ず片付けること。取り消しで state を巻き戻したときに、
       //    古い番号のまま走る指名が残ると同じ順番が2度進む
       const t = setTimeout(() => {
-        const existingCount = TEAMS_DATA[currentTeam]?.players?.length || 0;
+        const existingCount = nextSeasonPlayers(TEAMS_DATA[currentTeam]).length;
         const draftedCount = (teamRosters[currentTeam] || []).length;
         if (existingCount + draftedCount >= 24) {
           setDraftHistory(prev => [...prev, {
@@ -235,7 +236,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
   const userComposition = () => {
     const teamsArray = Array.isArray(allTeams) ? allTeams : Object.keys(allTeams);
     const picked = new Set(userRoster.map(p => p.id));
-    const existing = (TEAMS_DATA[teamsArray[0]]?.players || []).filter(p => !picked.has(p.id));
+    const existing = nextSeasonPlayers(TEAMS_DATA[teamsArray[0]]).filter(p => !picked.has(p.id));
     const players = [...existing, ...userRoster];
     const counts = { pitcher: 0, catcher: 0, infielder: 0, outfielder: 0 };
     players.forEach(p => {
@@ -303,7 +304,7 @@ const TryoutScreen = ({ seasonData, setSeasonData, allTeams, isInitialTryout = f
     if (!skipCheck) {
       const userTeamName = teamsArrayForSave[0];
       const userDrafted = teamRosters['ユーザー'] || [];
-      const existingPlayers = TEAMS_DATA[userTeamName]?.players || [];
+      const existingPlayers = nextSeasonPlayers(TEAMS_DATA[userTeamName]);
       const totalPlayers = existingPlayers.length + userDrafted.length;
       if (totalPlayers < 9) {
         if (tryoutCandidates.length === 0) {

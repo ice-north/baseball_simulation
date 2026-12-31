@@ -1,3 +1,4 @@
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import DataStage, { StackBars } from './motion/DataStage.jsx';
 import { dateDiffDays } from '../game/scoutReport.js';
 import { Roll } from './motion/Roll.jsx';
@@ -64,7 +65,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
 
   const staff = cd.staff || [];
   const staffBonus = getTeamStaffBonus(staff);
-  const players = teamData?.players || [];
+  const players = nextSeasonPlayers(teamData); // 年俸は来季の予算と比べるので、プロに指名された選手は数えない
   const staffSalaryTotal = staff.reduce((sum, s) => sum + getStaffSalary(s), 0);
   const playerSalaryTotal = players.reduce((sum, p) => sum + getPlayerSalary(p), 0);
   const totalSalary = staffSalaryTotal + playerSalaryTotal;

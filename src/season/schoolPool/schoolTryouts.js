@@ -1,4 +1,5 @@
 // トライアウトに出す高校生・大学4年生の候補と、指名された選手を母集団から外す処理。入口は `src/season/universityPool.js`。
+import { nextSeasonPlayers } from '../proPicks.js';
 import { UNIVERSITY_TEAMS } from '../../university/universityTeamsData.js';
 import { TEAMS_DATA } from '../../teams-data.js';
 import { highSchoolPool, universityPool } from '../../state/schoolPools.js';
@@ -198,7 +199,7 @@ export function getUniversitySeniorTryoutCandidates(currentYear, count, qualityB
   const userUniTeam = WORLD_DATA.universityLeague?.userTeam || null;
   for (const [teamName, team] of Object.entries(TEAMS_DATA)) {
     if (!team?.universityData || teamName === userUniTeam) continue;
-    for (const p of team.players || []) {
+    for (const p of nextSeasonPlayers(team)) {
       if ((p.universityYear || 0) >= 4 || (p.age || 18) >= 22) {
         seniors.push({ player: p, universityRank: team.universityData.rank,
           universityTeamId: team.universityTeamId, universityTeamName: teamName, _roster: true });
@@ -210,6 +211,7 @@ export function getUniversitySeniorTryoutCandidates(currentYear, count, qualityB
     if (!cohort) continue;
     for (const entry of cohort) {
       const p = entry.player;
+      if (p.proPick) continue;
       const yearsInUni = currentYear - entry.enrollYear;
       // 卒業予定の4年生のみ。3年生(21歳/在学2年)は対象外。
       // 4年生は在学3年目 or 22歳（高卒18→入学19→…→4年22）。

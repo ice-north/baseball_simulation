@@ -7,6 +7,7 @@
 
 // CPU並行世界のロスター管理（大学卒業/新入生・社会人/独立の戦力外/補充）は rosterProgression.js に抽出
 
+import { departProPicks } from './proPicks.js';
 import {
   compareStandings,
   qualifiedPA,
@@ -251,6 +252,9 @@ export function advanceToNextYear(seasonData, allTeams, { playedTeamNames = [], 
   const online = onlineTeamNames ? new Set(onlineTeamNames) : null;
   // 終わった年に指揮していた側の設定（年度末に監督を移籍すると settings は移籍先のものになる）
   const played = seasonData._playedSettings || seasonData.settings;
+
+  // 10月のドラフトで指名された選手が、年の終わりにチームを離れる（年度更新のどの手順よりも前）
+  departProPicks(allTeams);
 
   // 0. プロへ送り出した教え子のキャリアを1年進める（NPBは観るだけの階層）
   const npbYear = seasonData.settings?.year || seasonData.year || 1;

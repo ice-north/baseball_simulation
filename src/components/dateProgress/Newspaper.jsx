@@ -142,6 +142,7 @@ export function buildNewspaperData(seasonData, userTeamName, fameDateRef) {
   Object.entries(TEAMS_DATA).forEach(([teamName, team]) => {
     if (!team?.universityData) return;
     (team.players || []).forEach(p => {
+      if (p.proPick) return;
       const grade = p.universityYear || Math.max(1, (p.age || 19) - 18);
       if (grade < 3) return;
       const draft = checkNPBDraftEligibility(p);
@@ -159,7 +160,7 @@ export function buildNewspaperData(seasonData, userTeamName, fameDateRef) {
     if (yearsInUni < 2) return;
     entries.forEach(entry => {
       const p = entry.player;
-      if (!p) return;
+      if (!p || p.proPick) return;
       const draft = checkNPBDraftEligibility(p);
       if (draft.totalScore >= 80) {
         const card = makeCard(p, 'university', entry.universityTeamName || '大学');
@@ -183,7 +184,7 @@ export function buildNewspaperData(seasonData, userTeamName, fameDateRef) {
     const isInd = !isCorp && !!team.independentLeagueId && teamName !== userTeamName;
     if (!isCorp && !isInd) return;
     team.players.forEach(p => {
-      if (p.age >= 30) return;
+      if (p.age >= 30 || p.proPick) return;
       const draft = checkNPBDraftEligibility(p);
       if (draft.totalScore < 80) return;
       const card = makeCard(p, isCorp ? 'corporate' : 'independent', teamName);

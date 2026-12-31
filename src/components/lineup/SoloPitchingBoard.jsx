@@ -118,6 +118,7 @@ function PitcherCells({ player, starter, onOpen }) {
             {player.name}
           </button>
           <ConditionMark player={player} />
+          {player.proPick && <small className="online-role-mark pro-pick" title={`プロに指名されました（${player.proPick.team}・${player.proPick.round}）。12月までチームに居ます`}>プロ内定</small>}
         </>
       }
       // ⚠ 救援は疲労（シーズンの疲れ）では休ませない。登板間隔は試合の側が別の値

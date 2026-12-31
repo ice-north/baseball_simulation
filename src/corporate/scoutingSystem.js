@@ -6,6 +6,7 @@
 //    見積もり（総合力・能力のぼかし・日付の差）は src/game/scoutReport.js
 // ============================================================
 
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import { TEAMS_DATA, releasedPlayersPool } from '../teams-data.js';
 import { removeFromReleasedPoolById } from '../state/pools.js';
 import { addToRoster, removeFromRosterById } from '../state/roster.js';
@@ -87,7 +88,7 @@ function getUniversityScoutPool(currentYear) {
   Object.entries(TEAMS_DATA).forEach(([teamName, team]) => {
     if (!team?.universityData || teamName === userUniTeam) return;
     (team.players || []).forEach((p, idx) => {
-      if ((p.universityYear || 0) < 4 && (p.age || 18) < 22) return;
+      if (p.proPick || ((p.universityYear || 0) < 4 && (p.age || 18) < 22)) return;
       p.universityTeamName = p.universityTeamName || teamName;
       p.universityTeamId = p.universityTeamId ?? team.universityTeamId;
       pool.push({ player: p, source: 'university', teamName, poolIndex: idx, yearsInUni: 3 });
@@ -98,7 +99,7 @@ function getUniversityScoutPool(currentYear) {
     cohort.forEach((entry, idx) => {
       const yearsIn = currentYear - yr;
       // 4年生のみスカウト対象（在学3年以上 = 4年目）
-      if (yearsIn >= 3) {
+      if (yearsIn >= 3 && !entry.player.proPick) {
         if (entry.universityTeamName) {
           entry.player.universityTeamName = entry.universityTeamName;
         }
@@ -409,7 +410,7 @@ export function processAIScoutRecruitment(allTeams, userTeamName, year) {
     if (teamName === userTeamName) return;
     if (!team?.players) return;
 
-    const currentSize = team.players.length;
+    const staying = nextSeasonPlayers(team), currentSize = staying.length;
     if (currentSize >= CORPORATE_TARGET_ROSTER) return;
 
     const need = Math.min(2, CORPORATE_TARGET_ROSTER - currentSize);
@@ -419,7 +420,7 @@ export function processAIScoutRecruitment(allTeams, userTeamName, year) {
     if (candidates.length === 0) return;
     const acquired = [];
 
-    const posCount = countPositionGroups(team.players);
+    const posCount = countPositionGroups(staying);
 
     const sortedCandidates = [...candidates].sort((a, b) => {
       const scoreA = getPositionNeedScore(a.position, posCount);
@@ -996,7 +997,7 @@ function collectTeamScoutPool(source, teamFilter) {
     if (!team?.players || !teamFilter(team)) return;
     if (teamName === excludeName) return;
     team.players.forEach((p, idx) => {
-      if (p._justRecruited) return;   // 今オフに入団したばかりの選手は引き抜かない
+      if (p._justRecruited || p.proPick) return;   // 今オフに入団したばかりの選手と、プロに指名された選手は引き抜かない
       pool.push({ player: p, source, teamName, poolIndex: idx });
     });
   });
@@ -1036,7 +1037,7 @@ export function generateRivalInterest(scoutedPlayers) {
   Object.entries(TEAMS_DATA).forEach(([teamName, team]) => {
     if (teamName === userTeamName) return;
     if (!team?.players || !team.corporateData) return;
-    const currentSize = team.players.length;
+    const staying = nextSeasonPlayers(team), currentSize = staying.length;
     if (currentSize >= CORPORATE_TARGET_ROSTER) return;
 
     const need = Math.min(3, CORPORATE_TARGET_ROSTER - currentSize);
@@ -1046,7 +1047,7 @@ export function generateRivalInterest(scoutedPlayers) {
     const reputation = team.corporateData?.reputation || 0;
 
     // ポジション不足を分析
-    const posCount = countPositionGroups(team.players);
+    const posCount = countPositionGroups(staying);
 
     // スカウト候補をポジション需要＋能力でスコアリング
     const scored = scoutedPlayers.map(p => {

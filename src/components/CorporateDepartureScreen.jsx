@@ -1,3 +1,4 @@
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import DataStage, { StackBars } from './motion/DataStage.jsx';
 import { Stamp, Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader } from './GameUIComponents.jsx';
@@ -51,7 +52,7 @@ const CorporateDepartureScreen = ({ seasonData, allTeams, onComplete }) => {
   const teamData = TEAMS_DATA[userTeamName];
   const cd = teamData?.corporateData;
   const isClub = cd?.type === 'club';
-  const players = teamData?.players || [];
+  const players = nextSeasonPlayers(teamData);
   const staff = cd?.staff || [];
 
   const userRetiredIds = new Set(retirements.filter(r => r.team === userTeamName).map(r => r.id));
