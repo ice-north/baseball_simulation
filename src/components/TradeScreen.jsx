@@ -180,7 +180,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
     // ポジション別に価値降順で整理
     const byPos = {};
     POSITION_ORDER.forEach(pos => { byPos[pos] = []; });
-    players.forEach(p => { if (byPos[p.position]) byPos[p.position].push(p); });
+    players.forEach(p => { if (byPos[p.position] && !p.proPick) byPos[p.position].push(p); });
     POSITION_ORDER.forEach(pos => byPos[pos].sort((a, b) => getPlayerValue(b) - getPlayerValue(a)));
 
     // 各ポジションの先発（最良）評価
@@ -430,7 +430,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
       {header || (
         <div className="trade-head">
           <h2>{title}</h2>
-          <span className="text-xs">{players.length}人</span>
+          <span className="text-xs">{players.filter((p) => !p.proPick).length}人</span>
         </div>
       )}
       {emptyMessage ? (
@@ -465,7 +465,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
             </tr>
           </thead>
           <tbody>
-            {players.map((p, idx) => renderPlayerRow({
+            {players.filter((p) => !p.proPick).map((p, idx) => renderPlayerRow({
               key: `${keyPrefix || teamName}-${p.id}-${idx}`,
               player: p,
               isSelected: selectedPlayer === p,

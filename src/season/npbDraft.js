@@ -11,7 +11,8 @@ import { NPB_CLUBS, npbClubNames } from './npbTeams.js';
 import { generateHighSchoolClass, HIGH_SCHOOL_CLASS_SIZE } from './universityPool.js';
 import { universityPool, highSchoolPool } from '../state/schoolPools.js';
 import { WORLD_DATA } from '../corporate/worldData.js';
-import { checkNPBDraftEligibility, checkHallOfFame, cleanupPlayerReferences, computeSeasonAwardBonuses } from './yearProgressionSystem.js';
+import { checkNPBDraftEligibility, checkHallOfFame, computeSeasonAwardBonuses } from './yearProgressionSystem.js';
+import { departProPicks, markProPicks } from './proPicks.js';
 import { addToObRegistry } from '../game/obRegistry.js';
 import { buildToolNorms, toolProfile, toolHuntRateForRound, TOOL_HUNT_RATE_IKU,
          huntScoreWeight, scoreStats, randomHuntTool, toolDevOf, isSpecialist,
@@ -49,9 +50,11 @@ export const IKU_SOURCE_BONUS = { highschool: 22, independent: 12, club: 18 };
  *
  * @param {Object} allTeams - TEAMS_DATA
  * @param {number} gameYear - 現在のゲーム年度
+ * @param {boolean} stay - 指名された大学・社会人・独立の選手を名簿に残し、印だけ付ける（画面はこちら。抜くのは年度更新の
+ *   `departProPicks`）。渡さなければその場で抜く（続けて年度更新をする検査）
  * @returns {Object} - { draftedPlayers, nearMissPlayers, proBonus, draftBySource }
  */
-export function processNPBDraft(allTeams, gameYear = 1) {
+export function processNPBDraft(allTeams, gameYear = 1, { stay = false } = {}) {
   const NPB_TEAMS = npbClubNames();
 
   const awardBonusMap = computeSeasonAwardBonuses(allTeams);
@@ -787,16 +790,9 @@ export function processNPBDraft(allTeams, gameYear = 1) {
   //    上のブロックは同じ条件（高校生・大学生を除く）で、能力・素質・経歴まで
   //    記録する上位互換。**この形式を書き戻さないこと。**
 
-  // === 各プールから指名者を除去 ===
-  draftedPlayers.forEach(({ playerId, teamName, source }) => {
-    if (source === 'corporate' || source === 'independent' || source === 'university_team') {
-      const team = allTeams[teamName];
-      if (team) {
-        cleanupPlayerReferences(team, playerId);
-        team.players = team.players.filter(p => p.id !== playerId);
-      }
-    }
-  });
+  // === 指名者を名簿・プールから抜く（高校生はもう試合が無いので、いつもその場で） ===
+  markProPicks(draftedPlayers);
+  if (!stay) departProPicks(allTeams);
 
   const hsDraftedIds = new Set(draftedPlayers.filter(d => d.source === 'highschool').map(d => d.playerId));
   if (hsDraftedIds.size > 0) {
@@ -825,16 +821,6 @@ export function processNPBDraft(allTeams, gameYear = 1) {
         }
       });
     }
-  }
-
-  const uniDraftedIds = new Set(draftedPlayers.filter(d => d.source === 'university').map(d => d.playerId));
-  if (uniDraftedIds.size > 0) {
-    Object.keys(universityPool).forEach(enrollYear => {
-      const cohort = universityPool[enrollYear];
-      if (!cohort) return;
-      universityPool[enrollYear] = cohort.filter(entry => !uniDraftedIds.has(entry.player.id));
-      if (universityPool[enrollYear].length === 0) delete universityPool[enrollYear];
-    });
   }
 
   const draftBySource = {

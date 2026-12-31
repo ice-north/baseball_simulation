@@ -3,6 +3,7 @@
 // 選手獲得システム（年次トライアウト、ドラフト）
 // ============================================================
 
+import { nextSeasonPlayers } from './proPicks.js';
 import { clonePlain } from '../utils/clonePlain.js';
 import { releasedPlayersPool, TEAMS_DATA } from '../teams-data.js';
 import {
@@ -274,7 +275,7 @@ function getClubTryoutCandidates(count) {
   const pool = [];
   for (const [teamName, team] of Object.entries(TEAMS_DATA)) {
     if (team?.corporateData?.type !== 'club') continue;
-    for (const p of team.players || []) {
+    for (const p of nextSeasonPlayers(team)) {
       if ((p.age || 25) > 27) continue; // 若手中心（プロ志向）
       pool.push({ p, teamName });
     }

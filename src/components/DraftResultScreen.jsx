@@ -774,7 +774,7 @@ const DraftSummaryScreen = ({ draftedPlayers, nearMissPlayers, proBonus, draftBy
                 </article>
               );
             })}
-            <p className="text-sm mt-3 mb-4 bg-surface-2 px-4 py-2">指名された選手はチームから離脱し、プロへ移籍しました。</p>
+            <p className="text-sm mt-3 mb-4 bg-surface-2 px-4 py-2">指名された選手は、12月までチームに残り、来季からプロの選手になります。</p>
           </>
         ) : (
           <div className="bg-surface-2 p-10 mb-4 text-center">

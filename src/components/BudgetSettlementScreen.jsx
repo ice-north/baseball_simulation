@@ -1,3 +1,4 @@
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import { Roll } from './motion/Roll.jsx';
 import React from 'react';
 import DataStage, { StackBars } from './motion/DataStage.jsx';
@@ -13,7 +14,7 @@ const BudgetSettlementScreen = ({ seasonData, onComplete }) => {
   const teamData = TEAMS_DATA[userTeamName];
   const cd = teamData?.corporateData;
   const staff = cd?.staff || [];
-  const players = teamData?.players || [];
+  const players = nextSeasonPlayers(teamData);
 
   const { baseBudget, reputationBonus, managingBonus, tournamentBonus, sponsorIncome, total: totalBudget } = budgetBreakdown(cd, staff);
 

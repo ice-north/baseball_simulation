@@ -5,6 +5,7 @@
 //    スカウトの側が年度更新（yearProgressionSystem.js）を読んでいたので分けた（2026-11-24）。
 // ============================================================
 
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import { addToReleasedPool } from '../state/pools.js';
 import { checkRetirement } from '../season/yearProgressionSystem.js';
 
@@ -33,8 +34,8 @@ export function processCorporateRetirements(allTeams, userTeamName) {
     // 独立モードの `ContractScreen` で踏んだのと同じ穴。
     if (team.universityData) return;
 
-    const retired = [];
-    team.players.forEach(player => {
+    const retired = [], staying = nextSeasonPlayers(team);
+    staying.forEach(player => {
       const result = checkRetirement(player);
       if (result.shouldRetire) {
         retired.push({
@@ -58,7 +59,7 @@ export function processCorporateRetirements(allTeams, userTeamName) {
     // ⚠ 独立は `processLowerTierTurnover`（年度替わり）が唯一の担当。
     //    ここでも切ると同じチームから年に二度放出することになる
     if (teamName !== userTeamName && !team.independentLeagueId) {
-      const releases = getCorporateAIReleases(team.players, retired.map(r => r.id));
+      const releases = getCorporateAIReleases(staying, retired.map(r => r.id));
       if (releases.length > 0) {
         aiReleases[teamName] = releases;
       }

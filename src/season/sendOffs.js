@@ -30,8 +30,8 @@ export function departureSendOff({ released = [], retired = [], staff = new Set(
   ];
 }
 
-/** 最後の大会を終えた4年生の名前。⚠ 10月のドラフトで指名された選手は、もう名簿に居ないので足す */
+/** 最後の大会を終えた4年生の名前。プロに指名された選手を先に置く（年の終わりまで名簿に居る＝`proPick`） */
 export const finalSeniors = (teamData, npbDrafted, team) => [
   ...(npbDrafted || []).filter((d) => d.team === team).map((d) => d.name),
-  ...(teamData?.players || []).filter((p) => p.universityYear >= 4).map((p) => p.name),
+  ...(teamData?.players || []).filter((p) => p.universityYear >= 4 && !p.proPick).map((p) => p.name),
 ];

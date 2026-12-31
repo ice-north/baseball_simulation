@@ -116,6 +116,7 @@ function PlayerCells({ player, fitnessPosition, onOpen }) {
           {player.name}
         </button>
         <ConditionMark player={player} />
+        {player.proPick && <small className="online-role-mark pro-pick" title={`プロに指名されました（${player.proPick.team}・${player.proPick.round}）。12月までチームに居ます`}>プロ内定</small>}
         {player.position === 'pitcher' && (
           <small className="online-role-mark" title="投手登録の選手です（二刀流で野手の枠に入れています）">
             投手

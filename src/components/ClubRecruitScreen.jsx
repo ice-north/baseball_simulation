@@ -1,3 +1,4 @@
+import { nextSeasonPlayers } from '../season/proPicks.js';
 import DataStage from './motion/DataStage.jsx';
 import { Stamp, Tally } from './motion/YearBoard.jsx';
 import { ScreenHeader } from './GameUIComponents.jsx';
@@ -13,7 +14,7 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
   const teamNames = Object.keys(TEAMS_DATA || {});
   const userTeamName = teamNames[0] || '';
   const teamData = TEAMS_DATA[userTeamName];
-  const currentRoster = teamData?.players?.length || 0;
+  const currentRoster = nextSeasonPlayers(teamData).length;
 
   const [accepted, setAccepted] = useState({});
   const [confirmed, setConfirmed] = useState(false);
@@ -75,7 +76,7 @@ const ClubRecruitScreen = ({ seasonData, onComplete }) => {
         <ScreenHeader title="入部受付完了" />
         <Tally items={[
           { label: '新しく入った選手', value: acceptedCount, unit: '人' },
-          { label: '来季の人数', value: teamData?.players?.length || 0, unit: '人' },
+          { label: '来季の人数', value: nextSeasonPlayers(teamData).length, unit: '人' },
         ]} />
         {acceptedCount > 0 && (
           <DataStage><div className="bg-surface-2 p-4">
