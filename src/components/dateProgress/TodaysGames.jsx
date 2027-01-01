@@ -84,7 +84,7 @@ const TodaysGames = ({ seasonData, userTeamName, todaysGames, todaysTournamentMa
                 {isUserGame && !hasResult && <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-400 via-blue-500 to-blue-400"></div>}
                 {todaySeriesInfo && (
                   <div className="text-center mb-1.5">
-                    <span className="text-xs bg-yellow-600/30 text-yellow-300 font-bold px-2 py-0.5 rounded-full">{todaySeriesInfo}</span>
+                    <span className="text-xs font-bold px-2 py-0.5" style={{ color: '#0e2438', background: '#ffb020' }}>{todaySeriesInfo}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between">

@@ -51,7 +51,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
   return (
     <>
       <div className="screen-head flex items-center justify-between mb-2">
-        <h1 className="text-xl font-bold text-ink">{campTitle}成長レポート - {userTeamName}</h1>
+        <h1 className="text-xl font-bold text-ink">{campTitle}成長レポート<span className="max-md:hidden"> - {userTeamName}</span></h1>
       </div>
       <DataStage>
       <Tally items={[
@@ -63,18 +63,22 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
       {/* ⚠ 凡例はカードの中に置く。意味色（green/cyan/red-400）は暗いカード用で、
           地色（明るい紙）の上に直に置くと 1.3〜1.6:1 で読めなかった */}
       <div className="bg-surface-2 rounded-lg overflow-hidden overflow-x-auto mb-3">
-        <div className="flex gap-4 text-xs px-2 py-1.5 border-b border-gray-700/50">
+        <div className="flex flex-wrap gap-x-4 whitespace-nowrap text-xs px-2 py-1.5 border-b border-gray-700/50">
           <span>上の数字 今の値</span>
           <span className="text-green-400">■ 伸びた量</span>
           <span className="text-cyan-400">( ) うち年齢による変化</span>
           <span className="text-red-400">■ 下がった量</span>
         </div>
-        <table className="w-full text-xs">
+        {/* 投手と野手で表を分け、誰も変わらなかった能力の列は出さない（1枚だと、スマホでは投手の行が「-」しか見えなかった） */}
+        {[['投手', currentPlayers.filter(isPitcher)], ['野手', currentPlayers.filter((x) => !isPitcher(x))]].filter(([, players]) => players.length > 0).map(([label, players]) => {
+          const defs = STAT_DEFS.filter((sd) => players.some((x) => preCampStats[x.id] && sd.get(x) !== sd.get(preCampStats[x.id])));
+          return (
+        <table key={label} className="grow-table w-full text-xs">
           <thead>
             <tr className="bg-gray-700/80 text-gray-300 text-xs">
-              <th className="py-1.5 px-2 text-left w-20">氏名</th>
+              <th className="py-1.5 px-2 text-left w-20">{label}</th>
               <th className="py-1.5 px-1 text-center w-9">ポジ</th>
-              {STAT_DEFS.map(sd => (
+              {defs.map(sd => (
                 <th key={sd.key} className="py-1.5 px-1 text-center whitespace-nowrap">{sd.full}</th>
               ))}
               <th className="py-1.5 px-2 text-left">新球種</th>
@@ -82,7 +86,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
             </tr>
           </thead>
           <tbody>
-            {currentPlayers.map((player, row) => {
+            {players.map((player, row) => {
               const pre = preCampStats[player.id];
               if (!pre) return null;
               let totalGrowth = 0;
@@ -111,7 +115,7 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
                   <td className="py-1 px-1 text-center">
                     <span className="text-xs text-gray-400">{POSITION_NAMES[player.position] || player.position}</span>
                   </td>
-                  {diffs.map(d => {
+                  {diffs.filter((d) => defs.some((x) => x.key === d.key)).map(d => {
                     // 伸びた分だけ棒が立つ（10 で満杯。スタミナ・体力は 25）
                     const wide = d.isStamina || d.stat === 'bodyStamina';
                     const h = Math.min(1, Math.max(0, d.diff) / (wide ? 25 : 10));
@@ -156,6 +160,8 @@ export default function CampSummaryView({ campTitle, completeLabel, isPitcher, o
             })}
           </tbody>
         </table>
+          );
+        })}
       </div>
       </DataStage>
       <div className="next-bar">

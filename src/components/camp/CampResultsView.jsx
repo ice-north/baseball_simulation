@@ -45,7 +45,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
               <div className="px-3 py-2">
                 <h2>第{currentRound}クール 練習結果（全員）</h2>
               </div>
-              <table className="w-full text-xs">
+              <table className="camp-gains w-full text-xs">
                 <thead>
                   <tr className="bg-gray-700/50 text-gray-300 text-xs">
                     <th className="py-1 px-2 text-left whitespace-nowrap">氏名</th>
@@ -83,7 +83,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                         {TRAINING_MENUS[result.trainingType]?.name}
                       </td>
                       <td className="py-1 px-2 align-top">
-                        <div className="flex gap-1.5 whitespace-nowrap">
+                        <div className="flex gap-1.5 max-md:flex-wrap whitespace-nowrap">
                           {result.growthReport.map((growth, gIdx) => <Gain key={gIdx} g={growth} />)}
                           {result.growthReport.length === 0 && (
                             <span className="text-gray-400 text-xs">変化なし</span>
@@ -96,7 +96,7 @@ export default function CampResultsView({ MAX_CAMP_ROUNDS, currentRound, handleN
                         )}
                       </td>
                       <td className="py-1 px-2 align-top">
-                        <div className="flex gap-1.5 whitespace-nowrap">
+                        <div className="flex gap-1.5 max-md:flex-wrap whitespace-nowrap">
                           {(result.subGrowthReport || []).map((growth, gIdx) => <Gain key={gIdx} g={growth} sub />)}
                           {(!result.subGrowthReport || result.subGrowthReport.length === 0) && (
                             <span className="text-gray-400 text-xs">変化なし</span>

@@ -277,8 +277,8 @@ export default function JerseyNumberScreen({ userTeamName, seasonData, onComplet
     // ⚠ md（768px）未満は1画面に収めず縦に積む（選手の一覧 → 番号のトレイ）。以前は PC の
     //    3列のままで、390幅では見出しが1字ずつ縦に折れ、選手名と「内野手（7人）」の見出しが重なっていた
     <div className="min-h-screen md:h-screen flex flex-col p-4">
-      <ScreenHeader title="背番号設定" sub={`${seasonData?.year || 1}年目・${userTeamName}。選手を押して、右の空き番号を押すと決まります。番号のドラッグで選手どうしの入れ替え`}
-        right={<div className="flex gap-2 max-md:flex-col">
+      <ScreenHeader title="背番号設定" sub={`${seasonData?.year || 1}年目・${userTeamName}。選手を押して、空き番号を押すと決まります`}
+        right={<div className="flex gap-2 max-md:w-[calc(100vw-2rem)] max-md:[&>button]:flex-1">
           <button onClick={fillEmpties} className="btn-secondary px-4 py-2 text-sm whitespace-nowrap">空きを自動で埋める</button>
           <button onClick={autoAssign} className="btn-secondary px-4 py-2 text-sm whitespace-nowrap">全て自動割り当て</button>
         </div>} />

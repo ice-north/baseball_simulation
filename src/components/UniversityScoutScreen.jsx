@@ -379,7 +379,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                       <th className="py-1 px-1 text-gray-400">名前</th>
                       <th className="py-1 px-1 text-gray-400">守</th>
                       <th className="py-1 px-1 text-gray-400">投打</th>
-                      <th className="py-1 px-1 text-gray-400">フォーム</th>
+                      <th className="py-1 px-1 text-gray-400 max-md:hidden">フォーム</th>
                       <SelTh label="年" sortK="age" title="年齢でソート" />
                       <th className="py-1 px-1 text-gray-400">体</th>
                       <th className="py-1 px-1 text-gray-400">出身校</th>
@@ -414,7 +414,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                           </td>
                           <td className="py-1.5 px-1 text-gray-300 whitespace-nowrap">{POSITION_NAMES[p.position]?.slice(0, 2) || p.position}</td>
                           <td className="py-1.5 px-1 text-gray-300 text-center whitespace-nowrap">{throwLabel(p.physical?.throws)}{batLabel(p.batting?.bats)}</td>
-                          <td className="py-1.5 px-1 text-gray-300 text-center whitespace-nowrap">{formLabel(p.pitching?.form)}</td>
+                          <td className="py-1.5 px-1 text-gray-300 text-center whitespace-nowrap max-md:hidden">{formLabel(p.pitching?.form)}</td>
                           <td className="py-1.5 px-1 text-gray-300 text-center">{p.age}</td>
                           <td className="py-1.5 px-1 text-center whitespace-nowrap">
                             <span className={p.physical?.build === 'large' ? 'text-orange-400' : p.physical?.build === 'small' ? 'text-cyan-400' : 'text-gray-300'}>
@@ -583,7 +583,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                     <SortHeader {...sortHead} k="name" label="名前" />
                     <th className="py-1 px-1 text-gray-400">守</th>
                     <th className="py-1 px-1 text-gray-400">投打</th>
-                    <th className="py-1 px-1 text-gray-400">フォーム</th>
+                    <th className="py-1 px-1 text-gray-400 max-md:hidden">フォーム</th>
                     <th className="py-1 px-1 text-gray-400">体</th>
                     <th className="py-1 px-1 text-gray-400">出身</th>
                     <th className="py-1 px-1 text-gray-400">情報</th>
@@ -633,7 +633,7 @@ const UniversityScoutScreen = ({ seasonData, onComplete, onBack }) => {
                         </td>
                         <td className="py-1.5 px-1 text-gray-300 whitespace-nowrap">{POSITION_NAMES[p.position]?.slice(0, 2) || p.position}</td>
                         <td className="py-1.5 px-1 text-gray-300 text-center whitespace-nowrap">{throwLabel(p.physical?.throws)}{batLabel(p.batting?.bats)}</td>
-                        <td className="py-1.5 px-1 text-gray-300 text-center whitespace-nowrap">{formLabel(p.pitching?.form)}</td>
+                        <td className="py-1.5 px-1 text-gray-300 text-center whitespace-nowrap max-md:hidden">{formLabel(p.pitching?.form)}</td>
                         <td className="py-1.5 px-1 text-center whitespace-nowrap">
                           <span className={p.physical?.build === 'large' ? 'text-orange-400' : p.physical?.build === 'small' ? 'text-cyan-400' : 'text-gray-300'}>
                             {p.physical?.build === 'large' ? '大柄' : p.physical?.build === 'small' ? '小柄' : '中肉'}

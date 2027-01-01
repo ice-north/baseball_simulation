@@ -1,6 +1,6 @@
 // 日程画面の左列: 月のカレンダー（見出しの日付・月間戦績・月送り・日送りのボタンと、日ごとのマス）。
 // DateProgressScreen.jsx から切り出した。表示だけで、日を進める処理は呼ぶ側から受け取る。
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { getTeamAbbreviation } from '../../teams-data.js';
 import { SEASON_PHASES } from '../../season/seasonManager.js';
 import { cupShort } from '../../season/cupNames.js';
@@ -19,6 +19,10 @@ const getEventColor = (label) => {
   if (label === 'ドラフト') return 'text-purple-400';
   return 'text-gray-400';
 };
+
+// 狭い幅（1マス約50px。4文字まで）では、言葉の切れ目で折る。任せると「プレ/ー…」「地域ト/ーナメ/ント」と割れた
+const WORDS = /(プレー|オフ|トライ|セレク|ション|グランド|シーズン|スカウト|契約|クラブ|選手権|都市|全日本|日本|地域|大会|予選|本戦|準々決勝|準決勝|決勝|敗者|復活|代表|決定|トーナ|メント|大学|明治|神宮|野球)/;
+const breakable = (text) => String(text).split(WORDS).filter(Boolean).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>);
 
 const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, monthlyStats, calendarCells, calendarLabel, userTeamName, isTwoLeague, league1Teams, league2Teams }) => {
   const [turn, setTurn] = useState(1); // 月を送った向き（マスが入ってくる側）
@@ -98,7 +102,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                         if (userRegionEvents.length === 0) {
                           const hasAnyDone = cell.tournamentEvents.some(t => t.done);
                           const name = getTournamentName(cell.tournamentEvents[0]?.type);
-                          return <div title={name} className={`text-xs font-bold leading-tight max-md:break-all max-md:line-clamp-2 ${hasAnyDone ? 'text-gray-400' : 'text-orange-400'}`}>{name}</div>;
+                          return <div title={name} className={`text-xs font-bold leading-tight cal-words max-md:line-clamp-4 ${hasAnyDone ? 'text-gray-400' : 'text-orange-400'}`}>{breakable(name)}</div>;
                         }
                         const deduped = [];
                         const seen = new Set();
@@ -114,13 +118,13 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                           const tournamentCount = new Set(userRegionEvents.map(e => getTournamentName(e.type))).size;
                           const label = tournamentCount > 1 ? `${getTournamentName(t.type)} ${rawLabel}` : rawLabel;
                           const color = t.isUserMatch ? 'text-yellow-400' : t.done ? 'text-gray-400' : 'text-orange-400';
-                          return <div key={ti} title={label} className={`text-xs font-bold leading-tight max-md:break-all max-md:line-clamp-2 ${color}`}>{label}</div>;
+                          return <div key={ti} title={label} className={`text-xs font-bold leading-tight cal-words max-md:line-clamp-4 ${color}`}>{breakable(label)}</div>;
                         });
                       })()}
                     </div>
                   )}
                   {cell.eventLabel && cell.games.length > 0 && (
-                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mb-0.5 max-md:break-all max-md:line-clamp-2 ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
+                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mb-0.5 cal-words max-md:line-clamp-4 ${getEventColor(cell.eventLabel)}`}>{breakable(cell.eventLabel)}</div>
                   )}
                   {cell.games.length > 0 ? (
                     <div className="space-y-0">
@@ -178,8 +182,7 @@ const CalendarCard = ({ seasonData, selectedMonth, setSelectedMonth, dayNames, m
                       })}
                     </div>
                   ) : cell.eventLabel ? (
-                    // ⚠ 390幅（1マス約50px）では1行で切る。折ると「地域ト/ーナメ/ント」とマスが縦に伸びた
-                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mt-0.5 max-md:break-all max-md:line-clamp-2 ${getEventColor(cell.eventLabel)}`}>{cell.eventLabel}</div>
+                    <div title={cell.eventLabel} className={`text-xs font-bold leading-tight mt-0.5 cal-words max-md:line-clamp-4 ${getEventColor(cell.eventLabel)}`}>{breakable(cell.eventLabel)}</div>
                   ) : null}
                 </>
               )}

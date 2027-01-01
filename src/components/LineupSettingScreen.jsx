@@ -108,7 +108,7 @@ const AutoLineupControls = ({ team, teamName, onDone }) => {
           <button key={mode} type="button" onClick={() => {
             generateOptimalLineup(teamName, mode, team);
             onDone();
-          }} className="btn-secondary text-xs px-3 py-1.5 rounded font-medium transition">
+          }} className="btn-secondary text-xs px-3 max-md:px-2 py-1.5 rounded font-medium transition whitespace-nowrap">
             自動: {label}
           </button>
         ))}
@@ -754,11 +754,11 @@ const LineupSettingContent = ({
                         </React.Fragment>
                       ))}
                       {!defenseDrag?.over && (
-                        <span className="text-gray-300 text-xs">→ 入れ替え先をクリックかドラッグ（Esc で取り消し）</span>
+                        <span className="text-gray-300 text-xs">→ 入れ替え先を押すかドラッグ</span>
                       )}
                     </div>
                   ) : (
-                    <span className="text-gray-400 text-xs">選手をドラッグして守備位置を入れ替え</span>
+                    <span className="text-gray-400 text-xs">2人を順に押すと、守備位置が入れ替わります</span>
                   )}
                 </div>
                 {/* ⚠ 表示幅を固定しておくこと。実寸 = fontSize × (表示幅/500) なので、
@@ -977,7 +977,7 @@ const LineupSettingContent = ({
                   </g>
                 </svg>
                 <p className="text-xs text-gray-400 mt-2 text-center">
-                  選手を別の守備位置へドラッグ（またはクリックで選んで入れ替え先をクリック）で入れ替え。右の一覧からも動かせます（投手は変更不可）
+                  図でも一覧でも入れ替えられます。ドラッグでも同じです（投手は変えられません）
                 </p>
               </div>
 
