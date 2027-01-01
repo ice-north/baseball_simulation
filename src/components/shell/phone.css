@@ -1,0 +1,79 @@
+/* スマホの幅（767px 以下）だけの決まり（2027-01-01。遊ぶ人の9割近くがスマホ）。
+   ボタンは指で押せる高さ・見出しは1文字だけ折り返さない・進むボタンは中身に重ねない。
+   ⚠ PC の見た目には当てない。画面ごとの細かい直しは、その画面の表に書く */
+@media (max-width: 767px) {
+  /* ---- 押しやすさ ---- */
+  /* 小さい字のボタン・絞り込み・入力欄。表の中のボタン（調査・接近・候補に追加）も、行の高さごと上げる */
+  :root[data-app='solo'] :is(.solo-stage, .paper, .fx-screen) :is(button.text-xs, button.seg, button.seg-on, select, input[type='text'], .online-role-chip, .online-lineup-field-toggle, .online-lineup-group-toggle):not(.hover\:text-accent) { min-height: 36px; }
+  :root[data-app='solo'] .solo-stage table button.text-xs:not(.hover\:text-accent) { min-width: 40px; }
+  :root[data-app='solo'] .solo-stage :is(button.seg, button.seg-on) { min-width: 40px; }
+  .solo-stage tr.cursor-pointer > td { height: 38px; } /* 行ごと押す表 */
+  /* 字だけのボタン（選手の名前・並べ替えの見出し）は、見た目も行の高さも変えずに、押せる所だけ上下へ広げる */
+  :root[data-app='solo'] :is(button.online-player-name, button.hover\:text-accent) { padding-block: 9px; margin-block: -9px; }
+  .cand-table th button { min-width: 30px; padding-block: 8px; }
+  .camp-list > header button { min-height: 36px; }
+  .camp-list > header > div { align-items: center; }
+  .camp-say button { min-height: 38px; }
+  .corp-rename { min-width: 44px; min-height: 36px; }
+  .tryout-save button { min-width: 44px; min-height: 40px; }
+  :root[data-app='solo'] .online-desktop .online-lineup-table :is(.online-lineup-slot button, .online-lineup-pos) { min-width: 32px; min-height: 36px; }
+  .solo-stage button.text-yellow-500 { min-width: 40px; }
+  .ticker-close { width: 44px; height: 44px; top: -8px; right: -8px; }
+
+  /* ---- 見出しの帯 ---- */
+  :root[data-app='solo'] .screen-head { flex-wrap: wrap; row-gap: 8px; }
+  :root[data-app='solo'] .screen-head h1.text-ink { font-size: 23px; text-wrap: balance; }
+  .screen-head .screen-head-title, .screen-head.has-tabs .screen-head-title { flex: 1 1 auto; max-width: 100%; margin-right: 0; }
+  .screen-head-title > p { width: 0; min-width: 100%; } /* 長い補足の幅で、右の操作を次の段へ押し出さない */
+  .screen-head > .screen-head-right { flex-shrink: 1; }
+
+  /* ---- 進むボタン ---- */
+  /* 中身の上に浮かぶと、字に重なって読めない。画面の下の端いっぱいの帯にする */
+  .next-bar { display: flex; margin: 14px -16px 0; padding: 0; pointer-events: auto; background: #143250; border-top: 4px solid #0e2438; }
+  .next-bar button, .next-bar .btn-primary { flex: 1; min-width: 0; min-height: 56px; padding: 8px 12px; font-size: 18px; border-radius: 0; box-shadow: none; display: grid; place-items: center; }
+  .next-bar .btn-secondary { flex: 0 1 34%; }
+
+  /* ---- 日程画面 ---- */
+  .hud-side span i { display: none; }
+  .home-panel .online-standings .online-owner { display: none; } /* 自分の行は色で分かる。数字の列を枠に収める */
+  .home-panel .online.online-desktop .online-standings :is(th, td) { padding-inline: 3px; font-size: 13px; }
+  .cal-words { font-size: clamp(10px, 2.75vw, 11px); letter-spacing: -0.08em; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.25; }
+
+  /* ---- 編成の表 ---- */
+  /* 投・打・年齢は選手の画面で読めるので外し、疲労と能力を送らずに見せる。横へ送っても名前は残す */
+  :root[data-app='solo'] [data-testid='solo-lineup-board'] .online-lineup-table :is(thead th, tr[data-flip] > td, tr[data-slot] > td).is-phone-off { display: none; }
+  :root[data-app='solo'] .solo-stage :is([data-testid='solo-lineup-board'], [data-testid='solo-pitching-board']) .online-lineup-table .online-lineup-person:not([colspan]) { position: sticky; left: 0; z-index: 2; min-width: 112px; background: var(--surface-2); }
+  :root[data-app='solo'] .solo-stage .online-lineup-table .online-lineup-row.is-selected .online-lineup-person:not([colspan]) { background: var(--team); }
+  [data-testid='solo-lineup-board'] .online-lineup-row.is-pitcher small { display: none; }
+  .lineup-words { position: sticky; left: 4px; display: block; width: max-content; max-width: calc(100vw - 76px); padding: 6px 0; white-space: normal; }
+  .online-embed .online-lineup-bench-head .lineup-words small { display: block; margin: 2px 0 0 !important; }
+  .lineup-words .online-lineup-group-toggle { margin: 6px 0 2px; }
+
+  :root[data-app='solo'] .solo-stage .online-desktop .online-pitch-table :is(.online-lineup-slot, .online-pitch-rolecell) { width: auto; padding: 0 3px 0 0; }
+  :root[data-app='solo'] .online-desktop .online-role-chip { padding-inline: 5px; font-size: 11px; }
+  /* 投手起用の表も、投・フォーム・年齢を外して疲労と球速を見せる */
+  :root[data-app='solo'] [data-testid='solo-pitching-board'] .online-pitch-table :is(thead th, tbody td:not([colspan])):nth-child(n + 4):nth-child(-n + 6) { display: none; }
+
+  /* チームの選手成績: 型の札（パワーヒッターなど）は2段に折れて上下の行へはみ出した。札は選手の画面で読める */
+  .online.online-embed .online-compact-roster .online-roster-row .online-stat-labels { display: none; }
+  .online.online-embed .online-compact-roster[data-wide] :is(.online-roster-columns > button, .online-roster-person) { width: 190px; flex: 0 0 190px; }
+  .online.online-embed .online-compact-roster[data-wide] :is(.online-roster-columns, .online-roster-rows) { width: 720px; }
+  .online.online-embed .online-compact-roster .online-roster-name { overflow: visible; gap: 3px; }
+
+  .tally dl { flex-basis: 100%; } /* 補足の1行は数字の下へ。横に並べると、数字が縦に積まれた */
+  .race li > * { white-space: nowrap; }
+  :root[data-app='solo'] :is(h1, h2, .book-blank b) { text-wrap: balance; }
+
+  /* ---- シーズン終了 ---- */
+  .year-hero > section:not(:only-child):last-child { padding-left: 46px !important; } /* 斜めの切り口に字が掛からない */
+
+  /* ---- キャンプの結果 ---- */
+  /* 1人を、名前 → メイン → サブ の3段にする。横に5列のままだと、伸びた数字が枠の外で、送ることもできなかった */
+  .camp-gains thead { display: none; }
+  .camp-gains tbody tr { display: grid; grid-template-columns: 84px minmax(0, 1fr); padding: 6px 0; }
+  .camp-gains tbody td:first-child { grid-column: 1 / -1; }
+  .camp-gains tbody td:first-child > div { display: inline; margin-left: 8px; }
+
+  /* ---- 成長レポート ---- */
+  .grow-table :is(td, th):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-2); white-space: nowrap; }
+}

@@ -185,7 +185,7 @@ const getBestBreaking = (player) => {
 const ScoutBadges = ({ npbScouts, amScouts }) => {
   if ((!npbScouts || npbScouts.length === 0) && (!amScouts || amScouts.length === 0)) return null;
   return (
-    <div className="flex flex-wrap gap-0.5">
+    <div className="flex flex-wrap gap-0.5 max-md:flex-nowrap max-md:whitespace-nowrap">
       {/* ⚠ 赤だった（`bg-red-900/40` + `text-red-300`）。カードが紺なので**補色**になって
           目がちらつくうえ、`text-red-400`（ランク色）とも意味が衝突する。
           球団名は識別色を持たない情報なので中立にする（実測 5.52:1） */}
@@ -491,7 +491,7 @@ const AbilityRankingScreen = ({ seasonData, userTeamName }) => {
             </SegmentBar>
             {mode === 'player' && (
               <>
-                <span className="text-xs text-ink-sub ml-2">範囲</span>
+                <span className="text-xs text-ink-sub ml-2 max-md:ml-0 max-md:w-full">範囲</span>
                 <SegmentBar>
                   <Segments label="範囲" value={scope} onChange={setScope} items={SCOPES.map(([id, label]) => ({ id, label }))} />
                 </SegmentBar>

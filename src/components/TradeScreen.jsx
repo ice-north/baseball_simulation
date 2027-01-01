@@ -408,7 +408,7 @@ const TradeContent = ({ userTeamName, seasonData, onBack }) => {
         <td className="py-1.5 px-0.5 text-xs text-center"><StatVal value={player.pitching?.stamina || 0} /></td>
         {/* 出場 */}
         <td className="py-1.5 px-1 text-xs text-center text-gray-300 border-l border-gray-700/30">{season.games || '-'}</td>
-        <td className="py-1.5 px-1 text-xs text-gray-300 truncate max-w-[72px] 2xl:max-w-[120px]" title={season.line}>{season.line || '-'}</td>
+        <td className="py-1.5 px-1 text-xs text-gray-300 truncate max-w-[72px] max-md:max-w-none max-md:whitespace-nowrap 2xl:max-w-[120px]" title={season.line}>{season.line || '-'}</td>
         {/* 評価 */}
         <td className={`py-1.5 px-1.5 text-xs font-bold text-center border-l border-gray-700/30 ${tradeValueColor(val)}`}>{Math.round(val)}</td>
       </tr>

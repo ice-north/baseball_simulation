@@ -361,6 +361,26 @@ export function driver(page, { onTell } = {}) {
         };
       });
     },
+    // スマホの幅で、いま見えている画面の押しにくい所・はみ出しを返す（`shell/phone.css`）。
+    // 高さ30px・幅28px に届かないボタンと入力欄、画面より広いページ、1字ずつ縦に折れた見出し。開発用の枠は数えない
+    async phoneFit() {
+      return page.evaluate(() => {
+        const out = [];
+        const over = document.documentElement.scrollWidth - window.innerWidth;
+        if (over > 1) out.push(`ページが画面より${over}px広い`);
+        const seen = (e) => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[data-testid=dev-advance]') ? b : null; };
+        for (const e of document.querySelectorAll('button, a[href], select, input:not([type=checkbox]):not([type=radio]):not([type=range])')) {
+          const b = seen(e);
+          if (b && !e.disabled && (b.height < 30 || b.width < 28)) out.push(`小さいボタン ${Math.round(b.width)}x${Math.round(b.height)}「${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 14)}」`);
+        }
+        for (const e of document.querySelectorAll('h1, h2')) {
+          const b = seen(e);
+          const size = parseFloat(getComputedStyle(e).fontSize);
+          if (b && e.innerText.trim().length >= 4 && b.width < size * 2.2) out.push(`見出しが縦に折れた「${e.innerText.trim().slice(0, 14)}」`);
+        }
+        return [...new Set(out)];
+      });
+    },
     // タイトルの「つづきから」でスロット1を開く
     async continueSlot1() {
       await page.goto(`${BASE}/?dev=1`);

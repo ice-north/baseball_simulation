@@ -94,7 +94,8 @@ button.pg-row:hover { background: #ffe0a3; }
 .pg-foot p + .pg-go { margin-left: auto; }
 
 @media (max-width: 767px) {
-  .pg-head > p { flex-wrap: wrap; padding-left: 12px; }
+  .pg-head > p { position: relative; flex-wrap: wrap; padding: 8px 56px 8px 12px; }
+  .pg-head > p > button { position: absolute; top: 0; right: 0; width: 48px; height: 44px; } /* 大会名が長くても、次の段へ落とさない */
   .pregame .pg-versus h2 { padding: 6px 30px 8px 12px; }
   .pregame .pg-versus h2.vs-right { padding: 6px 12px 8px 30px; }
   .pg-versus small { font-size: 12px; }

@@ -54,7 +54,7 @@ export default function HomeHud({ seasonData, userTeamName, rows, fixture, isSim
         )}
         <button type="button" className="hud-skip" onClick={startAutoAdvance} disabled={isSimulating || running || days < 1}
           title={days === 0 ? '今日が試合の日です（「1日進める」で試合へ）' : days < 0 ? '次の試合が予定されていません' : `${days}日進めて、次の試合の前で止まります`}>
-          次の試合まで
+          次の<br className="md:hidden" />試合まで
         </button>
         <div className="hud-bulk">
           {[['week', '1週間'], ['month', '1か月']].map(([span, label]) => (

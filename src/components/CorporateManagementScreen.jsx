@@ -337,7 +337,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
           {/* スカウト能力 */}
           <div className="bg-surface-2 rounded-lg p-4 mb-4">
             <h2 className="text-sm font-bold text-gray-300 mb-3">スカウト能力</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <AbilityBar label="スカウト眼" value={scoutEye} />
                 <p className="text-xs text-gray-400 ml-20">
@@ -351,7 +351,7 @@ const CorporateManagementScreen = ({ seasonData, gameMode }) => {
                 </p>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-4">
+            <div className="mt-3 grid md:grid-cols-2 gap-4">
               <div>
                 <span className="text-xs text-gray-300">注目度: </span>
                 <span className={`text-sm font-bold ${reputation >= 60 ? 'text-yellow-400' : reputation >= 30 ? 'text-green-400' : 'text-gray-300'}`}>

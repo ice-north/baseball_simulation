@@ -280,7 +280,7 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
                 ? '「先発ローテーション」の見出しを押すとローテの最後に入れます。'
                 : `先発は${MAX_STARTERS}人までです。ローテに入れるには先発の投手と入れ替えてください。`
         }`
-      : '役割の札を押すと役割を選び直せます。行を押して選び、ほかの投手を押すと持ち場を入れ替えます。ドラッグでも同じです（先発どうしは2人の登板順を入れ替えます）。Escで選択を取り消します。';
+      : '役割の札を押すと役割を選び直せます。行を押して選び、ほかの投手を押すと持ち場を入れ替えます（先発どうしは2人の登板順を入れ替えます）。';
   const roleChip = (player) => {
     const role = state.roles[player.id];
     return (
@@ -341,11 +341,11 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
             </thead>
             <tbody aria-label="先発ローテーション" data-starter-order>
               <tr className={headClass('rotation')} onClick={() => clickHead('rotation')} {...dropProps('rotation')}>
-                <th colSpan={COLUMN_COUNT}>
+                <th colSpan={COLUMN_COUNT}><div className="lineup-words">
                   先発ローテーション {state.starters.length}/{MAX_STARTERS}人
                   <small>
                     上から順に登板します（「次」の印が次の試合の先発）。疲労{STARTER_SKIP_FATIGUE}以上の先発はその日を飛ばします。
-                  </small>
+                  </small></div>
                 </th>
               </tr>
               {state.starters.map((id, index) => {
@@ -385,12 +385,12 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
             </tbody>
             <tbody aria-label="救援">
               <tr className={headClass('relief')} onClick={() => clickHead('relief')} {...dropProps('relief')}>
-                <th colSpan={COLUMN_COUNT}>
+                <th colSpan={COLUMN_COUNT}><div className="lineup-words">
                   救援 {relievers.length}人
                   <small>
                     使われる場面の順（役割の順）に並べています。
                     {vacantRoles.length > 0 && <> 空いている役割：{vacantRoles.map(soloRoleLabel).join('・')}</>}
-                  </small>
+                  </small></div>
                 </th>
               </tr>
               {relievers.map((player, i) =>
@@ -401,9 +401,9 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
             </tbody>
             <tbody aria-label="役割なし">
               <tr className={headClass('none')} onClick={() => clickHead('none')} {...dropProps('none')}>
-                <th colSpan={COLUMN_COUNT}>
+                <th colSpan={COLUMN_COUNT}><div className="lineup-words">
                   役割なし {unassigned.length}人
-                  <small>救援の顔ぶれに入らず、ほかに投げる投手が居ないときだけ投げます。</small>
+                  <small>救援の顔ぶれに入らず、ほかに投げる投手が居ないときだけ投げます。</small></div>
                 </th>
               </tr>
               {unassigned.map((player) => pitcherRow(player, 'unassigned'))}
@@ -411,7 +411,7 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
             {candidates.length > 0 && (
               <tbody aria-label="野手を投手で起用する">
                 <tr className="online-lineup-bench-head">
-                  <th colSpan={COLUMN_COUNT}>
+                  <th colSpan={COLUMN_COUNT}><div className="lineup-words">
                     野手を投手で起用する（二刀流） {candidates.length}人
                     <small>
                       加えると救援の「おまかせ」で入ります。役割の札で救援の役割を選び直せます。先発にするには選手の詳細でポジションを投手に変えてください。
@@ -423,7 +423,7 @@ export default function SoloPitchingBoard({ team, onChange, onOpen, resetKey }) 
                       onClick={() => setFieldersOpen(!fieldersOpen)}
                     >
                       {fieldersOpen ? '畳む' : '野手を出す'}
-                    </button>
+                    </button></div>
                   </th>
                 </tr>
                 {fieldersOpen &&

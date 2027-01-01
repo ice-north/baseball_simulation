@@ -200,8 +200,10 @@ try {
     assert.ok(foot && foot.y + foot.height < 844 * 0.55, `スマホの試合前の窓で、進むボタンが下にある（${JSON.stringify(foot)}）`);
     await page.locator('.pregame').getByRole('button', { name: '閉じる' }).click();
     await page.setViewportSize({ width: 1400, height: 900 });
+    const from = JSON.stringify(await ui.date());
     await ui.btn('1か月').first().click();
-    await page.waitForTimeout(700);
+    // 1日も進まないうちに止めると、まとめは出ない（重い機械で、0.7秒の決め打ちだと落ちた）
+    for (let i = 0; i < 100 && JSON.stringify(await ui.date()) === from; i++) await page.waitForTimeout(100);
     await ui.btn(/^止める/).first().click();
     await page.waitForTimeout(900);
     const stopped = await ui.date();
@@ -350,6 +352,28 @@ try {
   await ui.click('注目選手');
   await groundContrast('資料室の注目選手');
   await ui.click('日程進行');
+
+  step('スマホの幅で、左メニューの全部の画面とタブを開く');
+  // 遊ぶ人の9割近くがスマホ（2027-01-01）。高さ16〜26pxのボタンが画面じゅうにあり、押しにくかった
+  {
+    await page.setViewportSize({ width: 390, height: 664 });
+    const menu = page.getByRole('button', { name: 'メニューを開く' });
+    const names = await page.locator('nav button').evaluateAll((list) => list.map((e) => e.textContent.trim()).filter((x) => !/タイトル|効果音/.test(x)));
+    const bad = [];
+    const look = async (where) => { await page.waitForTimeout(500); for (const one of await ui.phoneFit()) bad.push(`${where}: ${one}`); };
+    for (const name of names) {
+      await menu.click();
+      await page.locator('nav button', { hasText: name }).first().click();
+      await look(name);
+      const tabs = page.locator('.screen-tabs button');
+      for (let i = 1; i < await tabs.count(); i++) { await tabs.nth(i).click(); await look(`${name}のタブ${i + 1}`); }
+    }
+    assert.ok(names.length >= 8, `左メニューの項目が${names.length}個しか見つからない`);
+    assert.deepEqual(bad, [], `スマホの幅で押しにくい所・はみ出しがある:\n${bad.join('\n')}`);
+    await menu.click();
+    await page.locator('nav button', { hasText: '日程進行' }).first().click();
+    await page.setViewportSize({ width: 1400, height: 900 });
+  }
 
   step('次の区切り（夏季合宿）まで');
   // 春に優勝したら6月の全日本大学選手権の試合を飛ばしながら進む（優勝するかは毎回違う）

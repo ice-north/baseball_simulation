@@ -402,6 +402,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                   <th className={`${HEAD_CELL} py-1.5 px-1.5 text-left text-xs text-gray-300`}>選手</th>
                   <th className={`${HEAD_CELL} py-1.5 px-1.5 text-left text-xs text-gray-300`}>チーム</th>
                   <SortableHeader label="試" sortKey="games" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
+                  <SortableHeader label="打率" sortKey="avg" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
                   {/* ⚠ 「打席」に打数を出していた。規定打席は打席（打数＋四球＋死球）で数えるので、
                       打席と打数を別の列にして、規定に届いたかを表から読めるようにする */}
                   <SortableHeader label="打席" sortKey="pa" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
@@ -412,7 +413,6 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                   <SortableHeader label="盗塁" sortKey="stolenBases" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
                   <SortableHeader label="四球" sortKey="walks" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
                   <SortableHeader label="三振" sortKey="strikeouts" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
-                  <SortableHeader label="打率" sortKey="avg" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
                   <SortableHeader label="出塁" sortKey="obp" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
                   <SortableHeader label="OPS" sortKey="ops" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
                   <SortableHeader label="守備率" sortKey="fieldingPct" currentKey={battingSortKey} currentDir={battingSortDir} onClick={handleBattingSort} />
@@ -433,6 +433,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                       </td>
                       <td className="py-1.5 px-1.5 text-gray-300">{player.teamName}{player.departed && <span className="ml-1 text-xs text-gray-400">（退団）</span>}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.games}</td>
+                      <td className="py-1.5 px-1.5 text-right font-bold text-yellow-400">{player.avg.toFixed(3)}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.pa}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.atBats}</td>
                       <td className="py-1.5 px-1.5 text-right">{player.stats.hits}</td>
@@ -441,7 +442,6 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                       <td className="py-1.5 px-1.5 text-right">{player.stats.stolenBases || 0}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.walks}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.strikeouts}</td>
-                      <td className="py-1.5 px-1.5 text-right font-bold text-yellow-400">{player.avg.toFixed(3)}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.obp.toFixed(3)}</td>
                       <td className="py-1.5 px-1.5 text-right font-bold text-cyan-400">{player.ops.toFixed(3)}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{(player.stats.fieldingChances || 0) > 0 ? player.fieldingPct.toFixed(3) : '-'}</td>
@@ -479,6 +479,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                   <th className={`${HEAD_CELL} py-1.5 px-1.5 text-left text-xs text-gray-300`}>選手</th>
                   <th className={`${HEAD_CELL} py-1.5 px-1.5 text-left text-xs text-gray-300`}>チーム</th>
                   <SortableHeader label="試" sortKey="games" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
+                  <SortableHeader label="防御率" sortKey="era" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="勝" sortKey="wins" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="敗" sortKey="losses" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="H" sortKey="holds" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
@@ -487,7 +488,6 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                   <SortableHeader label="失点" sortKey="runsAllowed" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="K" sortKey="strikeouts" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="BB" sortKey="walks" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
-                  <SortableHeader label="防御率" sortKey="era" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="WHIP" sortKey="whip" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="K/BB" sortKey="kbb" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
                   <SortableHeader label="QS" sortKey="qualityStarts" currentKey={pitchingSortKey} currentDir={pitchingSortDir} onClick={handlePitchingSort} />
@@ -510,6 +510,7 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                       </td>
                       <td className="py-1.5 px-1.5 text-gray-300">{player.teamName}{player.departed && <span className="ml-1 text-xs text-gray-400">（退団）</span>}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.games}</td>
+                      <td className="py-1.5 px-1.5 text-right font-bold text-yellow-400">{player.era.toFixed(2)}</td>
                       <td className="py-1.5 px-1.5 text-right">{player.stats.wins}</td>
                       <td className="py-1.5 px-1.5 text-right">{player.stats.losses}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.holds || 0}</td>
@@ -518,7 +519,6 @@ const PlayerStatsScreen = ({ seasonData, allTeams, userTeamName }) => {
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.runsAllowed}</td>
                       <td className="py-1.5 px-1.5 text-right">{player.stats.strikeouts}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.walks}</td>
-                      <td className="py-1.5 px-1.5 text-right font-bold text-yellow-400">{player.era.toFixed(2)}</td>
                       <td className="py-1.5 px-1.5 text-right text-cyan-400">{player.whip.toFixed(2)}</td>
                       <td className="py-1.5 px-1.5 text-right">{player.kbb >= 99 ? '-' : player.kbb.toFixed(2)}</td>
                       <td className="py-1.5 px-1.5 text-right text-gray-300">{player.stats.qualityStarts || 0}</td>

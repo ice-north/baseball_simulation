@@ -106,6 +106,7 @@
 }
 /* 携帯の幅では、回の枠を残りの幅に合わせて縮める（延長でも得点が外へ出ない） */
 @media (max-width: 480px) {
+  .reel-body { padding-top: 42px; } /* 右上の閉じるボタンが、合計の得点に重ならない */
   .reel-side { width: calc(100vw - 48px); }
   .reel-side b { width: 3.4em; flex: none; }
   .reel-side ol { flex: 1; min-width: 0; }

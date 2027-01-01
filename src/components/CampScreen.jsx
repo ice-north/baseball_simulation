@@ -469,7 +469,7 @@ const CampScreen = ({ onComplete, allTeams, seasonData, gameMode, maxRounds = 4,
         {viewMode !== 'summary' && (
         <div className="screen-head flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold text-ink">{campTitle} - {userTeamName}</h1>
+            <h1 className="text-xl font-bold text-ink">{campTitle}<span className="max-md:hidden"> - {userTeamName}</span></h1>
             {dispatchedPlayers.length > 0 && (
               <span className="text-ink-accent text-xs font-bold">派遣中: {dispatchedPlayers.length}人</span>
             )}

@@ -31,4 +31,5 @@ import './components/motion/playField.css';
 import './components/opening/opening.css';
 import './components/select/select.css';
 import './online/look/logo.css';
+import './components/shell/phone.css';
 import './components/opening/title.css';

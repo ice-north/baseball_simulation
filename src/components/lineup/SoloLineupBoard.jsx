@@ -123,9 +123,9 @@ function PlayerCells({ player, fitnessPosition, onOpen }) {
           </small>
         )}
       </td>
-      <td title={player.physical?.throws === 'left' ? '左投げ' : '右投げ'}>{throwsOf(player)}</td>
-      <td title={`${batsOf(player)}打ち`}>{batsOf(player)}</td>
-      <td>{player.age ?? '—'}</td>
+      <td className="is-phone-off" title={player.physical?.throws === 'left' ? '左投げ' : '右投げ'}>{throwsOf(player)}</td>
+      <td className="is-phone-off" title={`${batsOf(player)}打ち`}>{batsOf(player)}</td>
+      <td className="is-phone-off">{player.age ?? '—'}</td>
       <td className="is-sep">
         <Fatigue value={player.fatigue} rest={Infinity} restText="" />
       </td>
@@ -161,9 +161,9 @@ function HeaderRow() {
       <th className="online-lineup-slot">打順</th>
       <th className="online-lineup-poscell">守備</th>
       <th className="online-lineup-person">選手</th>
-      <th title="投げる手（左・右）">投</th>
-      <th title="打席（左・右・両）">打</th>
-      <th>年齢</th>
+      <th className="is-phone-off" title="投げる手（左・右）">投</th>
+      <th className="is-phone-off" title="打席（左・右・両）">打</th>
+      <th className="is-phone-off">年齢</th>
       <th className="is-sep" title="疲労（黄: 成長が鈍り始める、赤: 鈍り方が最も大きい）">
         疲労
       </th>
@@ -261,7 +261,9 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
         ? `${POS_NAME[order[selectedPos]?.position]}を選択中：ほかの選手の守備位置を押すと入れ替えます。`
         : selectedBench
           ? `${selectedBench.name}を選択中：交代させる打順を押してください。`
-          : '行を押して選び、もう一方を押すと入れ替わります（打順どうし＝打順、守備位置どうし＝守備、打順と控え＝交代）。ドラッグでも同じです。Escで選択を取り消します。';
+          : '行を押して選び、もう一方を押すと入れ替わります（打順どうし＝打順、守備位置どうし＝守備、打順と控え＝交代）。';
+
+  const anySelected = selectedRow !== null || selectedPos !== null || !!selectedBench;
 
   const fitsFocus = (p) => (focusPosition === 'dh' ? true : positionFitness(p, focusPosition) >= LOW_FITNESS);
   const shownPitchers = (
@@ -288,6 +290,7 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
         <div className="online-lineup-toolbar">
           <p className="online-lineup-help" aria-live="polite">
             {problems.length ? <span className="online-error-text">{problems[0]}</span> : help}
+            {!problems.length && !anySelected && <span className="max-md:hidden">ドラッグでも同じです。Escで選択を取り消します。</span>}
             {useDH && twoWayText && <span className="online-error-text"> {twoWayText}</span>}
           </p>
           <button
@@ -397,7 +400,7 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
               </tbody>
               <tbody aria-label="控え" className={`online-lineup-bench ${drag?.kind === 'row' ? 'is-target' : ''}`}>
                 <tr className="online-lineup-bench-head">
-                  <th colSpan={COLUMN_COUNT}>
+                  <th colSpan={COLUMN_COUNT}><div className="lineup-words">
                     控え 野手{bench.length}人{pitcherBench.length > 0 && `・投手${pitcherBench.length}人`}
                     <small>
                       {focusPosition
@@ -405,13 +408,13 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
                           ? '押すと交代します。'
                           : '押すと交代します。適性の列はこの守備位置での値です。'
                         : '控えは試合に出ないと伸びにくくなります（年300打席の選手は0打席の約2.7倍伸びる）。'}
-                    </small>
+                    </small></div>
                   </th>
                 </tr>
                 {benchRows.map((group) => (
                   <React.Fragment key={group.id}>
                     <tr className="online-lineup-group">
-                      <th colSpan={COLUMN_COUNT}>
+                      <th colSpan={COLUMN_COUNT}><div className="lineup-words">
                         {group.label}
                         {group.id !== 'candidates' && group.id !== 'pitcher' && <small>{group.players.length}人</small>}
                         {group.id === 'pitcher' && <small>二刀流：投手も野手の枠に入れられます。</small>}
@@ -427,7 +430,7 @@ export default function SoloLineupBoard({ team, useDH, nextStarter, onChange, on
                           >
                             {allPitchers ? '守れる投手だけにする' : `投手を全員出す（ほか${hiddenPitchers}人）`}
                           </button>
-                        )}
+                        )}</div>
                       </th>
                     </tr>
                     {group.players.map((player) => {
